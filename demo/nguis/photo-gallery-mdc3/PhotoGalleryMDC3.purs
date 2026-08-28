@@ -1,6 +1,6 @@
 module PhotoGalleryMDC3 (photoGalleryMDC3) where
 
-import Prelude ((#), ($), (<<<), Unit, const)
+import Prelude ((#), ($), (<<<), Unit, const, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
@@ -17,7 +17,7 @@ photoGalleryMDC3 =
     topAppBar { title: "Photo Gallery" } $
       ( drawer { title: "Darkroom", subtitle: "photos drawn on the spot" }
           ( RecordToRecord.do
-              listOf { selected: isOpen } albumChoices (span (text @"name") # forProperty) # toCase @"albumPicked" _.name # updated (match { albumPicked: const <<< openAlbum })
+              listOf { selected: isOpen } albumChoices (span (text _.name) # forProperty) # toCase @"albumPicked" _.name # updated (match { albumPicked: const <<< openAlbum })
               divider
               list RecordToRecord.do
                 listItem $ staticText "Every photo is an SVG"
@@ -30,6 +30,6 @@ photoGalleryMDC3 =
                 imageListItem { src: developedPhoto "Orbit Study", label: "Orbit Study" }
                 imageListItem { src: developedPhoto "Quiet Lake", label: "Quiet Lake" } )
           ( Category.do
-              (displayMedium (text @"album")) # shown
+              (displayMedium (text _.album)) # shown
               imageList { columns: 3 } $ imagePane # shownEach @"src" albumPhotos )
       ) # mvu landscapesOpen

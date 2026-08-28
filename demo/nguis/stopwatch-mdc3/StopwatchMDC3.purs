@@ -1,6 +1,6 @@
 module StopwatchMDC3 (stopwatchMDC3) where
 
-import Prelude (Unit, const, (#), ($))
+import Prelude (Unit, const, (#), ($), (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
@@ -17,7 +17,7 @@ stopwatchMDC3 =
   body $
     elevation5 $
       card $ ( Category.do
-          displaySmall (text @"elapsedTenths" # projection formatTime) # shown
+          displaySmall (text (formatTime <<< _.elapsedTenths)) # shown
           every tickPeriod tick
           ( RecordToVariant.do
               button @"Start" { icon: "play_arrow" } # provided @"halted" stopwatchPhase
@@ -27,7 +27,7 @@ stopwatchMDC3 =
               button @"Reset" { icon: "replay" } # provided @"halted" stopwatchPhase ) # updated (match { "Lap": const recordLap, "Reset": const (const clearStopwatch) })
           ul $ ( li $ RecordToRecord.do
                    staticText "Lap "
-                   text @"number"
+                   text _.number
                    staticText " — "
-                   text @"time" ) # shownEach @"number" lapRows
+                   text _.time ) # shownEach @"number" lapRows
       ) # mvu zeroedStopwatch

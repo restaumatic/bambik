@@ -1,6 +1,6 @@
 module CircleDrawerFluent (circleDrawerFluent) where
 
-import Prelude (identity, (#), ($), (<<<), (>>>), Unit, const)
+import Prelude (identity, (#), ($), (<<<), (>>>), Unit, const, (<<<))
 
 import CircleDrawerLogic (canvasCircles, emptyCanvas, redo, resizeSelected, selectOrAddCircle, selection, undo)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant

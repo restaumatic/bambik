@@ -21,23 +21,23 @@ checkoutMDC2 =
           ( Category.do
               ( body2 $ RecordToRecord.do
                   staticText "Step 1 of 3 — Cart: "
-                  text @"item" ) # shownWhen @"cart" checkoutStep
+                  text _.item ) # shownWhen @"cart" checkoutStep
               ( body2 $ RecordToRecord.do
                   staticText "Step 2 of 3 — Shipping to "
-                  text @"address" ) # shownWhen @"shipping" checkoutStep
+                  text _.address ) # shownWhen @"shipping" checkoutStep
               ( body2 $ RecordToRecord.do
                   staticText "Step 3 of 3 — Pay with card "
-                  text @"card" ) # shownWhen @"payment" checkoutStep
+                  text _.card ) # shownWhen @"payment" checkoutStep
               RecordToVariant.do
                 button @"Next" {} # toCases goneOn # provided @"onward" onwardFrom
                 button @"Back" {} # toCases goneBack # provided @"back" previousOf
                 button @"Place order" { icon: "shopping_cart_checkout" } # provided @"payment" checkoutStep ) # folding @"next" cartStep # updated (match { "Place order": const (const orderPlaced) })
           ( body2 $ RecordToRecord.do
               staticText "Order placed: "
-              text @"item"
+              text _.item
               staticText " → "
-              text @"address"
+              text _.address
               staticText " (card "
-              text @"card"
+              text _.card
               staticText ")" ) # shownWhen @"placed" orderStatus
       ) # mvu freshOrder

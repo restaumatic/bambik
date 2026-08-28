@@ -1,6 +1,6 @@
 module CounterMDC3 (counterMDC3) where
 
-import Prelude ((#), ($), Unit, show)
+import Prelude ((#), ($), Unit, show, (<<<))
 
 import CounterLogic (freshCount, increment)
 import Effect (Effect)
@@ -14,6 +14,6 @@ counterMDC3 =
   body $
     elevation5 $
       card $ ( Category.do
-          headlineLarge (text @"count" # projection show) # shown
+          headlineLarge (text (show <<< _.count)) # shown
           button @"Count" {} # applied increment
       ) # mvu freshCount

@@ -1,6 +1,6 @@
 module PaymentMDC2 (paymentMDC2) where
 
-import Prelude ((#), ($), (<<<), Unit, const, show)
+import Prelude ((#), ($), (<<<), Unit, const, show, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Profunctor.Row.VariantToVariant (iterate)
@@ -19,8 +19,8 @@ paymentMDC2 =
       card $ ( Category.do
           ( headline6 $ RecordToRecord.do
               staticText "Amount due: $"
-              text @"amount" # projection show ) # shown
-          (body2 (text @"status") # projected statusLine) # shown
+              text (show <<< _.amount) ) # shown
+          (body2 (text _.status) # projected statusLine) # shown
           ( Category.do
               button @"Charge card" { icon: "credit_card" } # toCases startCharge
               ( Category.do

@@ -1,6 +1,6 @@
 module TicketDispenserMDC2 (ticketDispenserMDC2) where
 
-import Prelude (Unit, const, identity, show, (#), ($))
+import Prelude (Unit, const, identity, show, (#), ($), (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Lens.Reel (reelE)
@@ -21,12 +21,12 @@ ticketDispenserMDC2 =
               (staticText "—") # shownWhen @"waiting" displayOf
               ( RecordToRecord.do
                   staticText "#"
-                  text @"number" # projection show ) # shownWhen @"serving" displayOf )
+                  text (show <<< _.number) ) # shownWhen @"serving" displayOf )
           body2 ( Category.do
               (staticText "Press the button to draw the first ticket.") # shownWhen @"waiting" displayOf
               ( RecordToRecord.do
                   staticText "Now serving ticket "
-                  text @"number" # projection show
+                  text (show <<< _.number)
                   staticText "." ) # shownWhen @"serving" displayOf )
           ( Category.do
               button @"Take a number" {}

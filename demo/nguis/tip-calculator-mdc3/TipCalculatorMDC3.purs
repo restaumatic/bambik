@@ -1,6 +1,6 @@
 module TipCalculatorMDC3 (tipCalculatorMDC3) where
 
-import Prelude ((#), ($), Unit)
+import Prelude ((#), ($), Unit, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
@@ -19,20 +19,20 @@ tipCalculatorMDC3 =
           slider @"Tip percentage" {}
           ( bodyMedium $ RecordToRecord.do
               staticText "Tip: "
-              text @"Tip percentage" # projection whole
+              text (whole <<< _."Tip percentage")
               staticText "%" ) # shown
           ( bodyMedium $ RecordToRecord.do
               staticText "Split between: "
-              text @"Split between" # projection whole
+              text (whole <<< _."Split between")
               staticText " people" ) # shown
           slider @"Split between" {}
           ( bodyMedium $ RecordToRecord.do
               staticText "Tip amount: "
-              text @"tipAmount" # projected tipAmountText ) # shown
+              text tipAmountText ) # shown
           ( bodyMedium $ RecordToRecord.do
               staticText "Total: "
-              text @"total" # projected totalText ) # shown
+              text totalText ) # shown
           ( bodyMedium $ RecordToRecord.do
               staticText "Per person: "
-              text @"perPerson" # projected perPersonText ) # shown
+              text perPersonText ) # shown
       ) # mvu dinnerBill

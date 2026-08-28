@@ -1,6 +1,6 @@
 module TimerMDC2 (timerMDC2) where
 
-import Prelude ((#), ($), Unit, const, show)
+import Prelude ((#), ($), Unit, const, show, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
@@ -19,9 +19,9 @@ timerMDC2 =
           ( RecordToRecord.do
               linearProgress @"fraction" # projected fraction
               body1 RecordToRecord.do
-                text @"elapsed" # projection show
+                text (show <<< _.elapsed)
                 staticText "s / "
-                text @"Duration" # projection wholeSeconds
+                text (wholeSeconds <<< _."Duration")
                 staticText "s" ) # shown
           sliderLive @"Duration" {}
           every tickPeriod tick

@@ -1,6 +1,6 @@
 module QuizMDC3 (quizMDC3) where
 
-import Prelude ((#), ($), Unit, const, show)
+import Prelude ((#), ($), Unit, const, show, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
@@ -20,19 +20,19 @@ quizMDC3 =
               linearProgress @"question" # projection progressFraction
               bodyLarge RecordToRecord.do
                 staticText "Question "
-                text @"question" # projection questionNumberText
+                text (questionNumberText <<< _.question)
                 staticText " of "
                 staticText questionCountText
                 staticText " · Score "
-                text @"correct" # projection show ) # shown
+                text (show <<< _.correct) ) # shown
           ( Category.do
-              headlineMedium (text @"prompt") # shown
-              listOf {} _.choices (text @"label" # forProperty) # toCase @"picked" _.key ) # provided @"asking" quizPhase # updated (match { picked: answer })
+              headlineMedium (text _.prompt) # shown
+              listOf {} _.choices (text _.label) # toCase @"picked" _.key ) # provided @"asking" quizPhase # updated (match { picked: answer })
           ( Category.do
               ( headlineSmall $ RecordToRecord.do
                   staticText "Final score: "
-                  text @"correct" # projection show
+                  text (show <<< _.correct)
                   staticText " / "
-                  text @"total" # projection show ) # shown
+                  text (show <<< _.total) ) # shown
               button @"Restart" { icon: "replay" } ) # provided @"finished" quizPhase # updated (match { "Restart": const (const freshQuizRun) })
       ) # mvu freshQuizRun

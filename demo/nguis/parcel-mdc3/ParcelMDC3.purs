@@ -19,11 +19,11 @@ parcelMDC3 =
           filledTextField @"Recipient" {}
           addressForm # subStrong
           ( bodyLarge $ RecordToRecord.do
-              text @"Recipient"
+              text _."Recipient"
               staticText " · "
-              text @"Street"
+              text _."Street"
               staticText " · "
-              text @"City" ) # shown
+              text _."City" ) # shown
       ) # mvu draftParcel
 
 addressForm :: PUI Web { "Street" :: String, "City" :: String } { "Street" :: String, "City" :: String }

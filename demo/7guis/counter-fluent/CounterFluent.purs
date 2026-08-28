@@ -1,6 +1,6 @@
 module CounterFluent (counterFluent) where
 
-import Prelude ((#), ($), Unit, show)
+import Prelude ((#), ($), Unit, show, (<<<))
 
 import CounterLogic (freshCount, increment)
 import Effect (Effect)
@@ -13,6 +13,6 @@ counterFluent :: Effect Unit
 counterFluent =
   body $
     card $ ( Category.do
-        title3 (text @"count" # projection show) # shown
+        title3 (text (show <<< _.count)) # shown
         button @"Count" {} # applied increment
     ) # mvu freshCount

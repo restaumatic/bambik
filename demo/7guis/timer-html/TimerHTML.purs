@@ -1,6 +1,6 @@
 module TimerHTML (timerHTML) where
 
-import Prelude ((#), ($), Unit, const, identity, show)
+import Prelude ((#), ($), Unit, const, identity, show, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
@@ -16,9 +16,9 @@ timerHTML =
       ( RecordToRecord.do
           progress @"fraction" # projected fraction
           p RecordToRecord.do
-            text @"elapsed" # projection show
+            text (show <<< _.elapsed)
             staticText "s / "
-            text @"Duration" # projection wholeSeconds
+            text (wholeSeconds <<< _."Duration")
             staticText "s" ) # shown
       p ( label $ Category.do
           (staticText "Duration ") # shown

@@ -1,6 +1,6 @@
 module OrderFormMDC2 (orderFormMDC2) where
 
-import Prelude (Unit, (#), ($), show)
+import Prelude (Unit, (#), ($), show, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
@@ -23,7 +23,7 @@ orderFormMDC2 =
       ( Category.do
           ( headline6 $ RecordToRecord.do
               staticText "Order "
-              text @"Short ID" ) # shown
+              text _."Short ID" ) # shown
           card $ Category.do
             (subtitle1 $ staticText "Identifier") # shown
             filledTextField @"Short ID" {}
@@ -47,7 +47,7 @@ orderFormMDC2 =
                             indeterminateLinearProgress @"busy" # action estimateDistance # atCase @"Estimate distance" ) # updated (match { estimated: setDistance })
                         ( body1 $ RecordToRecord.do
                             staticText "Distance "
-                            text @"km" # projection show
+                            text (show <<< _.km)
                             staticText " km" ) # forProperty # shownWhen @"estimated" distanceOf ) # inCase @"Delivery" selection ) # bracketed fulfillmentState fulfillmentCase ) # field @"fulfillment" )
           card $ Category.do
             (subtitle1 $ staticText "Total") # shown
@@ -60,7 +60,7 @@ orderFormMDC2 =
                   filledTextField @"Paid" {}
                   ( body1 $ RecordToRecord.do
                       staticText "Paying by "
-                      text @"Method" # projection caseText ) # shown ) # field @"payment" )
+                      text (caseText <<< _."Method") ) # shown ) # field @"payment" )
           card $ Category.do
             (subtitle1 $ staticText "Remarks") # shown
             filledTextArea @"Remarks" { columns: 80, rows: 3 }
@@ -68,33 +68,33 @@ orderFormMDC2 =
       body1 ( Category.do
           ( RecordToRecord.do
               staticText "Summary: Order "
-              text @"Short ID"
+              text _."Short ID"
               staticText " (uniquely "
-              text @"Unique ID"
+              text _."Unique ID"
               staticText ") for "
               ( RecordToRecord.do
-                  text @"First name"
+                  text _."First name"
                   staticText " "
-                  text @"Last name" ) # atField @"customer"
+                  text _."Last name" ) # atField @"customer"
               staticText ", fulfilled as "  ) # shown # debounced summarySettleTime
           ( RecordToRecord.do
               staticText "dine in at table "
-              text @"Table" ) # shownWhen @"Dine in" fulfillmentOf
+              text _."Table" ) # shownWhen @"Dine in" fulfillmentOf
           ( RecordToRecord.do
               staticText "takeaway at "
-              text @"Time" ) # shownWhen @"Takeaway" fulfillmentOf
+              text _."Time" ) # shownWhen @"Takeaway" fulfillmentOf
           ( RecordToRecord.do
               staticText "delivery to "
-              text @"Address" ) # forProperty # shownWhen @"Delivery" fulfillmentOf
+              text _."Address" ) # forProperty # shownWhen @"Delivery" fulfillmentOf
           ( RecordToRecord.do
               staticText " ("
-              text @"km" # projection show
+              text (show <<< _.km)
               staticText " km away)" ) # forProperty # shownWhen @"estimated" deliveryDistance
           ( ( RecordToRecord.do
               staticText ", paid "
-              text @"Paid"
+              text _."Paid"
               staticText " by "
-              text @"Method" # projection caseText ) # atField @"payment" ) # shown # debounced summarySettleTime )
+              text (caseText <<< _."Method") ) # atField @"payment" ) # shown # debounced summarySettleTime )
       ( RecordToVariant.do
           button @"Submit order" { icon: "save" }
           button @"Receipt" { icon: "file" } ) # armed

@@ -1,6 +1,6 @@
 module TodoMvcMDC3 (todoMvcMDC3) where
 
-import Prelude ((#), ($), Unit, show)
+import Prelude ((#), ($), Unit, show, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
@@ -20,15 +20,15 @@ todoMvcMDC3 =
           Category.do
             filledTextField @"What needs to be done?" {}
             button @"Add" {} # applied addTodo
-          listOf { selected: isCompleted } visibleEntries (span (text @"title") # forProperty # clWhen isCompleted "todo-done") # toCase @"todoClicked" _.key # updated (match { todoClicked: toggleTodo })
+          listOf { selected: isCompleted } visibleEntries (span (text _.title) # forProperty # clWhen isCompleted "todo-done") # toCase @"todoClicked" _.key # updated (match { todoClicked: toggleTodo })
           segmentedButton @"Visibility"
             [ choice @"All", choice @"Active", choice @"Completed" ] # required
           Category.do
             ( bodySmall $ RecordToRecord.do
-                text @"count" # projection show
+                text (show <<< _.count)
                 staticText " item left" ) # shownWhen @"sole" remainingItems
             ( bodySmall $ RecordToRecord.do
-                text @"count" # projection show
+                text (show <<< _.count)
                 staticText " items left" ) # shownWhen @"several" remainingItems
             button @"Clear completed" {} # applied clearCompleted
       ) # mvu emptyTodoList

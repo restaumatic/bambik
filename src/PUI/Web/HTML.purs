@@ -78,6 +78,7 @@ module PUI.Web.HTML
   , tbody
   , td
   , text
+  , textOf
   , textArea
   , th
   , thead
@@ -108,7 +109,7 @@ import Prim.Row (class Cons, class Union)
 import Prim.RowList (Nil) as RL
 import Record (get) as Record
 import Type.Proxy (Proxy(..))
-import PUI (Ocular, PUI, foreach, muted, projected)
+import PUI (Ocular, PUI, foreach, muted)
 import Unsafe.Coerce (unsafeCoerce)
 import PUI.Web (Node, Web, adoptHostDiagnostics, addClass, addEventListener, appendChild, attachable, attribute, clazz, createElementNS, createTextNode, documentBody, element, getValue, htmlNS, isFocused, onClickXY, removeAllChildren, removeAttribute, removeClass, runDomInNode, setAttribute, setChecked, setTextNodeValue, setValue)
 
@@ -215,14 +216,34 @@ shownEach
 shownEach proj item = recordToRecord (muted (foreach @l (\(r :: { | row }) -> proj (unsafeCoerce r)) item)) identity
 
 -- | Show a string that changes — a readout, a total, a name in a list row.
--- | (Wording that doesn't change is `staticText`.)
+-- | (Wording that doesn't change is `staticText`.) The argument is the
+-- | **projection**: what this text shows, read from the row at the
+-- | function's own footprint (`_.item` for a field verbatim, `euros` for a
+-- | formatted one, `statusLine` for a value computed from several). It
+-- | subsumes `projection`, `projected` and `forProperty` at a stroke.
 -- |
 -- | A line glued together from several values is several `text` leaves side
 -- | by side, with `staticText` for the literal words between them: each
 -- | value is its own text node and updates on its own, and the sentence is
 -- | assembled where it is read rather than in the business code behind it.
-text :: forall @l r. IsSymbol l => Cons l String () r => PUI Web { | r } {}
-text = wrap do
+text
+  :: forall small rest row
+   . Union small rest row
+  => ({ | small } -> String) -> PUI Web { | row } {}
+text f = textOf (\row -> f (unsafeCoerce row :: { | small }))
+
+-- | `text` for a leaf fed something other than a record row — the statuses,
+-- | which are `+→×` and read a **variant** payload (`textOf eventText` over
+-- | `eventText :: [ event :: String ] -> String`). Library plumbing: an
+-- | application's rows are records, so it writes `text`.
+textOf :: forall a. (a -> String) -> PUI Web a {}
+textOf f = wrap do
+  leaf <- unwrap textLeaf
+  pure { toUser: \v -> leaf.toUser (f v), fromUser: leaf.fromUser }
+
+-- | The bare text node the two above compute into.
+textLeaf :: PUI Web String {}
+textLeaf = wrap do
   parentNode <- gets _.parent
   newNode <- liftEffect $ do
     node <- createTextNode ""
@@ -233,7 +254,7 @@ text = wrap do
   propRef <- liftEffect $ Ref.new $ unsafeCoerce unit
   pure
     { toUser: \s -> do
-        setTextNodeValue node (Record.get (Proxy @l) s)
+        setTextNodeValue node s
         prop <- Ref.read propRef
         prop {}
     , fromUser: \prop -> Ref.write prop propRef
@@ -416,7 +437,7 @@ progress = wrap do
 -- | the output is built — `output # forCase @"booked" bookedLine` — and
 -- | let the event carry the bare facts.
 output :: PUI Web [ event :: String ] {}
-output = el "output" $ text @"line" # projected eventText
+output = el "output" $ textOf eventText
 
 -- the canonical status payload, read into the text leaf as its projection
 eventText :: [ event :: String ] -> String

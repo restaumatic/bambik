@@ -26,15 +26,15 @@ flightBookerMDC3 =
       ( Category.do
           ( bodyLarge $ RecordToRecord.do
               staticText "⚠ "
-              text @"problem" ) # shownWhen @"problem" bookingState
+              text _.problem ) # shownWhen @"problem" bookingState
           ( bodyLarge $ RecordToRecord.do
               staticText "A one-way flight on "
-              text @"date" ) # shownWhen @"one-way" bookingState
+              text _.date ) # shownWhen @"one-way" bookingState
           ( bodyLarge $ RecordToRecord.do
               staticText "A return flight: out "
-              text @"out"
+              text _.out
               staticText ", back "
-              text @"back" ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
+              text _.back ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
       button @"Book" { icon: "flight_takeoff" }
       indeterminateLinearProgress @"busy" # action (match { "Book": submit })
       snackbar # forCases bookingLine

@@ -30,18 +30,18 @@ signupFormMDC2 =
         ( body2 $ staticText "Pick a username to check its availability" ) # shownWhen @"unnamed" usernameStatus
         ( body2 $ RecordToRecord.do
             staticText "✗ "
-            text @"Username"
+            text _."Username"
             staticText " is already taken" ) # shownWhen @"taken" usernameStatus
         ( body2 $ RecordToRecord.do
             staticText "✓ "
-            text @"Username"
+            text _."Username"
             staticText " is available" ) # shownWhen @"available" usernameStatus
         ( subtitle2 $ RecordToRecord.do
             staticText "⚠ "
-            text @"problem" ) # shownWhen @"invalid" validation
+            text _.problem ) # shownWhen @"invalid" validation
         ( subtitle2 $ RecordToRecord.do
             staticText "Ready to sign up as "
-            text @"Username" ) # shownWhen @"ready" validation
+            text _."Username" ) # shownWhen @"ready" validation
         button @"Sign up" { icon: "person_add" } # toCases register
         VariantToRecord.do
           snackbar # forCase @"registered" welcomeLine

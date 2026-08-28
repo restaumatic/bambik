@@ -1,6 +1,6 @@
 module ScoreboardMDC2 (scoreboardMDC2) where
 
-import Prelude (Unit, show, (#), ($))
+import Prelude (Unit, show, (#), ($), (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
@@ -18,17 +18,17 @@ scoreboardMDC2 =
           every tickPeriod tick
           ( Category.do
               list ( ( listItem $ RecordToRecord.do
-                  text @"team"
+                  text _.team
                   staticText ": "
-                  text @"points" # projection show ) # shown ) # accumulated goal
+                  text (show <<< _.points) ) # shown ) # accumulated goal
               ( body2 $ Category.do
                   ( RecordToRecord.do
-                      text @"teams"
+                      text _.teams
                       staticText " teams on the board — leading: " ) # shown
                   ( RecordToRecord.do
-                      text @"team"
+                      text _.team
                       staticText " ("
-                      text @"points" # projection show
+                      text (show <<< _.points)
                       staticText ")" ) # shownWhen @"led" standing
                   (staticText "—") # shownWhen @"unled" standing ) # foreach @"key" boardSummary # muted ) # shown
       ) # mvu gameStart

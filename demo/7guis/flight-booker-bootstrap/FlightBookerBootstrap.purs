@@ -25,15 +25,15 @@ flightBookerBootstrap =
       ( Category.do
           ( p $ RecordToRecord.do
               staticText "⚠ "
-              text @"problem" ) # shownWhen @"problem" bookingState
+              text _.problem ) # shownWhen @"problem" bookingState
           ( p $ RecordToRecord.do
               staticText "A one-way flight on "
-              text @"date" ) # shownWhen @"one-way" bookingState
+              text _.date ) # shownWhen @"one-way" bookingState
           ( p $ RecordToRecord.do
               staticText "A return flight: out "
-              text @"out"
+              text _.out
               staticText ", back "
-              text @"back" ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
+              text _.back ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
       button @"Book" {}
       blank # action (match { "Book": submit })
       toast # forCases bookingLine

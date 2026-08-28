@@ -33,7 +33,7 @@ statTile config =
   tile $ RecordToRecord.do
     labelMedium $ staticText config.label
     ( div >>> "style" := "display: flex; align-items: baseline; gap: 6px;" $ RecordToRecord.do
-        displaySmall (text @"stat")
+        displaySmall (text _.stat)
         labelMedium $ staticText config.unit )
 
 gauge :: { label :: String } -> PUI Web { fraction :: Number } {}
@@ -41,7 +41,7 @@ gauge config =
   tile $ RecordToRecord.do
     labelMedium $ staticText config.label
     linearProgress @"fraction"
-    labelLarge $ text @"percent" # projected percentText
+    labelLarge $ text percentText
 
 trendChart :: { label :: String } -> PUI Web { trend :: Array Number } {}
 trendChart config =
@@ -57,9 +57,9 @@ leaderboard config =
   tile $ RecordToRecord.do
     labelMedium $ staticText config.label
     ( list ( ( listItem $ RecordToRecord.do
-        text @"name"
+        text _.name
         staticText " — "
-        text @"score" ) # foreach @"name" identity ) # muted ) # atField @"entries"
+        text _.score ) # foreach @"name" identity ) # muted ) # atField @"entries"
 
 rangePicker :: forall @l provided a ri ro. IsSymbol l => Lacks l () => Cons l (Maybe a) () ri => Cons l a () ro => Eq a => ConvertOptionsWithDefaults OptCaption { label :: String } { | provided } { label :: String } => { | provided } -> Array { value :: a, label :: String } -> PUI Web { | ri } { | ro }
 rangePicker provided options =

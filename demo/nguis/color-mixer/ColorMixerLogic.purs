@@ -1,6 +1,6 @@
 module ColorMixerLogic (applyPreset, duskViolet, hexText, mixOf, palette, rgb, rgbText) where
 
-import Prelude ((<>), (<<<), (==), max, min, show)
+import Prelude ((<>), (<<<), (==), max, min, show, (<<<))
 
 import Data.Array (find)
 import Data.Int (hexadecimal, round, toStringAs)

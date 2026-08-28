@@ -1,6 +1,6 @@
 module CellsHTML (cellsHTML) where
 
-import Prelude (Unit, (#), ($), (<>), (>>>))
+import Prelude (Unit, (#), ($), (<>), (>>>), (<<<))
 
 import CellsLogic (commit, gridRows, orderSheet, selectCell, selectedName)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
@@ -15,13 +15,13 @@ cellsHTML =
   body $ div $ ( Category.do
       ( p $ RecordToRecord.do
           staticText "Cell "
-          text @"selected" # projection selectedName ) # shown
+          text (selectedName <<< _.selected) ) # shown
       p ( label $ Category.do
           (staticText "Formula (e.g. =SUM(A0:A5)*2) ") # shown
           "size" := "32" $ input "text" # field @"Formula (e.g. =SUM(A0:A5)*2)" ) # settled commit
       ( div >>> "style" := "overflow: auto; max-height: 420px;" $
           ( table >>> "style" := "border-collapse: collapse; font-size: 13px;" $
-              ( tr $ ( clicked ( td >>> attrWith "style" cellFace $ text @"text" # forProperty ) ) # foreach @"domKey" _.cells ) # foreach @"rowKey" gridRows ) # toCase @"cellClicked" _.key ) # updated (match { cellClicked: selectCell })
+              ( tr $ ( clicked ( td >>> attrWith "style" cellFace $ text _.text ) ) # foreach @"domKey" _.cells ) # foreach @"rowKey" gridRows ) # toCase @"cellClicked" _.key ) # updated (match { cellClicked: selectCell })
   ) # mvu orderSheet
 cellFace :: { text :: String, kind :: [ header :: {}, cell :: {} ], status :: [ selected :: {}, unselected :: {} ] } -> String
 cellFace { kind, status } = match

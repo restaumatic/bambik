@@ -1,6 +1,6 @@
 module MeetingBookerFluent (meetingBookerFluent) where
 
-import Prelude (Unit, ($), (#))
+import Prelude (Unit, ($), (#), (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant.Case (caseText)
@@ -35,14 +35,14 @@ meetingBookerFluent =
       ( Category.do
           ( body1 $ RecordToRecord.do
               staticText "Plan: "
-              text @"Meeting title" # projection titleText
+              text (titleText <<< _."Meeting title")
               staticText " in the "
-              text @"Room" # projection roomText
+              text (roomText <<< _."Room")
               staticText ", "
-              text @"Duration (min)" # projection caseText
+              text (caseText <<< _."Duration (min)")
               staticText " min, "
-              text @"attendees" # projection headcount
+              text (headcount <<< _.attendees)
               staticText " attendees"
-              text @"Include a Teams link" # projection onlineNote ) # shown
+              text (onlineNote <<< _."Include a Teams link") ) # shown
           button @"Book the room" {} ) # provided @"complete" plan
       messageBar # forCase @"Book the room" bookedLine

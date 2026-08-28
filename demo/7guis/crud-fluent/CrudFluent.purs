@@ -1,6 +1,6 @@
 module CrudFluent (crudFluent) where
 
-import Prelude (Unit, bind, const, (#), ($), (<<<), (<>), (>>>))
+import Prelude (Unit, bind, const, (#), ($), (<<<), (<>), (>>>), (<<<))
 
 import CrudLogic (createPerson, deletePerson, entries, loadPeopleCatalogue, peopleDeleted, pick, refreshPeople, sharedPeopleCatalogue, updatePerson)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
@@ -25,9 +25,9 @@ crudFluent = do
             textField @"Surname" {}
             ( ul >>> "style" := "list-style: none; margin: 0; padding: 0; border: 1px solid var(--colorNeutralStroke1, #ccc); border-radius: 4px; max-height: 200px; overflow: auto; width: 100%;" $
                 ( clicked ( li >>> attrWith "style" entryFace $ ( RecordToRecord.do
-                    text @"Surname"
+                    text _."Surname"
                     staticText ", "
-                    text @"Name" ) # shown ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick })
+                    text _."Name" ) # shown ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick })
             ( Category.do
                 div $ RecordToVariant.do
                   button @"Create" {}

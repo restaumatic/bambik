@@ -1,6 +1,6 @@
 module CounterBootstrap (counterBootstrap) where
 
-import Prelude ((#), ($), Unit, show)
+import Prelude ((#), ($), Unit, show, (<<<))
 
 import CounterLogic (freshCount, increment)
 import Effect (Effect)
@@ -13,6 +13,6 @@ counterBootstrap :: Effect Unit
 counterBootstrap =
   body $
     card $ ( Category.do
-        h4 (text @"count" # projection show) # shown
+        h4 (text (show <<< _.count)) # shown
         button @"Count" {} # applied increment
     ) # mvu freshCount

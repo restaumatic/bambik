@@ -1,6 +1,6 @@
 module MovieBrowserMDC3 (movieBrowserMDC3) where
 
-import Prelude ((#), ($), Unit, show)
+import Prelude ((#), ($), Unit, show, (<<<))
 
 import Data.Variant (match)
 import Effect (Effect)
@@ -24,19 +24,19 @@ movieBrowserMDC3 =
               filterChip @"Cult" {}
               filterChip @"Oscar" {} )
           ( elevation1 $ titleMedium $ RecordToRecord.do
-              text @"count" # projection show
+              text (show <<< _.count)
               staticText " favorite" ) # shownWhen @"sole" favorites
           ( elevation1 $ titleMedium $ RecordToRecord.do
-              text @"count" # projection show
+              text (show <<< _.count)
               staticText " favorites" ) # shownWhen @"several" favorites
           list $
             ( clWhen _."Favorite" "mdc-deprecated-list-item--selected"
                 $ listItem $ ( Category.do
                     ( RecordToRecord.do
-                        span (text @"title")
-                        span (text @"year") # projection show
+                        span (text _.title)
+                        span (text _.year) # projection show
                         span ( RecordToRecord.do
                             staticText "★ "
-                            text @"rating" # projection ratingText ) ) # shown
+                            text (ratingText <<< _.rating) ) ) # shown
                     iconToggle @"Favorite" { onIcon: "star", offIcon: "star_border" } ) ) # foreach @"title" visibleMovies # toCase @"favored" favoriteMark # updated (match { favored: markFavorite })
       ) # mvu movieCatalogue

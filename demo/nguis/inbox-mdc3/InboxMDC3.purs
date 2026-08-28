@@ -1,6 +1,6 @@
 module InboxMDC3 (inboxMDC3) where
 
-import Prelude (identity, (#), ($), (<<<), Unit, const)
+import Prelude (identity, (#), ($), (<<<), Unit, const, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
@@ -19,24 +19,24 @@ inboxMDC3 =
     elevation5 $
       card $ ( Category.do
           ( bodySmall $ RecordToRecord.do
-              text @"messages" # projection unreadCountText
+              text (unreadCountText <<< _.messages)
               staticText " unread of "
-              text @"messages" # projection messageCountText
+              text (messageCountText <<< _.messages)
               staticText " messages" ) # shown
           listOf { selected: highlighted } mailboxRows
             ( span $ Category.do
                 (staticText "● ") # shownWhen @"unread" readState
                 ( RecordToRecord.do
-                    text @"sender"
+                    text _.sender
                     staticText " — "
-                    text @"subject" ) # shown ) # toCase @"opened" _.id # updated (match { opened: openMessage })
+                    text _.subject ) # shown ) # toCase @"opened" _.id # updated (match { opened: openMessage })
           ( Category.do
               ( RecordToRecord.do
-                  headlineSmall (text @"subject")
+                  headlineSmall (text _.subject)
                   bodyMedium RecordToRecord.do
                     staticText "From: "
-                    text @"sender"
-                  bodyLarge (text @"body")) # shown
+                    text _.sender
+                  bodyLarge (text _.body)) # shown
               iconButton @"Delete message" { icon: "delete" } ) # provided @"reading" messageView # updated (match { "Delete message": const requestDelete })
           ( Category.do
               ( dialog { title: "Delete the last message?" } $ RecordToVariant.do
