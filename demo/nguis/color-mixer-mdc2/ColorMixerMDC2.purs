@@ -22,8 +22,8 @@ colorMixerMDC2 =
               attrWith "style" swatchStyle $ div $ blank
               div >>> "style" := "display: flex; gap: 8px; margin-top: 10px;" $
                 ( clicked ( div >>> attrWith "title" _.name >>> attrWith "style" chipFace $ blank ) ) # foreach @"name" (const palette)) # toCase @"preset" _.name # updated (match { preset: applyPreset })
-          (body2 (text @"hex" # projected hexText)) # shown
-          (body2 (text @"rgb" # projected rgbText)) # shown
+          (body2 (text @"hex" _.hex hexText)) # shown
+          (body2 (text @"rgb" _.rgb rgbText)) # shown
       ) # mvu duskViolet
 chipFace :: { name :: String, mix :: { "Red" :: Number, "Green" :: Number, "Blue" :: Number } } -> String
 chipFace { mix } = chipStyle { mix }

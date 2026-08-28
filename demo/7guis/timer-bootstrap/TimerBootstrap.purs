@@ -1,6 +1,6 @@
 module TimerBootstrap (timerBootstrap) where
 
-import Prelude ((#), ($), Unit, const, show)
+import Prelude ((#), ($), Unit, const, show, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
@@ -18,9 +18,9 @@ timerBootstrap =
         ( RecordToRecord.do
             progress @"fraction" # projected fraction
             p RecordToRecord.do
-              text @"elapsed" # projection show
+              text @"elapsed" (show <<< _.elapsed)
               staticText "s / "
-              text @"Duration" # projection wholeSeconds
+              text @"Duration" (wholeSeconds <<< _."Duration")
               staticText "s" ) # shown
         sliderLive @"Duration" {}
         every tickPeriod tick

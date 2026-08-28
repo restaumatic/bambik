@@ -25,15 +25,15 @@ flightBookerFluent =
       ( Category.do
           ( body1 $ RecordToRecord.do
               staticText "⚠ "
-              text @"problem" ) # shownWhen @"problem" bookingState
+              text @"problem" _.problem ) # shownWhen @"problem" bookingState
           ( body1 $ RecordToRecord.do
               staticText "A one-way flight on "
-              text @"date" ) # shownWhen @"one-way" bookingState
+              text @"date" _.date ) # shownWhen @"one-way" bookingState
           ( body1 $ RecordToRecord.do
               staticText "A return flight: out "
-              text @"out"
+              text @"out" _.out
               staticText ", back "
-              text @"back" ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
+              text @"back" _.back ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
       button @"Book" {}
       blank # action (match { "Book": submit })
       messageBar # forCases bookingLine

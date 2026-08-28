@@ -19,24 +19,24 @@ inboxMDC2 =
     elevation20 $
       card $ ( Category.do
           ( caption $ RecordToRecord.do
-              text @"messages" # projection unreadCountText
+              text @"messages" (unreadCountText <<< _.messages)
               staticText " unread of "
-              text @"messages" # projection messageCountText
+              text @"messages" (messageCountText <<< _.messages)
               staticText " messages" ) # shown
           listOf { selected: highlighted } mailboxRows
             ( span $ Category.do
                 (staticText "● ") # shownWhen @"unread" readState
                 ( RecordToRecord.do
-                    text @"sender"
+                    text @"sender" _.sender
                     staticText " — "
-                    text @"subject" ) # shown ) # toCase @"opened" _.id # updated (match { opened: openMessage })
+                    text @"subject" _.subject ) # shown ) # toCase @"opened" _.id # updated (match { opened: openMessage })
           ( Category.do
               ( RecordToRecord.do
-                  headline6 (text @"subject")
+                  headline6 (text @"subject" _.subject)
                   body2 RecordToRecord.do
                     staticText "From: "
-                    text @"sender"
-                  body1 (text @"body")) # shown
+                    text @"sender" _.sender
+                  body1 (text @"body" _.body)) # shown
               iconButton @"Delete message" { icon: "delete" } ) # provided @"reading" messageView # updated (match { "Delete message": const requestDelete })
           ( Category.do
               ( dialog { title: "Delete the last message?" } $ RecordToVariant.do

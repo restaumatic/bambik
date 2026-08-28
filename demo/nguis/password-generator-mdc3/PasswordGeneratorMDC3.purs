@@ -23,9 +23,9 @@ passwordGeneratorMDC3 =
           toggleSwitch @"Symbols" {}
           ( bodyMedium $ RecordToRecord.do
               staticText "Strength: "
-              text @"strength" # projected strengthText ) # shown
+              text @"strength" _.strength strengthText ) # shown
           div >>> attr "style" "font-family: monospace; word-break: break-all;" >>> attr "id" "password" $
-            (text @"password") # shown
+            (text @"password" _.password) # shown
           ( Category.do
               button @"Generate" {}
               indeterminateLinearProgress @"busy" # action samplePassword # atCase @"Generate" ) # updated (match { generated: rememberPassword })

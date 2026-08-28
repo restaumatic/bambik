@@ -43,7 +43,7 @@ espressoBarMDC2 =
           ) # mvu usualOrder
           ( body2 $ RecordToRecord.do
               staticText "Your cup: "
-              text @"summary" # projected summaryText ) # shown
+              text @"summary" _.summary summaryText ) # shown
           ( ( div $ RecordToRecord.do
               caption $ staticText "Caffeine"
               linearProgress @"caffeine" ) # projected caffeineFraction ) # shown

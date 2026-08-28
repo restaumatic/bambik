@@ -29,9 +29,9 @@ crudHTML = do
               input "text" # field @"Surname" )
           ( ul >>> "style" := "list-style: none; margin: 0; padding: 0; border: 1px solid #ccc; max-height: 200px; overflow: auto; width: 100%;" $
               ( clicked ( li >>> attrWith "style" entryFace $ ( RecordToRecord.do
-                  text @"Surname"
+                  text @"Surname" _."Surname"
                   staticText ", "
-                  text @"Name" ) # shown ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick })
+                  text @"Name" _."Name" ) # shown ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick })
           ( Category.do
               div $ RecordToVariant.do
                 button (staticText "Create") # toCase @"create" identity

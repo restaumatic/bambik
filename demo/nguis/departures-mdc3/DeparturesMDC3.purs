@@ -18,12 +18,12 @@ departuresMDC3 =
           every tickPeriod tick
           ( Category.do
               list ( ( listItem $ RecordToRecord.do
-                  text @"code"
+                  text @"code" _.code
                   staticText " — "
-                  text @"status" ) # shown ) # dispatched arrival
+                  text @"status" _.status ) # shown ) # dispatched arrival
               bodyMedium ( RecordToRecord.do
                   staticText "Last update: "
-                  text @"code"
+                  text @"code" _.code
                   staticText " → "
-                  text @"status" ) # atField @"value" # forProperty ) # shown
+                  text @"status" _.status ) # atField @"value" # forProperty ) # shown
       ) # mvu boardOpening

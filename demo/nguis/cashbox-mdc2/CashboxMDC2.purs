@@ -1,6 +1,6 @@
 module CashboxMDC2 (cashboxMDC2) where
 
-import Prelude (identity, (#), ($), Unit)
+import Prelude (identity, (#), ($), Unit, (<<<))
 
 import CashboxLogic (applyDeposit, applyPayout, applyRefund, courierFee, customerDeposit, euros, openedTill, standardRefund)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
@@ -20,7 +20,7 @@ cashboxMDC2 =
       card $ ( Category.do
           ( headline6 $ RecordToRecord.do
               staticText "Till balance: €"
-              text @"balance" # projection euros ) # shown
+              text @"balance" (euros <<< _.balance) ) # shown
           ( Category.do
               RecordToVariant.do
                 button @"Refund a customer" { icon: "undo" } # with standardRefund
@@ -29,10 +29,10 @@ cashboxMDC2 =
               ( VariantToVariant.do
                   ( confirmed { title: "Refund the customer?", confirm: "Refund" } $ body1 $ RecordToRecord.do
                       staticText "Hand €"
-                      text @"amount" # projection euros
+                      text @"amount" (euros <<< _.amount)
                       staticText " back to the customer." ) # atCase @"Refund a customer" # toCase @"refunded" identity
                   ( confirmed { title: "Pay the courier?", confirm: "Pay" } $ body1 $ RecordToRecord.do
                       staticText "Hand €"
-                      text @"amount" # projection euros
+                      text @"amount" (euros <<< _.amount)
                       staticText " to the courier." ) # atCase @"Pay the courier" # toCase @"paidOut" identity ) # subChoice ) # updated (match { refunded: applyRefund, paidOut: applyPayout, "Take a deposit": applyDeposit })
       ) # mvu openedTill

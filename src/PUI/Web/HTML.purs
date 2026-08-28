@@ -78,6 +78,8 @@ module PUI.Web.HTML
   , tbody
   , td
   , text
+  , textLeaf
+  , lcmapLeaf
   , textArea
   , th
   , thead
@@ -106,9 +108,10 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Prim.Row (class Cons, class Union)
 import Prim.RowList (Nil) as RL
-import Record (get) as Record
+import Record (get, insert) as Record
 import Type.Proxy (Proxy(..))
 import PUI (Ocular, PUI, foreach, muted, projected)
+import Record.Unsafe.Union (unsafeUnion)
 import Unsafe.Coerce (unsafeCoerce)
 import PUI.Web (Node, Web, adoptHostDiagnostics, addClass, addEventListener, appendChild, attachable, attribute, clazz, createElementNS, createTextNode, documentBody, element, getValue, htmlNS, isFocused, onClickXY, removeAllChildren, removeAttribute, removeClass, runDomInNode, setAttribute, setChecked, setTextNodeValue, setValue)
 
@@ -124,14 +127,15 @@ import PUI.Web (Node, Web, adoptHostDiagnostics, addClass, addEventListener, app
 -- | no policy; the rung trails its content like every data concern:
 -- | `(headline6 $ …) # shown`.
 shown
-  :: forall read extra row
-   . Union read extra row
-  => PUI Web { | read } {} -> PUI Web { | row } { | row }
+  :: forall read extra row c out
+   . Union read extra row => Union c row out
+  => PUI Web { | read } { | c } -> PUI Web { | row } { | out }
 shown content = wrap do
   content' <- unwrap content
-  -- complete the content's wiring: its only possible emission is the
-  -- informationless {}, discarded lawfully (the content type says so)
-  liftEffect $ content'.fromUser \_ -> pure unit
+  -- the content's emission is the record of fields its leaves introduce
+  -- (`text @l f` emits `{ l = what it shows }`); the latest joins the row
+  latestRef <- liftEffect $ Ref.new (unsafeCoerce {} :: { | c })
+  liftEffect $ content'.fromUser \c -> Ref.write c latestRef
   propRef <- liftEffect $ Ref.new Nothing
   -- the content registers at build (its chrome exists before any feed, like
   -- every component's); feeding renders the narrow row it reads, then the
@@ -139,8 +143,9 @@ shown content = wrap do
   pure
     { toUser: \row -> do
         content'.toUser (unsafeCoerce row)
+        c <- Ref.read latestRef
         mProp <- Ref.read propRef
-        for_ mProp \prop -> prop row
+        for_ mProp \prop -> prop (unsafeUnion c row :: { | out })
     , fromUser: \prop -> Ref.write (Just prop) propRef
     }
 
@@ -217,12 +222,48 @@ shownEach proj item = recordToRecord (muted (foreach @l (\(r :: { | row }) -> pr
 -- | Show a string that changes — a readout, a total, a name in a list row.
 -- | (Wording that doesn't change is `staticText`.)
 -- |
+-- | The leaf states **both** halves of what it shows: its business label
+-- | and the projection computing the value from the current row —
+-- | `text @"firstName" computeFirstName`. The label is not decoration: the
+-- | leaf **emits `{ l = the shown value }`**, so a computed value becomes a
+-- | real field of the row from here on, readable by name downstream and
+-- | forgotten at the loop (`mvu`), never stored. A field read verbatim is
+-- | `text @"item" _.item`; a formatted one `text @"total" (euros <<< _.total)`;
+-- | a value computed from several fields `text @"status" statusLine` — one
+-- | leaf form where `projection`, `projected` and `forProperty` were three.
+-- |
 -- | A line glued together from several values is several `text` leaves side
 -- | by side, with `staticText` for the literal words between them: each
 -- | value is its own text node and updates on its own, and the sentence is
 -- | assembled where it is read rather than in the business code behind it.
-text :: forall @l r. IsSymbol l => Cons l String () r => PUI Web { | r } {}
-text = wrap do
+text
+  :: forall @l small rest row out
+   . IsSymbol l => Union small rest row => Cons l String () out
+  => ({ | small } -> String) -> PUI Web { | row } { | out }
+text f = wrap do
+  leaf <- unwrap (textLeaf :: PUI Web String {})
+  propRef <- liftEffect $ Ref.new Nothing
+  pure
+    { toUser: \row -> do
+        let shown' = f (unsafeCoerce row :: { | small })
+        leaf.toUser shown'
+        mProp <- Ref.read propRef
+        for_ mProp \prop -> prop (Record.insert (Proxy @l) shown' {})
+    , fromUser: \prop -> Ref.write (Just prop) propRef
+    }
+
+-- | `text` for a leaf fed something other than a record row — the `+→×`
+-- | statuses, which read a **variant** payload (`lcmapLeaf eventText` over
+-- | `eventText :: [ event :: String ] -> String`). It introduces no field:
+-- | a status ends a pipeline. Library plumbing; applications write `text`.
+lcmapLeaf :: forall a. (a -> String) -> PUI Web a {}
+lcmapLeaf f = wrap do
+  leaf <- unwrap textLeaf
+  pure { toUser: \v -> leaf.toUser (f v), fromUser: leaf.fromUser }
+
+-- | The bare text node the two above compute into.
+textLeaf :: PUI Web String {}
+textLeaf = wrap do
   parentNode <- gets _.parent
   newNode <- liftEffect $ do
     node <- createTextNode ""
@@ -233,7 +274,7 @@ text = wrap do
   propRef <- liftEffect $ Ref.new $ unsafeCoerce unit
   pure
     { toUser: \s -> do
-        setTextNodeValue node (Record.get (Proxy @l) s)
+        setTextNodeValue node s
         prop <- Ref.read propRef
         prop {}
     , fromUser: \prop -> Ref.write prop propRef
@@ -416,7 +457,7 @@ progress = wrap do
 -- | the output is built — `output # forCase @"booked" bookedLine` — and
 -- | let the event carry the bare facts.
 output :: PUI Web [ event :: String ] {}
-output = el "output" $ text @"line" # projected eventText
+output = el "output" $ lcmapLeaf eventText
 
 -- the canonical status payload, read into the text leaf as its projection
 eventText :: [ event :: String ] -> String

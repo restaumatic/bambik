@@ -49,7 +49,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import PUI (Ocular, PUI, projected)
-import PUI.Web.HTML (cl, clicked, div, el, staticText, text, (:=))
+import PUI.Web.HTML (cl, clicked, div, el, staticText, text, (:=), lcmapLeaf)
 import PUI.Web (Node, Web, OptCaption(..), staticHTML, addEventListener, attribute, element, getChecked, getValue, removeAttribute, setAttribute, setChecked, setValue)
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
@@ -189,7 +189,7 @@ slider :: forall @l r rest provided. IsSymbol l => Cons l { current :: Number, m
 slider provided = let config = convertOptionsWithDefaults OptCaption { label: reflectSymbol (Proxy @l) } provided in field @l $ "name" := reflectSymbol (Proxy @l) $ el "fluent-field" >>> "label-position" := "above" $ wrap do
   readout <- unwrap $ (el "fluent-label" >>> "slot" := "label" >>> "style" := "display: flex; justify-content: space-between; width: 100%;" $ wrap do
       _ <- unwrap (staticText config.label)
-      unwrap (el "span" >>> "style" := "color: var(--colorNeutralForeground3, #616161);" $ text @"readout"))
+      unwrap (el "span" >>> "style" := "color: var(--colorNeutralForeground3, #616161);" $ text @"readout" _.readout))
   -- the readout is written, never listened to; text's echo needs a listener
   liftEffect $ readout.fromUser \_ -> pure unit
   element "fluent-slider" (pure unit)
@@ -357,7 +357,7 @@ messageBar :: PUI Web [ event :: String ] {}
 messageBar = wrap do
   liftEffect $ ensureStyle "fluent-toast" toastCss
   w <- unwrap $ (el "fluent-message-bar" >>> "intent" := "success" $
-    text @"line" # projected eventText) # cl "fluent-toast"
+    lcmapLeaf eventText) # cl "fluent-toast"
   node <- gets _.sibling
   pure
     { toUser: \i -> do

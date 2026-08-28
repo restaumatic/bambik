@@ -1,6 +1,6 @@
 module AuctionMDC3 (auctionMDC3) where
 
-import Prelude ((#), ($), Unit)
+import Prelude ((#), ($), Unit, (<<<))
 
 import AuctionLogic (bid, dollars, noBids, openingBid, raiseTop)
 import Data.Profunctor.Row.RecordToRecord (feedback)
@@ -18,10 +18,10 @@ auctionMDC3 =
       card $ ( Category.do
           ( bodyMedium $ RecordToRecord.do
               staticText "Your current bid: $"
-              text @"Your bid ($)" # projection bid ) # shown
+              text @"Your bid ($)" (bid <<< _."Your bid ($)") ) # shown
           ( Category.do
               sliderLive @"Your bid ($)" {} # settled raiseTop
               ( headlineSmall $ RecordToRecord.do
                   staticText "Highest bid so far: $"
-                  text @"top" # projection dollars ) # shown ) # feedback noBids
+                  text @"top" (dollars <<< _.top) ) # shown ) # feedback noBids
       ) # mvu openingBid

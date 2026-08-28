@@ -1,6 +1,6 @@
 module TimerFluent (timerFluent) where
 
-import Prelude ((#), ($), Unit, const, show)
+import Prelude ((#), ($), Unit, const, show, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
@@ -18,9 +18,9 @@ timerFluent =
         ( RecordToRecord.do
             progressBar @"fraction" # projected fraction
             body1 RecordToRecord.do
-              text @"elapsed" # projection show
+              text @"elapsed" (show <<< _.elapsed)
               staticText "s / "
-              text @"Duration" # projection wholeSeconds
+              text @"Duration" (wholeSeconds <<< _."Duration")
               staticText "s" ) # shown
         slider @"Duration" {}
         every tickPeriod tick

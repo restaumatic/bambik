@@ -22,18 +22,18 @@ restaurantMenu =
       hr
     div >>> cl "courses" $
       ( section >>> cl "course" $ RecordToRecord.do
-          h2 (text @"name")
+          h2 (text @"name" _.name)
           ul >>> cl "dishes" $
             ( li >>> cl "dish" $ RecordToRecord.do
                 div >>> cl "dish-head" $ RecordToRecord.do
-                  span >>> cl "dish-name" $ text @"name"
+                  span >>> cl "dish-name" $ text @"name" _.name
                   static (span >>> cl "dish-dots")
                   span >>> cl "dish-price" $ RecordToRecord.do
                     staticText "€"
-                    text @"price"
-                p >>> cl "dish-desc" $ text @"description"
+                    text @"price" _.price
+                p >>> cl "dish-desc" $ text @"description" _.description
                 span >>> cl "tags" $
-                  ( span >>> cl "tag" $ text @"tag" # forProperty ) # foreach @"tag" (map { tag: _ }) # atField @"tags" ) # foreach @"name" identity # atField @"dishes" ) # foreach @"name" identity # atField @"courses"
+                  ( span >>> cl "tag" $ text @"tag" _.tag ) # foreach @"tag" (map { tag: _ }) # atField @"tags" ) # foreach @"name" identity # atField @"dishes" ) # foreach @"name" identity # atField @"courses"
     blockquote >>> cl "chef-note" $ RecordToRecord.do
       p (staticText "Every plate is built from a few honest parts that compose into something whole — the same idea that built this page.")
       p >>> cl "attribution" $ staticText "— from the kitchen"

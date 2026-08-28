@@ -1,6 +1,6 @@
 module PotluckMDC3 (potluckMDC3) where
 
-import Prelude (identity, (#), ($), Unit)
+import Prelude (identity, (#), ($), Unit, (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
@@ -18,18 +18,18 @@ potluckMDC3 =
     elevation5 $
       card $ ( Category.do
           ( bodyMedium $ RecordToRecord.do
-              text @"guests" # projection guestCount
+              text @"guests" (guestCount <<< _.guests)
               staticText " guests invited — everyone picks one dish; the menu prints once the table is complete." ) # shown
           ( list $
               ( listItem $ RecordToRecord.do
-                  titleMedium (text @"name")
+                  titleMedium (text @"name" _.name)
                   segmentedButton @"Dish"
                     [ choice @"Salad", choice @"Lasagna", choice @"Pavlova" ] ) # acted @"name" ) # field @"guests"
           headlineSmall $ Category.do
             (staticText "On the table: ") # shown
             ( span $ RecordToRecord.do
-                text @"name"
+                text @"name" _.name
                 staticText "’s "
-                text @"Dish" # projection caseText
+                text @"Dish" (caseText <<< _."Dish")
                 staticText ", " ) # foreach @"name" identity # field @"guests"
       ) # with invitation

@@ -19,8 +19,8 @@ paymentMDC3 =
       card $ ( Category.do
           ( headlineSmall $ RecordToRecord.do
               staticText "Amount due: $"
-              text @"amount" # projection show ) # shown
-          (bodyMedium (text @"status") # projected statusLine) # shown
+              text @"amount" (show <<< _.amount) ) # shown
+          (bodyMedium (text @"status" _.status) # projected statusLine) # shown
           ( Category.do
               button @"Charge card" { icon: "credit_card" } # toCases startCharge
               ( Category.do

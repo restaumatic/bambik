@@ -1,6 +1,6 @@
 module ShoppingCartMDC2 (shoppingCartMDC2) where
 
-import Prelude (Unit, const, (#), ($))
+import Prelude (Unit, const, (#), ($), (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
@@ -17,18 +17,18 @@ shoppingCartMDC2 =
     elevation20 $
       card $ ( Category.do
           listOf {} productCatalogue ( RecordToRecord.do
-              text @"name"
+              text @"name" _.name
               staticText " · $"
-              text @"unitPrice" # projection formatMoney ) # toCase @"productPicked" { product: _ } # updated (match { productPicked: addUnit })
+              text @"unitPrice" (formatMoney <<< _.unitPrice) ) # toCase @"productPicked" { product: _ } # updated (match { productPicked: addUnit })
           dataTable { label: "Cart", columns: [ "Product", "Qty", "Total" ] }
             ( ( clicked $ dataRow RecordToRecord.do
-                  dataCell (text @"product")
-                  dataCell (text @"quantity")
+                  dataCell (text @"product" _.product)
+                  dataCell (text @"quantity" _.quantity)
                   dataCell ( RecordToRecord.do
                       staticText "$"
-                      text @"lineTotal" )) # foreach @"product" cartLines ) # toCase @"linePicked" _.product # updated (match { linePicked: removeUnit })
+                      text @"lineTotal" _.lineTotal )) # foreach @"product" cartLines ) # toCase @"linePicked" _.product # updated (match { linePicked: removeUnit })
           ( body1 $ RecordToRecord.do
               staticText "Total: $"
-              text @"order" # projection grandTotalText ) # shown
+              text @"order" (grandTotalText <<< _.order) ) # shown
           button @"Empty cart" {} # with emptyCart # updated (match { "Empty cart": const })
       ) # mvu emptyCart

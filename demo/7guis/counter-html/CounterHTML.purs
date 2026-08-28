@@ -1,6 +1,6 @@
 module CounterHTML (counterHTML) where
 
-import Prelude ((#), ($), Unit, identity, show)
+import Prelude ((#), ($), Unit, identity, show, (<<<))
 
 import CounterLogic (freshCount, increment)
 import Effect (Effect)
@@ -11,6 +11,6 @@ import QualifiedDo.Category as Category
 counterHTML :: Effect Unit
 counterHTML =
   body $ div $ ( Category.do
-      h4 (text @"count" # projection show) # shown
+      h4 (text @"count" (show <<< _.count)) # shown
       button (staticText "Count") # toCase @"increment" identity # applied increment
   ) # mvu freshCount

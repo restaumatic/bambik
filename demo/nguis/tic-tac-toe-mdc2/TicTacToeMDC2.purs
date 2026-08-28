@@ -17,17 +17,17 @@ ticTacToeMDC2 =
     elevation20 $
       card $ ( Category.do
           ( headline6 $ RecordToRecord.do
-              text @"mark"
+              text @"mark" _.mark
               staticText " wins" ) # shownWhen @"won" gameOutcome
           (headline6 (staticText "Draw")) # shownWhen @"drawn" gameOutcome
           ( headline6 $ RecordToRecord.do
-              text @"mark"
+              text @"mark" _.mark
               staticText " to move" ) # shownWhen @"toMove" gameOutcome
           ( ( div >>> "style" := "display: grid; grid-template-columns: repeat(3, 72px); gap: 4px; width: max-content; margin-bottom: 10px;" $
                   ( clicked
                       ( div
                           >>> attrWith "style" cellFace
-                          $ text @"mark" # forProperty )) # foreach @"key" cells ) # toCase @"cellPicked" _.key ) # updated (match { cellPicked: claimCell })
+                          $ text @"mark" _.mark )) # foreach @"key" cells ) # toCase @"cellPicked" _.key ) # updated (match { cellPicked: claimCell })
           button @"New game" { icon: "replay" } # with openingPosition # updated (match { "New game": const })
       ) # mvu openingPosition
 cellFace :: { mark :: String, line :: [ winning :: {}, plain :: {} ] } -> String

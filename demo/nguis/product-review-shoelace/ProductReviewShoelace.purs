@@ -1,6 +1,6 @@
 module ProductReviewShoelace (productReviewShoelace) where
 
-import Prelude (Unit, ($), (#))
+import Prelude (Unit, ($), (#), (<<<))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant.Case (caseText)
@@ -28,10 +28,10 @@ productReviewShoelace =
       ) # mvu freshImpression
       ( p $ RecordToRecord.do
           staticText "Preview: "
-          text @"Overall rating" # projection starGlyphs
-          text @"Headline" # projection headlineQuote
+          text @"Overall rating" (starGlyphs <<< _."Overall rating")
+          text @"Headline" (headlineQuote <<< _."Headline")
           staticText " · owned "
-          text @"How long have you owned it?" # projection caseText
-          text @"I'd recommend it to a friend" # projection recommendNote ) # shown
+          text @"How long have you owned it?" (caseText <<< _."How long have you owned it?")
+          text @"I'd recommend it to a friend" (recommendNote <<< _."I'd recommend it to a friend") ) # shown
       button @"Submit review" {}
       toast # forCase @"Submit review" submittedLine
