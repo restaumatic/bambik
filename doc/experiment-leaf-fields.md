@@ -70,3 +70,43 @@ The label is a real field of the row (L3 satisfied), the value is
 computed once and readable by name, nothing collides because the field is
 declared once per stage rather than once per leaf, and the merge and the
 oculars are untouched. It is green across the full stack.
+
+## Follow-up: keeping `Ocular` shape-preserving (decision: it must stay `p i o -> p i o`)
+
+With that fixed, the design closes a triangle — all three cannot hold:
+
+1. `Ocular p = forall a b. Optic p a b a b` (shape-preserving, by decision)
+2. `text @l f` emits `l` into the row (the requested API)
+3. `f`'s footprint is inferred, so one writes `_.count` rather than an annotation
+
+- **1 + 2** forces the leaf to be `{}`-output, so the projection's footprint
+  is an open `Union small rest row` — which cannot be solved from `_.count`
+  (`{ count :: a | r }`). Measured: 16 modules fail with `Union`/`Nub`
+  ambiguity. Breaks 3.
+- **2 + 3** makes the leaf shape-changing (`row → { l }`), which no `Ocular`
+  can wrap: `h4 (text @l f)` is rejected while `headline4 w = h4 w # cl "…"`
+  is accepted only because being written applied lets its rows instantiate
+  per call. Breaks 1.
+- **1 + 3** is a `{}`-output leaf that emits nothing. Breaks 2.
+
+The remaining corner — give up subsumption, let the projection read the
+**whole** row exactly (`({ | row } -> String)`, nothing to infer) — was
+tested and is worse: **30 modules**, because a shared helper like
+`show <<< _.count` must then typecheck at every distinct model row.
+
+Renaming the colliding labels (`formattedCount`, `labelText`,
+`readoutText`, `problemLine`) does work and is worth keeping as an idiom,
+but it does not rescue the design: the collision was never the binding
+constraint, the `Ocular` shape was.
+
+**Conclusion.** With `Ocular` shape-preserving, a display leaf cannot both
+render and contribute a field. The two jobs split at the **stage**, which
+is `derived`:
+
+```purescript
+( h4 (text @"formattedCount") ) # shown # derived { formattedCount: show <<< _.count }
+```
+
+The leaf reads a field by name (L3 satisfied, `{}`-output, ocular-safe);
+the stage declares the field once, outside every ocular, where its row is
+concrete. That is `research/derived-fields`, green across the full stack.
