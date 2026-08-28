@@ -1,10 +1,11 @@
-module ProductReviewLogic (freshImpression, headlineQuote, recommendNote, starGlyphs, submittedLine) where
+module ProductReviewLogic (freshImpression, headlineQuote, previewLine, recommendNote, starGlyphs, submittedLine) where
 
 import Prelude ((<>), (-))
 
 import Data.Int (round)
 import Data.Monoid (power)
 import Data.String (trim)
+import Data.Variant.Case (caseText)
 
 freshImpression :: { "Overall rating" :: { current :: Number, max :: Int }, "Headline" :: String, "Your review" :: String, "How long have you owned it?" :: [ "less than a month" :: {}, "1–12 months" :: {}, "more than a year" :: {} ], "I'd recommend it to a friend" :: Boolean, "Nickname" :: String }
 freshImpression =
@@ -38,3 +39,9 @@ starGlyphs { current, max } = power "★" (round current) <> power "☆" (max - 
 
 maxStars :: Int
 maxStars = 5
+
+previewLine :: { "Overall rating" :: Number, "Headline" :: String, "How long have you owned it?" :: [ "under a month" :: {}, "a few months" :: {}, "over a year" :: {} ], "I'd recommend it to a friend" :: Boolean } -> String
+previewLine review =
+  "Preview: " <> starGlyphs review."Overall rating" <> headlineQuote review."Headline"
+    <> " · owned " <> caseText review."How long have you owned it?"
+    <> recommendNote review."I'd recommend it to a friend"

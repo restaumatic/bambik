@@ -1,4 +1,6 @@
-module CheckoutLogic (cartStep, checkoutStep, freshOrder, goneBack, goneOn, onwardFrom, orderPlaced, orderStatus, previousOf) where
+module CheckoutLogic (cartStep, checkoutStep, freshOrder, goneBack, goneOn, onwardFrom, orderPlaced, orderStatus, previousOf, receiptLine) where
+
+import Prelude ((<>))
 
 import Data.Variant (match)
 
@@ -51,3 +53,6 @@ orderPlaced = { status: .placed {} }
 -- the order's status, a placed order carrying its receipt
 orderStatus :: { item :: String, address :: String, card :: String, status :: [ pending :: {}, placed :: {} ] } -> [ pending :: {}, placed :: { item :: String, address :: String, card :: String } ]
 orderStatus { item, address, card, status } = match { pending: \_ -> .pending {}, placed: \_ -> .placed { item, address, card } } status
+
+receiptLine :: { item :: String, address :: String, card :: String } -> String
+receiptLine { item, address, card } = "Order placed: " <> item <> " → " <> address <> " (card " <> card <> ")"

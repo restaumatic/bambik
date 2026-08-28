@@ -9,7 +9,7 @@ import PUI (action, atCase, forProperty, mvu, projection, toCase, updated)
 import PUI.Web.HTML (shown, body, staticText, text)
 import PUI.Web.MDC3 (bodyLarge, bodySmall, card, elevation5, displayLarge, headlineMedium, iconButton, indeterminateCircularProgress, listOf, simpleDialog)
 import QualifiedDo.Category as Category
-import WeatherLogic (cityText, conditionText, fetchReport, forecastRequests, humidityText, isCurrent, rememberReport, temperatureText, warsawBulletin, windText)
+import WeatherLogic (atmosphereLine, conditionsLine, fetchReport, forecastRequests, isCurrent, rememberReport, temperatureText, warsawBulletin)
 
 weatherMDC3 :: Effect Unit
 weatherMDC3 =
@@ -23,15 +23,9 @@ weatherMDC3 =
               text @"report" (temperatureText <<< _.report)
               staticText " °C" ) # shown
           ( headlineMedium $ RecordToRecord.do
-              text @"report" (conditionText <<< _.report)
-              staticText " in "
-              text @"report" (cityText <<< _.report) ) # shown
+              text @"conditions" conditionsLine ) # shown
           ( bodyLarge $ RecordToRecord.do
-              staticText "Humidity "
-              text @"report" (humidityText <<< _.report)
-              staticText "% · Wind "
-              text @"report" (windText <<< _.report)
-              staticText " km/h" ) # shown
+              text @"atmosphere" atmosphereLine ) # shown
           ( bodySmall $ RecordToRecord.do
               staticText "Simulated service · "
               text @"servedReports" (show <<< _.servedReports)

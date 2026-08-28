@@ -1,6 +1,6 @@
-module QuizLogic (answer, freshQuizRun, progressFraction, questionCountText, questionNumberText, quizPhase) where
+module QuizLogic (answer, finalScoreLine, freshQuizRun, progressFraction, progressLine, questionCountText, questionNumberText, quizPhase) where
 
-import Prelude (show, (+), (/), (==), min)
+import Prelude (show, (+), (/), (==), (<>), min)
 
 import Data.Array (index, length, mapWithIndex)
 import Data.Int (toNumber)
@@ -37,3 +37,9 @@ questionNumberText question = show (min (question + 1) (length questionCatalogue
 
 questionCountText :: String
 questionCountText = show (length questionCatalogue)
+
+progressLine :: { question :: Int, correct :: Int } -> String
+progressLine run = "Question " <> questionNumberText run.question <> " of " <> questionCountText <> " · Score " <> show run.correct
+
+finalScoreLine :: { correct :: Int, total :: Int } -> String
+finalScoreLine { correct, total } = "Final score: " <> show correct <> " / " <> show total

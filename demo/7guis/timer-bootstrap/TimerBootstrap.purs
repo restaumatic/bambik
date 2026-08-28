@@ -9,7 +9,7 @@ import PUI (every, projection, mvu, projected, updated, with)
 import PUI.Web.Bootstrap (button, card, progress, sliderLive)
 import PUI.Web.HTML (shown, body, p, staticText, text)
 import QualifiedDo.Category as Category
-import TimerLogic (fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod, wholeSeconds)
+import TimerLogic (elapsedLine, fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod)
 
 timerBootstrap :: Effect Unit
 timerBootstrap =
@@ -18,10 +18,7 @@ timerBootstrap =
         ( RecordToRecord.do
             progress @"fraction" # projected fraction
             p RecordToRecord.do
-              text @"elapsed" (show <<< _.elapsed)
-              staticText "s / "
-              text @"Duration" (wholeSeconds <<< _."Duration")
-              staticText "s" ) # shown
+              text @"elapsed" elapsedLine ) # shown
         sliderLive @"Duration" {}
         every tickPeriod tick
         button @"Reset" {} # with nothingElapsed # updated (match { "Reset": const })

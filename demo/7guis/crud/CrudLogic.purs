@@ -1,6 +1,6 @@
-module CrudLogic (createPerson, deletePerson, entries, isSelected, loadPeopleCatalogue, peopleDeleted, pick, refreshPeople, sharedPeopleCatalogue, updatePerson) where
+module CrudLogic (createPerson, deletePerson, entries, entryLine, isSelected, loadPeopleCatalogue, peopleDeleted, pick, refreshPeople, sharedPeopleCatalogue, updatePerson) where
 
-import Prelude ((<$>), (==), bind, discard, pure)
+import Prelude ((<$>), (==), (<>), bind, discard, pure)
 
 import Data.Array (deleteAt, filter, index, mapWithIndex, snoc, updateAt)
 import Data.Maybe (Maybe(..), fromMaybe)
@@ -73,3 +73,6 @@ entries { "Filter prefix (surname)": prefix, selected, people } =
 
 isSelected :: { key :: Int, "Name" :: String, "Surname" :: String, status :: [ selected :: {}, unselected :: {} ] } -> Boolean
 isSelected { status } = match { selected: \_ -> true, unselected: \_ -> false } status
+
+entryLine :: { key :: Int, "Name" :: String, "Surname" :: String, status :: [ selected :: {}, unselected :: {} ] } -> String
+entryLine { "Name": name, "Surname": surname } = surname <> ", " <> name

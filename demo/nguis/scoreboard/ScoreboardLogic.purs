@@ -1,4 +1,6 @@
-module ScoreboardLogic (boardSummary, gameStart, goal, standing, tick, tickPeriod) where
+module ScoreboardLogic (boardSummary, gameStart, goal, leaderLine, standing, standingLine, tick, tickPeriod) where
+
+import Prelude ((<>))
 
 import Prelude (show, (+), (==), mod)
 
@@ -40,3 +42,9 @@ pick options i = fromMaybe "" (index options (i `mod` length options))
 
 teams :: Array String
 teams = [ "Owls", "Foxes", "Herons" ]
+
+standingLine :: { team :: String, points :: Int } -> String
+standingLine { team, points } = team <> ": " <> show points
+
+leaderLine :: { team :: String, points :: Int } -> String
+leaderLine { team, points } = team <> " (" <> show points <> ")"

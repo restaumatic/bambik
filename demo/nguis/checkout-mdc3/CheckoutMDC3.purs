@@ -2,7 +2,7 @@ module CheckoutMDC3 (checkoutMDC3) where
 
 import Prelude ((#), ($), Unit, const)
 
-import CheckoutLogic (cartStep, checkoutStep, freshOrder, goneBack, goneOn, onwardFrom, orderPlaced, orderStatus, previousOf)
+import CheckoutLogic (cartStep, checkoutStep, freshOrder, goneBack, goneOn, onwardFrom, orderPlaced, orderStatus, previousOf, receiptLine)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Profunctor.Row.RecordToVariant (folding)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
@@ -33,11 +33,5 @@ checkoutMDC3 =
                 button @"Back" {} # toCases goneBack # provided @"back" previousOf
                 button @"Place order" { icon: "shopping_cart_checkout" } # provided @"payment" checkoutStep ) # folding @"next" cartStep # updated (match { "Place order": const (const orderPlaced) })
           ( bodyMedium $ RecordToRecord.do
-              staticText "Order placed: "
-              text @"item" _.item
-              staticText " → "
-              text @"address" _.address
-              staticText " (card "
-              text @"card" _.card
-              staticText ")" ) # shownWhen @"placed" orderStatus
+              text @"receipt" receiptLine ) # shownWhen @"placed" orderStatus
       ) # mvu freshOrder

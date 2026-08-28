@@ -1,4 +1,4 @@
-module InboxLogic (composeMessage, deleteOpened, deletionOf, highlighted, inboxZeroLine, keepMessages, mailboxRows, messageCountText, mondayMail, messageView, openMessage, readState, requestDelete, sortBySender, sortBySubject, sortUnreadFirst, unreadCountText) where
+module InboxLogic (composeMessage, deleteOpened, deletionOf, fromLine, highlighted, inboxZeroLine, keepMessages, mailboxLine, mailboxRows, messageCountText, messageView, mondayMail, openMessage, readState, requestDelete, rowLine, sortBySender, sortBySubject, sortUnreadFirst, unreadCountText) where
 
 import Prelude ((<>), (#), (+), (==), (||), comparing, map, not, show)
 
@@ -91,3 +91,12 @@ sortUnreadFirst m@{ messages } = m { messages = sortBy (comparing readRank) mess
 
 readRank :: { id :: Int, sender :: String, subject :: String, body :: String, status :: [ unread :: {}, read :: {} ] } -> Int
 readRank { status } = match { unread: \_ -> 0, read: \_ -> 1 } status
+
+mailboxLine :: { messages :: Array { id :: Int, sender :: String, subject :: String, body :: String, status :: [ unread :: {}, read :: {} ] } } -> String
+mailboxLine { messages } = unreadCountText messages <> " unread of " <> messageCountText messages <> " messages"
+
+rowLine :: { id :: Int, sender :: String, subject :: String, status :: [ unread :: {}, read :: {} ], emphasis :: [ highlighted :: {}, plain :: {} ] } -> String
+rowLine { sender, subject } = sender <> " — " <> subject
+
+fromLine :: { sender :: String } -> String
+fromLine { sender } = "From: " <> sender

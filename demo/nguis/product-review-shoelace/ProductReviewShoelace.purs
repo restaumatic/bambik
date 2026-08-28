@@ -5,7 +5,7 @@ import Prelude (Unit, ($), (#), (<<<))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant.Case (caseText)
 import Effect (Effect)
-import ProductReviewLogic (freshImpression, headlineQuote, recommendNote, starGlyphs, submittedLine)
+import ProductReviewLogic (freshImpression, previewLine, submittedLine)
 import PUI (forCase, mvu, projection, required)
 import PUI.Web (choice)
 import PUI.Web.HTML (shown, body, p, staticText, text)
@@ -27,11 +27,6 @@ productReviewShoelace =
           divider # shown
       ) # mvu freshImpression
       ( p $ RecordToRecord.do
-          staticText "Preview: "
-          text @"Overall rating" (starGlyphs <<< _."Overall rating")
-          text @"Headline" (headlineQuote <<< _."Headline")
-          staticText " · owned "
-          text @"How long have you owned it?" (caseText <<< _."How long have you owned it?")
-          text @"I'd recommend it to a friend" (recommendNote <<< _."I'd recommend it to a friend") ) # shown
+          text @"preview" previewLine ) # shown
       button @"Submit review" {}
       toast # forCase @"Submit review" submittedLine

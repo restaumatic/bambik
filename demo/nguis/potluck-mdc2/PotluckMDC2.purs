@@ -5,7 +5,7 @@ import Prelude (identity, (#), ($), Unit, (<<<))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
 import Data.Variant.Case (caseText)
-import PotluckLogic (guestCount, invitation)
+import PotluckLogic (guestCount, guestDish, invitation)
 import PUI (acted, field, foreach, projection, with)
 import PUI.Web (choice)
 import PUI.Web.HTML (shown, body, span, staticText, text)
@@ -28,8 +28,5 @@ potluckMDC2 =
           headline6 $ Category.do
             (staticText "On the table: ") # shown
             ( span $ RecordToRecord.do
-                text @"name" _.name
-                staticText "’s "
-                text @"Dish" (caseText <<< _."Dish")
-                staticText ", " ) # foreach @"name" identity # field @"guests"
+                text @"dish" guestDish ) # foreach @"name" identity # field @"guests"
       ) # with invitation

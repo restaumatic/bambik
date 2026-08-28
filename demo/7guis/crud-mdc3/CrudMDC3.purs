@@ -2,7 +2,7 @@ module CrudMDC3 (crudMDC3) where
 
 import Prelude (Unit, bind, const, (#), ($), (<<<))
 
-import CrudLogic (createPerson, deletePerson, entries, isSelected, loadPeopleCatalogue, peopleDeleted, pick, refreshPeople, sharedPeopleCatalogue, updatePerson)
+import CrudLogic (createPerson, deletePerson, entries, entryLine, isSelected, loadPeopleCatalogue, peopleDeleted, pick, refreshPeople, sharedPeopleCatalogue, updatePerson)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
@@ -25,9 +25,7 @@ crudMDC3 = do
               filledTextField @"Name" {}
               filledTextField @"Surname" {}
               listOf { selected: isSelected } entries ( ( RecordToRecord.do
-                  text @"Surname" _."Surname"
-                  staticText ", "
-                  text @"Name" _."Name" ) # shown ) # toCase @"picked" _.key # updated (match { picked: pick })
+                  text @"entry" entryLine ) # shown ) # toCase @"picked" _.key # updated (match { picked: pick })
               ( Category.do
                   cardActions $ RecordToVariant.do
                     button @"Create" {}

@@ -2,7 +2,7 @@ module CrudHTML (crudHTML) where
 
 import Prelude (identity, (#), ($), (<<<), (<>), (>>>), Unit, bind, const)
 
-import CrudLogic (createPerson, deletePerson, entries, loadPeopleCatalogue, peopleDeleted, pick, refreshPeople, sharedPeopleCatalogue, updatePerson)
+import CrudLogic (createPerson, deletePerson, entries, entryLine, loadPeopleCatalogue, peopleDeleted, pick, refreshPeople, sharedPeopleCatalogue, updatePerson)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
@@ -29,9 +29,7 @@ crudHTML = do
               input "text" # field @"Surname" )
           ( ul >>> "style" := "list-style: none; margin: 0; padding: 0; border: 1px solid #ccc; max-height: 200px; overflow: auto; width: 100%;" $
               ( clicked ( li >>> attrWith "style" entryFace $ ( RecordToRecord.do
-                  text @"Surname" _."Surname"
-                  staticText ", "
-                  text @"Name" _."Name" ) # shown ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick })
+                  text @"entry" entryLine ) # shown ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick })
           ( Category.do
               div $ RecordToVariant.do
                 button (staticText "Create") # toCase @"create" identity

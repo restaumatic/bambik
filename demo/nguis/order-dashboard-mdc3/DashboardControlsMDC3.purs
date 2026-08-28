@@ -17,6 +17,7 @@ import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.String (joinWith)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Prim.Row (class Cons, class Lacks)
+import OrderDashboardLogic (entryLine)
 import PUI (atField, muted, Ocular, PUI, asField, blank, foreach, projected)
 import PUI.Web.HTML (attrWith, div, staticText, text, (:=))
 import PUI.Web.MDC3 (displaySmall, labelLarge, labelMedium, linearProgress, list, listItem, segmentedButton)
@@ -57,9 +58,7 @@ leaderboard config =
   tile $ RecordToRecord.do
     labelMedium $ staticText config.label
     ( list ( ( listItem $ RecordToRecord.do
-        text @"name" _.name
-        staticText " — "
-        text @"score" _.score ) # foreach @"name" identity ) # muted ) # atField @"entries"
+        text @"entry" entryLine ) # foreach @"name" identity ) # muted ) # atField @"entries"
 
 rangePicker :: forall @l provided a ri ro. IsSymbol l => Lacks l () => Cons l (Maybe a) () ri => Cons l a () ro => Eq a => ConvertOptionsWithDefaults OptCaption { label :: String } { | provided } { label :: String } => { | provided } -> Array { value :: a, label :: String } -> PUI Web { | ri } { | ro }
 rangePicker provided options =

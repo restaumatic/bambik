@@ -9,7 +9,7 @@ import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Data.Variant (match)
 import Data.Variant.Case (caseText)
 import Effect (Effect)
-import OrderFormLogic (deliveryDistance, estimateDistance, fulfillmentCase, distanceOf, fulfillmentOf, fulfillmentState, loadOrder, printReceipt, receiptLine, rejectionLine, selection, setDistance, staleDistanceForgotten, submitOrder, submittedLine, summarySettleTime)
+import OrderFormLogic (customerLine, deliveryDistance, distanceOf, estimateDistance, fulfillmentCase, fulfillmentOf, fulfillmentState, loadOrder, orderIdsLine, paidLine, printReceipt, receiptLine, rejectionLine, selection, setDistance, staleDistanceForgotten, submitOrder, submittedLine, summarySettleTime)
 import PUI (action, armed, atCase, atField, bracketed, debounced, field, forCase, forProperty, projection, looped, required, settled, updated, with)
 import PUI.Web (choice)
 import PUI.Web.HTML (inCase, shownWhen, shown, body, staticText, text)
@@ -67,15 +67,9 @@ orderFormMDC2 =
       ) # looped
       body1 ( Category.do
           ( RecordToRecord.do
-              staticText "Summary: Order "
-              text @"Short ID" _."Short ID"
-              staticText " (uniquely "
-              text @"Unique ID" _."Unique ID"
-              staticText ") for "
+              text @"orderIds" orderIdsLine
               ( RecordToRecord.do
-                  text @"First name" _."First name"
-                  staticText " "
-                  text @"Last name" _."Last name" ) # atField @"customer"
+                  text @"customer" customerLine ) # atField @"customer"
               staticText ", fulfilled as "  ) # shown # debounced summarySettleTime
           ( RecordToRecord.do
               staticText "dine in at table "
@@ -91,10 +85,7 @@ orderFormMDC2 =
               text @"km" (show <<< _.km)
               staticText " km away)" ) # forProperty # shownWhen @"estimated" deliveryDistance
           ( ( RecordToRecord.do
-              staticText ", paid "
-              text @"Paid" _."Paid"
-              staticText " by "
-              text @"Method" (caseText <<< _."Method") ) # atField @"payment" ) # shown # debounced summarySettleTime )
+              text @"paid" paidLine ) # atField @"payment" ) # shown # debounced summarySettleTime )
       ( RecordToVariant.do
           button @"Submit order" { icon: "save" }
           button @"Receipt" { icon: "file" } ) # armed

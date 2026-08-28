@@ -8,7 +8,7 @@ import Effect (Effect)
 import PUI (every, projection, mvu, projected, toCase, updated, with)
 import PUI.Web.HTML (shown, body, button, div, label, p, progress, rangeInput, staticText, text)
 import QualifiedDo.Category as Category
-import TimerLogic (fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod, wholeSeconds)
+import TimerLogic (elapsedLine, fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod)
 
 timerHTML :: Effect Unit
 timerHTML =
@@ -16,10 +16,7 @@ timerHTML =
       ( RecordToRecord.do
           progress @"fraction" # projected fraction
           p RecordToRecord.do
-            text @"elapsed" (show <<< _.elapsed)
-            staticText "s / "
-            text @"Duration" (wholeSeconds <<< _."Duration")
-            staticText "s" ) # shown
+            text @"elapsed" elapsedLine ) # shown
       p ( label $ Category.do
           (staticText "Duration ") # shown
           rangeInput @"Duration" )

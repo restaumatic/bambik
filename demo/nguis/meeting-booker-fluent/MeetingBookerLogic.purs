@@ -1,4 +1,4 @@
-module MeetingBookerLogic (blankBooking, bookedLine, headcount, onlineNote, plan, ratedRoom, roomOf, roomText, seatsInRoom, seatsTaken, titleText) where
+module MeetingBookerLogic (blankBooking, bookedLine, headcount, onlineNote, plan, planLine, ratedRoom, roomOf, roomText, seatsInRoom, seatsTaken, titleText) where
 
 import Prelude ((<>), show, (/))
 
@@ -64,3 +64,10 @@ roomCapacity = match { "Focus pod (4 seats)": \_ -> 4.0, "Boardroom (12 seats)":
 
 justTheOrganizer :: Number
 justTheOrganizer = 1.0
+
+planLine :: { "Meeting title" :: String, "Room" :: [ chosen :: [ "Focus pod (4 seats)" :: {}, "Boardroom (12 seats)" :: {}, "Auditorium (40 seats)" :: {} ], unchosen :: {} ], "Duration (min)" :: [ chosen :: [ "15" :: {}, "30" :: {}, "60" :: {} ], unchosen :: {} ], attendees :: Number, "Include a Teams link" :: Boolean } -> String
+planLine plan =
+  "Plan: " <> titleText plan."Meeting title"
+    <> " in the " <> match { chosen: roomText, unchosen: \_ -> "room" } plan."Room"
+    <> ", " <> match { chosen: caseText, unchosen: \_ -> "?" } plan."Duration (min)"
+    <> " min, " <> headcount plan.attendees <> " attendees" <> onlineNote plan."Include a Teams link"

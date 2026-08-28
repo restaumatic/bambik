@@ -1,4 +1,6 @@
-module WeatherLogic (cityText, conditionText, fetchReport, forecastRequests, humidityText, isCurrent, rememberReport, temperatureText, warsawBulletin, windText) where
+module WeatherLogic (atmosphereLine, cityText, conditionsLine, conditionText, fetchReport, forecastRequests, humidityText, isCurrent, rememberReport, temperatureText, warsawBulletin, windText) where
+
+import Prelude ((<>))
 
 import Prelude (discard, mod, pure, show, (*), (+), (-), (<#>), (==))
 
@@ -65,3 +67,9 @@ humidityText report = show report.humidity
 
 windText :: { city :: String, temperature :: Number, condition :: String, humidity :: Int, wind :: Number } -> String
 windText report = show report.wind
+
+conditionsLine :: { report :: { city :: String, temperature :: Number, condition :: String, humidity :: Int, wind :: Number } } -> String
+conditionsLine { report } = report.condition <> " in " <> report.city
+
+atmosphereLine :: { report :: { city :: String, temperature :: Number, condition :: String, humidity :: Int, wind :: Number } } -> String
+atmosphereLine { report } = "Humidity " <> show report.humidity <> "% · Wind " <> show report.wind <> " km/h"

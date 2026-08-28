@@ -9,7 +9,7 @@ import PUI (every, projection, mvu, projected, updated, with)
 import PUI.Web.HTML (shown, body, staticText, text)
 import PUI.Web.MDC3 (bodyLarge, button, card, elevation5, linearProgress, sliderLive)
 import QualifiedDo.Category as Category
-import TimerLogic (fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod, wholeSeconds)
+import TimerLogic (elapsedLine, fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod)
 
 timerMDC3 :: Effect Unit
 timerMDC3 =
@@ -19,10 +19,7 @@ timerMDC3 =
           ( RecordToRecord.do
               linearProgress @"fraction" # projected fraction
               bodyLarge RecordToRecord.do
-                text @"elapsed" (show <<< _.elapsed)
-                staticText "s / "
-                text @"Duration" (wholeSeconds <<< _."Duration")
-                staticText "s" ) # shown
+                text @"elapsed" elapsedLine ) # shown
           sliderLive @"Duration" {}
           every tickPeriod tick
           button @"Reset" { icon: "replay" } # with nothingElapsed # updated (match { "Reset": const })

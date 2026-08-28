@@ -10,7 +10,7 @@ import PUI (every, mvu, updated, projection)
 import PUI.Web.HTML (shown, shownEach, provided, body, li, staticText, text, ul)
 import PUI.Web.MDC3 (button, card, elevation5, displaySmall)
 import QualifiedDo.Category as Category
-import StopwatchLogic (beginTiming, clearStopwatch, formatTime, haltTiming, lapRows, recordLap, stopwatchPhase, tick, tickPeriod, zeroedStopwatch)
+import StopwatchLogic (beginTiming, clearStopwatch, formatTime, haltTiming, lapLine, lapRows, recordLap, stopwatchPhase, tick, tickPeriod, zeroedStopwatch)
 
 stopwatchMDC3 :: Effect Unit
 stopwatchMDC3 =
@@ -26,8 +26,5 @@ stopwatchMDC3 =
               button @"Lap" { icon: "flag" } # provided @"timing" stopwatchPhase
               button @"Reset" { icon: "replay" } # provided @"halted" stopwatchPhase ) # updated (match { "Lap": const recordLap, "Reset": const (const clearStopwatch) })
           ul $ ( li $ RecordToRecord.do
-                   staticText "Lap "
-                   text @"number" _.number
-                   staticText " — "
-                   text @"time" _.time ) # shownEach @"number" lapRows
+                   text @"lap" lapLine ) # shownEach @"number" lapRows
       ) # mvu zeroedStopwatch

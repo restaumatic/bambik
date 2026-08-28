@@ -1,6 +1,6 @@
-module DeparturesLogic (arrival, boardOpening, tick, tickPeriod) where
+module DeparturesLogic (arrival, boardLine, boardOpening, tick, tickPeriod, updateLine) where
 
-import Prelude ((+), div, mod)
+import Prelude ((+), (<>), div, mod)
 
 import Data.Array (index, length)
 import Data.Maybe (Maybe(..), fromMaybe)
@@ -30,3 +30,9 @@ flights = [ "LH 441", "BA 902", "LO 331", "AF 118", "KL 605" ]
 
 statuses :: Array String
 statuses = [ "Scheduled", "Check-in", "Boarding", "Departed" ]
+
+boardLine :: { code :: String, status :: String } -> String
+boardLine { code, status } = code <> " — " <> status
+
+updateLine :: { code :: String, status :: String } -> String
+updateLine { code, status } = "Last update: " <> code <> " → " <> status

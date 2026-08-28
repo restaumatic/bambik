@@ -4,7 +4,7 @@ import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
-import ParcelLogic (draftParcel)
+import ParcelLogic (addressLine, draftParcel)
 import PUI (PUI, subStrong, mvu)
 import PUI.Web.HTML (shown, body, staticText, text)
 import PUI.Web.MDC2 (body1, card, elevation20, filledTextField)
@@ -19,11 +19,7 @@ parcelMDC2 =
           filledTextField @"Recipient" {}
           addressForm # subStrong
           ( body1 $ RecordToRecord.do
-              text @"Recipient" _."Recipient"
-              staticText " · "
-              text @"Street" _."Street"
-              staticText " · "
-              text @"City" _."City" ) # shown
+              text @"address" addressLine ) # shown
       ) # mvu draftParcel
 
 addressForm :: PUI Web { "Street" :: String, "City" :: String } { "Street" :: String, "City" :: String }

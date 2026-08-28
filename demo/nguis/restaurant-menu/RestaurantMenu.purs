@@ -7,7 +7,7 @@ import Effect (Effect)
 import PUI (atField, foreach, forProperty, with, static)
 import PUI.Web.HTML (a, article, blockquote, body, cl, div, footer, h1, h2, h3, header, hr, li, p, section, span, staticText, text, ul, (:=))
 import PUI.Web.SVG as SVG
-import RestaurantMenuLogic (courses)
+import RestaurantMenuLogic (courses, priceLine)
 
 restaurantMenu :: Effect Unit
 restaurantMenu =
@@ -29,8 +29,7 @@ restaurantMenu =
                   span >>> cl "dish-name" $ text @"name" _.name
                   static (span >>> cl "dish-dots")
                   span >>> cl "dish-price" $ RecordToRecord.do
-                    staticText "€"
-                    text @"price" _.price
+                    text @"price" priceLine
                 p >>> cl "dish-desc" $ text @"description" _.description
                 span >>> cl "tags" $
                   ( span >>> cl "tag" $ text @"tag" _.tag ) # foreach @"tag" (map { tag: _ }) # atField @"tags" ) # foreach @"name" identity # atField @"dishes" ) # foreach @"name" identity # atField @"courses"

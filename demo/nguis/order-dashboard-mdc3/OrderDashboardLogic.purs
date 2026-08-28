@@ -1,4 +1,6 @@
-module OrderDashboardLogic (kitchenLoad, openingDay, orderFlow, ordersArrive, ordersCount, revenue, tickPeriod, topDishes) where
+module OrderDashboardLogic (entryLine, kitchenLoad, openingDay, orderFlow, ordersArrive, ordersCount, revenue, tickPeriod, topDishes) where
+
+import Prelude ((<>))
 
 import Prelude (compare, max, min, mod, negate, show, (&&), (*), (+), (-), (/), (<), (<$>), (>), (>=))
 
@@ -83,3 +85,6 @@ kitchenCapacity = 24.0
 
 trendBuckets :: Int
 trendBuckets = 12
+
+entryLine :: { name :: String, score :: String } -> String
+entryLine { name, score } = name <> " — " <> score

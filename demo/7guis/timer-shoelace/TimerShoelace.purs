@@ -9,7 +9,7 @@ import PUI (every, projection, mvu, projected, updated, with)
 import PUI.Web.HTML (shown, body, p, staticText, text)
 import PUI.Web.Shoelace (button, card, progressBar, sliderLive)
 import QualifiedDo.Category as Category
-import TimerLogic (fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod, wholeSeconds)
+import TimerLogic (elapsedLine, fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod)
 
 timerShoelace :: Effect Unit
 timerShoelace =
@@ -18,10 +18,7 @@ timerShoelace =
         ( RecordToRecord.do
             progressBar @"fraction" # projected fraction
             p RecordToRecord.do
-              text @"elapsed" (show <<< _.elapsed)
-              staticText "s / "
-              text @"Duration" (wholeSeconds <<< _."Duration")
-              staticText "s" ) # shown
+              text @"elapsed" elapsedLine ) # shown
         sliderLive @"Duration" {}
         every tickPeriod tick
         button @"Reset" {} # with nothingElapsed # updated (match { "Reset": const })

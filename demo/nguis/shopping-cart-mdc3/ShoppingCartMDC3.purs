@@ -9,7 +9,7 @@ import PUI (foreach, mvu, projection, toCase, updated, with)
 import PUI.Web.HTML (shown, body, clicked, staticText, text)
 import PUI.Web.MDC3 (bodyLarge, button, card, dataCell, dataRow, dataTable, elevation5, listOf)
 import QualifiedDo.Category as Category
-import ShoppingCartLogic (addUnit, cartLines, emptyCart, formatMoney, grandTotalText, productCatalogue, removeUnit)
+import ShoppingCartLogic (addUnit, cartLines, catalogueLine, emptyCart, grandTotalText, productCatalogue, removeUnit)
 
 shoppingCartMDC3 :: Effect Unit
 shoppingCartMDC3 =
@@ -17,9 +17,7 @@ shoppingCartMDC3 =
     elevation5 $
       card $ ( Category.do
           listOf {} productCatalogue ( RecordToRecord.do
-              text @"name" _.name
-              staticText " · $"
-              text @"unitPrice" (formatMoney <<< _.unitPrice) ) # toCase @"productPicked" { product: _ } # updated (match { productPicked: addUnit })
+              text @"product" catalogueLine ) # toCase @"productPicked" { product: _ } # updated (match { productPicked: addUnit })
           dataTable { label: "Cart", columns: [ "Product", "Qty", "Total" ] }
             ( ( clicked $ dataRow RecordToRecord.do
                   dataCell (text @"product" _.product)

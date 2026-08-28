@@ -1,8 +1,9 @@
-module OrderFormLogic (deliveryDistance, estimateDistance, fulfillmentCase, distanceOf, fulfillmentOf, fulfillmentState, loadOrder, printReceipt, receiptLine, rejectionLine, selection, setDistance, staleDistanceForgotten, submitOrder, submittedLine, summarySettleTime) where
+module OrderFormLogic (customerLine, deliveryDistance, distanceOf, estimateDistance, fulfillmentCase, fulfillmentOf, fulfillmentState, loadOrder, orderIdsLine, paidLine, printReceipt, receiptLine, rejectionLine, selection, setDistance, staleDistanceForgotten, submitOrder, submittedLine, summarySettleTime) where
 
 import Prelude ((<>), ($), (==), (/=), bind, const, discard, pure, show)
 
 import Data.Variant (match)
+import Data.Variant.Case (caseText)
 import Effect.Aff (Aff, Milliseconds(..), delay)
 import Effect.Class (liftEffect)
 import Effect.Console (log)
@@ -161,3 +162,12 @@ receiptLine { "Short ID": shortId } = "Receipt for order " <> shortId <> " print
 
 summarySettleTime :: { ms :: Number }
 summarySettleTime = { ms: 300.0 }
+
+orderIdsLine :: { "Short ID" :: String, "Unique ID" :: String } -> String
+orderIdsLine { "Short ID": short, "Unique ID": unique } = "Summary: Order " <> short <> " (uniquely " <> unique <> ") for "
+
+customerLine :: { "First name" :: String, "Last name" :: String } -> String
+customerLine { "First name": first, "Last name": last } = first <> " " <> last
+
+paidLine :: { "Paid" :: String, "Method" :: [ "cash" :: {}, "card" :: {} ] } -> String
+paidLine { "Paid": paid, "Method": method } = ", paid " <> paid <> " by " <> caseText method

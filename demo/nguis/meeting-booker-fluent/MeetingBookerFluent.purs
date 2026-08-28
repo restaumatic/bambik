@@ -5,7 +5,7 @@ import Prelude (Unit, ($), (#), (<<<))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant.Case (caseText)
 import Effect (Effect)
-import MeetingBookerLogic (blankBooking, bookedLine, headcount, onlineNote, plan, ratedRoom, roomOf, roomText, seatsInRoom, seatsTaken, titleText)
+import MeetingBookerLogic (blankBooking, bookedLine, plan, planLine, ratedRoom, roomOf, seatsInRoom, seatsTaken)
 import PUI (forCase, mvu, optional, projection, settled)
 import PUI.Web.Fluent (body1, button, caption1, card, divider, dropdown, messageBar, progressBar, radioGroup, ratingDisplay, slider, textField, toggleSwitch)
 import PUI.Web (choice)
@@ -34,15 +34,6 @@ meetingBookerFluent =
           progressBar @"occupancy" ) # shownWhen @"seated" seatsTaken
       ( Category.do
           ( body1 $ RecordToRecord.do
-              staticText "Plan: "
-              text @"Meeting title" (titleText <<< _."Meeting title")
-              staticText " in the "
-              text @"Room" (roomText <<< _."Room")
-              staticText ", "
-              text @"Duration (min)" (caseText <<< _."Duration (min)")
-              staticText " min, "
-              text @"attendees" (headcount <<< _.attendees)
-              staticText " attendees"
-              text @"Include a Teams link" (onlineNote <<< _."Include a Teams link") ) # shown
+              text @"plan" planLine ) # shown
           button @"Book the room" {} ) # provided @"complete" plan
       messageBar # forCase @"Book the room" bookedLine

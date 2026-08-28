@@ -1,4 +1,4 @@
-module PaymentLogic (chargeFlaky, recordCharged, retryLine, startCharge, statusLine, unpaidOrder) where
+module PaymentLogic (amountDueLine, chargeFlaky, recordCharged, retryLine, startCharge, statusLine, unpaidOrder) where
 
 import Prelude (show, (<>), ($), (+), (<), discard, pure)
 
@@ -32,3 +32,6 @@ statusLine { amount, approval } = match
   { pending: \_ -> "Ready to charge — the gateway is flaky, so it retries automatically."
   , approved: \{ attempt } -> "Approved — $" <> show amount <> " charged on attempt " <> show attempt
   } approval
+
+amountDueLine :: { amount :: Number } -> String
+amountDueLine { amount } = "Amount due: $" <> show amount

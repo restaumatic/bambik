@@ -1,4 +1,6 @@
-module RestaurantMenuLogic (courses) where
+module RestaurantMenuLogic (courses, priceLine) where
+
+import Prelude ((<>))
 
 
 courses :: Array { name :: String, dishes :: Array { name :: String, price :: String, description :: String, tags :: Array String } }
@@ -25,3 +27,6 @@ courses =
         ]
     }
   ]
+
+priceLine :: { price :: String } -> String
+priceLine { price } = "€" <> price

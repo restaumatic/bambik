@@ -5,7 +5,7 @@ import Prelude (Unit, (#), ($))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
 import Effect (Effect)
-import FlightBookerLogic (bookingLine, bookingState, itinerarySettleTime, plannedTrip, submit, tripType)
+import FlightBookerLogic (bookingLine, bookingState, itinerarySettleTime, plannedTrip, returnLine, submit, tripType)
 import PUI (action, debounced, forCases, mvu, required, blank)
 import PUI.Web.Bootstrap (button, card, select, textField, toast)
 import PUI.Web (choice)
@@ -30,10 +30,7 @@ flightBookerBootstrap =
               staticText "A one-way flight on "
               text @"date" _.date ) # shownWhen @"one-way" bookingState
           ( p $ RecordToRecord.do
-              staticText "A return flight: out "
-              text @"out" _.out
-              staticText ", back "
-              text @"back" _.back ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
+              text @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
       button @"Book" {}
       blank # action (match { "Book": submit })
       toast # forCases bookingLine

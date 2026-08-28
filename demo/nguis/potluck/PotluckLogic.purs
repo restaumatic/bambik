@@ -1,9 +1,10 @@
-module PotluckLogic (guestCount, invitation) where
+module PotluckLogic (guestCount, guestDish, invitation) where
 
-import Prelude (show)
+import Prelude (show, (<>))
 
 import Data.Array (length)
-import Data.Maybe (Maybe(..))
+import Data.Variant.Case (caseText)
+import Data.Maybe (Maybe(..), maybe)
 
 invitation :: { guests :: Array { name :: String, "Dish" :: Maybe [ "Salad" :: {}, "Lasagna" :: {}, "Pavlova" :: {} ] } }
 invitation =
@@ -17,3 +18,6 @@ invitation =
 
 guestCount :: Array { name :: String, "Dish" :: Maybe [ "Salad" :: {}, "Lasagna" :: {}, "Pavlova" :: {} ] } -> String
 guestCount guests = show (length guests)
+
+guestDish :: { name :: String, "Dish" :: Maybe [ "Salad" :: {}, "Lasagna" :: {}, "Pavlova" :: {} ] } -> String
+guestDish { name, "Dish": dish } = name <> "’s " <> maybe "" caseText dish <> ", "

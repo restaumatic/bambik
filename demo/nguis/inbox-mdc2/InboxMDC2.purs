@@ -7,7 +7,7 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Data.Variant (match)
 import Effect (Effect)
-import InboxLogic (composeMessage, deleteOpened, deletionOf, highlighted, inboxZeroLine, keepMessages, mailboxRows, messageCountText, messageView, mondayMail, openMessage, readState, requestDelete, sortBySender, sortBySubject, sortUnreadFirst, unreadCountText)
+import InboxLogic (composeMessage, deleteOpened, deletionOf, fromLine, highlighted, inboxZeroLine, keepMessages, mailboxLine, mailboxRows, messageView, mondayMail, openMessage, readState, requestDelete, rowLine, sortBySender, sortBySubject, sortUnreadFirst)
 import PUI (applied, atCase, forCase, mvu, observed, projection, toCase, updated, with)
 import PUI.Web.HTML (shownWhen, shown, body, provided, span, staticText, text)
 import PUI.Web.MDC2 (banner, body1, body2, button, caption, card, dialog, elevation20, fab, headline6, iconButton, listOf, menu, menuItem)
@@ -19,23 +19,17 @@ inboxMDC2 =
     elevation20 $
       card $ ( Category.do
           ( caption $ RecordToRecord.do
-              text @"messages" (unreadCountText <<< _.messages)
-              staticText " unread of "
-              text @"messages" (messageCountText <<< _.messages)
-              staticText " messages" ) # shown
+              text @"mailbox" mailboxLine ) # shown
           listOf { selected: highlighted } mailboxRows
             ( span $ Category.do
                 (staticText "● ") # shownWhen @"unread" readState
                 ( RecordToRecord.do
-                    text @"sender" _.sender
-                    staticText " — "
-                    text @"subject" _.subject ) # shown ) # toCase @"opened" _.id # updated (match { opened: openMessage })
+                    text @"row" rowLine ) # shown ) # toCase @"opened" _.id # updated (match { opened: openMessage })
           ( Category.do
               ( RecordToRecord.do
                   headline6 (text @"subject" _.subject)
                   body2 RecordToRecord.do
-                    staticText "From: "
-                    text @"sender" _.sender
+                    text @"from" fromLine
                   body1 (text @"body" _.body)) # shown
               iconButton @"Delete message" { icon: "delete" } ) # provided @"reading" messageView # updated (match { "Delete message": const requestDelete })
           ( Category.do

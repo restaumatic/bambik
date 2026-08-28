@@ -9,7 +9,7 @@ import PUI (every, projection, mvu, projected, updated, with)
 import PUI.Web.Fluent (body1, button, card, progressBar, slider)
 import PUI.Web.HTML (shown, body, staticText, text)
 import QualifiedDo.Category as Category
-import TimerLogic (fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod, wholeSeconds)
+import TimerLogic (elapsedLine, fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod)
 
 timerFluent :: Effect Unit
 timerFluent =
@@ -18,10 +18,7 @@ timerFluent =
         ( RecordToRecord.do
             progressBar @"fraction" # projected fraction
             body1 RecordToRecord.do
-              text @"elapsed" (show <<< _.elapsed)
-              staticText "s / "
-              text @"Duration" (wholeSeconds <<< _."Duration")
-              staticText "s" ) # shown
+              text @"elapsed" elapsedLine ) # shown
         slider @"Duration" {}
         every tickPeriod tick
         button @"Reset" {} # with nothingElapsed # updated (match { "Reset": const })
