@@ -65,6 +65,7 @@ module PUI
   , foreach
   , observed
   , optional
+  , derived
   , resolveFor
   , updated
   , module Adopters
@@ -91,7 +92,7 @@ import Data.Profunctor.Costrong (class Costrong)
 import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, field)
 -- the adopter family and its companions, re-exported so demos need the row
 -- modules only for the `.do` merges and the trace forms
-import Data.Profunctor.Row.RecordToRecord (asField, atField, blank, field, mvu, subStrong, forProperty, muted, projected, projection, required, settled, with) as Adopters
+import Data.Profunctor.Row.RecordToRecord (asField, atField, blank, field, mvu, subStrong, forProperty, muted, projection, required, settled, with) as Adopters
 import Data.Profunctor.Row.RecordToVariant (armed, silence, toCase, toCases) as Adopters
 import Data.Profunctor.Row.VariantToRecord (forCase, forCases) as Adopters
 -- `widenRecordInput` is deliberately NOT re-exported: subsumption is baked
@@ -929,6 +930,55 @@ observed status = wrap $ unwrap status <#> \st ->
         Ref.write (Just prop) mPropRef
     }
 
+
+-- | **A derived field** — the display leaf as a producer. `text @"status"
+-- | # derived statusLine` feeds the leaf `{ status: statusLine row }` and
+-- | **introduces `status` into the row flowing on**, so the label a leaf
+-- | states is a field of the row (L3) that any later stage reads by name.
+-- | The label is derived from the leaf's closed singleton row (`RowToList`'s
+-- | fundep); `f` is a business function at its exact footprint, subsumed
+-- | against the row like `updated`'s handler. The leaf's own emission (`{}`
+-- | for displays; a packaged control's derived fields) rides along:
+-- | out = the introduced field ∪ the leaf's output. `shown` joins these
+-- | fields to the released row, and `mvu` forgets them at the loop, so a
+-- | derived field is never stored — it is recomputed on every feed and
+-- | visible exactly downstream of its leaf. `Lacks` (via the disjoint
+-- | `Union`s) forbids shadowing a stored field.
+-- |
+-- | Carrier-level: the field is emitted at feed time, after the leaf has
+-- | been fed, independent of whether and when the leaf itself emits.
+derived
+  :: forall @l m small rest r b cr o out
+   . RowToList cr (RL.Cons l b RL.Nil) => IsSymbol l => Cons l b () cr
+  => Union small rest r => Cons l b o out => Lacks l o => Functor m
+  => ({ | small } -> b) -> PUI m { | cr } { | o } -> PUI m { | r } { | out }
+derived f w = wrap $ unwrap w <#> \w' ->
+  let
+    propRef = unsafePerformEffect $ Ref.new Nothing
+    lastCRef = unsafePerformEffect $ Ref.new (unsafeCoerce {} :: { | cr })
+    lastORef = unsafePerformEffect $ Ref.new (unsafeCoerce {} :: { | o })
+    feedingRef = unsafePerformEffect $ Ref.new false
+    release c o = do
+      mProp <- Ref.read propRef
+      for_ mProp \prop -> prop (Record.insert (Proxy @l) (Record.get (Proxy @l) c) o)
+  in
+    { toUser: \r -> do
+        let c = Record.insert (Proxy @l) (f (unsafeCoerce r :: { | small })) {}
+        Ref.write c lastCRef
+        Ref.write true feedingRef
+        w'.toUser c
+        Ref.write false feedingRef
+        o <- Ref.read lastORef
+        release c o
+    , fromUser: \prop -> do
+        Ref.write (Just prop) propRef
+        w'.fromUser \o -> do
+          Ref.write o lastORef
+          feeding <- Ref.read feedingRef
+          unless feeding do
+            c <- Ref.read lastCRef
+            release c o
+    }
 
 -- | Mark a type-changing selector as **possibly unselected** — the dual of
 -- | `required`. The selection state is an entity always known from the

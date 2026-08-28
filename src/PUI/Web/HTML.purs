@@ -97,18 +97,19 @@ import Data.Int (fromString) as Int
 import Data.Maybe (Maybe(..), isNothing)
 import Data.Newtype (unwrap, wrap)
 import Data.Number (fromString) as Number
-import Data.Profunctor.Row.RecordToRecord (field, recordToRecord)
+import Data.Profunctor.Row.RecordToRecord (field, recordToRecord, projected)
 import Data.Profunctor.Row (class OwnedRecordOutputs, class SharedRecordInputs, widenRecordInput)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (case_, match, on, prj)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
-import Prim.Row (class Cons, class Union)
+import Prim.Row (class Cons, class Nub, class Union)
 import Prim.RowList (Nil) as RL
 import Record (get) as Record
 import Type.Proxy (Proxy(..))
-import PUI (Ocular, PUI, foreach, muted, projected)
+import PUI (Ocular, PUI, foreach, muted)
+import Record.Unsafe.Union (unsafeUnion)
 import Unsafe.Coerce (unsafeCoerce)
 import PUI.Web (Node, Web, adoptHostDiagnostics, addClass, addEventListener, appendChild, attachable, attribute, clazz, createElementNS, createTextNode, documentBody, element, getValue, htmlNS, isFocused, onClickXY, removeAllChildren, removeAttribute, removeClass, runDomInNode, setAttribute, setChecked, setTextNodeValue, setValue)
 
@@ -116,31 +117,36 @@ import PUI.Web (Node, Web, adoptHostDiagnostics, addClass, addEventListener, app
 
 -- | The **ambient rung** — content that is
 -- | always there: registered at build (its chrome exists before any
--- | feed), fed the row on every feed, the fed row released always. The
--- | content reads its own *closed* narrow row by subsumption
--- | (`Union read extra row`), so a chrome merge states exactly
--- | the fields it shows and a formatted read is `projection`'s job inside
--- | it. The sibling of `shownWhen`/`shownEach` whose policy is
--- | no policy; the rung trails its content like every data concern:
--- | `(headline6 $ …) # shown`.
+-- | feed), fed the row on every feed, the fed row released always — **joined
+-- | with the fields the content introduces** (`# derived f` leaves), so a
+-- | value a leaf shows is a field of the row from here on, readable by name
+-- | downstream (`mvu` forgets it at the loop). The content reads its own
+-- | *closed* narrow row by subsumption (`Union read extra row`), so a chrome
+-- | merge states exactly the fields it shows and a formatted read is
+-- | `projection`'s job inside it. The sibling of `shownWhen`/`shownEach`
+-- | whose policy is no policy; the rung trails its content like every data
+-- | concern: `(headline6 $ …) # shown`.
 shown
-  :: forall read extra row
-   . Union read extra row
-  => PUI Web { | read } {} -> PUI Web { | row } { | row }
+  :: forall read extra row c out
+   . Union read extra row => Union c row out => Nub out out
+  => PUI Web { | read } { | c } -> PUI Web { | row } { | out }
 shown content = wrap do
   content' <- unwrap content
-  -- complete the content's wiring: its only possible emission is the
-  -- informationless {}, discarded lawfully (the content type says so)
-  liftEffect $ content'.fromUser \_ -> pure unit
+  -- the content's emission is the record of fields its leaves introduce
+  -- ({} for a plain display); the latest one joins the released row
+  latestRef <- liftEffect $ Ref.new (unsafeCoerce {} :: { | c })
+  liftEffect $ content'.fromUser \c -> Ref.write c latestRef
   propRef <- liftEffect $ Ref.new Nothing
   -- the content registers at build (its chrome exists before any feed, like
-  -- every component's); feeding renders the narrow row it reads, then the
-  -- fed row is released — the ambient rung's gate opens instantly
+  -- every component's); feeding renders the narrow row it reads — its derived
+  -- leaves emitting synchronously — then the fed row, joined with those
+  -- fields, is released: the ambient rung's gate opens instantly
   pure
     { toUser: \row -> do
         content'.toUser (unsafeCoerce row)
+        c <- Ref.read latestRef
         mProp <- Ref.read propRef
-        for_ mProp \prop -> prop row
+        for_ mProp \prop -> prop (unsafeUnion c row :: { | out })
     , fromUser: \prop -> Ref.write (Just prop) propRef
     }
 
@@ -388,8 +394,8 @@ rangeInput = field @l $ "name" := reflectSymbol (Proxy @l) $ "type" := "range" $
 
 -- | The native `<progress>` gauge, `value` running 0 to 1. As much a gauge
 -- | as a progress indicator — a quota, a share, a fraction elapsed —
--- | written as `progress # projected fraction`, with the business function
--- | deciding what the fraction means.
+-- | written as `progress @"fraction" # derived fraction`, the business
+-- | function deciding what the fraction means and `fraction` joining the row.
 progress :: forall @l r. IsSymbol l => Cons l Number () r => PUI Web { | r } {}
 progress = wrap do
   element "progress" (pure unit)

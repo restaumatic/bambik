@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit, const, show)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (every, projection, mvu, projected, updated, with)
+import PUI (every, projection, mvu, derived, updated, with)
 import PUI.Web.HTML (shown, body, p, staticText, text)
 import PUI.Web.Shoelace (button, card, progressBar, sliderLive)
 import QualifiedDo.Category as Category
@@ -16,7 +16,7 @@ timerShoelace =
   body $
     card $ ( Category.do
         ( RecordToRecord.do
-            progressBar @"fraction" # projected fraction
+            progressBar @"fraction" # derived fraction
             p RecordToRecord.do
               text @"elapsed" # projection show
               staticText "s / "

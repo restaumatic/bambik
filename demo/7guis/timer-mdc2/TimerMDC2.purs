@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit, const, show)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (every, projection, mvu, projected, updated, with)
+import PUI (every, projection, mvu, derived, updated, with)
 import PUI.Web.HTML (shown, body, staticText, text)
 import PUI.Web.MDC2 (body1, button, card, elevation20, linearProgress, sliderLive)
 import QualifiedDo.Category as Category
@@ -17,7 +17,7 @@ timerMDC2 =
     elevation20 $
       card $ ( Category.do
           ( RecordToRecord.do
-              linearProgress @"fraction" # projected fraction
+              linearProgress @"fraction" # derived fraction
               body1 RecordToRecord.do
                 text @"elapsed" # projection show
                 staticText "s / "

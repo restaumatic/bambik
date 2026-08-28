@@ -3,7 +3,7 @@
 -- |   * **strength** — `Strong` (ecosystem class, imported): the unary power,
 -- |     minimal and interop-friendly.
 -- |
--- | The adopters here (`projection`/`projected`/`forProperty`/`required`)
+-- | The adopters here (`projection`/`forProperty`/`required`; `derived` lives in `PUI`)
 -- | carry **no canonical label at all**: the leaf states its business label
 -- | once, as its own type argument, and each adopter reads it back out of
 -- | the closed singleton row via `RowToList`'s fundep — so no layer
@@ -21,7 +21,7 @@
 -- |     `settled` (`rmap`-only normalization over a stated sub-row);
 -- |     over bare `Profunctor`: the adopters `atField` (read a field, closed
 -- |     row), `projection`/`forProperty` (retype/read one into the canonical
--- |     display row), `projected` (read the whole) and `asField` (the
+-- |     display row), `derived` in `PUI` (a computed field the leaf introduces) and `asField` (the
 -- |     canonical-row rename for packaged controls);
 -- |     over the co-strength `Costrong`: `feedback` (the ×-trace at row
 -- |     granularity — a state sub-record loops from output to input, the
@@ -148,7 +148,10 @@ blank = lcmap (const {}) identity
 with :: forall p a o. Seeding p => { | a } -> p { | a } o -> p {} o
 with a w = announce a >>> w
 
--- | The model–view–update shape, named: `mvu seed w = with seed (looped w)`.
+-- | The model–view–update shape, named: `mvu seed w = with seed (looped w)`,
+-- | the loop **forgetting derived fields**: `w` may emit the model plus the
+-- | fields its display leaves introduced (`# derived f`), and only the model
+-- | row loops back — a derived field is recomputed every pass, never stored.
 -- | `w` is a same-type pipeline over the model — editors (whole-row
 -- | citizens, their unedited fields carried by `field @l`'s retained
 -- | background), displays, wires, and event
@@ -159,8 +162,8 @@ with a w = announce a >>> w
 -- | The result is **closed** (input `{}`): supplying the seed discharges
 -- | the pipeline's initial-state obligation, which is what a mount entry
 -- | demands. The standalone app reads `body $ ... $ mvu seed pipeline`.
-mvu :: forall p model. Looping p => Seeding p => { | model } -> p { | model } { | model } -> p {} { | model }
-mvu seed w = with seed (looped w)
+mvu :: forall p model extra big. Looping p => Seeding p => Profunctor p => Union model extra big => { | model } -> p { | model } { | big } -> p {} { | model }
+mvu seed w = with seed (looped (rmap (unsafeCoerce :: { | big } -> { | model }) w))
 
 -- | Row-typed `Strong`: focus a whole **sub-record** — the row-valued **focus**
 -- | `f` — transforming it against the **background** `b`, which is carried
@@ -218,12 +221,13 @@ field
   => p f f' -> p { | s } { | s' }
 field = prop (Proxy @l)
 
--- | Feed a canonically-labeled component a **function of the whole input**:
--- | `projected f` turns a single-field component into one fed a bare `a`,
--- | with `f a` flowing in as its field — the label derived from the leaf's
--- | own row, so whole-value reads name what they show:
--- | `text @"summary" # projected summaryText` (`projected identity` for
--- | verbatim). `lcmap`-only.
+-- | **Library plumbing, not vocabulary**: feed a canonically-labelled leaf a
+-- | function of a **bare** value — how a status reads its payload *variant*
+-- | into its text leaf (`text @"line" # projected eventText` over
+-- | `eventText :: [ event :: String ] -> String`). Applications never need
+-- | it: a value computed from the *row* is `PUI.derived`, which also
+-- | introduces the field into the row; so `projected` is not re-exported
+-- | from `PUI` (like `widenRecordInput`). `lcmap`-only.
 projected :: forall l p a b o cr. RowToList cr (RL.Cons l b RL.Nil) => IsSymbol l => Cons l b () cr => Profunctor p => (a -> b) -> p { | cr } o -> p a o
 projected f = lcmap \a -> Record.insert (Proxy @l) (f a) {}
 
@@ -259,8 +263,9 @@ atField = lcmap (Record.get (Proxy @l))
 -- | no label is repeated and no canonical label exists. Verbatim reads need
 -- | no `projection` at all (`text @"prompt"`).
 -- |
--- | `lcmap`-only; a display owns no output fields. Whole-value reads are
--- | `projected f`; context-pinned wider rows are `forProperty`.
+-- | `lcmap`-only; a display owns no output fields. Values computed from the
+-- | row are `# derived f` (the leaf introduces the field); context-pinned
+-- | wider rows are `forProperty`.
 projection :: forall l p a b ia ib o. RowToList ia (RL.Cons l a RL.Nil) => IsSymbol l => Cons l a () ia => Cons l b () ib => Profunctor p => (b -> a) -> p { | ia } o -> p { | ib } o
 projection f = lcmap (Record.modify (Proxy @l) f)
 
