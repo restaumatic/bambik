@@ -19,7 +19,8 @@ export const run = async ({ ev, assertEq, sleep }) => {
   await sleep(100)
   assertEq((await ev(readout)).includes('s / 30.0s'), true, 'dragging the native range re-scopes the duration')
 
-  await ev(`[...document.querySelectorAll('#demo-column button')].find(b => b.textContent.includes('Reset')).click()`)
-  await sleep(100)
-  assertEq((await ev(readout)).startsWith('0.0s'), true, 'Reset zeroes the elapsed time')
+  // click and read in one evaluation: the reset re-broadcast is synchronous,
+  // and no 1 s tick can interleave inside a single page evaluation
+  const afterReset = await ev(`(() => { [...document.querySelectorAll('#demo-column button')].find(b => b.textContent.includes('Reset')).click(); return ${readout} })()`)
+  assertEq(afterReset.startsWith('0.0s'), true, `Reset zeroes the elapsed time (${afterReset})`)
 }

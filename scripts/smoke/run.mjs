@@ -116,7 +116,17 @@ const main = async () => {
     for (const { name, mod } of mods) {
       console.log(`\n▶ ${name} (${mod.url})`)
       const session = await openSession(cdpBase, base + mod.url)
-      await new Promise(r => setTimeout(r, 1200)) // page + MDC init
+      // Wait for the document to finish loading rather than a fixed pause: the
+      // pages pull highlight.js and the design-system CSS from CDNs in <head>,
+      // synchronously, so on a slow network the body is not even parsed 1.2 s
+      // after navigation and the first tests of a run see `document.body`
+      // null. Poll readyState (15 s cap), then let MDC init settle.
+      const started = Date.now()
+      while (await session.ev('document.readyState') !== 'complete') {
+        if (Date.now() - started > 15000) { console.log('  FAIL page did not finish loading within 15 s'); failures++; break }
+        await new Promise(r => setTimeout(r, 100))
+      }
+      await new Promise(r => setTimeout(r, 400)) // MDC init
       const assertEq = (actual, expected, label) => {
         // `ev()` yields undefined when the page expression produced no value —
         // a selector that missed, a page that never mounted. JSON.stringify
