@@ -15,7 +15,7 @@ cellsHTML =
   body $ div $ ( Category.do
       ( p $ RecordToRecord.do
           staticText "Cell "
-          text @"selected" (selectedName <<< _.selected) ) # shown
+          text @"selectedName" (selectedName <<< _.selected) ) # shown
       p ( label $ Category.do
           (staticText "Formula (e.g. =SUM(A0:A5)*2) ") # shown
           "size" := "32" $ input "text" # field @"Formula (e.g. =SUM(A0:A5)*2)" ) # settled commit

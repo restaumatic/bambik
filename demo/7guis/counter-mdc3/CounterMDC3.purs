@@ -14,6 +14,6 @@ counterMDC3 =
   body $
     elevation5 $
       card $ ( Category.do
-          headlineLarge (text @"count" (show <<< _.count)) # shown
+          headlineLarge (text @"formattedCount" (show <<< _.count)) # shown
           button @"Count" {} # applied increment
       ) # mvu freshCount

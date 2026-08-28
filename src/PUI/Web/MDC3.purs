@@ -1301,12 +1301,12 @@ imageListItem config = wrap do
 -- | `imagePane # foreach @"src" albumPhotos`, each item built once and its
 -- | source and caption updated in place. `imageListItem`'s sibling, for the
 -- | collection case; `imageListItem` stays the closure-known static.
-imagePane :: PUI Web { src :: String, label :: String } {}
+imagePane :: PUI Web { src :: String, label :: String } { labelText :: String }
 imagePane = wrap do
   liftEffect $ ensureStyle "md3-image-list" imageListCss
   unwrap $ el "li" >>> cl "md3-image-list__item" $ RecordToRecord.do
     imageFace
-    span >>> cl "md3-image-list__label" $ text @"label" _.label
+    span >>> cl "md3-image-list__label" $ text @"labelText" _.label
 
 imageFace :: PUI Web { src :: String, label :: String } {}
 imageFace =

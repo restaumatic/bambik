@@ -26,7 +26,7 @@ flightBookerMDC3 =
       ( Category.do
           ( bodyLarge $ RecordToRecord.do
               staticText "⚠ "
-              text @"problem" _.problem ) # shownWhen @"problem" bookingState
+              text @"problemLine" _.problem ) # shownWhen @"problem" bookingState
           ( bodyLarge $ RecordToRecord.do
               staticText "A one-way flight on "
               text @"date" _.date ) # shownWhen @"one-way" bookingState

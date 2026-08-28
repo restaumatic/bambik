@@ -189,7 +189,7 @@ slider :: forall @l r rest provided. IsSymbol l => Cons l { current :: Number, m
 slider provided = let config = convertOptionsWithDefaults OptCaption { label: reflectSymbol (Proxy @l) } provided in field @l $ "name" := reflectSymbol (Proxy @l) $ el "fluent-field" >>> "label-position" := "above" $ wrap do
   readout <- unwrap $ (el "fluent-label" >>> "slot" := "label" >>> "style" := "display: flex; justify-content: space-between; width: 100%;" $ wrap do
       _ <- unwrap (staticText config.label)
-      unwrap (el "span" >>> "style" := "color: var(--colorNeutralForeground3, #616161);" $ text @"readout" _.readout))
+      unwrap (el "span" >>> "style" := "color: var(--colorNeutralForeground3, #616161);" $ text @"readoutText" _.readout))
   -- the readout is written, never listened to; text's echo needs a listener
   liftEffect $ readout.fromUser \_ -> pure unit
   element "fluent-slider" (pure unit)

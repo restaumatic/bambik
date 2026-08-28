@@ -13,6 +13,6 @@ counterFluent :: Effect Unit
 counterFluent =
   body $
     card $ ( Category.do
-        title3 (text @"count" (show <<< _.count)) # shown
+        title3 (text @"formattedCount" (show <<< _.count)) # shown
         button @"Count" {} # applied increment
     ) # mvu freshCount

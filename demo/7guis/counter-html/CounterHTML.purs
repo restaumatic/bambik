@@ -11,6 +11,6 @@ import QualifiedDo.Category as Category
 counterHTML :: Effect Unit
 counterHTML =
   body $ div $ ( Category.do
-      h4 (text @"count" (show <<< _.count)) # shown
+      h4 (text @"formattedCount" (show <<< _.count)) # shown
       button (staticText "Count") # toCase @"increment" identity # applied increment
   ) # mvu freshCount

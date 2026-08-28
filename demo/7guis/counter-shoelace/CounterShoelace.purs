@@ -13,6 +13,6 @@ counterShoelace :: Effect Unit
 counterShoelace =
   body $
     card $ ( Category.do
-        h4 (text @"count" (show <<< _.count)) # shown
+        h4 (text @"formattedCount" (show <<< _.count)) # shown
         button @"Count" {} # applied increment
     ) # mvu freshCount

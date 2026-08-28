@@ -25,7 +25,7 @@ flightBookerFluent =
       ( Category.do
           ( body1 $ RecordToRecord.do
               staticText "⚠ "
-              text @"problem" _.problem ) # shownWhen @"problem" bookingState
+              text @"problemLine" _.problem ) # shownWhen @"problem" bookingState
           ( body1 $ RecordToRecord.do
               staticText "A one-way flight on "
               text @"date" _.date ) # shownWhen @"one-way" bookingState

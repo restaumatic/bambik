@@ -18,7 +18,7 @@ cellsMDC2 =
       card $ ( Category.do
           ( body1 $ RecordToRecord.do
               staticText "Cell "
-              text @"selected" (selectedName <<< _.selected) ) # shown
+              text @"selectedName" (selectedName <<< _.selected) ) # shown
           filledTextField @"Formula (e.g. =SUM(A0:A5)*2)" {} # settled commit
           ( div >>> "style" := "overflow: auto; max-height: 420px;" $
               ( table >>> "style" := "border-collapse: collapse; font-size: 13px;" $

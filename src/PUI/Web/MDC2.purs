@@ -1487,11 +1487,11 @@ imageListItem config = staticHTML $
 -- | `imagePane # foreach @"src" albumPhotos`, each item built once and its
 -- | source and caption updated in place. `imageListItem`'s sibling, for the
 -- | collection case; `imageListItem` stays the closure-known static.
-imagePane :: PUI Web { src :: String, label :: String } {}
+imagePane :: PUI Web { src :: String, label :: String } { labelText :: String }
 imagePane =
   li >>> cl "mdc-image-list__item" >>> "style" := "margin-bottom: 16px;" $ RecordToRecord.do
     imageFace
-    div >>> cl "mdc-image-list__supporting" $ span >>> cl "mdc-image-list__label" $ text @"label" _.label
+    div >>> cl "mdc-image-list__supporting" $ span >>> cl "mdc-image-list__label" $ text @"labelText" _.label
 
 imageFace :: PUI Web { src :: String, label :: String } {}
 imageFace =
