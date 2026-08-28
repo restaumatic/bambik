@@ -68,7 +68,7 @@
 -- | shape        Profunctor only                 over the strength            over the co-strength
 -- | -----------  ------------------------------  ---------------------------  --------------------
 -- | p {|a} {|b}  atField, projection,             subStrong, field, required  feedback
--- |              forProperty, projected,
+-- |              forProperty, derived,
 -- |              asField
 -- | p [|a] [|b]  atCase, splitVariant            subChoice, focusCase         iterate
 -- | p {|a} [|b]  toCase, recordToCase,           subResolving,                folding
@@ -115,7 +115,7 @@
 -- | bare, closed singleton   atField      atCase     —          toCase
 -- | bare, open row           —            —          —          recordToCase
 -- | derived-label formatter  projection   forCase    —          —
--- | whole row                projected    forCases   —          toCases
+-- | computed fields          derived      forCases   —          toCases
 -- | ```
 -- |
 -- | The derived-label row and the whole-row readers carry **no label

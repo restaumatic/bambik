@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToVariant (iterate)
 import Data.Variant (match)
 import Effect (Effect)
 import PaymentLogic (chargeFlaky, recordCharged, retryLine, startCharge, statusLine, unpaidOrder)
-import PUI (action, forCase, projection, mvu, observed, atCase, projected, toCases, updated)
+import PUI (action, forCase, projection, mvu, observed, atCase, derived, toCases, updated)
 import PUI.Web.HTML (shown, body, staticText, text)
 import PUI.Web.MDC3 (bodyMedium, button, card, elevation5, headlineSmall, indeterminateCircularProgress, snackbar)
 import QualifiedDo.Category as Category
@@ -20,7 +20,7 @@ paymentMDC3 =
           ( headlineSmall $ RecordToRecord.do
               staticText "Amount due: $"
               text @"amount" # projection show ) # shown
-          (bodyMedium (text @"status") # projected statusLine) # shown
+          (bodyMedium $ text @"status") # shown # derived { status: statusLine }
           ( Category.do
               button @"Charge card" { icon: "credit_card" } # toCases startCharge
               ( Category.do

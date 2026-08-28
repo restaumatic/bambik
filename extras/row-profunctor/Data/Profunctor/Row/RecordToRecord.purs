@@ -3,7 +3,7 @@
 -- |   * **strength** — `Strong` (ecosystem class, imported): the unary power,
 -- |     minimal and interop-friendly.
 -- |
--- | The adopters here (`projection`/`projected`/`forProperty`/`required`)
+-- | The adopters here (`projection`/`derived`/`forProperty`/`required`)
 -- | carry **no canonical label at all**: the leaf states its business label
 -- | once, as its own type argument, and each adopter reads it back out of
 -- | the closed singleton row via `RowToList`'s fundep — so no layer
@@ -21,7 +21,7 @@
 -- |     `settled` (`rmap`-only normalization over a stated sub-row);
 -- |     over bare `Profunctor`: the adopters `atField` (read a field, closed
 -- |     row), `projection`/`forProperty` (retype/read one into the canonical
--- |     display row), `projected` (read the whole) and `asField` (the
+-- |     display row), `derived` (computed fields the stage reads by name) and `asField` (the
 -- |     canonical-row rename for packaged controls);
 -- |     over the co-strength `Costrong`: `feedback` (the ×-trace at row
 -- |     granularity — a state sub-record loops from output to input, the
@@ -57,6 +57,13 @@ module Data.Profunctor.Row.RecordToRecord
   , atField
   , projection
   , forProperty
+  , derived
+  , class Derives
+  , deriveInto
+  , class Forgets
+  , forgetFrom
+  , class ForgetsBy
+  , forgetBy
   , projected
   , required
   , field
@@ -77,11 +84,12 @@ import Data.Function (const)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple(..))
 import Data.Unit (Unit, unit)
-import Prim.Row (class Cons, class Union)
+import Prim.Row (class Cons, class Lacks, class Union)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
-import Record (get, insert, modify, union) as Record
+import Record (delete, get, insert, modify, union) as Record
 import Record.Unsafe.Union (unsafeUnion)
+import Prim.TypeError (class Fail, Above, Beside, Text)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (class ExclusiveRows, class OwnedRecordOutputs, class SharedRecordInputs)
 import Unsafe.Coerce (unsafeCoerce)
@@ -218,12 +226,86 @@ field
   => p f f' -> p { | s } { | s' }
 field = prop (Proxy @l)
 
--- | Feed a canonically-labeled component a **function of the whole input**:
--- | `projected f` turns a single-field component into one fed a bare `a`,
--- | with `f a` flowing in as its field — the label derived from the leaf's
--- | own row, so whole-value reads name what they show:
--- | `text @"summary" # projected summaryText` (`projected identity` for
--- | verbatim). `lcmap`-only.
+-- | **Derived fields** — widen the row with computed fields for the stage
+-- | inside, and forget them on the way out. The record names the fields
+-- | once; each value is a business function at its exact footprint,
+-- | subsumed against the row like `updated`'s handler; inside, leaves read
+-- | them **by name** like any seeded field, so a label is always a field of
+-- | the row it is fed (L3) and a derivation is written once for any number
+-- | of readers:
+-- |
+-- |     ( body2 $ text @"status" ) # shown # derived { status: statusLine }
+-- |     ( listGroup $ … text @"monthly" … text @"rate" … text @"totalInterest" … ) # shown
+-- |       # derived { monthly: monthlyText, rate: rateText, totalInterest: totalInterestText }
+-- |
+-- | Every function reads the *original* row — the fields of one record
+-- | never see each other, so a record is order-independent; a derivation of
+-- | a derivation chains (`# derived {…} # derived {…}`). It brackets
+-- | pass-through stages (`p row row`, the fields deleted from the echoed
+-- | row) and `{}`-output content alike (nothing to forget), so nothing
+-- | computed is ever stored or emitted; `Lacks` forbids shadowing a stored
+-- | field. `dimap`-only — the pure sibling of `feedback`: a hidden field
+-- | computed rather than looped. Laws: `derived {} = identity`;
+-- | `derived fs >>> derived gs = derived (fs ∪ gs)` for disjoint records.
+derived
+  :: forall p fs rl r r' o' o
+   . RowToList fs rl => Derives rl fs r r' => Forgets rl o' o => Profunctor p
+  => { | fs } -> p { | r' } { | o' } -> p { | r } { | o }
+derived fs = dimap (deriveInto (Proxy @rl) fs) (forgetFrom (Proxy @rl))
+
+-- | The input side of `derived`: one field per record label, its value the
+-- | function applied to the row narrowed to the function's footprint.
+class Derives (rl :: RL.RowList Type) (fs :: Row Type) (r :: Row Type) (r' :: Row Type) | rl fs r -> r' where
+  deriveInto :: Proxy rl -> { | fs } -> { | r } -> { | r' }
+
+instance Derives RL.Nil fs r r where
+  deriveInto _ _ r = r
+else instance
+  ( IsSymbol l
+  , Cons l ({ | small } -> b) fs' fs
+  , Union small rest r
+  , Derives tail fs r rMid
+  , Lacks l rMid
+  , Cons l b rMid r'
+  ) => Derives (RL.Cons l ({ | small } -> b) tail) fs r r' where
+  deriveInto _ fs r = Record.insert (Proxy @l) (Record.get (Proxy @l) fs (unsafeCoerce r :: { | small })) (deriveInto (Proxy @tail) fs r)
+else instance
+  Fail (Above (Beside (Text "derived: the field ") (Beside (Text l) (Text " is not a function of a record footprint.")))
+              (Text "Each value of the record is a business function `{ | footprint } -> b`, read against the stage's row."))
+  => Derives (RL.Cons l t tail) fs r r' where
+  deriveInto _ _ _ = unsafeCoerce unit
+
+-- | The output side of `derived`: the derived labels deleted from an
+-- | echoed row; `{}`-output content has nothing to forget. Dispatches on
+-- | the output row's own `RowList` (an empty row cannot head an instance).
+class Forgets (rl :: RL.RowList Type) (o' :: Row Type) (o :: Row Type) | rl o' -> o where
+  forgetFrom :: Proxy rl -> { | o' } -> { | o }
+
+instance (RowToList o' ol, ForgetsBy ol rl o' o) => Forgets rl o' o where
+  forgetFrom = forgetBy (Proxy @ol)
+
+class ForgetsBy (ol :: RL.RowList Type) (rl :: RL.RowList Type) (o' :: Row Type) (o :: Row Type) | ol rl o' -> o where
+  forgetBy :: Proxy ol -> Proxy rl -> { | o' } -> { | o }
+
+instance ForgetsBy RL.Nil rl o' o' where
+  forgetBy _ _ o = o
+else instance ForgetsBy ol RL.Nil o o where
+  forgetBy _ _ o = o
+else instance
+  ( IsSymbol l
+  , ForgetsBy ol tail o' oMid
+  , Cons l b o oMid
+  , Lacks l o
+  ) => ForgetsBy ol (RL.Cons l t tail) o' o where
+  forgetBy _ _ o' = Record.delete (Proxy @l) (forgetBy (Proxy @ol) (Proxy @tail) o')
+
+-- | **Library plumbing, not vocabulary**: feed a canonically-labelled leaf a
+-- | function of a **bare** value — how a status reads its payload *variant*
+-- | into its text leaf (`text @"line" # projected eventText` over
+-- | `eventText :: [ event :: String ] -> String`). Applications never need
+-- | it: a value computed from a *record* row is a `derived` field, so
+-- | `projected` is not re-exported from `PUI` (like `widenRecordInput`).
+-- | `lcmap`-only.
 projected :: forall l p a b o cr. RowToList cr (RL.Cons l b RL.Nil) => IsSymbol l => Cons l b () cr => Profunctor p => (a -> b) -> p { | cr } o -> p a o
 projected f = lcmap \a -> Record.insert (Proxy @l) (f a) {}
 
@@ -259,8 +341,9 @@ atField = lcmap (Record.get (Proxy @l))
 -- | no label is repeated and no canonical label exists. Verbatim reads need
 -- | no `projection` at all (`text @"prompt"`).
 -- |
--- | `lcmap`-only; a display owns no output fields. Whole-value reads are
--- | `projected f`; context-pinned wider rows are `forProperty`.
+-- | `lcmap`-only; a display owns no output fields. Values computed from
+-- | several fields are `derived` fields; context-pinned wider rows are
+-- | `forProperty`.
 projection :: forall l p a b ia ib o. RowToList ia (RL.Cons l a RL.Nil) => IsSymbol l => Cons l a () ia => Cons l b () ib => Profunctor p => (b -> a) -> p { | ia } o -> p { | ib } o
 projection f = lcmap (Record.modify (Proxy @l) f)
 

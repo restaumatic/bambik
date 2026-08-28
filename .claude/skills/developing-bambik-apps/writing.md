@@ -128,8 +128,11 @@ syntax (`r { "Name" = … }`) all work unchanged.
   demo that needs it, not before.
 - **displays** state their field on the leaf: `text @"prompt"` reads it
   verbatim; `text @"bid" # projection f` reads it through a formatter
-  (label untouched); `text @"summary" # projected f` names what a
-  whole-value read shows; a one-field read of a context-pinned wider row
+  (label untouched); a value computed from several fields is a **derived
+  field** the stage adds for its readers — `( body2 $ text @"summary" )
+  # shown # derived { summary: summaryText }` — named once at the
+  producer and read by name like any seeded field, by as many leaves as
+  need it; a one-field read of a context-pinned wider row
   is `text @"label" # forProperty`. A named projection whose
   body merely reads one field is a smell — put the label on the leaf and
   delete the function. The same applies to mechanism arguments: a feed
@@ -608,7 +611,7 @@ over a logic module, a single exported entry function.
   `foreach` multiplying an ocular-wrapped UI component — the paren must open
   *before* the ocular, never after its `$`, which would put the chain
   inside the element (one container around the collection instead of one
-  per item). `lcmap`-only adopters (`projection`, `projected`) are safe
+  per item). Row-only adopters (`projection`, `derived`) are safe
   either side of a shape-preserving ocular.
 - **The architecture is readable off the types.** The application is a
   compass walk written as one pipeline — load → form (×→×) → live
@@ -683,7 +686,7 @@ over a logic module, a single exported entry function.
       text @"balance" # projection euros ) # shown
   ```
 
-  never `text @"balance" # projected balanceLine` over a
+  never `text @"balance" ) # shown # derived { balance: balanceLine }` over a
   `balanceLine { balance } = "Till balance: €" <> euros balance`. If
   deleting the literals would leave only field reads, the function is UI
   structure in disguise. Business functions format *values* (a money
@@ -798,7 +801,7 @@ over a logic module, a single exported entry function.
   vocabulary: the adopters, the merges' qualified-do, and the mechanisms
   with their projection arguments — `provided @l classifierOf`, `foreach @l
   rowsOf`, `listOf opts rowsOf`, `dispatched envelopeOf`,
-  `toCase @l payloadOf`, `forCase @l copyOf`, `projection f`, `projected f`,
+  `toCase @l payloadOf`, `forCase @l copyOf`, `projection f`, `derived { l: f }`,
   `toCases outcomeOf`, `forCases lineOf`,
   `settled normalize`, `bracketed stateOf caseOf`, with `identity`
   saying verbatim. Every raw `lcmap`/`rmap`/`dimap` an application would

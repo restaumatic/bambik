@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit, const, show)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (every, projection, mvu, projected, updated, with)
+import PUI (every, projection, mvu, derived, updated, with)
 import PUI.Web.Fluent (body1, button, card, progressBar, slider)
 import PUI.Web.HTML (shown, body, staticText, text)
 import QualifiedDo.Category as Category
@@ -16,12 +16,12 @@ timerFluent =
   body $
     card $ ( Category.do
         ( RecordToRecord.do
-            progressBar @"fraction" # projected fraction
+            progressBar @"fraction"
             body1 RecordToRecord.do
               text @"elapsed" # projection show
               staticText "s / "
               text @"Duration" # projection wholeSeconds
-              staticText "s" ) # shown
+              staticText "s" ) # shown # derived { fraction }
         slider @"Duration" {}
         every tickPeriod tick
         button @"Reset" {} # with nothingElapsed # updated (match { "Reset": const })

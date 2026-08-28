@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
-import PUI (projection, mvu, projected)
+import PUI (projection, mvu, derived)
 import PUI.Web.HTML (rangeInput, shown, body, staticText, text)
 import PUI.Web.MDC2 (body2, card, elevation20, filledTextField, slider)
 import QualifiedDo.Category as Category
@@ -29,11 +29,11 @@ tipCalculatorMDC2 =
           slider @"Split between" {}
           ( body2 $ RecordToRecord.do
               staticText "Tip amount: "
-              text @"tipAmount" # projected tipAmountText ) # shown
+              text @"tipAmount" ) # shown # derived { tipAmount: tipAmountText }
           ( body2 $ RecordToRecord.do
               staticText "Total: "
-              text @"total" # projected totalText ) # shown
+              text @"total" ) # shown # derived { total: totalText }
           ( body2 $ RecordToRecord.do
               staticText "Per person: "
-              text @"perPerson" # projected perPersonText ) # shown
+              text @"perPerson" ) # shown # derived { perPerson: perPersonText }
       ) # mvu dinnerBill

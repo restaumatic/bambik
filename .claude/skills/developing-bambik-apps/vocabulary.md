@@ -34,7 +34,7 @@ direction module headers.
 | an **editor** that exists in one mode | `editor # inCase @l classifier` | flight-booker's return date; meeting-booker's slider | writing.md *Conditional visibility* |
 | a list, displayed | `item # shownEach @l rowsOf` inside its container ocular | stopwatch's laps | writing.md *Pass-through stages*, *Collections* |
 | a display inside a collection item, reading the item's own field | `text @l # forProperty` | todomvc's title; cells | RecordToRecord.purs (`forProperty`) |
-| a display fed a whole value, not a record | `text @l # projected f` | inbox: `text @"unreadCount" # projected unreadCountText` | RecordToRecord.purs (`projected`) |
+| a value computed from several fields, shown | `( … text @l … ) # shown # derived { l: f }` — the stage gains field `l` for its readers, forgotten on the way out; several fields in one record | payment: `# derived { status: statusLine }`; loan-calculator: three fields, one record | RecordToRecord.purs (`derived`) |
 | a live readout that should settle before it redraws | `stage # debounced { ms }` | flight-booker's itinerary line | PUI.purs (`debounced`) |
 | the flow must wait for the user's confirmation | `confirmed cfg $ content` (MDC2/MDC3) — the modal leads like any container | cashbox | writing.md *Modals* |
 | a value-computed attribute (style, coordinates, colour) | `attrWith "style" f` on the element | calculator, cells, color-mixer | HTML.purs (`attrWith`) |
@@ -114,8 +114,7 @@ direction module headers.
 
 In a projection slot `identity` means "the whole value, verbatim": `toCase @l
 identity` (the emitter's whole payload is the case payload — cashbox),
-`foreach @l identity` (the fed value *is* the array — potluck), `projected
-identity` (the whole input is the field). `shown` and `forProperty`
+`foreach @l identity` (the fed value *is* the array — potluck). `shown`, `derived` and `forProperty`
 take no projection, so it never appears with them. Stated in: writing.md
 *Code style → Wiring*.
 

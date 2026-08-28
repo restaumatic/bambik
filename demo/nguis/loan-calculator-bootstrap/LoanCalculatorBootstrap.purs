@@ -5,7 +5,7 @@ import Prelude (Unit, ($), (#))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
 import LoanCalculatorLogic (appliedLine, cityCarLoan, interestShare, monthlyText, rateText, totalInterestText)
-import PUI (forCase, mvu, projected, required)
+import PUI (forCase, mvu, derived, required)
 import PUI.Web.Bootstrap (badge, button, card, listGroup, listGroupItem, progress, select, sliderLive, textField, toast, toggleSwitch)
 import PUI.Web (choice)
 import PUI.Web.HTML (shown, body, div, staticText, text)
@@ -26,15 +26,15 @@ loanCalculatorBootstrap =
       ( listGroup $ RecordToRecord.do
           listGroupItem ( RecordToRecord.do
               staticText "Monthly payment "
-              badge { variant: "primary" } (text @"monthly" # projected monthlyText) )
+              badge { variant: "primary" } (text @"monthly") )
           listGroupItem ( RecordToRecord.do
               staticText "Interest rate "
-              text @"rate" # projected rateText )
+              text @"rate" )
           listGroupItem ( RecordToRecord.do
               staticText "Total interest "
-              text @"totalInterest" # projected totalInterestText ) ) # shown
-      ( ( div $ RecordToRecord.do
+              text @"totalInterest" ) ) # shown # derived { monthly: monthlyText, rate: rateText, totalInterest: totalInterestText }
+      ( div $ RecordToRecord.do
           staticText "Interest share of total repayment"
-          progress @"interestShare" ) # projected interestShare ) # shown
+          progress @"interestShare" ) # shown # derived { interestShare }
       button @"Apply for this loan" {}
       toast # forCase @"Apply for this loan" appliedLine

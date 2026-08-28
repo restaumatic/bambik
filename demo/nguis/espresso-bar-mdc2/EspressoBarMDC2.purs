@@ -7,7 +7,7 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Variant (match)
 import Effect (Effect)
 import EspressoBarLogic (brewedLine, caffeineFraction, espressoNoFrills, summaryText, theUsual, usualOrder)
-import PUI (forCase, mvu, projected, required, updated, with)
+import PUI (forCase, mvu, derived, required, updated, with)
 import PUI.Web (choice)
 import PUI.Web.HTML (shown, body, div, staticText, text)
 import PUI.Web.MDC2 (body2, button, caption, card, checkbox, chipSet, divider, elevation20, filledTextField, filterChip, iconToggle, linearProgress, menu, menuItem, radioButton, segmentedButton, select, sliderLive, snackbar, tabBar, toggleSwitch, tooltip, topAppBar)
@@ -43,9 +43,9 @@ espressoBarMDC2 =
           ) # mvu usualOrder
           ( body2 $ RecordToRecord.do
               staticText "Your cup: "
-              text @"summary" # projected summaryText ) # shown
-          ( ( div $ RecordToRecord.do
+              text @"summary" ) # shown # derived { summary: summaryText }
+          ( div $ RecordToRecord.do
               caption $ staticText "Caffeine"
-              linearProgress @"caffeine" ) # projected caffeineFraction ) # shown
+              linearProgress @"caffeine" ) # shown # derived { caffeine: caffeineFraction }
           button @"Place order" { icon: "local_cafe" }
           snackbar # forCase @"Place order" brewedLine

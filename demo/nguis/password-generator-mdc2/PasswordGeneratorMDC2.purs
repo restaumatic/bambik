@@ -5,7 +5,7 @@ import Prelude (Unit, (#), ($), (>>>))
 import Data.Variant (match)
 import Effect (Effect)
 import PasswordGeneratorLogic (rememberPassword, samplePassword, strengthText, strongMixRecipe)
-import PUI (action, mvu, atCase, projected, updated)
+import PUI (action, mvu, atCase, derived, updated)
 import PUI.Web.HTML (shown, attr, body, div, staticText, text)
 import PUI.Web.MDC2 (body2, button, card, elevation20, indeterminateLinearProgress, slider, toggleSwitch)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
@@ -23,7 +23,7 @@ passwordGeneratorMDC2 =
           toggleSwitch @"Symbols" {}
           ( body2 $ RecordToRecord.do
               staticText "Strength: "
-              text @"strength" # projected strengthText ) # shown
+              text @"strength" ) # shown # derived { strength: strengthText }
           div >>> attr "style" "font-family: monospace; word-break: break-all;" >>> attr "id" "password" $
             (text @"password") # shown
           ( Category.do

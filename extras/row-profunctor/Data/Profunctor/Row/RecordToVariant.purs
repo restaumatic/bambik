@@ -209,7 +209,7 @@ recordToCase = rmap (inj (Proxy @l))
 -- | channels): a collection element emitting its identity,
 -- | `… # toCase @"picked" _.key`;
 -- | `identity` says verbatim (the case-introduction counterpart of
--- | `projected identity`). The
+-- | `foreach @l identity`). The
 -- | output-side dual of `atCase`
 -- | (which renames the canonical `clicked` case).
 toCase :: forall @l p i a b s. IsSymbol l => Cons l b () s => Profunctor p => (a -> b) -> p i a -> p i [ | s ]

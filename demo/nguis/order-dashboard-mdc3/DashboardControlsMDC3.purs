@@ -17,7 +17,7 @@ import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.String (joinWith)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Prim.Row (class Cons, class Lacks)
-import PUI (atField, muted, Ocular, PUI, asField, blank, foreach, projected)
+import PUI (atField, muted, Ocular, PUI, asField, blank, foreach, derived)
 import PUI.Web.HTML (attrWith, div, staticText, text, (:=))
 import PUI.Web.MDC3 (displaySmall, labelLarge, labelMedium, linearProgress, list, listItem, segmentedButton)
 import PUI.Web.SVG as SVG
@@ -38,10 +38,10 @@ statTile config =
 
 gauge :: { label :: String } -> PUI Web { fraction :: Number } {}
 gauge config =
-  tile $ RecordToRecord.do
-    labelMedium $ staticText config.label
-    linearProgress @"fraction"
-    labelLarge $ text @"percent" # projected percentText
+  ( tile $ RecordToRecord.do
+      labelMedium $ staticText config.label
+      linearProgress @"fraction"
+      labelLarge $ text @"percent" ) # derived { percent: percentText }
 
 trendChart :: { label :: String } -> PUI Web { trend :: Array Number } {}
 trendChart config =
