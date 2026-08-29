@@ -19,7 +19,7 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 import Prim.Row (class Cons, class Lacks)
 import OrderDashboardLogic (entryLine)
 import PUI (atField, muted, Ocular, PUI, asField, blank, foreach, projected)
-import PUI.Web.HTML (attrWith, div, staticText, text, (:=))
+import PUI.Web.HTML (attrWith, div, staticChrome, staticText, text, textAs, (:=))
 import PUI.Web.MDC3 (displaySmall, labelLarge, labelMedium, linearProgress, list, listItem, segmentedButton)
 import PUI.Web.SVG as SVG
 import PUI.Web (OptCaption(..), Web)
@@ -32,22 +32,22 @@ board = div >>> "style" := "display: flex; flex-wrap: wrap; gap: 16px; align-ite
 statTile :: { label :: String, unit :: String } -> PUI Web { stat :: String } {}
 statTile config =
   tile $ RecordToRecord.do
-    labelMedium $ staticText config.label
+    labelMedium $ staticChrome config.label
     ( div >>> "style" := "display: flex; align-items: baseline; gap: 6px;" $ RecordToRecord.do
-        displaySmall (text @"stat" _.stat)
-        labelMedium $ staticText config.unit )
+        displaySmall (text @"stat")
+        labelMedium $ staticChrome config.unit )
 
 gauge :: { label :: String } -> PUI Web { fraction :: Number } {}
 gauge config =
   tile $ RecordToRecord.do
-    labelMedium $ staticText config.label
+    labelMedium $ staticChrome config.label
     linearProgress @"fraction"
-    labelLarge $ text @"percent" _.percent percentText
+    labelLarge $ textAs @"percent" percentText # muted
 
 trendChart :: { label :: String } -> PUI Web { trend :: Array Number } {}
 trendChart config =
   tile $ RecordToRecord.do
-    labelMedium $ staticText config.label
+    labelMedium $ staticChrome config.label
     SVG.svg >>> "viewBox" := "0 0 120 40" >>> "preserveAspectRatio" := "none" >>> "style" := "width: 100%; height: 40px;" $
       ( SVG.path >>> "fill" := "none" >>> "stroke" := "var(--md-sys-color-primary, #6750a4)" >>> "stroke-width" := "2"
           >>> "stroke-linejoin" := "round" >>> "vector-effect" := "non-scaling-stroke"
@@ -56,14 +56,14 @@ trendChart config =
 leaderboard :: { label :: String } -> PUI Web { entries :: Array { name :: String, score :: String } } {}
 leaderboard config =
   tile $ RecordToRecord.do
-    labelMedium $ staticText config.label
+    labelMedium $ staticChrome config.label
     ( list ( ( listItem $ RecordToRecord.do
-        text @"entry" entryLine ) # foreach @"name" identity ) # muted ) # atField @"entries"
+        textAs @"entry" entryLine ) # foreach @"name" identity ) # muted ) # atField @"entries"
 
 rangePicker :: forall @l provided a ri ro. IsSymbol l => Lacks l () => Cons l (Maybe a) () ri => Cons l a () ro => Eq a => ConvertOptionsWithDefaults OptCaption { label :: String } { | provided } { label :: String } => { | provided } -> Array { value :: a, label :: String } -> PUI Web { | ri } { | ro }
 rangePicker provided options =
   ( div >>> "style" := "display: flex; flex-direction: column; gap: 8px;" $ RecordToRecord.do
-      labelMedium $ staticText config.label
+      labelMedium $ staticChrome config.label
       segmentedButton @"Picked" options ) # asField @"Picked" @l
   where
   config = convertOptionsWithDefaults OptCaption { label: reflectSymbol (Proxy @l) } provided :: { label :: String }

@@ -8,8 +8,8 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (action, looped, atCase, toCase, updated, with)
-import PUI.Web.HTML (shown, body, staticText, text)
+import PUI (action, atCase, looped, muted, toCase, updated, with)
+import PUI.Web.HTML (shown, body, staticText, text, textAs)
 import PUI.Web.MDC3 (button, card, cardActions, elevation5, filledTextField, indeterminateLinearProgress, listOf)
 import QualifiedDo.Category as Category
 
@@ -25,7 +25,7 @@ crudMDC3 = do
               filledTextField @"Name" {}
               filledTextField @"Surname" {}
               listOf { selected: isSelected } entries ( ( RecordToRecord.do
-                  text @"entry" entryLine ) # shown ) # toCase @"picked" _.key # updated (match { picked: pick })
+                  textAs @"entry" entryLine ) ) # toCase @"picked" _.key # updated (match { picked: pick }) # muted
               ( Category.do
                   cardActions $ RecordToVariant.do
                     button @"Create" {}

@@ -9,10 +9,10 @@ import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Data.Variant (match)
 import Data.Variant.Case (caseText)
 import Effect (Effect)
-import OrderFormLogic (customerLine, deliveryDistance, distanceOf, estimateDistance, fulfillmentCase, fulfillmentOf, fulfillmentState, loadOrder, orderIdsLine, paidLine, printReceipt, receiptLine, rejectionLine, selection, setDistance, staleDistanceForgotten, submitOrder, submittedLine, summarySettleTime)
-import PUI (action, armed, atCase, atField, bracketed, debounced, field, forCase, forProperty, projection, looped, required, settled, updated, with)
+import OrderFormLogic (customerLine, deliveryDistance, distanceOf, estimateDistance, fulfillmentCase, fulfillmentOf, fulfillmentState, kmText, loadOrder, methodName, orderIdsLine, paidLine, printReceipt, receiptLine, rejectionLine, selection, setDistance, staleDistanceForgotten, submitOrder, submittedLine, summarySettleTime)
+import PUI (action, armed, atCase, atField, bracketed, debounced, field, forCase, forProperty, looped, muted, projection, required, settled, updated, with)
 import PUI.Web (choice)
-import PUI.Web.HTML (inCase, shownWhen, shown, body, staticText, text)
+import PUI.Web.HTML (body, inCase, shown, shownWhen, staticChrome, staticText, text, textAs)
 import PUI.Web.MDC3 (bodyLarge, button, card, elevation5, filledTextArea, filledTextField, headlineSmall, indeterminateLinearProgress, segmentedButton, snackbar, tabBar, titleMedium)
 import QualifiedDo.Category as Category
 
@@ -22,8 +22,8 @@ orderFormMDC3 =
       indeterminateLinearProgress @"busy" # action loadOrder
       ( Category.do
           ( headlineSmall $ RecordToRecord.do
-              staticText "Order "
-              text @"Short ID" _."Short ID" ) # shown
+              staticChrome "Order "
+              text @"Short ID" )
           card $ Category.do
             (titleMedium $ staticText "Identifier") # shown
             filledTextField @"Short ID" {}
@@ -46,9 +46,9 @@ orderFormMDC3 =
                             button @"Estimate distance" { icon: "near_me" }
                             indeterminateLinearProgress @"busy" # action estimateDistance # atCase @"Estimate distance" ) # updated (match { estimated: setDistance })
                         ( bodyLarge $ RecordToRecord.do
-                            staticText "Distance "
-                            text @"km" (show <<< _.km)
-                            staticText " km" ) # forProperty # shownWhen @"estimated" distanceOf ) # inCase @"Delivery" selection ) # bracketed fulfillmentState fulfillmentCase ) # field @"fulfillment" )
+                            staticChrome "Distance "
+                            textAs @"kmText" kmText
+                            staticChrome " km" ) # forProperty # shownWhen @"estimated" distanceOf ) # inCase @"Delivery" selection ) # bracketed fulfillmentState fulfillmentCase ) # field @"fulfillment" )
           card $ Category.do
             (titleMedium $ staticText "Total") # shown
             filledTextField @"Total" {}
@@ -59,33 +59,33 @@ orderFormMDC3 =
                     [ choice @"cash", choice @"card" ] # required
                   filledTextField @"Paid" {}
                   ( bodyLarge $ RecordToRecord.do
-                      staticText "Paying by "
-                      text @"Method" (caseText <<< _."Method") ) # shown ) # field @"payment" )
+                      staticChrome "Paying by "
+                      textAs @"methodName" methodName ) ) # field @"payment" )
           card $ Category.do
             (titleMedium $ staticText "Remarks") # shown
             filledTextArea @"Remarks" { columns: 80, rows: 3 }
       ) # looped
       bodyLarge ( Category.do
           ( RecordToRecord.do
-              text @"orderIds" orderIdsLine
+              textAs @"orderIds" orderIdsLine
               ( RecordToRecord.do
-                  text @"customer" customerLine ) # atField @"customer"
-              staticText ", fulfilled as "  ) # shown # debounced summarySettleTime
+                  textAs @"customer" customerLine ) # atField @"customer"
+              staticChrome ", fulfilled as "  ) # shown # debounced summarySettleTime
           ( RecordToRecord.do
-              staticText "dine in at table "
-              text @"Table" _."Table" ) # shownWhen @"Dine in" fulfillmentOf
+              staticChrome "dine in at table "
+              text @"Table" ) # shownWhen @"Dine in" fulfillmentOf
           ( RecordToRecord.do
-              staticText "takeaway at "
-              text @"Time" _."Time" ) # shownWhen @"Takeaway" fulfillmentOf
+              staticChrome "takeaway at "
+              text @"Time" ) # shownWhen @"Takeaway" fulfillmentOf
           ( RecordToRecord.do
-              staticText "delivery to "
-              text @"Address" _."Address" ) # forProperty # shownWhen @"Delivery" fulfillmentOf
+              staticChrome "delivery to "
+              text @"Address" ) # forProperty # shownWhen @"Delivery" fulfillmentOf
           ( RecordToRecord.do
-              staticText " ("
-              text @"km" (show <<< _.km)
-              staticText " km away)" ) # forProperty # shownWhen @"estimated" deliveryDistance
+              staticChrome " ("
+              textAs @"kmText" kmText
+              staticChrome " km away)" ) # forProperty # shownWhen @"estimated" deliveryDistance
           ( ( RecordToRecord.do
-              text @"paid" paidLine ) # atField @"payment" ) # shown # debounced summarySettleTime )
+              textAs @"paid" paidLine ) # atField @"payment" ) # debounced summarySettleTime ) # muted
       ( RecordToVariant.do
           button @"Submit order" { icon: "save" }
           button @"Receipt" { icon: "file" } ) # armed

@@ -120,7 +120,7 @@ import Data.Variant (case_, inj, match, on, prj) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
-import PUI (Ocular, PUI, blank, foreach, projected, static)
+import PUI (Ocular, PUI, blank, foreach, muted, projected, static)
 import PUI.Web.HTML (aside, attrWith, cl, clWhen, clicked, div, el, h1, h2, h3, h4, h5, h6, i, img, init, label, li, p, shown, span, staticText, table, tbody, td, text, th, thead, tr, ul, (:=), lcmapLeaf)
 import PUI.Web (Node, Web, OptCaption(..), staticHTML, addEventListener, attribute, clazz, element, getChecked, getValue, isFocused, onInputDebounced, setAttribute, setChecked, uniqueId)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -405,11 +405,15 @@ textFieldLeaf variant mDebounce floatingLabel = wrap do
   labelId <- liftEffect uniqueId
   inputNode <- element "label" do
     if variant == "outlined"
-      then void $ unwrap $ span >>> cl "mdc-notched-outline" $ RecordToRecord.do
-        static (span >>> cl "mdc-notched-outline__leading")
-        span >>> cl "mdc-notched-outline__notch" $
-          span >>> cl "mdc-floating-label" >>> "id" := labelId $ staticText floatingLabel
-        static (span >>> cl "mdc-notched-outline__trailing")
+      then do
+        let
+          notch :: PUI Web {} {}
+          notch = span >>> cl "mdc-notched-outline" $ RecordToRecord.do
+            static (span >>> cl "mdc-notched-outline__leading")
+            span >>> cl "mdc-notched-outline__notch" $
+              span >>> cl "mdc-floating-label" >>> "id" := labelId $ staticText floatingLabel
+            static (span >>> cl "mdc-notched-outline__trailing")
+        void $ unwrap notch
       else do
         _ <- unwrap (static (span >>> cl "mdc-text-field__ripple"))
         void $ unwrap (span >>> cl "mdc-floating-label" >>> "id" := labelId $ staticText floatingLabel)
@@ -1212,8 +1216,8 @@ dialog { title } content = wrap do
 -- | over the instant rung — the ladder composes, witness rung = instant
 -- | rung inside the modal. A dismiss without confirming releases nothing:
 -- | a declined reading withholds, honestly.
-confirmed :: forall read extra row. Union read extra row => { title :: String, confirm :: String } -> PUI Web { | read } {} -> PUI Web { | row } { | row }
-confirmed cfg content = simpleDialog cfg (shown content)
+confirmed :: forall read extra row c. Union read extra row => { title :: String, confirm :: String } -> PUI Web { | read } { | c } -> PUI Web { | row } { | row }
+confirmed cfg content = simpleDialog cfg (shown (muted content))
 
 -- | `dialog` with a **confirm button** built in — the confirmation step:
 -- | show what is about to happen, and the button reports it. The content
@@ -1487,11 +1491,11 @@ imageListItem config = staticHTML $
 -- | `imagePane # foreach @"src" albumPhotos`, each item built once and its
 -- | source and caption updated in place. `imageListItem`'s sibling, for the
 -- | collection case; `imageListItem` stays the closure-known static.
-imagePane :: PUI Web { src :: String, label :: String } { labelText :: String }
+imagePane :: PUI Web { src :: String, label :: String } {}
 imagePane =
   li >>> cl "mdc-image-list__item" >>> "style" := "margin-bottom: 16px;" $ RecordToRecord.do
     imageFace
-    div >>> cl "mdc-image-list__supporting" $ span >>> cl "mdc-image-list__label" $ text @"labelText" _.label
+    div >>> cl "mdc-image-list__supporting" $ span >>> cl "mdc-image-list__label" $ text @"label"
 
 imageFace :: PUI Web { src :: String, label :: String } {}
 imageFace =

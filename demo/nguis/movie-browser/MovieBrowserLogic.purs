@@ -1,6 +1,6 @@
-module MovieBrowserLogic (favoriteMark, favorites, markFavorite, movieCatalogue, ratingText, visibleMovies) where
+module MovieBrowserLogic (favoriteMark, favorites, markFavorite, movieCatalogue, ratingLine, ratingText, resultCountText, visibleMovies) where
 
-import Prelude ((&&), (||), (==), map, not)
+import Prelude ((&&), (||), (==), map, not, show)
 
 import Data.Array (any, filter, length)
 import Data.Number.Format (fixed, toStringWith)
@@ -52,3 +52,9 @@ favorites :: { movies :: Array { title :: String, year :: Int, category :: [ "Al
 favorites { movies } =
   let count = favoriteCount { movies }
   in if count == 1 then .sole { count } else .several { count }
+
+ratingLine :: { rating :: Number } -> String
+ratingLine r = ratingText r.rating
+
+resultCountText :: { count :: Int } -> String
+resultCountText r = show r.count

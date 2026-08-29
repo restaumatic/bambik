@@ -8,7 +8,7 @@ import Data.Variant (match)
 import Effect (Effect)
 import PaymentLogic (amountDueLine, chargeFlaky, recordCharged, retryLine, startCharge, statusLine, unpaidOrder)
 import PUI (action, forCase, projection, mvu, observed, atCase, projected, toCases, updated)
-import PUI.Web.HTML (shown, body, staticText, text)
+import PUI.Web.HTML (shown, body, staticText, text, textAs)
 import PUI.Web.MDC3 (bodyMedium, button, card, elevation5, headlineSmall, indeterminateCircularProgress, snackbar)
 import QualifiedDo.Category as Category
 
@@ -18,8 +18,8 @@ paymentMDC3 =
     elevation5 $
       card $ ( Category.do
           ( headlineSmall $ RecordToRecord.do
-              text @"amountDue" amountDueLine ) # shown
-          (bodyMedium (text @"status" _.status) # projected statusLine) # shown
+              textAs @"amountDue" amountDueLine )
+          (bodyMedium (text @"status") # projected statusLine) # shown
           ( Category.do
               button @"Charge card" { icon: "credit_card" } # toCases startCharge
               ( Category.do

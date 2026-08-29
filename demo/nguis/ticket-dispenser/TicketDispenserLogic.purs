@@ -1,6 +1,6 @@
-module TicketDispenserLogic (displayOf, emptyQueue, firstTicket, issue, nextTicket) where
+module TicketDispenserLogic (displayOf, emptyQueue, firstTicket, issue, nextTicket, numberText) where
 
-import Prelude ((+))
+import Prelude ((+), show)
 
 import Data.Either (Either(..))
 import Data.Tuple (Tuple(..))
@@ -24,3 +24,6 @@ nextTicket (Tuple _ { next }) = { display: .serving { number: next }, next: next
 
 displayOf :: { display :: [ waiting :: {}, serving :: { number :: Int } ] } -> [ waiting :: {}, serving :: { number :: Int } ]
 displayOf { display } = display
+
+numberText :: { number :: Int } -> String
+numberText r = show r.number

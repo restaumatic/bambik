@@ -8,9 +8,9 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (action, atCase, foreach, looped, toCase, updated, with, blank)
+import PUI (action, atCase, blank, foreach, looped, muted, toCase, updated, with)
 import PUI.Web.Fluent (button, card, textField)
-import PUI.Web.HTML (shown, attrWith, body, clicked, div, li, staticText, text, ul, (:=))
+import PUI.Web.HTML (shown, attrWith, body, clicked, div, li, staticText, text, textAs, ul, (:=))
 import QualifiedDo.Category as Category
 
 crudFluent :: Effect Unit
@@ -25,7 +25,7 @@ crudFluent = do
             textField @"Surname" {}
             ( ul >>> "style" := "list-style: none; margin: 0; padding: 0; border: 1px solid var(--colorNeutralStroke1, #ccc); border-radius: 4px; max-height: 200px; overflow: auto; width: 100%;" $
                 ( clicked ( li >>> attrWith "style" entryFace $ ( RecordToRecord.do
-                    text @"entry" entryLine ) # shown ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick })
+                    textAs @"entry" entryLine ) ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick }) # muted
             ( Category.do
                 div $ RecordToVariant.do
                   button @"Create" {}

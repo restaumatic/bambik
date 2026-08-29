@@ -8,8 +8,8 @@ import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Data.Variant (match)
 import Effect (Effect)
 import InboxLogic (composeMessage, deleteOpened, deletionOf, fromLine, highlighted, inboxZeroLine, keepMessages, mailboxLine, mailboxRows, messageView, mondayMail, openMessage, readState, requestDelete, rowLine, sortBySender, sortBySubject, sortUnreadFirst)
-import PUI (applied, atCase, forCase, mvu, observed, projection, toCase, updated, with)
-import PUI.Web.HTML (shownWhen, shown, body, provided, span, staticText, text)
+import PUI (applied, atCase, forCase, muted, mvu, observed, projection, toCase, updated, with)
+import PUI.Web.HTML (shownWhen, shown, body, provided, span, staticText, text, textAs)
 import PUI.Web.MDC2 (banner, body1, body2, button, caption, card, dialog, elevation20, fab, headline6, iconButton, listOf, menu, menuItem)
 import QualifiedDo.Category as Category
 
@@ -19,18 +19,18 @@ inboxMDC2 =
     elevation20 $
       card $ ( Category.do
           ( caption $ RecordToRecord.do
-              text @"mailbox" mailboxLine ) # shown
+              textAs @"mailbox" mailboxLine )
           listOf { selected: highlighted } mailboxRows
             ( span $ Category.do
                 (staticText "● ") # shownWhen @"unread" readState
                 ( RecordToRecord.do
-                    text @"row" rowLine ) # shown ) # toCase @"opened" _.id # updated (match { opened: openMessage })
+                    textAs @"row" rowLine ) ) # toCase @"opened" _.id # updated (match { opened: openMessage }) # muted
           ( Category.do
               ( RecordToRecord.do
-                  headline6 (text @"subject" _.subject)
+                  headline6 (text @"subject")
                   body2 RecordToRecord.do
-                    text @"from" fromLine
-                  body1 (text @"body" _.body)) # shown
+                    textAs @"from" fromLine
+                  body1 (text @"body")) # shown
               iconButton @"Delete message" { icon: "delete" } ) # provided @"reading" messageView # updated (match { "Delete message": const requestDelete })
           ( Category.do
               ( dialog { title: "Delete the last message?" } $ RecordToVariant.do

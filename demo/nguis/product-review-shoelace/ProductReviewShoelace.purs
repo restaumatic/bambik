@@ -8,7 +8,7 @@ import Effect (Effect)
 import ProductReviewLogic (freshImpression, previewLine, submittedLine)
 import PUI (forCase, mvu, projection, required)
 import PUI.Web (choice)
-import PUI.Web.HTML (shown, body, p, staticText, text)
+import PUI.Web.HTML (shown, body, p, staticText, text, textAs)
 import PUI.Web.Shoelace (button, card, divider, rating, select, textArea, textField, toast, toggleSwitch)
 import QualifiedDo.Category as Category
 
@@ -27,6 +27,6 @@ productReviewShoelace =
           divider # shown
       ) # mvu freshImpression
       ( p $ RecordToRecord.do
-          text @"preview" previewLine ) # shown
+          textAs @"preview" previewLine )
       button @"Submit review" {}
       toast # forCase @"Submit review" submittedLine

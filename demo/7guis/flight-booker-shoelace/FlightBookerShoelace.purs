@@ -8,7 +8,7 @@ import Effect (Effect)
 import FlightBookerLogic (bookingLine, bookingState, itinerarySettleTime, plannedTrip, returnLine, submit, tripType)
 import PUI (action, debounced, forCases, mvu, required, blank)
 import PUI.Web (choice)
-import PUI.Web.HTML (inCase, shownWhen, body, p, staticText, text)
+import PUI.Web.HTML (body, inCase, p, shownWhen, staticChrome, staticText, text, textAs)
 import PUI.Web.Shoelace (button, card, select, textField, toast)
 import QualifiedDo.Category as Category
 
@@ -24,13 +24,13 @@ flightBookerShoelace =
       ) # mvu plannedTrip
       ( Category.do
           ( p $ RecordToRecord.do
-              staticText "⚠ "
-              text @"problemLine" _.problem ) # shownWhen @"problem" bookingState
+              staticChrome "⚠ "
+              text @"problem" ) # shownWhen @"problem" bookingState
           ( p $ RecordToRecord.do
-              staticText "A one-way flight on "
-              text @"date" _.date ) # shownWhen @"one-way" bookingState
+              staticChrome "A one-way flight on "
+              text @"date" ) # shownWhen @"one-way" bookingState
           ( p $ RecordToRecord.do
-              text @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
+              textAs @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
       button @"Book" {}
       blank # action (match { "Book": submit })
       toast # forCases bookingLine

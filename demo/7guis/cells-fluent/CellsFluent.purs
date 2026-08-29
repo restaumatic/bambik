@@ -8,7 +8,7 @@ import Data.Variant (match)
 import Effect (Effect)
 import PUI (foreach, forProperty, mvu, projection, settled, toCase, updated)
 import PUI.Web.Fluent (body1, card, textField)
-import PUI.Web.HTML (shown, attrWith, body, clicked, div, staticText, table, td, text, tr, (:=))
+import PUI.Web.HTML (attrWith, body, clicked, div, shown, staticChrome, staticText, table, td, text, textAs, tr, (:=))
 import QualifiedDo.Category as Category
 
 cellsFluent :: Effect Unit
@@ -16,12 +16,12 @@ cellsFluent =
   body $
     card $ ( Category.do
         ( body1 $ RecordToRecord.do
-            staticText "Cell "
-            text @"selectedName" (selectedName <<< _.selected) ) # shown
+            staticChrome "Cell "
+            textAs @"selectedName" (selectedName <<< _.selected) )
         textField @"Formula (e.g. =SUM(A0:A5)*2)" {} # settled commit
         ( div >>> "style" := "overflow: auto; max-height: 420px;" $
             ( table >>> "style" := "border-collapse: collapse; font-size: 13px;" $
-                ( tr $ ( clicked ( td >>> attrWith "style" cellFace $ text @"text" _.text ) ) # foreach @"domKey" _.cells ) # foreach @"rowKey" gridRows ) # toCase @"cellClicked" _.key ) # updated (match { cellClicked: selectCell })
+                ( tr $ ( clicked ( td >>> attrWith "style" cellFace $ text @"text" ) ) # foreach @"domKey" _.cells ) # foreach @"rowKey" gridRows ) # toCase @"cellClicked" _.key ) # updated (match { cellClicked: selectCell })
     ) # mvu orderSheet
 cellFace :: { text :: String, kind :: [ header :: {}, cell :: {} ], status :: [ selected :: {}, unselected :: {} ] } -> String
 cellFace { kind, status } = match

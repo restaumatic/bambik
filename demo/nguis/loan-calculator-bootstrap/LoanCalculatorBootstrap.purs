@@ -5,10 +5,10 @@ import Prelude (Unit, ($), (#))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
 import LoanCalculatorLogic (appliedLine, cityCarLoan, interestShare, monthlyText, rateText, totalInterestText)
-import PUI (forCase, mvu, projected, required)
+import PUI (forCase, muted, mvu, projected, required)
 import PUI.Web.Bootstrap (badge, button, card, listGroup, listGroupItem, progress, select, sliderLive, textField, toast, toggleSwitch)
 import PUI.Web (choice)
-import PUI.Web.HTML (shown, body, div, staticText, text)
+import PUI.Web.HTML (body, div, shown, staticChrome, staticText, text, textAs)
 import QualifiedDo.Category as Category
 
 loanCalculatorBootstrap :: Effect Unit
@@ -25,16 +25,16 @@ loanCalculatorBootstrap =
       ) # mvu cityCarLoan
       ( listGroup $ RecordToRecord.do
           listGroupItem ( RecordToRecord.do
-              staticText "Monthly payment "
-              badge { variant: "primary" } (text @"monthly" _.monthly monthlyText) )
+              staticChrome "Monthly payment "
+              badge { variant: "primary" } (textAs @"monthly" monthlyText) ) # muted
           listGroupItem ( RecordToRecord.do
-              staticText "Interest rate "
-              text @"rate" _.rate rateText )
+              staticChrome "Interest rate "
+              textAs @"rate" rateText ) # muted
           listGroupItem ( RecordToRecord.do
-              staticText "Total interest "
-              text @"totalInterest" _.totalInterest totalInterestText ) ) # shown
+              staticChrome "Total interest "
+              textAs @"totalInterest" totalInterestText ) ) # muted
       ( ( div $ RecordToRecord.do
-          staticText "Interest share of total repayment"
+          staticChrome "Interest share of total repayment"
           progress @"interestShare" ) # projected interestShare ) # shown
       button @"Apply for this loan" {}
       toast # forCase @"Apply for this loan" appliedLine

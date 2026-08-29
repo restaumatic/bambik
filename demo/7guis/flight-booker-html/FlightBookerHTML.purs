@@ -8,7 +8,7 @@ import Effect (Effect)
 import FlightBookerLogic (bookingLine, bookingState, itinerarySettleTime, plannedTrip, returnLine, submit, tripType)
 import PUI (action, debounced, field, forCases, mvu, required, toCase, blank)
 import PUI.Web (choice)
-import PUI.Web.HTML (inCase, shown, shownWhen, body, button, div, input, label, output, p, select, staticText, text)
+import PUI.Web.HTML (body, button, div, inCase, input, label, output, p, select, shown, shownWhen, staticChrome, staticText, text, textAs)
 import QualifiedDo.Category as Category
 
 flightBookerHTML :: Effect Unit
@@ -16,7 +16,7 @@ flightBookerHTML =
   body $ div $ Category.do
     ( Category.do
         p ( label $ RecordToRecord.do
-            staticText "Flight type "
+            staticChrome "Flight type "
             select @"Flight type"
               [ choice @"one-way", choice @"return" ] ) # required
         p ( label $ Category.do
@@ -28,13 +28,13 @@ flightBookerHTML =
     ) # mvu plannedTrip
     ( Category.do
         ( p $ RecordToRecord.do
-            staticText "⚠ "
-            text @"problemLine" _.problem ) # shownWhen @"problem" bookingState
+            staticChrome "⚠ "
+            text @"problem" ) # shownWhen @"problem" bookingState
         ( p $ RecordToRecord.do
-            staticText "A one-way flight on "
-            text @"date" _.date ) # shownWhen @"one-way" bookingState
+            staticChrome "A one-way flight on "
+            text @"date" ) # shownWhen @"one-way" bookingState
         ( p $ RecordToRecord.do
-            text @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
+            textAs @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
     button (staticText "Book") # toCase @"book" identity
     blank # action (match { book: submit })
     output # forCases bookingLine

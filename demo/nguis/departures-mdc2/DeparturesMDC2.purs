@@ -5,8 +5,8 @@ import Prelude (Unit, (#), ($))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import DeparturesLogic (arrival, boardLine, boardOpening, tick, tickPeriod, updateLine)
 import Effect (Effect)
-import PUI (atField, dispatched, every, forProperty, mvu)
-import PUI.Web.HTML (shown, body, staticText, text)
+import PUI (atField, dispatched, every, forProperty, muted, mvu)
+import PUI.Web.HTML (shown, body, staticText, text, textAs)
 import PUI.Web.MDC2 (body2, card, elevation20, list, listItem)
 import QualifiedDo.Category as Category
 
@@ -18,7 +18,7 @@ departuresMDC2 =
           every tickPeriod tick
           ( Category.do
               list ( ( listItem $ RecordToRecord.do
-                  text @"flight" boardLine ) # shown ) # dispatched arrival
+                  textAs @"flight" boardLine ) ) # dispatched arrival
               body2 ( RecordToRecord.do
-                  text @"update" updateLine ) # atField @"value" # forProperty ) # shown
+                  textAs @"update" updateLine ) # atField @"value" # forProperty ) # muted
       ) # mvu boardOpening

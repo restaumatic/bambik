@@ -1,4 +1,4 @@
-module OrderFormLogic (customerLine, deliveryDistance, distanceOf, estimateDistance, fulfillmentCase, fulfillmentOf, fulfillmentState, loadOrder, orderIdsLine, paidLine, printReceipt, receiptLine, rejectionLine, selection, setDistance, staleDistanceForgotten, submitOrder, submittedLine, summarySettleTime) where
+module OrderFormLogic (customerLine, deliveryDistance, distanceOf, estimateDistance, fulfillmentCase, fulfillmentOf, fulfillmentState, kmText, loadOrder, methodName, orderIdsLine, paidLine, printReceipt, receiptLine, rejectionLine, selection, setDistance, staleDistanceForgotten, submitOrder, submittedLine, summarySettleTime) where
 
 import Prelude ((<>), ($), (==), (/=), bind, const, discard, pure, show)
 
@@ -171,3 +171,9 @@ customerLine { "First name": first, "Last name": last } = first <> " " <> last
 
 paidLine :: { "Paid" :: String, "Method" :: [ "cash" :: {}, "card" :: {} ] } -> String
 paidLine { "Paid": paid, "Method": method } = ", paid " <> paid <> " by " <> caseText method
+
+methodName :: { "Method" :: [ card :: {}, cash :: {} ] } -> String
+methodName r = caseText r."Method"
+
+kmText :: { km :: Int } -> String
+kmText r = show r.km

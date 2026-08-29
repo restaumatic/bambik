@@ -73,11 +73,13 @@ module PUI.Web.HTML
   , inCase
   , shownEach
   , staticText
+  , staticChrome
   , strong
   , table
   , tbody
   , td
   , text
+  , textAs
   , textLeaf
   , lcmapLeaf
   , textArea
@@ -106,7 +108,7 @@ import Data.Variant (case_, match, on, prj)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
-import Prim.Row (class Cons, class Union)
+import Prim.Row (class Cons, class Lacks, class Union)
 import Prim.RowList (Nil) as RL
 import Record (get, insert) as Record
 import Type.Proxy (Proxy(..))
@@ -133,7 +135,7 @@ shown
 shown content = wrap do
   content' <- unwrap content
   -- the content's emission is the record of fields its leaves introduce
-  -- (`text @l f` emits `{ l = what it shows }`); the latest joins the row
+  -- (`textAs @l f` emits `{ l = what it shows }`); the latest joins the row
   latestRef <- liftEffect $ Ref.new (unsafeCoerce {} :: { | c })
   liftEffect $ content'.fromUser \c -> Ref.write c latestRef
   propRef <- liftEffect $ Ref.new Nothing
@@ -143,9 +145,9 @@ shown content = wrap do
   pure
     { toUser: \row -> do
         content'.toUser (unsafeCoerce row)
-        c <- Ref.read latestRef
+        latest <- Ref.read latestRef
         mProp <- Ref.read propRef
-        for_ mProp \prop -> prop (unsafeUnion c row :: { | out })
+        for_ mProp \prop -> prop (unsafeCoerce (unsafeUnion latest (unsafeCoerce row :: { | row })))
     , fromUser: \prop -> Ref.write (Just prop) propRef
     }
 
@@ -155,13 +157,13 @@ shown content = wrap do
 -- | block the pipe, so this rung's fulfillment is best-effort by
 -- | construction. Trails its content: `(…) # shownWhen @l classifier`.
 shownWhen
-  :: forall @l read extra row a b s i12 i1x i2x rowL
+  :: forall @l read extra row a b s c i12 i1x i2x rowL
    . IsSymbol l => Cons l a b s
   => Union read extra row
   => SharedRecordInputs row row row i12 i1x i2x
   => OwnedRecordOutputs () row row RL.Nil rowL
-  => ({ | read } -> [ | s ]) -> PUI Web a {} -> PUI Web { | row } { | row }
-shownWhen f content = recordToRecord (provided @l (\(r :: { | row }) -> f (unsafeCoerce r)) content) identity
+  => ({ | read } -> [ | s ]) -> PUI Web a { | c } -> PUI Web { | row } { | row }
+shownWhen f content = recordToRecord (muted (provided @l (\(r :: { | row }) -> f (unsafeCoerce r)) content)) identity
 
 -- | The **editor pane** — `shownWhen`'s
 -- | editor sibling. A whole-row citizen (an editor, or a pipeline of them)
@@ -222,25 +224,38 @@ shownEach proj item = recordToRecord (muted (foreach @l (\(r :: { | row }) -> pr
 -- | Show a string that changes — a readout, a total, a name in a list row.
 -- | (Wording that doesn't change is `staticText`.)
 -- |
--- | The leaf states **both** halves of what it shows: its business label
--- | and the projection computing the value from the current row —
--- | `text @"firstName" computeFirstName`. The label is not decoration: the
--- | leaf **emits `{ l = the shown value }`**, so a computed value becomes a
--- | real field of the row from here on, readable by name downstream and
--- | forgotten at the loop (`mvu`), never stored. A field read verbatim is
--- | `text @"item" _.item`; a formatted one `text @"total" (euros <<< _.total)`;
--- | a value computed from several fields `text @"status" statusLine` — one
--- | leaf form where `projection`, `projected` and `forProperty` were three.
+-- | `text @l` **reads** field `l` of the row and shows it. The label is the
+-- | field, so the leaf states it once and computes nothing: `text @"subject"`.
+-- | It emits nothing (`{}`), so it composes inside any ocular and any
+-- | sequence of leaves without touching the row.
 -- |
--- | A line glued together from several values is several `text` leaves side
--- | by side, with `staticText` for the literal words between them: each
--- | value is its own text node and updates on its own, and the sentence is
--- | assembled where it is read rather than in the business code behind it.
-text
+-- | To show something the row does not already hold, name it and compute it
+-- | with `textAs` — that leaf **introduces** the field.
+-- |
+-- | A line glued together from several values is several leaves side by
+-- | side, with `staticText` for the literal words between them: each value
+-- | is its own text node and updates on its own.
+text :: forall @l r. IsSymbol l => Cons l String () r => PUI Web { | r } {}
+text = lcmapLeaf (Record.get (Proxy @l) :: { | r } -> String)
+
+-- | Show a string the row does not hold: name it and compute it in one
+-- | place — `textAs @"fullName" fullNameOf`.
+-- |
+-- | The leaf renders the computed value **and emits `{ l = that value }`**,
+-- | so the name becomes a real field of the row from here on, readable
+-- | downstream by plain `text @l` and forgotten at the loop (`mvu`), never
+-- | stored. This is the one leaf that changes the row's shape, which is why
+-- | it is a separate word from `text`: a reading leaf stays `{}`-output.
+-- |
+-- | The projection's footprint is a sub-row of the fed row, so it is written
+-- | as a named business function (`textAs @"status" statusLine`) or a
+-- | closed lambda; a bare accessor leaves the footprint ambiguous — and a
+-- | field read verbatim wants `text @l` anyway.
+textAs
   :: forall @l small rest row out
-   . IsSymbol l => Union small rest row => Cons l String () out
+   . IsSymbol l => Union small rest row => Lacks l row => Cons l String row out
   => ({ | small } -> String) -> PUI Web { | row } { | out }
-text f = wrap do
+textAs f = wrap do
   leaf <- unwrap (textLeaf :: PUI Web String {})
   propRef <- liftEffect $ Ref.new Nothing
   pure
@@ -248,7 +263,7 @@ text f = wrap do
         let shown' = f (unsafeCoerce row :: { | small })
         leaf.toUser shown'
         mProp <- Ref.read propRef
-        for_ mProp \prop -> prop (Record.insert (Proxy @l) shown' {})
+        for_ mProp \prop -> prop (Record.insert (Proxy @l) shown' row)
     , fromUser: \prop -> Ref.write (Just prop) propRef
     }
 
@@ -496,20 +511,26 @@ button w = wrap do
 -- | the piece to reach for when a sentence is assembled in the UI from
 -- | model values and wording — the wording is `staticText`, each value its
 -- | own `text`.
-staticText :: String -> PUI Web {} {}
+-- | `staticText` pinned at the closed unit row — chrome inside a vocabulary's
+-- | own markup, where nothing else in the block fixes the row. Application
+-- | code writes `staticText`, which passes the row through.
+staticChrome :: String -> PUI Web {} {}
+staticChrome = staticText
+
+staticText :: forall r. String -> PUI Web { | r } { | r }
 staticText content = wrap do
-  -- decoration contributes nothing: the `{}` it announces is ignored by
-  -- the gates (a zero-field side is pre-known and inert), so this is the
-  -- chrome's own completeness, not a merge requirement
   parentNode <- gets _.parent
   newNode <- liftEffect $ do
     node <- createTextNode content
     appendChild node parentNode
     pure node
   modify_ _ { sibling = newNode}
+  propRef <- liftEffect $ Ref.new Nothing
   pure
-    { toUser: mempty
-    , fromUser: \prop -> prop {}
+    { toUser: \row -> do
+        mProp <- Ref.read propRef
+        for_ mProp \prop -> prop row
+    , fromUser: \prop -> Ref.write (Just prop) propRef
     }
 
 

@@ -9,7 +9,7 @@ import FlightBookerLogic (bookingLine, bookingState, itinerarySettleTime, planne
 import PUI (action, debounced, forCases, mvu, required, blank)
 import PUI.Web.Fluent (body1, button, card, dropdown, messageBar, textField)
 import PUI.Web (choice)
-import PUI.Web.HTML (inCase, shownWhen, body, staticText, text)
+import PUI.Web.HTML (body, inCase, shownWhen, staticChrome, staticText, text, textAs)
 import QualifiedDo.Category as Category
 
 flightBookerFluent :: Effect Unit
@@ -24,13 +24,13 @@ flightBookerFluent =
       ) # mvu plannedTrip
       ( Category.do
           ( body1 $ RecordToRecord.do
-              staticText "⚠ "
-              text @"problemLine" _.problem ) # shownWhen @"problem" bookingState
+              staticChrome "⚠ "
+              text @"problem" ) # shownWhen @"problem" bookingState
           ( body1 $ RecordToRecord.do
-              staticText "A one-way flight on "
-              text @"date" _.date ) # shownWhen @"one-way" bookingState
+              staticChrome "A one-way flight on "
+              text @"date" ) # shownWhen @"one-way" bookingState
           ( body1 $ RecordToRecord.do
-              text @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
+              textAs @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
       button @"Book" {}
       blank # action (match { "Book": submit })
       messageBar # forCases bookingLine

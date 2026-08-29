@@ -5,10 +5,10 @@ import Prelude ((#), ($), Unit, (<<<))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
 import PUI (projection, mvu, projected)
-import PUI.Web.HTML (shown, body, staticText, text)
+import PUI.Web.HTML (body, shown, staticChrome, staticText, text, textAs)
 import PUI.Web.MDC3 (bodyMedium, card, elevation5, filledTextField, slider)
 import QualifiedDo.Category as Category
-import TipCalculatorLogic (dinnerBill, perPersonText, tipAmountText, totalText, whole)
+import TipCalculatorLogic (dinnerBill, perPersonText, splitBetweenText, tipAmountText, tipPercentageText, totalText, whole)
 
 tipCalculatorMDC3 :: Effect Unit
 tipCalculatorMDC3 =
@@ -18,21 +18,21 @@ tipCalculatorMDC3 =
           filledTextField @"Bill amount" {}
           slider @"Tip percentage" {}
           ( bodyMedium $ RecordToRecord.do
-              staticText "Tip: "
-              text @"Tip percentage" (whole <<< _."Tip percentage")
-              staticText "%" ) # shown
+              staticChrome "Tip: "
+              textAs @"tipPercentageText" tipPercentageText
+              staticChrome "%" ) # shown
           ( bodyMedium $ RecordToRecord.do
-              staticText "Split between: "
-              text @"Split between" (whole <<< _."Split between")
-              staticText " people" ) # shown
+              staticChrome "Split between: "
+              textAs @"splitBetweenText" splitBetweenText
+              staticChrome " people" ) # shown
           slider @"Split between" {}
           ( bodyMedium $ RecordToRecord.do
-              staticText "Tip amount: "
-              text @"tipAmount" _.tipAmount tipAmountText ) # shown
+              staticChrome "Tip amount: "
+              textAs @"tipAmount" tipAmountText )
           ( bodyMedium $ RecordToRecord.do
-              staticText "Total: "
-              text @"total" _.total totalText ) # shown
+              staticChrome "Total: "
+              textAs @"total" totalText )
           ( bodyMedium $ RecordToRecord.do
-              staticText "Per person: "
-              text @"perPerson" _.perPerson perPersonText ) # shown
+              staticChrome "Per person: "
+              textAs @"perPerson" perPersonText )
       ) # mvu dinnerBill

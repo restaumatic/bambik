@@ -1,4 +1,4 @@
-module ShoppingCartLogic (addUnit, cartLines, catalogueLine, emptyCart, formatMoney, grandTotalText, productCatalogue, removeUnit) where
+module ShoppingCartLogic (addUnit, cartLines, catalogueLine, emptyCart, formatMoney, grandTotalText, orderTotalText, productCatalogue, removeUnit) where
 
 import Prelude ((<>), (*), (+), (-), (/), (<), (==), map, mod, otherwise, show)
 
@@ -46,3 +46,6 @@ formatMoney cents = show (cents / 100) <> "." <> pad (mod cents 100)
 
 catalogueLine :: { name :: String, unitPrice :: Int } -> String
 catalogueLine { name, unitPrice } = name <> " · $" <> formatMoney unitPrice
+
+orderTotalText :: { order :: Array { product :: { name :: String, unitPrice :: Int }, quantity :: Int } } -> String
+orderTotalText r = grandTotalText r.order

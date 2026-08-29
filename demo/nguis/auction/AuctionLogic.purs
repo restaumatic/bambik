@@ -1,4 +1,4 @@
-module AuctionLogic (bid, dollars, noBids, openingBid, raiseTop) where
+module AuctionLogic (bid, dollars, noBids, openingBid, raiseTop, topBidText, yourBidText) where
 
 import Prelude (max)
 
@@ -21,3 +21,9 @@ dollars = toStringWith (fixed 0)
 
 biddingRange :: { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] }
 biddingRange = { current: 0.0, min: 0.0, max: 1000.0, step: .discrete 10.0 }
+
+topBidText :: { top :: Number } -> String
+topBidText r = dollars r.top
+
+yourBidText :: { "Your bid ($)" :: { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } } -> String
+yourBidText r = bid r."Your bid ($)"

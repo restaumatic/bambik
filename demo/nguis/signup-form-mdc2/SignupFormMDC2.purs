@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
 import PUI (forCase, mvu, required, toCases)
 import PUI.Web (choice)
-import PUI.Web.HTML (shown, shownWhen, body, staticText, text)
+import PUI.Web.HTML (body, shown, shownWhen, staticChrome, staticText, text)
 import PUI.Web.MDC2 (body2, button, card, checkbox, debouncedTextField, elevation20, filledTextField, headline4, radioButton, select, snackbar, subtitle2, tooltip)
 import QualifiedDo.Category as Category
 import SignupFormLogic (newApplicant, register, rejectionLine, usernameSettleTime, usernameStatus, validation, welcomeLine)
@@ -29,19 +29,19 @@ signupFormMDC2 =
               checkbox @"Terms" @"accepted" @"declined" { ticked: {} } (staticText "I accept the terms of service")) # mvu newApplicant
         ( body2 $ staticText "Pick a username to check its availability" ) # shownWhen @"unnamed" usernameStatus
         ( body2 $ RecordToRecord.do
-            staticText "✗ "
-            text @"Username" _."Username"
-            staticText " is already taken" ) # shownWhen @"taken" usernameStatus
+            staticChrome "✗ "
+            text @"Username"
+            staticChrome " is already taken" ) # shownWhen @"taken" usernameStatus
         ( body2 $ RecordToRecord.do
-            staticText "✓ "
-            text @"Username" _."Username"
-            staticText " is available" ) # shownWhen @"available" usernameStatus
+            staticChrome "✓ "
+            text @"Username"
+            staticChrome " is available" ) # shownWhen @"available" usernameStatus
         ( subtitle2 $ RecordToRecord.do
-            staticText "⚠ "
-            text @"problem" _.problem ) # shownWhen @"invalid" validation
+            staticChrome "⚠ "
+            text @"problem" ) # shownWhen @"invalid" validation
         ( subtitle2 $ RecordToRecord.do
-            staticText "Ready to sign up as "
-            text @"Username" _."Username" ) # shownWhen @"ready" validation
+            staticChrome "Ready to sign up as "
+            text @"Username" ) # shownWhen @"ready" validation
         button @"Sign up" { icon: "person_add" } # toCases register
         VariantToRecord.do
           snackbar # forCase @"registered" welcomeLine

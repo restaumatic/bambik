@@ -158,7 +158,7 @@ sliderLive :: forall @l r rest provided. IsSymbol l => Cons l { current :: Numbe
 sliderLive provided = let config = convertOptionsWithDefaults OptCaption { label: reflectSymbol (Proxy @l) } provided in field @l $ "name" := reflectSymbol (Proxy @l) $ div >>> "style" := "width: 100%;" $ wrap do
   readout <- unwrap $ (label $ wrap do
       _ <- unwrap (span $ staticText config.label)
-      unwrap ((span $ text @"readoutText" _.readout) # cl "text-body-secondary")
+      unwrap ((span $ text @"readout") # cl "text-body-secondary")
     ) # cl "form-label" # cl "d-flex" # cl "justify-content-between"
   -- the readout is written, never listened to; text's echo needs a listener
   liftEffect $ readout.fromUser \_ -> pure unit

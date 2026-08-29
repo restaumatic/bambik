@@ -5,7 +5,7 @@ import Prelude (identity, (#), ($), (>>>), Unit, map)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Effect (Effect)
 import PUI (atField, foreach, forProperty, with, static)
-import PUI.Web.HTML (a, article, blockquote, body, cl, div, footer, h1, h2, h3, header, hr, li, p, section, span, staticText, text, ul, (:=))
+import PUI.Web.HTML (a, article, blockquote, body, cl, div, footer, h1, h2, h3, header, hr, li, p, section, span, staticChrome, staticText, text, textAs, ul, (:=))
 import PUI.Web.SVG as SVG
 import RestaurantMenuLogic (courses, priceLine)
 
@@ -22,17 +22,17 @@ restaurantMenu =
       hr
     div >>> cl "courses" $
       ( section >>> cl "course" $ RecordToRecord.do
-          h2 (text @"name" _.name)
+          h2 (text @"name")
           ul >>> cl "dishes" $
             ( li >>> cl "dish" $ RecordToRecord.do
                 div >>> cl "dish-head" $ RecordToRecord.do
-                  span >>> cl "dish-name" $ text @"name" _.name
+                  span >>> cl "dish-name" $ text @"name"
                   static (span >>> cl "dish-dots")
                   span >>> cl "dish-price" $ RecordToRecord.do
-                    text @"price" priceLine
-                p >>> cl "dish-desc" $ text @"description" _.description
+                    textAs @"price" priceLine
+                p >>> cl "dish-desc" $ text @"description"
                 span >>> cl "tags" $
-                  ( span >>> cl "tag" $ text @"tag" _.tag ) # foreach @"tag" (map { tag: _ }) # atField @"tags" ) # foreach @"name" identity # atField @"dishes" ) # foreach @"name" identity # atField @"courses"
+                  ( span >>> cl "tag" $ text @"tag" ) # foreach @"tag" (map { tag: _ }) # atField @"tags" ) # foreach @"name" identity # atField @"dishes" ) # foreach @"name" identity # atField @"courses"
     blockquote >>> cl "chef-note" $ RecordToRecord.do
       p (staticText "Every plate is built from a few honest parts that compose into something whole — the same idea that built this page.")
       p >>> cl "attribution" $ staticText "— from the kitchen"
@@ -44,7 +44,7 @@ restaurantMenu =
         h3 (staticText "Find us")
         p (staticText "12 Category Lane · Kraków")
       p >>> cl "colophon" $ RecordToRecord.do
-        staticText "A static page composed from HTML oculars with "
+        staticChrome "A static page composed from HTML oculars with "
         a >>> "href" := "https://github.com/restaumatic/bambik" >>> "target" := "_blank" $ staticText "Bambik"
-        staticText " — no Material components, just structure."
+        staticChrome " — no Material components, just structure."
   ) # with { courses }

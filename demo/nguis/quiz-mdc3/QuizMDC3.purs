@@ -5,8 +5,8 @@ import Prelude ((#), ($), Unit, const, show, (<<<))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (forProperty, mvu, projection, toCase, updated)
-import PUI.Web.HTML (shown, body, provided, staticText, text)
+import PUI (forProperty, muted, mvu, projection, toCase, updated)
+import PUI.Web.HTML (shown, body, provided, staticText, text, textAs)
 import PUI.Web.MDC3 (bodyLarge, button, card, elevation5, headlineMedium, headlineSmall, linearProgress, listOf)
 import QualifiedDo.Category as Category
 import QuizLogic (answer, finalScoreLine, freshQuizRun, progressFraction, progressLine, quizPhase)
@@ -19,12 +19,12 @@ quizMDC3 =
           ( RecordToRecord.do
               linearProgress @"question" # projection progressFraction
               bodyLarge RecordToRecord.do
-                text @"progress" progressLine ) # shown
+                textAs @"progress" progressLine ) # muted
           ( Category.do
-              headlineMedium (text @"prompt" _.prompt) # shown
-              listOf {} _.choices (text @"label" _.label) # toCase @"picked" _.key ) # provided @"asking" quizPhase # updated (match { picked: answer })
+              headlineMedium (text @"prompt") # shown
+              listOf {} _.choices (text @"label") # toCase @"picked" _.key ) # provided @"asking" quizPhase # updated (match { picked: answer })
           ( Category.do
               ( headlineSmall $ RecordToRecord.do
-                  text @"finalScore" finalScoreLine ) # shown
+                  textAs @"finalScore" finalScoreLine )
               button @"Restart" { icon: "replay" } ) # provided @"finished" quizPhase # updated (match { "Restart": const (const freshQuizRun) })
       ) # mvu freshQuizRun

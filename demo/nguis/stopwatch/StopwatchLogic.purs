@@ -1,4 +1,4 @@
-module StopwatchLogic (beginTiming, clearStopwatch, elapsedLine, formatTime, haltTiming, lapLine, lapRows, recordLap, stopwatchPhase, tick, tickPeriod, zeroedStopwatch) where
+module StopwatchLogic (beginTiming, clearStopwatch, elapsedLine, elapsedText, formatTime, haltTiming, lapLine, lapRows, recordLap, stopwatchPhase, tick, tickPeriod, zeroedStopwatch) where
 
 import Prelude ((<>), (+), (<), show)
 
@@ -51,3 +51,6 @@ elapsedLine { elapsedTenths } = formatTime elapsedTenths
 
 lapLine :: { number :: String, time :: String } -> String
 lapLine { number, time } = "Lap " <> number <> " — " <> time
+
+elapsedText :: { elapsedTenths :: Int } -> String
+elapsedText r = formatTime r.elapsedTenths

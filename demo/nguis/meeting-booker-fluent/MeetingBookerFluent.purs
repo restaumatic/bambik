@@ -9,7 +9,7 @@ import MeetingBookerLogic (blankBooking, bookedLine, plan, planLine, ratedRoom, 
 import PUI (forCase, mvu, optional, projection, settled)
 import PUI.Web.Fluent (body1, button, caption1, card, divider, dropdown, messageBar, progressBar, radioGroup, ratingDisplay, slider, textField, toggleSwitch)
 import PUI.Web (choice)
-import PUI.Web.HTML (inCase, shownWhen, shown, body, div, provided, staticText, text)
+import PUI.Web.HTML (inCase, shownWhen, shown, body, div, provided, staticText, text, textAs)
 import QualifiedDo.Category as Category
 
 meetingBookerFluent :: Effect Unit
@@ -34,6 +34,6 @@ meetingBookerFluent =
           progressBar @"occupancy" ) # shownWhen @"seated" seatsTaken
       ( Category.do
           ( body1 $ RecordToRecord.do
-              text @"plan" planLine ) # shown
+              textAs @"plan" planLine )
           button @"Book the room" {} ) # provided @"complete" plan
       messageBar # forCase @"Book the room" bookedLine

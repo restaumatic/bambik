@@ -1,6 +1,6 @@
-module TodoMvcLogic (addTodo, clearCompleted, emptyTodoList, isCompleted, remainingItems, titleText, toggleTodo, visibleEntries) where
+module TodoMvcLogic (addTodo, clearCompleted, emptyTodoList, isCompleted, remainingCountText, remainingItems, titleText, toggleTodo, visibleEntries) where
 
-import Prelude ((==), const, not)
+import Prelude ((==), const, not, show)
 
 import Data.Array (filter, length, mapWithIndex, modifyAt, snoc)
 import Data.Maybe (fromMaybe)
@@ -45,3 +45,6 @@ isCompleted { status } = completed status
 
 titleText :: { key :: Int, title :: String, status :: [ active :: {}, completed :: {} ] } -> String
 titleText { title } = title
+
+remainingCountText :: { count :: Int } -> String
+remainingCountText r = show r.count

@@ -73,6 +73,7 @@ import Data.Profunctor.Looping (class Looping, looped)
 import Data.Profunctor.Seeding (class Seeding, announce, seeded)
 import Data.Profunctor.Strong (class Strong, first)
 import Control.Category (class Category, identity, (>>>))
+import Control.Semigroupoid ((<<<))
 import Data.Function (const)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple(..))
@@ -83,7 +84,7 @@ import Prim.RowList as RL
 import Record (get, insert, modify, union) as Record
 import Record.Unsafe.Union (unsafeUnion)
 import Type.Proxy (Proxy(..))
-import Data.Profunctor.Row (class ExclusiveRows, class OwnedRecordOutputs, class SharedRecordInputs)
+import Data.Profunctor.Row (class FieldNames, exactRow, class ExclusiveRows, class OwnedRecordOutputs, class SharedRecordInputs)
 import Unsafe.Coerce (unsafeCoerce)
 
 class Profunctor p <= RecordToRecord p where
@@ -159,8 +160,20 @@ with a w = announce a >>> w
 -- | The result is **closed** (input `{}`): supplying the seed discharges
 -- | the pipeline's initial-state obligation, which is what a mount entry
 -- | demands. The standalone app reads `body $ ... $ mvu seed pipeline`.
-mvu :: forall p model. Looping p => Seeding p => { | model } -> p { | model } { | model } -> p {} { | model }
-mvu seed w = with seed (looped w)
+-- | The pipeline may emit **more** than the model: a display leaf that
+-- | names what it shows (`textAs @l f`) adds its computed field to the row
+-- | it passes on. Those fields are *views of* the model, not part of it, so
+-- | the loop drops them on re-entry (`Union model derived wide`) — computed
+-- | fresh on every pass, never stored, never seeded. `model` is pinned by
+-- | the seed, so the split is inferred, not annotated.
+mvu
+  :: forall p model derived wide ml
+   . Looping p => Seeding p => Profunctor p
+  => Union model derived wide
+  => RowToList model ml
+  => FieldNames ml model model
+  => { | model } -> p { | model } { | wide } -> p {} { | model }
+mvu seed w = with seed (looped (rmap (exactRow <<< unsafeCoerce) w))
 
 -- | Row-typed `Strong`: focus a whole **sub-record** — the row-valued **focus**
 -- | `f` — transforming it against the **background** `b`, which is carried

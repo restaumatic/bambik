@@ -9,7 +9,7 @@ import Effect (Effect)
 import EspressoBarLogic (brewedLine, caffeineFraction, espressoNoFrills, summaryText, theUsual, usualOrder)
 import PUI (forCase, mvu, projected, required, updated, with)
 import PUI.Web (choice)
-import PUI.Web.HTML (shown, body, div, staticText, text)
+import PUI.Web.HTML (body, div, shown, staticChrome, staticText, text, textAs)
 import PUI.Web.MDC3 (bodyMedium, button, card, checkbox, chipSet, divider, elevation5, filledTextField, filterChip, iconToggle, labelMedium, linearProgress, menu, menuItem, radioButton, segmentedButton, select, sliderLive, snackbar, tabBar, toggleSwitch, tooltip, topAppBar)
 import QualifiedDo.Category as Category
 
@@ -42,8 +42,8 @@ espressoBarMDC3 =
                   menuItem @"Espresso, no frills" {} ) # updated (match { "The usual": const, "Espresso, no frills": const <<< espressoNoFrills })
           ) # mvu usualOrder
           ( bodyMedium $ RecordToRecord.do
-              staticText "Your cup: "
-              text @"summary" _.summary summaryText ) # shown
+              staticChrome "Your cup: "
+              textAs @"summary" summaryText )
           ( ( div $ RecordToRecord.do
               labelMedium $ staticText "Caffeine"
               linearProgress @"caffeine" ) # projected caffeineFraction ) # shown

@@ -1,4 +1,4 @@
-module PotluckLogic (guestCount, guestDish, invitation) where
+module PotluckLogic (guestCount, guestCountText, guestDish, invitation) where
 
 import Prelude (show, (<>))
 
@@ -21,3 +21,6 @@ guestCount guests = show (length guests)
 
 guestDish :: { name :: String, "Dish" :: Maybe [ "Salad" :: {}, "Lasagna" :: {}, "Pavlova" :: {} ] } -> String
 guestDish { name, "Dish": dish } = name <> "’s " <> maybe "" caseText dish <> ", "
+
+guestCountText :: { guests :: Array { name :: String, "Dish" :: Maybe [ "Salad" :: {}, "Lasagna" :: {}, "Pavlova" :: {} ] } } -> String
+guestCountText r = guestCount r.guests

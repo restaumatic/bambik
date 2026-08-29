@@ -1,4 +1,4 @@
-module CashboxLogic (applyDeposit, applyPayout, applyRefund, courierFee, customerDeposit, euros, openedTill, standardRefund) where
+module CashboxLogic (amountEuros, applyDeposit, applyPayout, applyRefund, balanceEuros, courierFee, customerDeposit, euros, openedTill, standardRefund) where
 
 import Prelude ((+), (-), show)
 
@@ -28,3 +28,9 @@ applyDeposit { amount } { balance } = { balance: balance + amount }
 
 euros :: Number -> String
 euros n = fromMaybe (show n) (stripSuffix (Pattern ".0") (show n))
+
+amountEuros :: { amount :: Number } -> String
+amountEuros r = euros r.amount
+
+balanceEuros :: { balance :: Number } -> String
+balanceEuros r = euros r.balance

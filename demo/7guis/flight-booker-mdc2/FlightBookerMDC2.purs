@@ -8,7 +8,7 @@ import Effect (Effect)
 import FlightBookerLogic (bookingLine, bookingState, itinerarySettleTime, plannedTrip, returnLine, submit, tripType)
 import PUI (action, debounced, forCases, mvu, required)
 import PUI.Web (choice)
-import PUI.Web.HTML (inCase, shownWhen, body, staticText, text)
+import PUI.Web.HTML (body, inCase, shownWhen, staticChrome, staticText, text, textAs)
 import PUI.Web.MDC2 (body1, button, card, elevation20, filledTextField, indeterminateLinearProgress, select, snackbar)
 import QualifiedDo.Category as Category
 
@@ -25,13 +25,13 @@ flightBookerMDC2 =
       ) # mvu plannedTrip
       ( Category.do
           ( body1 $ RecordToRecord.do
-              staticText "⚠ "
-              text @"problemLine" _.problem ) # shownWhen @"problem" bookingState
+              staticChrome "⚠ "
+              text @"problem" ) # shownWhen @"problem" bookingState
           ( body1 $ RecordToRecord.do
-              staticText "A one-way flight on "
-              text @"date" _.date ) # shownWhen @"one-way" bookingState
+              staticChrome "A one-way flight on "
+              text @"date" ) # shownWhen @"one-way" bookingState
           ( body1 $ RecordToRecord.do
-              text @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
+              textAs @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
       button @"Book" { icon: "flight_takeoff" }
       indeterminateLinearProgress @"busy" # action (match { "Book": submit })
       snackbar # forCases bookingLine

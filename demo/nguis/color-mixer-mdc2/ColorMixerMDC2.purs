@@ -6,7 +6,7 @@ import ColorMixerLogic (applyPreset, duskViolet, hexText, mixOf, palette, rgb, r
 import Data.Variant (match)
 import Effect (Effect)
 import PUI (blank, foreach, mvu, projected, toCase, updated)
-import PUI.Web.HTML (shown, attrWith, body, clicked, div, text, (:=))
+import PUI.Web.HTML (shown, attrWith, body, clicked, div, text, textAs, (:=))
 import PUI.Web.MDC2 (body2, card, elevation20, sliderLive)
 import QualifiedDo.Category as Category
 
@@ -22,8 +22,8 @@ colorMixerMDC2 =
               attrWith "style" swatchStyle $ div $ blank
               div >>> "style" := "display: flex; gap: 8px; margin-top: 10px;" $
                 ( clicked ( div >>> attrWith "title" _.name >>> attrWith "style" chipFace $ blank ) ) # foreach @"name" (const palette)) # toCase @"preset" _.name # updated (match { preset: applyPreset })
-          (body2 (text @"hex" _.hex hexText)) # shown
-          (body2 (text @"rgb" _.rgb rgbText)) # shown
+          (body2 (textAs @"hex" hexText))
+          (body2 (textAs @"rgb" rgbText))
       ) # mvu duskViolet
 chipFace :: { name :: String, mix :: { "Red" :: Number, "Green" :: Number, "Blue" :: Number } } -> String
 chipFace { mix } = chipStyle { mix }

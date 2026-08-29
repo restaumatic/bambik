@@ -5,8 +5,8 @@ import Prelude ((#), ($), Unit, const, identity, show, (<<<))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (every, projection, mvu, projected, toCase, updated, with)
-import PUI.Web.HTML (shown, body, button, div, label, p, progress, rangeInput, staticText, text)
+import PUI (every, muted, mvu, projected, projection, toCase, updated, with)
+import PUI.Web.HTML (shown, body, button, div, label, p, progress, rangeInput, staticText, text, textAs)
 import QualifiedDo.Category as Category
 import TimerLogic (elapsedLine, fraction, nothingElapsed, tenSecondFreshTimer, tick, tickPeriod)
 
@@ -16,7 +16,7 @@ timerHTML =
       ( RecordToRecord.do
           progress @"fraction" # projected fraction
           p RecordToRecord.do
-            text @"elapsedLine" elapsedLine ) # shown
+            textAs @"elapsedLine" elapsedLine ) # muted
       p ( label $ Category.do
           (staticText "Duration ") # shown
           rangeInput @"Duration" )

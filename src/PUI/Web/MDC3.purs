@@ -131,8 +131,8 @@ import Data.Variant (case_, inj, match, on, prj) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
-import PUI (Ocular, PUI, blank, foreach, projected)
-import PUI.Web.HTML (aside, attrWith, cl, clWhen, clicked, div, el, h1, h2, h3, img, init, label, p, shown, span, staticText, table, tbody, td, text, th, thead, tr, (:=), lcmapLeaf)
+import PUI (Ocular, PUI, blank, foreach, muted, projected)
+import PUI.Web.HTML (staticChrome, aside, attrWith, cl, clWhen, clicked, div, el, h1, h2, h3, img, init, label, p, shown, span, staticText, table, tbody, td, text, th, thead, tr, (:=), lcmapLeaf)
 import PUI.Web (Node, Web, OptCaption(..), staticHTML, addEventListener, attribute, element, getChecked, getValue, isFocused, onInputDebounced, removeAttribute, setAttribute, setChecked, setValue, uniqueId)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons, class Union)
@@ -749,9 +749,12 @@ iconToggleLeaf :: { onIcon :: String, offIcon :: String, label :: String } -> PU
 iconToggleLeaf config = wrap do
   -- the selected icon renders filled (the MD3 selected-state convention),
   -- so a same-glyph pair still reads as off/on
-  _ <- unwrap $ el "md-icon-button" >>> "toggle" := "" >>> "aria-label" := config.label $ RecordToRecord.do
-    el "md-icon" $ staticText config.offIcon
-    el "md-icon" >>> "slot" := "selected" >>> "style" := "font-variation-settings: 'FILL' 1;" $ staticText config.onIcon
+  let
+    icons :: PUI Web {} {}
+    icons = el "md-icon-button" >>> "toggle" := "" >>> "aria-label" := config.label $ RecordToRecord.do
+      el "md-icon" $ staticChrome config.offIcon
+      el "md-icon" >>> "slot" := "selected" >>> "style" := "font-variation-settings: 'FILL' 1;" $ staticChrome config.onIcon
+  _ <- unwrap icons
   node <- gets _.sibling
   mPropRef <- liftEffect $ Ref.new Nothing
   liftEffect $ listenNode node "change" do
@@ -1036,8 +1039,8 @@ dialog { title } content =
     unwrap (div >>> "slot" := "content" $ content)
 
 -- | The witness rung — see `PUI.Web.MDC2.confirmed`.
-confirmed :: forall read extra row. Union read extra row => { title :: String, confirm :: String } -> PUI Web { | read } {} -> PUI Web { | row } { | row }
-confirmed cfg content = simpleDialog cfg (shown content)
+confirmed :: forall read extra row c. Union read extra row => { title :: String, confirm :: String } -> PUI Web { | read } { | c } -> PUI Web { | row } { | row }
+confirmed cfg content = simpleDialog cfg (shown (muted content))
 
 -- | `dialog` with a **confirm button** built in — the confirmation step:
 -- | show what is about to happen, and the button reports it. The content
@@ -1054,7 +1057,7 @@ simpleDialog { title, confirm } content =
     wrap do
       _ <- unwrap (div >>> "slot" := "headline" $ staticText title)
       unwrap (div >>> "slot" := "content" $ content)
-    div >>> "slot" := "actions" $ clicked ((el "md-text-button" $ staticText confirm))
+    div >>> "slot" := "actions" $ clicked ((el "md-text-button" $ staticChrome confirm))
 
 -- | The **snackbar**: a brief message at the bottom of the screen that
 -- | dismisses itself after a few seconds, for something that has just
@@ -1301,12 +1304,12 @@ imageListItem config = wrap do
 -- | `imagePane # foreach @"src" albumPhotos`, each item built once and its
 -- | source and caption updated in place. `imageListItem`'s sibling, for the
 -- | collection case; `imageListItem` stays the closure-known static.
-imagePane :: PUI Web { src :: String, label :: String } { labelText :: String }
+imagePane :: PUI Web { src :: String, label :: String } {}
 imagePane = wrap do
   liftEffect $ ensureStyle "md3-image-list" imageListCss
   unwrap $ el "li" >>> cl "md3-image-list__item" $ RecordToRecord.do
     imageFace
-    span >>> cl "md3-image-list__label" $ text @"labelText" _.label
+    span >>> cl "md3-image-list__label" $ text @"label"
 
 imageFace :: PUI Web { src :: String, label :: String } {}
 imageFace =

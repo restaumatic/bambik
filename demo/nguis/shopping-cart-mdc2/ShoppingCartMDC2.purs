@@ -5,11 +5,11 @@ import Prelude (Unit, const, (#), ($), (<<<))
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (foreach, mvu, projection, toCase, updated, with)
-import PUI.Web.HTML (shown, body, clicked, staticText, text)
+import PUI (foreach, muted, mvu, projection, toCase, updated, with)
+import PUI.Web.HTML (body, clicked, shown, staticChrome, staticText, text, textAs)
 import PUI.Web.MDC2 (body1, button, card, dataCell, dataRow, dataTable, elevation20, listOf)
 import QualifiedDo.Category as Category
-import ShoppingCartLogic (addUnit, cartLines, catalogueLine, emptyCart, grandTotalText, productCatalogue, removeUnit)
+import ShoppingCartLogic (addUnit, cartLines, catalogueLine, emptyCart, grandTotalText, orderTotalText, productCatalogue, removeUnit)
 
 shoppingCartMDC2 :: Effect Unit
 shoppingCartMDC2 =
@@ -17,16 +17,16 @@ shoppingCartMDC2 =
     elevation20 $
       card $ ( Category.do
           listOf {} productCatalogue ( RecordToRecord.do
-              text @"product" catalogueLine ) # toCase @"productPicked" { product: _ } # updated (match { productPicked: addUnit })
+              textAs @"product" catalogueLine ) # toCase @"productPicked" { product: _ } # updated (match { productPicked: addUnit }) # muted
           dataTable { label: "Cart", columns: [ "Product", "Qty", "Total" ] }
             ( ( clicked $ dataRow RecordToRecord.do
-                  dataCell (text @"product" _.product)
-                  dataCell (text @"quantity" _.quantity)
+                  dataCell (text @"product")
+                  dataCell (text @"quantity")
                   dataCell ( RecordToRecord.do
-                      staticText "$"
-                      text @"lineTotal" _.lineTotal )) # foreach @"product" cartLines ) # toCase @"linePicked" _.product # updated (match { linePicked: removeUnit })
+                      staticChrome "$"
+                      text @"lineTotal" )) # foreach @"product" cartLines ) # toCase @"linePicked" _.product # updated (match { linePicked: removeUnit })
           ( body1 $ RecordToRecord.do
-              staticText "Total: $"
-              text @"order" (grandTotalText <<< _.order) ) # shown
+              staticChrome "Total: $"
+              textAs @"orderTotalText" orderTotalText ) # muted
           button @"Empty cart" {} # with emptyCart # updated (match { "Empty cart": const })
       ) # mvu emptyCart

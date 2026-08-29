@@ -1,4 +1,4 @@
-module TipCalculatorLogic (dinnerBill, perPersonText, tipAmountText, totalText, whole) where
+module TipCalculatorLogic (dinnerBill, perPersonText, splitBetweenText, tipAmountText, tipPercentageText, totalText, whole) where
 
 import Prelude ((*), (+), (/), (<$>))
 
@@ -29,3 +29,9 @@ total { "Bill amount": amount, "Tip percentage": tipPercent } = (\a -> a * (1.0 
 
 money :: Maybe Number -> String
 money = maybe "—" (toStringWith (fixed 2))
+
+splitBetweenText :: { "Split between" :: { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } } -> String
+splitBetweenText r = whole r."Split between"
+
+tipPercentageText :: { "Tip percentage" :: { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } } -> String
+tipPercentageText r = whole r."Tip percentage"

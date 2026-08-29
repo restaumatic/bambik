@@ -9,7 +9,7 @@ import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Data.Variant (match)
 import Effect (Effect)
 import PUI (atCase, projection, mvu, subChoice, toCase, updated, with)
-import PUI.Web.HTML (shown, body, staticText, text)
+import PUI.Web.HTML (body, shown, staticChrome, staticText, text)
 import PUI.Web.MDC3 (bodyLarge, button, card, elevation5, headlineSmall, confirmed)
 import QualifiedDo.Category as Category
 
@@ -19,7 +19,7 @@ cashboxMDC3 =
     elevation5 $
       card $ ( Category.do
           ( headlineSmall $ RecordToRecord.do
-              staticText "Till balance: €"
+              staticChrome "Till balance: €"
               text @"balance" (euros <<< _.balance) ) # shown
           ( Category.do
               RecordToVariant.do
@@ -28,11 +28,11 @@ cashboxMDC3 =
                 button @"Take a deposit" { icon: "savings" } # with customerDeposit
               ( VariantToVariant.do
                   ( confirmed { title: "Refund the customer?", confirm: "Refund" } $ bodyLarge $ RecordToRecord.do
-                      staticText "Hand €"
+                      staticChrome "Hand €"
                       text @"amount" (euros <<< _.amount)
-                      staticText " back to the customer." ) # atCase @"Refund a customer" # toCase @"Refunded the customer" identity
+                      staticChrome " back to the customer." ) # atCase @"Refund a customer" # toCase @"Refunded the customer" identity
                   ( confirmed { title: "Pay the courier?", confirm: "Pay" } $ bodyLarge $ RecordToRecord.do
-                      staticText "Hand €"
+                      staticChrome "Hand €"
                       text @"amount" (euros <<< _.amount)
-                      staticText " to the courier." ) # atCase @"Pay the courier" # toCase @"Paid the courier" identity ) # subChoice ) # updated (match { "Refunded the customer": applyRefund, "Paid the courier": applyPayout, "Take a deposit": applyDeposit })
+                      staticChrome " to the courier." ) # atCase @"Pay the courier" # toCase @"Paid the courier" identity ) # subChoice ) # updated (match { "Refunded the customer": applyRefund, "Paid the courier": applyPayout, "Take a deposit": applyDeposit })
       ) # mvu openedTill

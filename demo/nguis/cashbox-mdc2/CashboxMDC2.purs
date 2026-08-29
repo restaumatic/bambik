@@ -9,7 +9,7 @@ import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Data.Variant (match)
 import Effect (Effect)
 import PUI (atCase, mvu, projection, subChoice, toCase, updated, with)
-import PUI.Web.HTML (body, shown, staticText, text)
+import PUI.Web.HTML (body, shown, staticChrome, staticText, text)
 import PUI.Web.MDC2 (body1, button, card, elevation20, headline6, confirmed)
 import QualifiedDo.Category as Category
 
@@ -19,7 +19,7 @@ cashboxMDC2 =
     elevation20 $
       card $ ( Category.do
           ( headline6 $ RecordToRecord.do
-              staticText "Till balance: €"
+              staticChrome "Till balance: €"
               text @"balance" (euros <<< _.balance) ) # shown
           ( Category.do
               RecordToVariant.do
@@ -28,11 +28,11 @@ cashboxMDC2 =
                 button @"Take a deposit" { icon: "savings" } # with customerDeposit
               ( VariantToVariant.do
                   ( confirmed { title: "Refund the customer?", confirm: "Refund" } $ body1 $ RecordToRecord.do
-                      staticText "Hand €"
+                      staticChrome "Hand €"
                       text @"amount" (euros <<< _.amount)
-                      staticText " back to the customer." ) # atCase @"Refund a customer" # toCase @"refunded" identity
+                      staticChrome " back to the customer." ) # atCase @"Refund a customer" # toCase @"refunded" identity
                   ( confirmed { title: "Pay the courier?", confirm: "Pay" } $ body1 $ RecordToRecord.do
-                      staticText "Hand €"
+                      staticChrome "Hand €"
                       text @"amount" (euros <<< _.amount)
-                      staticText " to the courier." ) # atCase @"Pay the courier" # toCase @"paidOut" identity ) # subChoice ) # updated (match { refunded: applyRefund, paidOut: applyPayout, "Take a deposit": applyDeposit })
+                      staticChrome " to the courier." ) # atCase @"Pay the courier" # toCase @"paidOut" identity ) # subChoice ) # updated (match { refunded: applyRefund, paidOut: applyPayout, "Take a deposit": applyDeposit })
       ) # mvu openedTill
