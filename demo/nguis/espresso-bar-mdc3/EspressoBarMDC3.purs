@@ -46,6 +46,6 @@ espressoBarMDC3 =
               textAs @"summary" summaryText )
           ( ( div $ RecordToRecord.do
               labelMedium $ staticText "Caffeine"
-              linearProgress @"caffeine" ) # projected caffeineFraction )
+              linearProgress @"caffeine" caffeineFraction ) )
           button @"Place order" { icon: "local_cafe" }
           snackbar # forCase @"Place order" brewedLine

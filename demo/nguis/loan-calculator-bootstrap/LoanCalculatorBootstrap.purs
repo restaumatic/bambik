@@ -35,6 +35,6 @@ loanCalculatorBootstrap =
               textAs @"totalInterest" totalInterestText ) )
       ( ( div $ RecordToRecord.do
           staticChrome "Interest share of total repayment"
-          progress @"interestShare" ) # projected interestShare )
+          progress @"interestShare" interestShare ) )
       button @"Apply for this loan" {}
       toast # forCase @"Apply for this loan" appliedLine
