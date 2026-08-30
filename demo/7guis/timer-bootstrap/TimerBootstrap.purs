@@ -15,7 +15,7 @@ timerBootstrap :: Effect Unit
 timerBootstrap =
   body $
     card $ ( Category.do
-        progress @"fraction" # projected fraction # shown
+        progress @"fraction" fraction
         p (textAs @"elapsedLine" elapsedLine)
         sliderLive @"Duration" {}
         every tickPeriod tick

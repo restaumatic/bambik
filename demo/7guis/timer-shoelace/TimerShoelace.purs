@@ -15,7 +15,7 @@ timerShoelace :: Effect Unit
 timerShoelace =
   body $
     card $ ( Category.do
-        progressBar @"fraction" # projected fraction # shown
+        progressBar @"fraction" fraction
         p (textAs @"elapsedLine" elapsedLine)
         sliderLive @"Duration" {}
         every tickPeriod tick

@@ -15,7 +15,7 @@ timerFluent :: Effect Unit
 timerFluent =
   body $
     card $ ( Category.do
-        progressBar @"fraction" # projected fraction # shown
+        progressBar @"fraction" fraction
         body1 (textAs @"elapsedLine" elapsedLine)
         slider @"Duration" {}
         every tickPeriod tick

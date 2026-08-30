@@ -13,7 +13,7 @@ import TimerLogic (elapsedLine, fraction, nothingElapsed, tenSecondFreshTimer, t
 timerHTML :: Effect Unit
 timerHTML =
   body $ div $ ( Category.do
-      progress @"fraction" # projected fraction # shown
+      progress @"fraction" fraction
       p (textAs @"elapsedLine" elapsedLine)
       p ( label $ Category.do
           staticText "Duration "

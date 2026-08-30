@@ -52,10 +52,11 @@ import PUI (Ocular, PUI, projected)
 import PUI.Web.HTML (cl, clicked, div, el, staticText, text, (:=), lcmapLeaf)
 import PUI.Web (Node, Web, OptCaption(..), staticHTML, addEventListener, attribute, element, getChecked, getValue, removeAttribute, setAttribute, setChecked, setValue)
 import Type.Proxy (Proxy(..))
-import Prim.Row (class Cons)
+import Prim.Row (class Cons, class Lacks, class Union)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import ConvertableOptions (class ConvertOptionsWithDefaults, convertOptionsWithDefaults)
-import Record (get) as Record
+import Unsafe.Coerce (unsafeCoerce)
+import Record (get, insert) as Record
 
 -- Implementation notes — the reference above is the contract.
 --
@@ -308,42 +309,44 @@ radioGroup provided options = let config = convertOptionsWithDefaults OptCaption
 -- | 1. As much a gauge as a progress indicator — a quota, a share, a
 -- | rating out of five — written as `progressBar # projected fraction`,
 -- | with the business function deciding what the fraction means.
-progressBar :: forall @l r. IsSymbol l => Cons l Number () r => PUI Web { | r } {}
-progressBar = wrap do
+progressBar
+  :: forall @l small rest row out
+   . IsSymbol l => Union small rest row => Lacks l row => Cons l Number row out
+  => ({ | small } -> Number) -> PUI Web { | row } { | out }
+progressBar f = wrap do
   element "fluent-progress-bar" (pure unit)
   attribute "max" "1"
   attribute "style" "min-width: 200px;"
   node <- gets _.sibling
   mPropRef <- liftEffect $ Ref.new Nothing
   pure
-    { toUser: \r -> do
-        setNumberProp "value" node (Record.get (Proxy @l) r)
-        -- display echo (like `text`)
+    { toUser: \row -> do
+        let v = f (unsafeCoerce row :: { | small })
+        setNumberProp "value" node v
         mProp <- Ref.read mPropRef
-        for_ mProp \prop -> prop {}
-    , fromUser: \prop -> do
-        Ref.write (Just prop) mPropRef
-        prop {}
+        for_ mProp \prop -> prop (Record.insert (Proxy @l) v row)
+    , fromUser: \prop -> Ref.write (Just prop) mPropRef
     }
 
 -- | A **read-only star rating**: someone else's score, shown but not
 -- | editable — Fluent's catalog has the display and not the editor, so
 -- | there is deliberately no star *editor* here (Shoelace's `rating` is
 -- | the one).
-ratingDisplay :: forall @l r. IsSymbol l => Cons l Number () r => PUI Web { | r } {}
-ratingDisplay = wrap do
+ratingDisplay
+  :: forall @l small rest row out
+   . IsSymbol l => Union small rest row => Lacks l row => Cons l Number row out
+  => ({ | small } -> Number) -> PUI Web { | row } { | out }
+ratingDisplay f = wrap do
   element "fluent-rating-display" (pure unit)
   node <- gets _.sibling
   mPropRef <- liftEffect $ Ref.new Nothing
   pure
-    { toUser: \r -> do
-        setNumberProp "value" node (Record.get (Proxy @l) r)
-        -- display echo (like `text`)
+    { toUser: \row -> do
+        let v = f (unsafeCoerce row :: { | small })
+        setNumberProp "value" node v
         mProp <- Ref.read mPropRef
-        for_ mProp \prop -> prop {}
-    , fromUser: \prop -> do
-        Ref.write (Just prop) mPropRef
-        prop {}
+        for_ mProp \prop -> prop (Record.insert (Proxy @l) v row)
+    , fromUser: \prop -> Ref.write (Just prop) mPropRef
     }
 
 -- | The **message bar**: a brief success message at the bottom of the

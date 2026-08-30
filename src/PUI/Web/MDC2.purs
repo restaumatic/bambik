@@ -124,9 +124,10 @@ import PUI (Ocular, PUI, blank, forProperty, foreach, muted, projected, static)
 import PUI.Web.HTML (aside, attrWith, cl, clWhen, clicked, div, el, h1, h2, h3, h4, h5, h6, i, img, init, label, li, p, shown, span, staticText, table, tbody, td, text, th, thead, tr, ul, (:=), lcmapLeaf)
 import PUI.Web (Node, Web, OptCaption(..), staticHTML, addEventListener, attribute, clazz, element, getChecked, getValue, isFocused, onInputDebounced, setAttribute, setChecked, uniqueId)
 import QualifiedDo.Semigroupoid as Semigroupoid
-import Prim.Row (class Cons, class Union)
+import Prim.Row (class Cons, class Lacks, class Union)
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Record (get) as Record
+import Unsafe.Coerce (unsafeCoerce)
+import Record (get, insert) as Record
 import Type.Proxy (Proxy(..))
 
 -- Implementation notes — the reference above is the contract.
@@ -1008,21 +1009,22 @@ indeterminateLinearProgress = wrap do
 -- | position, a budget's use, a quota — written as
 -- | `linearProgress # projected fraction`, with the business function
 -- | deciding what the fraction means.
-linearProgress :: forall @l r. IsSymbol l => Cons l Number () r => PUI Web { | r } {}
-linearProgress = wrap do
+linearProgress
+  :: forall @l small rest row out
+   . IsSymbol l => Union small rest row => Lacks l row => Cons l Number row out
+  => ({ | small } -> Number) -> PUI Web { | row } { | out }
+linearProgress f = wrap do
   _ <- unwrap $ div >>> "role" := "progressbar" >>> cl "mdc-linear-progress" >>> "aria-label" := "Progress" >>> "aria-valuemin" := "0" >>> "aria-valuemax" := "1" $ linearProgressInnards
   node <- gets _.sibling
   comp <- liftEffect $ newComponent material.linearProgress."MDCLinearProgress" node
   mPropRef <- liftEffect $ Ref.new Nothing
   pure
-    { toUser: \r -> do
-        setNumberProp "progress" comp (Record.get (Proxy @l) r)
-        -- display echo (like `text`)
+    { toUser: \row -> do
+        let v = f (unsafeCoerce row :: { | small })
+        setNumberProp "progress" comp v
         mProp <- Ref.read mPropRef
-        for_ mProp \prop -> prop {}
-    , fromUser: \prop -> do
-        Ref.write (Just prop) mPropRef
-        prop {}
+        for_ mProp \prop -> prop (Record.insert (Proxy @l) v row)
+    , fromUser: \prop -> Ref.write (Just prop) mPropRef
     }
 
 -- the documented buffer/bar innards shared by both linear variants

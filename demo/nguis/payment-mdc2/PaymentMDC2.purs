@@ -19,7 +19,7 @@ paymentMDC2 =
       card $ ( Category.do
           ( headline6 $ Category.do
               textAs @"amountDue" amountDueLine )
-          (body2 (text @"status") # projected statusLine) # shown
+          body2 (textAs @"status" statusLine)
           ( Category.do
               button @"Charge card" { icon: "credit_card" } # toCases startCharge
               ( Category.do

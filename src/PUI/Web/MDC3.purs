@@ -135,9 +135,10 @@ import PUI (Ocular, PUI, blank, forProperty, foreach, muted, projected)
 import PUI.Web.HTML (staticChrome, aside, attrWith, cl, clWhen, clicked, div, el, h1, h2, h3, img, init, label, p, shown, span, staticText, table, tbody, td, text, th, thead, tr, (:=), lcmapLeaf)
 import PUI.Web (Node, Web, OptCaption(..), staticHTML, addEventListener, attribute, element, getChecked, getValue, isFocused, onInputDebounced, removeAttribute, setAttribute, setChecked, setValue, uniqueId)
 import QualifiedDo.Semigroupoid as Semigroupoid
-import Prim.Row (class Cons, class Union)
+import Prim.Row (class Cons, class Lacks, class Union)
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Record (get) as Record
+import Unsafe.Coerce (unsafeCoerce)
+import Record (get, insert) as Record
 import Type.Proxy (Proxy(..))
 
 -- Implementation notes — the reference above is the contract.
@@ -854,22 +855,23 @@ indeterminateLinearProgress = wrap do
 -- | position, a budget's use, a quota — written as
 -- | `linearProgress # projected fraction`, with the business function
 -- | deciding what the fraction means.
-linearProgress :: forall @l r. IsSymbol l => Cons l Number () r => PUI Web { | r } {}
-linearProgress = wrap do
+linearProgress
+  :: forall @l small rest row out
+   . IsSymbol l => Union small rest row => Lacks l row => Cons l Number row out
+  => ({ | small } -> Number) -> PUI Web { | row } { | out }
+linearProgress f = wrap do
   element "md-linear-progress" (pure unit)
   attribute "aria-label" "Progress"
   attribute "style" "min-width: 200px;"
   node <- gets _.sibling
   mPropRef <- liftEffect $ Ref.new Nothing
   pure
-    { toUser: \r -> do
-        setNumberProp "value" node (Record.get (Proxy @l) r)
-        -- display echo (like `text`)
+    { toUser: \row -> do
+        let v = f (unsafeCoerce row :: { | small })
+        setNumberProp "value" node v
         mProp <- Ref.read mPropRef
-        for_ mProp \prop -> prop {}
-    , fromUser: \prop -> do
-        Ref.write (Just prop) mPropRef
-        prop {}
+        for_ mProp \prop -> prop (Record.insert (Proxy @l) v row)
+    , fromUser: \prop -> Ref.write (Just prop) mPropRef
     }
 
 -- | The **spinner** — `indeterminateLinearProgress` in circular form, for

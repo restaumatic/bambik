@@ -16,7 +16,7 @@ timerMDC3 =
   body $
     elevation5 $
       card $ ( Category.do
-          linearProgress @"fraction" # projected fraction # shown
+          linearProgress @"fraction" fraction
           bodyLarge (textAs @"elapsedLine" elapsedLine)
           sliderLive @"Duration" {}
           every tickPeriod tick

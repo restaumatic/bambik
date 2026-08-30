@@ -50,10 +50,11 @@ import PUI (Ocular, PUI, projected)
 import PUI.Web.HTML (cl, clicked, div, el, label, span, staticText, text, (:=), lcmapLeaf)
 import PUI.Web (Node, Web, OptCaption(..), addEventListener, attribute, element, getChecked, getValue, isFocused, setAttribute, setChecked, setValue, uniqueId)
 import Type.Proxy (Proxy(..))
-import Prim.Row (class Cons)
+import Prim.Row (class Cons, class Lacks, class Union)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import ConvertableOptions (class ConvertOptionsWithDefaults, convertOptionsWithDefaults)
-import Record (get) as Record
+import Unsafe.Coerce (unsafeCoerce)
+import Record (get, insert) as Record
 
 -- Implementation notes — the reference above is the contract.
 --
@@ -256,8 +257,11 @@ toggleSwitch provided = let config = convertOptionsWithDefaults OptCaption { lab
 -- | 1. As much a gauge as a progress indicator — a share, a quota, a
 -- | ratio — written as `progress # projected fraction`, with the business
 -- | function deciding what the fraction means.
-progress :: forall @l r. IsSymbol l => Cons l Number () r => PUI Web { | r } {}
-progress = wrap do
+progress
+  :: forall @l small rest row out
+   . IsSymbol l => Union small rest row => Lacks l row => Cons l Number row out
+  => ({ | small } -> Number) -> PUI Web { | row } { | out }
+progress f = wrap do
   barNode <- element "div" do
     element "div" (pure unit)
     bar <- gets _.sibling
@@ -270,14 +274,12 @@ progress = wrap do
     setAttribute node "style" "width: 100%; min-width: 200px;"
   mPropRef <- liftEffect $ Ref.new Nothing
   pure
-    { toUser: \r -> do
-        setAttribute barNode "style" ("width: " <> show (round (Record.get (Proxy @l) r * 100.0)) <> "%;")
-        -- display echo (like `text`)
+    { toUser: \row -> do
+        let v = f (unsafeCoerce row :: { | small })
+        setAttribute barNode "style" ("width: " <> show (round (v * 100.0)) <> "%;")
         mProp <- Ref.read mPropRef
-        for_ mProp \prop -> prop {}
-    , fromUser: \prop -> do
-        Ref.write (Just prop) mPropRef
-        prop {}
+        for_ mProp \prop -> prop (Record.insert (Proxy @l) v row)
+    , fromUser: \prop -> Ref.write (Just prop) mPropRef
     }
 
 -- | The **toast**: a brief message at the bottom of the screen that

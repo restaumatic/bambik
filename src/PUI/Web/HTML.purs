@@ -446,21 +446,22 @@ rangeInput = field @l $ "name" := reflectSymbol (Proxy @l) $ "type" := "range" $
 -- | as a progress indicator — a quota, a share, a fraction elapsed —
 -- | written as `progress # projected fraction`, with the business function
 -- | deciding what the fraction means.
-progress :: forall @l r. IsSymbol l => Cons l Number () r => PUI Web { | r } {}
-progress = wrap do
+progress
+  :: forall @l small rest row out
+   . IsSymbol l => Union small rest row => Lacks l row => Cons l Number row out
+  => ({ | small } -> Number) -> PUI Web { | row } { | out }
+progress f = wrap do
   element "progress" (pure unit)
   attribute "max" "1"
   node <- gets _.sibling
   mPropRef <- liftEffect $ Ref.new Nothing
   pure
-    { toUser: \r -> do
-        setAttribute node "value" (show (Record.get (Proxy @l) r))
-        -- display echo (like `text`)
+    { toUser: \row -> do
+        let v = f (unsafeCoerce row :: { | small })
+        setAttribute node "value" (show v)
         mProp <- Ref.read mPropRef
-        for_ mProp \prop -> prop {}
-    , fromUser: \prop -> do
-        Ref.write (Just prop) mPropRef
-        prop {}
+        for_ mProp \prop -> prop (Record.insert (Proxy @l) v row)
+    , fromUser: \prop -> Ref.write (Just prop) mPropRef
     }
 
 -- | What just happened, told in place — the native `<output>`, HTML's
