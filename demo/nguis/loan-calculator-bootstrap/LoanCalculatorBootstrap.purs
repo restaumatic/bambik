@@ -26,13 +26,13 @@ loanCalculatorBootstrap =
       ( listGroup $ RecordToRecord.do
           listGroupItem ( RecordToRecord.do
               staticChrome "Monthly payment "
-              badge { variant: "primary" } (textAs @"monthly" monthlyText) ) # shown
+              badge { variant: "primary" } (textAs @"monthly" monthlyText) )
           listGroupItem ( Category.do
               staticText "Interest rate "
-              textAs @"rate" rateText ) # shown
+              textAs @"rate" rateText )
           listGroupItem ( Category.do
               staticText "Total interest "
-              textAs @"totalInterest" totalInterestText ) ) # shown
+              textAs @"totalInterest" totalInterestText ) )
       ( ( div $ RecordToRecord.do
           staticChrome "Interest share of total repayment"
           progress @"interestShare" ) # projected interestShare ) # shown

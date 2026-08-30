@@ -24,7 +24,7 @@ inboxMDC3 =
             ( span $ Category.do
                 staticText "● "When @"unread" readState
                 ( Category.do
-                    textAs @"row" rowLine ) ) # toCase @"opened" _.id # updated (match { opened: openMessage }) # shown
+                    textAs @"row" rowLine ) ) # toCase @"opened" _.id # updated (match { opened: openMessage })
           ( Category.do
               ( RecordToRecord.do
                   headlineSmall (text @"subject")

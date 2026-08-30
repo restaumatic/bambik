@@ -21,7 +21,7 @@ ticketDispenserMDC2 =
               staticText "—"When @"waiting" displayOf
               ( Category.do
                   staticText "#"
-                  textAs @"numberText" numberText ) # shownWhen @"serving" displayOf ) # shown
+                  textAs @"numberText" numberText ) # shownWhen @"serving" displayOf )
           body2 ( Category.do
               staticText "Press the button to draw the first ticket."When @"waiting" displayOf
               ( Category.do

@@ -19,7 +19,7 @@ quizMDC2 =
           ( RecordToRecord.do
               linearProgress @"question" # projection progressFraction
               body1 Category.do
-                textAs @"progress" progressLine ) # shown
+                textAs @"progress" progressLine )
           ( Category.do
               headline5 (text @"prompt") # shown
               listOf {} _.choices (text @"label") # toCase @"picked" _.key ) # provided @"asking" quizPhase # updated (match { picked: answer })

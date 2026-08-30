@@ -20,5 +20,5 @@ departuresMDC2 =
               list ( ( listItem $ Category.do
                   textAs @"flight" boardLine ) ) # dispatched arrival
               body2 ( Category.do
-                  textAs @"update" updateLine ) # atField @"value" # forProperty ) # shown
+                  textAs @"update" updateLine ) # atField @"value" # forProperty )
       ) # mvu boardOpening

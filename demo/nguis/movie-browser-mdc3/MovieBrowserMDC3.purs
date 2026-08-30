@@ -37,6 +37,6 @@ movieBrowserMDC3 =
                         span (text @"year") # projection show
                         span ( Category.do
                             staticText "★ "
-                            textAs @"ratingLine" ratingLine ) ) # shown
+                            textAs @"ratingLine" ratingLine ) )
                     iconToggle @"Favorite" { onIcon: "star", offIcon: "star_border" } ) ) # foreach @"title" visibleMovies # toCase @"favored" favoriteMark # updated (match { favored: markFavorite })
       ) # mvu movieCatalogue

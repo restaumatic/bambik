@@ -85,7 +85,7 @@ orderFormMDC2 =
               textAs @"kmText" kmText
               staticText " km away)" ) # forProperty # shownWhen @"estimated" deliveryDistance
           ( ( Category.do
-              textAs @"paid" paidLine ) # atField @"payment" ) # debounced summarySettleTime ) # shown
+              textAs @"paid" paidLine ) # atField @"payment" ) # debounced summarySettleTime )
       ( RecordToVariant.do
           button @"Submit order" { icon: "save" }
           button @"Receipt" { icon: "file" } ) # armed
