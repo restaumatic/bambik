@@ -58,7 +58,7 @@ leaderboard config =
   tile $ RecordToRecord.do
     labelMedium $ staticChrome config.label
     ( list ( ( listItem $ RecordToRecord.do
-        textAs @"entry" entryLine ) # foreach @"name" identity ) # muted ) # atField @"entries"
+        textAs @"entry" entryLine ) # foreach @"name" identity ) # shown ) # atField @"entries"
 
 rangePicker :: forall @l provided a ri ro. IsSymbol l => Lacks l () => Cons l (Maybe a) () ri => Cons l a () ro => Eq a => ConvertOptionsWithDefaults OptCaption { label :: String } { | provided } { label :: String } => { | provided } -> Array { value :: a, label :: String } -> PUI Web { | ri } { | ro }
 rangePicker provided options =

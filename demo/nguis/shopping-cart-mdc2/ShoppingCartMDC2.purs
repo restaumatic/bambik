@@ -17,7 +17,7 @@ shoppingCartMDC2 =
     elevation20 $
       card $ ( Category.do
           listOf {} productCatalogue ( RecordToRecord.do
-              textAs @"product" catalogueLine ) # toCase @"productPicked" { product: _ } # updated (match { productPicked: addUnit }) # muted
+              textAs @"product" catalogueLine ) # toCase @"productPicked" { product: _ } # updated (match { productPicked: addUnit }) # shown
           dataTable { label: "Cart", columns: [ "Product", "Qty", "Total" ] }
             ( ( clicked $ dataRow RecordToRecord.do
                   dataCell (text @"product")
@@ -27,6 +27,6 @@ shoppingCartMDC2 =
                       text @"lineTotal" )) # foreach @"product" cartLines ) # toCase @"linePicked" _.product # updated (match { linePicked: removeUnit })
           ( body1 $ RecordToRecord.do
               staticChrome "Total: $"
-              textAs @"orderTotalText" orderTotalText ) # muted
+              textAs @"orderTotalText" orderTotalText ) # shown
           button @"Empty cart" {} # with emptyCart # updated (match { "Empty cart": const })
       ) # mvu emptyCart

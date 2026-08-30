@@ -19,7 +19,7 @@ timerMDC2 =
           ( RecordToRecord.do
               linearProgress @"fraction" # projected fraction
               body1 RecordToRecord.do
-                textAs @"elapsedLine" elapsedLine ) # muted
+                textAs @"elapsedLine" elapsedLine ) # shown
           sliderLive @"Duration" {}
           every tickPeriod tick
           button @"Reset" { icon: "replay" } # with nothingElapsed # updated (match { "Reset": const })

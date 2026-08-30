@@ -18,7 +18,7 @@ timerFluent =
         ( RecordToRecord.do
             progressBar @"fraction" # projected fraction
             body1 RecordToRecord.do
-              textAs @"elapsedLine" elapsedLine ) # muted
+              textAs @"elapsedLine" elapsedLine ) # shown
         slider @"Duration" {}
         every tickPeriod tick
         button @"Reset" {} # with nothingElapsed # updated (match { "Reset": const })

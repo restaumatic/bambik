@@ -25,7 +25,7 @@ crudFluent = do
             textField @"Surname" {}
             ( ul >>> "style" := "list-style: none; margin: 0; padding: 0; border: 1px solid var(--colorNeutralStroke1, #ccc); border-radius: 4px; max-height: 200px; overflow: auto; width: 100%;" $
                 ( clicked ( li >>> attrWith "style" entryFace $ ( RecordToRecord.do
-                    textAs @"entry" entryLine ) ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick }) # muted
+                    textAs @"entry" entryLine ) ) ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick }) # shown
             ( Category.do
                 div $ RecordToVariant.do
                   button @"Create" {}

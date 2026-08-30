@@ -21,7 +21,7 @@ ticketDispenserMDC2 =
               (staticText "—") # shownWhen @"waiting" displayOf
               ( RecordToRecord.do
                   staticChrome "#"
-                  textAs @"numberText" numberText ) # shownWhen @"serving" displayOf ) # muted
+                  textAs @"numberText" numberText ) # shownWhen @"serving" displayOf ) # shown
           body2 ( Category.do
               (staticText "Press the button to draw the first ticket.") # shownWhen @"waiting" displayOf
               ( RecordToRecord.do

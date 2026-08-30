@@ -25,7 +25,7 @@ crudMDC2 = do
               filledTextField @"Name" {}
               filledTextField @"Surname" {}
               listOf { selected: isSelected } entries ( ( RecordToRecord.do
-                  textAs @"entry" entryLine ) ) # toCase @"picked" _.key # updated (match { picked: pick }) # muted
+                  textAs @"entry" entryLine ) ) # toCase @"picked" _.key # updated (match { picked: pick }) # shown
               ( Category.do
                   cardActions $ RecordToVariant.do
                     button @"Create" {}

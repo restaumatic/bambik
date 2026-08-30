@@ -16,7 +16,7 @@ timerHTML =
       ( RecordToRecord.do
           progress @"fraction" # projected fraction
           p RecordToRecord.do
-            textAs @"elapsedLine" elapsedLine ) # muted
+            textAs @"elapsedLine" elapsedLine ) # shown
       p ( label $ Category.do
           (staticText "Duration ") # shown
           rangeInput @"Duration" )

@@ -20,5 +20,5 @@ departuresMDC3 =
               list ( ( listItem $ RecordToRecord.do
                   textAs @"flight" boardLine ) ) # dispatched arrival
               bodyMedium ( RecordToRecord.do
-                  textAs @"update" updateLine ) # atField @"value" # forProperty ) # muted
+                  textAs @"update" updateLine ) # atField @"value" # forProperty ) # shown
       ) # mvu boardOpening

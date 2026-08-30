@@ -18,7 +18,7 @@ timerBootstrap =
         ( RecordToRecord.do
             progress @"fraction" # projected fraction
             p RecordToRecord.do
-              textAs @"elapsedLine" elapsedLine ) # muted
+              textAs @"elapsedLine" elapsedLine ) # shown
         sliderLive @"Duration" {}
         every tickPeriod tick
         button @"Reset" {} # with nothingElapsed # updated (match { "Reset": const })

@@ -85,7 +85,7 @@ orderFormMDC3 =
               textAs @"kmText" kmText
               staticChrome " km away)" ) # forProperty # shownWhen @"estimated" deliveryDistance
           ( ( RecordToRecord.do
-              textAs @"paid" paidLine ) # atField @"payment" ) # debounced summarySettleTime ) # muted
+              textAs @"paid" paidLine ) # atField @"payment" ) # debounced summarySettleTime ) # shown
       ( RecordToVariant.do
           button @"Submit order" { icon: "save" }
           button @"Receipt" { icon: "file" } ) # armed
