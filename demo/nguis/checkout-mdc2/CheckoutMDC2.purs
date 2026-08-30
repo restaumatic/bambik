@@ -32,6 +32,6 @@ checkoutMDC2 =
                 button @"Next" {} # toCases goneOn # provided @"onward" onwardFrom
                 button @"Back" {} # toCases goneBack # provided @"back" previousOf
                 button @"Place order" { icon: "shopping_cart_checkout" } # provided @"payment" checkoutStep ) # folding @"next" cartStep # updated (match { "Place order": const (const orderPlaced) })
-          ( body2 $ RecordToRecord.do
+          ( body2 $ Category.do
               textAs @"receipt" receiptLine ) # shownWhen @"placed" orderStatus
       ) # mvu freshOrder

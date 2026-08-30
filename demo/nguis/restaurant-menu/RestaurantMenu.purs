@@ -28,7 +28,7 @@ restaurantMenu =
                 div >>> cl "dish-head" $ RecordToRecord.do
                   span >>> cl "dish-name" $ text @"name"
                   static (span >>> cl "dish-dots")
-                  span >>> cl "dish-price" $ RecordToRecord.do
+                  span >>> cl "dish-price" $ Category.do
                     textAs @"price" priceLine
                 p >>> cl "dish-desc" $ text @"description"
                 span >>> cl "tags" $

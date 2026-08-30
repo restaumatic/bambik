@@ -33,7 +33,7 @@ meetingBookerFluent =
           caption1 $ staticText "Seats taken"
           progressBar @"occupancy" ) # shownWhen @"seated" seatsTaken
       ( Category.do
-          ( body1 $ RecordToRecord.do
+          ( body1 $ Category.do
               textAs @"plan" planLine )
           button @"Book the room" {} ) # provided @"complete" plan
       messageBar # forCase @"Book the room" bookedLine

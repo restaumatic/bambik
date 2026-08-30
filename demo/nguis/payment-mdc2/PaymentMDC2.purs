@@ -17,7 +17,7 @@ paymentMDC2 =
   body $
     elevation20 $
       card $ ( Category.do
-          ( headline6 $ RecordToRecord.do
+          ( headline6 $ Category.do
               textAs @"amountDue" amountDueLine )
           (body2 (text @"status") # projected statusLine) # shown
           ( Category.do

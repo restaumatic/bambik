@@ -19,22 +19,22 @@ weatherMDC3 =
           ( Category.do
               listOf { selected: isCurrent } forecastRequests (text @"city") # toCase @"cityPicked" identity
               indeterminateCircularProgress @"busy" # action fetchReport # atCase @"cityPicked" ) # updated (match { reportServed: rememberReport })
-          ( displayLarge $ RecordToRecord.do
+          ( displayLarge $ Category.do
               textAs @"temperatureLine" temperatureLine
-              staticChrome " °C" ) # shown
-          ( headlineMedium $ RecordToRecord.do
+              staticText " °C" ) # shown
+          ( headlineMedium $ Category.do
               textAs @"conditions" conditionsLine )
-          ( bodyLarge $ RecordToRecord.do
+          ( bodyLarge $ Category.do
               textAs @"atmosphere" atmosphereLine )
-          ( bodySmall $ RecordToRecord.do
-              staticChrome "Simulated service · "
+          ( bodySmall $ Category.do
+              staticText "Simulated service · "
               textAs @"servedReportsText" servedReportsText
-              staticChrome " reports served" ) # shown
+              staticText " reports served" ) # shown
           ( Category.do
               iconButton @"About this dashboard" { icon: "info" }
               simpleDialog { title: "About this dashboard", confirm: "Got it" }
-                ( bodyLarge ( RecordToRecord.do
-                    staticChrome "A simulated weather service: canned per-city climate with slight variation per reading, served with a 800 ms delay. Reports served so far: "
+                ( bodyLarge ( Category.do
+                    staticText "A simulated weather service: canned per-city climate with slight variation per reading, served with a 800 ms delay. Reports served so far: "
                     textAs @"servedReportsText" servedReportsText
-                    staticChrome "." )) # atCase @"About this dashboard" ) # shown
+                    staticText "." )) # atCase @"About this dashboard" ) # shown
       ) # mvu warsawBulletin

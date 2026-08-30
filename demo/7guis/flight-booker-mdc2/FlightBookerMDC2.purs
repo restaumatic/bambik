@@ -30,7 +30,7 @@ flightBookerMDC2 =
           ( body1 $ RecordToRecord.do
               staticChrome "A one-way flight on "
               text @"date" ) # shownWhen @"one-way" bookingState
-          ( body1 $ RecordToRecord.do
+          ( body1 $ Category.do
               textAs @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
       button @"Book" { icon: "flight_takeoff" }
       indeterminateLinearProgress @"busy" # action (match { "Book": submit })

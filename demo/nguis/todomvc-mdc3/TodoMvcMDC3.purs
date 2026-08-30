@@ -24,11 +24,11 @@ todoMvcMDC3 =
           segmentedButton @"Visibility"
             [ choice @"All", choice @"Active", choice @"Completed" ] # required
           Category.do
-            ( bodySmall $ RecordToRecord.do
+            ( bodySmall $ Category.do
                 textAs @"remainingCountText" remainingCountText
-                staticChrome " item left" ) # shownWhen @"sole" remainingItems
-            ( bodySmall $ RecordToRecord.do
+                staticText " item left" ) # shownWhen @"sole" remainingItems
+            ( bodySmall $ Category.do
                 textAs @"remainingCountText" remainingCountText
-                staticChrome " items left" ) # shownWhen @"several" remainingItems
+                staticText " items left" ) # shownWhen @"several" remainingItems
             button @"Clear completed" {} # applied clearCompleted
       ) # mvu emptyTodoList

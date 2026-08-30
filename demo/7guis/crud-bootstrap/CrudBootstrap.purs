@@ -24,7 +24,7 @@ crudBootstrap = do
             textField @"Name" {}
             textField @"Surname" {}
             ( "style" := "max-height: 200px; overflow: auto;" $ listGroup $
-                ( clicked ( ( listGroupItem $ RecordToRecord.do
+                ( clicked ( ( listGroupItem $ Category.do
                     textAs @"entry" entryLine ) # cl "list-group-item-action" ) # clWhen isSelected "active" ) # foreach @"key" entries ) # toCase @"picked" _.key # updated (match { picked: pick })
             ( Category.do
                 ( div $ RecordToVariant.do

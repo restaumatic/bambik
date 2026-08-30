@@ -23,20 +23,20 @@ movieBrowserMDC2 =
               filterChip @"Classic" {}
               filterChip @"Cult" {}
               filterChip @"Oscar" {} )
-          ( elevation1 $ subtitle1 $ RecordToRecord.do
+          ( elevation1 $ subtitle1 $ Category.do
               textAs @"resultCountText" resultCountText
-              staticChrome " favorite" ) # shownWhen @"sole" favorites
-          ( elevation1 $ subtitle1 $ RecordToRecord.do
+              staticText " favorite" ) # shownWhen @"sole" favorites
+          ( elevation1 $ subtitle1 $ Category.do
               textAs @"resultCountText" resultCountText
-              staticChrome " favorites" ) # shownWhen @"several" favorites
+              staticText " favorites" ) # shownWhen @"several" favorites
           list $
             ( clWhen _."Favorite" "mdc-deprecated-list-item--selected"
                 $ listItem $ ( Category.do
                     ( RecordToRecord.do
                         span (text @"title")
                         span (text @"year") # projection show
-                        span ( RecordToRecord.do
-                            staticChrome "★ "
+                        span ( Category.do
+                            staticText "★ "
                             textAs @"ratingLine" ratingLine ) ) # shown
                     iconToggle @"Favorite" { onIcon: "star", offIcon: "star_border" } ) ) # foreach @"title" visibleMovies # toCase @"favored" favoriteMark # updated (match { favored: markFavorite })
       ) # mvu movieCatalogue

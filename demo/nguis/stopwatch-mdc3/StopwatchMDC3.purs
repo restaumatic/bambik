@@ -25,6 +25,6 @@ stopwatchMDC3 =
           ( RecordToVariant.do
               button @"Lap" { icon: "flag" } # provided @"timing" stopwatchPhase
               button @"Reset" { icon: "replay" } # provided @"halted" stopwatchPhase ) # updated (match { "Lap": const recordLap, "Reset": const (const clearStopwatch) })
-          ul $ ( li $ RecordToRecord.do
+          ul $ ( li $ Category.do
                    textAs @"lap" lapLine ) # shownEach @"number" lapRows
       ) # mvu zeroedStopwatch

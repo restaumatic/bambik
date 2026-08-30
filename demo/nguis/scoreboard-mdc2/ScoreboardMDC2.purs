@@ -17,13 +17,13 @@ scoreboardMDC2 =
       card $ ( Category.do
           every tickPeriod tick
           ( Category.do
-              list ( ( listItem $ RecordToRecord.do
+              list ( ( listItem $ Category.do
                   textAs @"standing" standingLine ) ) # accumulated goal
               ( body2 $ Category.do
                   ( RecordToRecord.do
                       text @"teams"
                       staticChrome " teams on the board — leading: " ) # shown
-                  ( RecordToRecord.do
+                  ( Category.do
                       textAs @"leader" leaderLine ) # shownWhen @"led" standing
                   (staticText "—") # shownWhen @"unled" standing ) # foreach @"key" boardSummary # muted ) # shown
       ) # mvu gameStart

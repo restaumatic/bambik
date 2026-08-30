@@ -29,7 +29,7 @@ flightBookerShoelace =
           ( p $ RecordToRecord.do
               staticChrome "A one-way flight on "
               text @"date" ) # shownWhen @"one-way" bookingState
-          ( p $ RecordToRecord.do
+          ( p $ Category.do
               textAs @"itinerary" returnLine ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
       button @"Book" {}
       blank # action (match { "Book": submit })

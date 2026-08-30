@@ -18,13 +18,13 @@ quizMDC3 =
       card $ ( Category.do
           ( RecordToRecord.do
               linearProgress @"question" # projection progressFraction
-              bodyLarge RecordToRecord.do
+              bodyLarge Category.do
                 textAs @"progress" progressLine ) # shown
           ( Category.do
               headlineMedium (text @"prompt") # shown
               listOf {} _.choices (text @"label") # toCase @"picked" _.key ) # provided @"asking" quizPhase # updated (match { picked: answer })
           ( Category.do
-              ( headlineSmall $ RecordToRecord.do
+              ( headlineSmall $ Category.do
                   textAs @"finalScore" finalScoreLine )
               button @"Restart" { icon: "replay" } ) # provided @"finished" quizPhase # updated (match { "Restart": const (const freshQuizRun) })
       ) # mvu freshQuizRun

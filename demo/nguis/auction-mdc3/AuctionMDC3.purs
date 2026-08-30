@@ -16,12 +16,12 @@ auctionMDC3 =
   body $
     elevation5 $
       card $ ( Category.do
-          ( bodyMedium $ RecordToRecord.do
-              staticChrome "Your current bid: $"
+          ( bodyMedium $ Category.do
+              staticText "Your current bid: $"
               textAs @"yourBidText" yourBidText )
           ( Category.do
               sliderLive @"Your bid ($)" {} # settled raiseTop
-              ( headlineSmall $ RecordToRecord.do
-                  staticChrome "Highest bid so far: $"
+              ( headlineSmall $ Category.do
+                  staticText "Highest bid so far: $"
                   textAs @"topBidText" topBidText ) ) # feedback noBids
       ) # mvu openingBid

@@ -17,8 +17,8 @@ departuresMDC3 =
       card $ ( Category.do
           every tickPeriod tick
           ( Category.do
-              list ( ( listItem $ RecordToRecord.do
+              list ( ( listItem $ Category.do
                   textAs @"flight" boardLine ) ) # dispatched arrival
-              bodyMedium ( RecordToRecord.do
+              bodyMedium ( Category.do
                   textAs @"update" updateLine ) # atField @"value" # forProperty ) # shown
       ) # mvu boardOpening

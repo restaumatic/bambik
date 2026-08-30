@@ -45,10 +45,10 @@ orderFormMDC3 =
                         ( Category.do
                             button @"Estimate distance" { icon: "near_me" }
                             indeterminateLinearProgress @"busy" # action estimateDistance # atCase @"Estimate distance" ) # updated (match { estimated: setDistance })
-                        ( bodyLarge $ RecordToRecord.do
-                            staticChrome "Distance "
+                        ( bodyLarge $ Category.do
+                            staticText "Distance "
                             textAs @"kmText" kmText
-                            staticChrome " km" ) # forProperty # shownWhen @"estimated" distanceOf ) # inCase @"Delivery" selection ) # bracketed fulfillmentState fulfillmentCase ) # field @"fulfillment" )
+                            staticText " km" ) # forProperty # shownWhen @"estimated" distanceOf ) # inCase @"Delivery" selection ) # bracketed fulfillmentState fulfillmentCase ) # field @"fulfillment" )
           card $ Category.do
             (titleMedium $ staticText "Total") # shown
             filledTextField @"Total" {}
@@ -58,8 +58,8 @@ orderFormMDC3 =
                   segmentedButton @"Method"
                     [ choice @"cash", choice @"card" ] # required
                   filledTextField @"Paid" {}
-                  ( bodyLarge $ RecordToRecord.do
-                      staticChrome "Paying by "
+                  ( bodyLarge $ Category.do
+                      staticText "Paying by "
                       textAs @"methodName" methodName ) ) # field @"payment" )
           card $ Category.do
             (titleMedium $ staticText "Remarks") # shown
@@ -68,7 +68,7 @@ orderFormMDC3 =
       bodyLarge ( Category.do
           ( RecordToRecord.do
               textAs @"orderIds" orderIdsLine
-              ( RecordToRecord.do
+              ( Category.do
                   textAs @"customer" customerLine ) # atField @"customer"
               staticChrome ", fulfilled as "  ) # shown # debounced summarySettleTime
           ( RecordToRecord.do
@@ -80,11 +80,11 @@ orderFormMDC3 =
           ( RecordToRecord.do
               staticChrome "delivery to "
               text @"Address" ) # forProperty # shownWhen @"Delivery" fulfillmentOf
-          ( RecordToRecord.do
-              staticChrome " ("
+          ( Category.do
+              staticText " ("
               textAs @"kmText" kmText
-              staticChrome " km away)" ) # forProperty # shownWhen @"estimated" deliveryDistance
-          ( ( RecordToRecord.do
+              staticText " km away)" ) # forProperty # shownWhen @"estimated" deliveryDistance
+          ( ( Category.do
               textAs @"paid" paidLine ) # atField @"payment" ) # debounced summarySettleTime ) # shown
       ( RecordToVariant.do
           button @"Submit order" { icon: "save" }

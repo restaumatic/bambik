@@ -19,22 +19,22 @@ weatherMDC2 =
           ( Category.do
               listOf { selected: isCurrent } forecastRequests (text @"city") # toCase @"cityPicked" identity
               indeterminateCircularProgress @"busy" # action fetchReport # atCase @"cityPicked" ) # updated (match { reportServed: rememberReport })
-          ( headline1 $ RecordToRecord.do
+          ( headline1 $ Category.do
               textAs @"temperatureLine" temperatureLine
-              staticChrome " °C" ) # shown
-          ( headline5 $ RecordToRecord.do
+              staticText " °C" ) # shown
+          ( headline5 $ Category.do
               textAs @"conditions" conditionsLine )
-          ( body1 $ RecordToRecord.do
+          ( body1 $ Category.do
               textAs @"atmosphere" atmosphereLine )
-          ( caption $ RecordToRecord.do
-              staticChrome "Simulated service · "
+          ( caption $ Category.do
+              staticText "Simulated service · "
               textAs @"servedReportsText" servedReportsText
-              staticChrome " reports served" ) # shown
+              staticText " reports served" ) # shown
           ( Category.do
               iconButton @"About this dashboard" { icon: "info" }
               simpleDialog { title: "About this dashboard", confirm: "Got it" }
-                ( body1 ( RecordToRecord.do
-                    staticChrome "A simulated weather service: canned per-city climate with slight variation per reading, served with a 800 ms delay. Reports served so far: "
+                ( body1 ( Category.do
+                    staticText "A simulated weather service: canned per-city climate with slight variation per reading, served with a 800 ms delay. Reports served so far: "
                     textAs @"servedReportsText" servedReportsText
-                    staticChrome "." )) # atCase @"About this dashboard" ) # shown
+                    staticText "." )) # atCase @"About this dashboard" ) # shown
       ) # mvu warsawBulletin

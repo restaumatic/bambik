@@ -18,17 +18,17 @@ inboxMDC2 =
   body $
     elevation20 $
       card $ ( Category.do
-          ( caption $ RecordToRecord.do
+          ( caption $ Category.do
               textAs @"mailbox" mailboxLine )
           listOf { selected: highlighted } mailboxRows
             ( span $ Category.do
                 (staticText "● ") # shownWhen @"unread" readState
-                ( RecordToRecord.do
+                ( Category.do
                     textAs @"row" rowLine ) ) # toCase @"opened" _.id # updated (match { opened: openMessage }) # shown
           ( Category.do
               ( RecordToRecord.do
                   headline6 (text @"subject")
-                  body2 RecordToRecord.do
+                  body2 Category.do
                     textAs @"from" fromLine
                   body1 (text @"body")) # shown
               iconButton @"Delete message" { icon: "delete" } ) # provided @"reading" messageView # updated (match { "Delete message": const requestDelete })

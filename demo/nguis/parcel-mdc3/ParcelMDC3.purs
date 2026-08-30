@@ -18,7 +18,7 @@ parcelMDC3 =
       card $ ( Category.do
           filledTextField @"Recipient" {}
           addressForm # subStrong
-          ( bodyLarge $ RecordToRecord.do
+          ( bodyLarge $ Category.do
               textAs @"address" addressLine )
       ) # mvu draftParcel
 

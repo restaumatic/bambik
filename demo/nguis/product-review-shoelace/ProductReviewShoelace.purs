@@ -26,7 +26,7 @@ productReviewShoelace =
           textField @"Nickname" {}
           divider # shown
       ) # mvu freshImpression
-      ( p $ RecordToRecord.do
+      ( p $ Category.do
           textAs @"preview" previewLine )
       button @"Submit review" {}
       toast # forCase @"Submit review" submittedLine

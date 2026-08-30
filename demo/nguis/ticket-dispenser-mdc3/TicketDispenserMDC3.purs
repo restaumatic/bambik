@@ -19,15 +19,15 @@ ticketDispenserMDC3 =
       card $ ( Category.do
           displaySmall ( Category.do
               (staticText "—") # shownWhen @"waiting" displayOf
-              ( RecordToRecord.do
-                  staticChrome "#"
+              ( Category.do
+                  staticText "#"
                   textAs @"numberText" numberText ) # shownWhen @"serving" displayOf ) # shown
           bodyMedium ( Category.do
               (staticText "Press the button to draw the first ticket.") # shownWhen @"waiting" displayOf
-              ( RecordToRecord.do
-                  staticChrome "Now serving ticket "
+              ( Category.do
+                  staticText "Now serving ticket "
                   textAs @"numberText" numberText
-                  staticChrome "." ) # shownWhen @"serving" displayOf )
+                  staticText "." ) # shownWhen @"serving" displayOf )
           ( Category.do
               button @"Take a number" {}
               (reelE issue nextTicket identity) # unfolding @"resume" firstTicket ) # updated const

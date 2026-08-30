@@ -17,9 +17,9 @@ potluckMDC2 =
   body $
     elevation20 $
       card $ ( Category.do
-          ( body2 $ RecordToRecord.do
+          ( body2 $ Category.do
               textAs @"guestCountText" guestCountText
-              staticChrome " guests invited — everyone picks one dish; the menu prints once the table is complete." ) # shown
+              staticText " guests invited — everyone picks one dish; the menu prints once the table is complete." ) # shown
           ( list $
               ( listItem $ RecordToRecord.do
                   subtitle1 (text @"name")
@@ -27,6 +27,6 @@ potluckMDC2 =
                     [ choice @"Salad", choice @"Lasagna", choice @"Pavlova" ] ) # acted @"name" ) # field @"guests"
           headline6 $ Category.do
             (staticText "On the table: ") # shown
-            ( span $ RecordToRecord.do
+            ( span $ Category.do
                 textAs @"dish" guestDish ) # foreach @"name" identity # field @"guests"
       ) # with invitation
