@@ -21,7 +21,7 @@ calculatorMDC2 =
                   := ( "height: 56px; display: flex; align-items: center; justify-content: flex-end; "
                         <> "padding: 0 16px; margin-bottom: 8px; border-radius: 4px; background: #263238; "
                         <> "color: #eceff1; font-size: 28px; font-family: Roboto Mono, monospace; overflow: hidden;" ) $ Category.do
-                    (staticText "Error") # shownWhen @"faulty" readout
+                    staticText "Error"When @"faulty" readout
                     text @"entry" # provided @"sound" readout
                 div >>> "style" := "display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;" $
                   clicked ( div >>> attrWith "style" keyFace $ text @"key" ) # foreach @"key" (const keyPad) ) # toCase @"keyPressed" _.key

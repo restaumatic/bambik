@@ -16,7 +16,7 @@ timerHTML =
       progress @"fraction" # projected fraction # shown
       p (textAs @"elapsedLine" elapsedLine)
       p ( label $ Category.do
-          (staticText "Duration ") # shown
+          staticText "Duration "
           rangeInput @"Duration" )
       every tickPeriod tick
       button (staticText "Reset") # with nothingElapsed # toCase @"reset" identity # updated (match { reset: const })

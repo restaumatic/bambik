@@ -18,12 +18,12 @@ ticketDispenserMDC2 =
     elevation20 $
       card $ ( Category.do
           headline3 ( Category.do
-              (staticText "—") # shownWhen @"waiting" displayOf
+              staticText "—"When @"waiting" displayOf
               ( Category.do
                   staticText "#"
                   textAs @"numberText" numberText ) # shownWhen @"serving" displayOf ) # shown
           body2 ( Category.do
-              (staticText "Press the button to draw the first ticket.") # shownWhen @"waiting" displayOf
+              staticText "Press the button to draw the first ticket."When @"waiting" displayOf
               ( Category.do
                   staticText "Now serving ticket "
                   textAs @"numberText" numberText

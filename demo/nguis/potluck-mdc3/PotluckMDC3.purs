@@ -19,14 +19,14 @@ potluckMDC3 =
       card $ ( Category.do
           ( bodyMedium $ Category.do
               textAs @"guestCountText" guestCountText
-              staticText " guests invited — everyone picks one dish; the menu prints once the table is complete." ) # shown
+              staticText " guests invited — everyone picks one dish; the menu prints once the table is complete." )
           ( list $
               ( listItem $ RecordToRecord.do
                   titleMedium (text @"name")
                   segmentedButton @"Dish"
                     [ choice @"Salad", choice @"Lasagna", choice @"Pavlova" ] ) # acted @"name" ) # field @"guests"
           headlineSmall $ Category.do
-            (staticText "On the table: ") # shown
+            staticText "On the table: "
             ( span $ Category.do
                 textAs @"dish" guestDish ) # foreach @"name" identity # field @"guests"
       ) # with invitation

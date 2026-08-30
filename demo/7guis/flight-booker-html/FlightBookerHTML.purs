@@ -20,10 +20,10 @@ flightBookerHTML =
             select @"Flight type"
               [ choice @"one-way", choice @"return" ] ) # required
         p ( label $ Category.do
-            (staticText "Start date (DD.MM.YYYY) ") # shown
+            staticText "Start date (DD.MM.YYYY) "
             input "text" # field @"Start date (DD.MM.YYYY)" )
         p ( label $ Category.do
-            (staticText "Return date (DD.MM.YYYY) ") # shown
+            staticText "Return date (DD.MM.YYYY) "
             input "text" # field @"Return date (DD.MM.YYYY)" ) # inCase @"return" tripType
     ) # mvu plannedTrip
     ( Category.do

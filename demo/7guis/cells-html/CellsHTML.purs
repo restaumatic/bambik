@@ -17,7 +17,7 @@ cellsHTML =
           staticText "Cell "
           textAs @"selectedName" selectedNameOf )
       p ( label $ Category.do
-          (staticText "Formula (e.g. =SUM(A0:A5)*2) ") # shown
+          staticText "Formula (e.g. =SUM(A0:A5)*2) "
           "size" := "32" $ input "text" # field @"Formula (e.g. =SUM(A0:A5)*2)" ) # settled commit
       ( div >>> "style" := "overflow: auto; max-height: 420px;" $
           ( table >>> "style" := "border-collapse: collapse; font-size: 13px;" $

@@ -25,5 +25,5 @@ scoreboardMDC3 =
                       staticChrome " teams on the board — leading: " ) # shown
                   ( Category.do
                       textAs @"leader" leaderLine ) # shownWhen @"led" standing
-                  (staticText "—") # shownWhen @"unled" standing ) # foreach @"key" boardSummary # muted ) # shown
+                  staticText "—"When @"unled" standing ) # foreach @"key" boardSummary # muted ) # shown
       ) # mvu gameStart

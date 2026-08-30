@@ -19,13 +19,13 @@ crudHTML = do
       blank # action (loadPeopleCatalogue catalogue)
       ( Category.do
           p ( label $ Category.do
-              (staticText "Filter prefix (surname) ") # shown
+              staticText "Filter prefix (surname) "
               input "text" # field @"Filter prefix (surname)" )
           p ( label $ Category.do
-              (staticText "Name ") # shown
+              staticText "Name "
               input "text" # field @"Name" )
           p ( label $ Category.do
-              (staticText "Surname ") # shown
+              staticText "Surname "
               input "text" # field @"Surname" )
           ( ul >>> "style" := "list-style: none; margin: 0; padding: 0; border: 1px solid #ccc; max-height: 200px; overflow: auto; width: 100%;" $
               ( clicked ( li >>> attrWith "style" entryFace $ ( Category.do

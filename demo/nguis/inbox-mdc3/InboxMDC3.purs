@@ -22,7 +22,7 @@ inboxMDC3 =
               textAs @"mailbox" mailboxLine )
           listOf { selected: highlighted } mailboxRows
             ( span $ Category.do
-                (staticText "● ") # shownWhen @"unread" readState
+                staticText "● "When @"unread" readState
                 ( Category.do
                     textAs @"row" rowLine ) ) # toCase @"opened" _.id # updated (match { opened: openMessage }) # shown
           ( Category.do

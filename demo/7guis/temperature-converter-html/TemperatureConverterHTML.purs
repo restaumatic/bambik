@@ -12,9 +12,9 @@ temperatureConverterHTML :: Effect Unit
 temperatureConverterHTML =
   body $ div $ ( Category.do
       p ( label $ Category.do
-          (staticText "Celsius ") # shown
+          staticText "Celsius "
           input "text" # field @"°C" ) # settled fromCelsius
       p ( label $ Category.do
-          (staticText "Fahrenheit ") # shown
+          staticText "Fahrenheit "
           input "text" # field @"°F" ) # settled fromFahrenheit
   ) # mvu roomTemperature
