@@ -15,10 +15,8 @@ timerShoelace :: Effect Unit
 timerShoelace =
   body $
     card $ ( Category.do
-        ( RecordToRecord.do
-            progressBar @"fraction" # projected fraction
-            p RecordToRecord.do
-              textAs @"elapsedLine" elapsedLine ) # shown
+        progressBar @"fraction" # projected fraction # shown
+        p (textAs @"elapsedLine" elapsedLine)
         sliderLive @"Duration" {}
         every tickPeriod tick
         button @"Reset" {} # with nothingElapsed # updated (match { "Reset": const })

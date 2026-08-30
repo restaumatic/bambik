@@ -15,10 +15,8 @@ timerFluent :: Effect Unit
 timerFluent =
   body $
     card $ ( Category.do
-        ( RecordToRecord.do
-            progressBar @"fraction" # projected fraction
-            body1 RecordToRecord.do
-              textAs @"elapsedLine" elapsedLine ) # shown
+        progressBar @"fraction" # projected fraction # shown
+        body1 (textAs @"elapsedLine" elapsedLine)
         slider @"Duration" {}
         every tickPeriod tick
         button @"Reset" {} # with nothingElapsed # updated (match { "Reset": const })

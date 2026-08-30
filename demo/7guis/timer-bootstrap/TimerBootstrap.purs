@@ -15,10 +15,8 @@ timerBootstrap :: Effect Unit
 timerBootstrap =
   body $
     card $ ( Category.do
-        ( RecordToRecord.do
-            progress @"fraction" # projected fraction
-            p RecordToRecord.do
-              textAs @"elapsedLine" elapsedLine ) # shown
+        progress @"fraction" # projected fraction # shown
+        p (textAs @"elapsedLine" elapsedLine)
         sliderLive @"Duration" {}
         every tickPeriod tick
         button @"Reset" {} # with nothingElapsed # updated (match { "Reset": const })

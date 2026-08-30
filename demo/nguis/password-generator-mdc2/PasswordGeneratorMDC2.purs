@@ -21,8 +21,8 @@ passwordGeneratorMDC2 =
           toggleSwitch @"Lowercase letters" {}
           toggleSwitch @"Digits" {}
           toggleSwitch @"Symbols" {}
-          ( body2 $ RecordToRecord.do
-              staticChrome "Strength: "
+          ( body2 $ Category.do
+              staticText "Strength: "
               textAs @"strength" strengthText )
           div >>> attr "style" "font-family: monospace; word-break: break-all;" >>> attr "id" "password" $
             (text @"password") # shown

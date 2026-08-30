@@ -17,22 +17,22 @@ tipCalculatorMDC3 =
       card $ ( Category.do
           filledTextField @"Bill amount" {}
           slider @"Tip percentage" {}
-          ( bodyMedium $ RecordToRecord.do
-              staticChrome "Tip: "
+          ( bodyMedium $ Category.do
+              staticText "Tip: "
               textAs @"tipPercentageText" tipPercentageText
-              staticChrome "%" ) # shown
-          ( bodyMedium $ RecordToRecord.do
-              staticChrome "Split between: "
+              staticText "%" ) # shown
+          ( bodyMedium $ Category.do
+              staticText "Split between: "
               textAs @"splitBetweenText" splitBetweenText
-              staticChrome " people" ) # shown
+              staticText " people" ) # shown
           slider @"Split between" {}
-          ( bodyMedium $ RecordToRecord.do
-              staticChrome "Tip amount: "
+          ( bodyMedium $ Category.do
+              staticText "Tip amount: "
               textAs @"tipAmount" tipAmountText )
-          ( bodyMedium $ RecordToRecord.do
-              staticChrome "Total: "
+          ( bodyMedium $ Category.do
+              staticText "Total: "
               textAs @"total" totalText )
-          ( bodyMedium $ RecordToRecord.do
-              staticChrome "Per person: "
+          ( bodyMedium $ Category.do
+              staticText "Per person: "
               textAs @"perPerson" perPersonText )
       ) # mvu dinnerBill

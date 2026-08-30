@@ -16,10 +16,8 @@ timerMDC2 =
   body $
     elevation20 $
       card $ ( Category.do
-          ( RecordToRecord.do
-              linearProgress @"fraction" # projected fraction
-              body1 RecordToRecord.do
-                textAs @"elapsedLine" elapsedLine ) # shown
+          linearProgress @"fraction" # projected fraction # shown
+          body1 (textAs @"elapsedLine" elapsedLine)
           sliderLive @"Duration" {}
           every tickPeriod tick
           button @"Reset" { icon: "replay" } # with nothingElapsed # updated (match { "Reset": const })

@@ -41,8 +41,8 @@ espressoBarMDC3 =
                   menuItem @"The usual" {} # with theUsual
                   menuItem @"Espresso, no frills" {} ) # updated (match { "The usual": const, "Espresso, no frills": const <<< espressoNoFrills })
           ) # mvu usualOrder
-          ( bodyMedium $ RecordToRecord.do
-              staticChrome "Your cup: "
+          ( bodyMedium $ Category.do
+              staticText "Your cup: "
               textAs @"summary" summaryText )
           ( ( div $ RecordToRecord.do
               labelMedium $ staticText "Caffeine"
