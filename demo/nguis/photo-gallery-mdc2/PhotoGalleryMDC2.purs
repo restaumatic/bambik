@@ -30,6 +30,6 @@ photoGalleryMDC2 =
                 imageListItem { src: developedPhoto "Orbit Study", label: "Orbit Study" }
                 imageListItem { src: developedPhoto "Quiet Lake", label: "Quiet Lake" } )
           ( Category.do
-              (headline2 (text @"album")) # shown
+              (headline2 (text @"album"))
               imageList { columns: 3 } $ imagePane # shownEach @"src" albumPhotos )
       ) # mvu landscapesOpen

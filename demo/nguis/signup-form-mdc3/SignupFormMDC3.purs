@@ -18,7 +18,7 @@ signupFormMDC3 =
     elevation5 $
       card $ Category.do
         ( Category.do
-            (headlineLarge $ staticText "Create account") # shown
+            (headlineLarge $ staticText "Create account")
             debouncedTextField @"Username" { ms: usernameSettleTime }
             radioButton @"Plan"
               [ choice @"Free", choice @"Pro", choice @"Team" ] # required

@@ -23,7 +23,7 @@ meetingBookerFluent =
           radioGroup @"Duration (min)" {}
             [ choice @"15", choice @"30", choice @"60" ] # optional @"chosen" @"unchosen"
           toggleSwitch @"Include a Teams link" {}
-          divider # shown
+          divider
           slider @"Attendees" {} # inCase @"chosen" roomOf
       ) # mvu blankBooking
       ( div $ RecordToRecord.do

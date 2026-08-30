@@ -20,9 +20,9 @@ orderDashboardMDC3 =
           rangePicker @"Showing" {}
             [ choice @"Last minute", choice @"Last 15 min", choice @"Since open" ] # required
           board $ Category.do
-            (statTile { label: "Orders", unit: "placed" } # projected ordersCount) # shown
-            (statTile { label: "Revenue", unit: "EUR" } # projected revenue) # shown
-            (gauge { label: "Kitchen load" } # projected kitchenLoad) # shown
-            (trendChart { label: "Order flow" } # projected orderFlow) # shown
-            (leaderboard { label: "Top dishes" } # projected topDishes) # shown
+            (statTile { label: "Orders", unit: "placed" } # projected ordersCount)
+            (statTile { label: "Revenue", unit: "EUR" } # projected revenue)
+            (gauge { label: "Kitchen load" } # projected kitchenLoad)
+            (trendChart { label: "Order flow" } # projected orderFlow)
+            (leaderboard { label: "Top dishes" } # projected topDishes)
       ) # mvu openingDay

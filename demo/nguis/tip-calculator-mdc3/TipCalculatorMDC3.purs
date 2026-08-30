@@ -20,11 +20,11 @@ tipCalculatorMDC3 =
           ( bodyMedium $ Category.do
               staticText "Tip: "
               textAs @"tipPercentageText" tipPercentageText
-              staticText "%" ) # shown
+              staticText "%" )
           ( bodyMedium $ Category.do
               staticText "Split between: "
               textAs @"splitBetweenText" splitBetweenText
-              staticText " people" ) # shown
+              staticText " people" )
           slider @"Split between" {}
           ( bodyMedium $ Category.do
               staticText "Tip amount: "

@@ -21,7 +21,7 @@ quizMDC2 =
               body1 Category.do
                 textAs @"progress" progressLine )
           ( Category.do
-              headline5 (text @"prompt") # shown
+              headline5 (text @"prompt")
               listOf {} _.choices (text @"label") # toCase @"picked" _.key ) # provided @"asking" quizPhase # updated (match { picked: answer })
           ( Category.do
               ( headline6 $ Category.do

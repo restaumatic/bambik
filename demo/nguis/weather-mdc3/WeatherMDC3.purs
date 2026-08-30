@@ -21,7 +21,7 @@ weatherMDC3 =
               indeterminateCircularProgress @"busy" # action fetchReport # atCase @"cityPicked" ) # updated (match { reportServed: rememberReport })
           ( displayLarge $ Category.do
               textAs @"temperatureLine" temperatureLine
-              staticText " °C" ) # shown
+              staticText " °C" )
           ( headlineMedium $ Category.do
               textAs @"conditions" conditionsLine )
           ( bodyLarge $ Category.do
@@ -29,12 +29,12 @@ weatherMDC3 =
           ( bodySmall $ Category.do
               staticText "Simulated service · "
               textAs @"servedReportsText" servedReportsText
-              staticText " reports served" ) # shown
+              staticText " reports served" )
           ( Category.do
               iconButton @"About this dashboard" { icon: "info" }
               simpleDialog { title: "About this dashboard", confirm: "Got it" }
                 ( bodyLarge ( Category.do
                     staticText "A simulated weather service: canned per-city climate with slight variation per reading, served with a 800 ms delay. Reports served so far: "
                     textAs @"servedReportsText" servedReportsText
-                    staticText "." )) # atCase @"About this dashboard" ) # shown
+                    staticText "." )) # atCase @"About this dashboard" )
       ) # mvu warsawBulletin

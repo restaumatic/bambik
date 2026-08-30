@@ -24,7 +24,7 @@ productReviewShoelace =
             [ choice @"less than a month", choice @"1–12 months", choice @"more than a year" ] # required
           toggleSwitch @"I'd recommend it to a friend" {}
           textField @"Nickname" {}
-          divider # shown
+          divider
       ) # mvu freshImpression
       ( p $ Category.do
           textAs @"preview" previewLine )

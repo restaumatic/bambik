@@ -22,8 +22,8 @@ scoreboardMDC3 =
               ( bodyMedium $ Category.do
                   ( RecordToRecord.do
                       text @"teams"
-                      staticChrome " teams on the board — leading: " ) # shown
+                      staticChrome " teams on the board — leading: " )
                   ( Category.do
                       textAs @"leader" leaderLine ) # shownWhen @"led" standing
-                  staticText "—"When @"unled" standing ) # foreach @"key" boardSummary # muted ) # shown
+                  staticText "—"When @"unled" standing ) # foreach @"key" boardSummary # muted )
       ) # mvu gameStart

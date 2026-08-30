@@ -25,16 +25,16 @@ orderFormMDC3 =
               staticChrome "Order "
               text @"Short ID" )
           card $ Category.do
-            (titleMedium $ staticText "Identifier") # shown
+            (titleMedium $ staticText "Identifier")
             filledTextField @"Short ID" {}
             filledTextField @"Unique ID" {}
           card ( Category.do
-              (titleMedium $ staticText "Customer") # shown
+              (titleMedium $ staticText "Customer")
               ( Category.do
                   filledTextField @"First name" {}
                   filledTextField @"Last name" {} ) # field @"customer" )
           card ( Category.do
-              (titleMedium $ staticText "Fulfillment") # shown
+              (titleMedium $ staticText "Fulfillment")
               ( ( Category.do
                     tabBar @"selected"
                       [ choice @"Dine in", choice @"Takeaway", choice @"Delivery" ]
@@ -50,10 +50,10 @@ orderFormMDC3 =
                             textAs @"kmText" kmText
                             staticText " km" ) # forProperty # shownWhen @"estimated" distanceOf ) # inCase @"Delivery" selection ) # bracketed fulfillmentState fulfillmentCase ) # field @"fulfillment" )
           card $ Category.do
-            (titleMedium $ staticText "Total") # shown
+            (titleMedium $ staticText "Total")
             filledTextField @"Total" {}
           card ( Category.do
-              (titleMedium $ staticText "Payment") # shown
+              (titleMedium $ staticText "Payment")
               ( Category.do
                   segmentedButton @"Method"
                     [ choice @"cash", choice @"card" ] # required
@@ -62,7 +62,7 @@ orderFormMDC3 =
                       staticText "Paying by "
                       textAs @"methodName" methodName ) ) # field @"payment" )
           card $ Category.do
-            (titleMedium $ staticText "Remarks") # shown
+            (titleMedium $ staticText "Remarks")
             filledTextArea @"Remarks" { columns: 80, rows: 3 }
       ) # looped
       bodyLarge ( Category.do
@@ -70,7 +70,7 @@ orderFormMDC3 =
               textAs @"orderIds" orderIdsLine
               ( Category.do
                   textAs @"customer" customerLine ) # atField @"customer"
-              staticChrome ", fulfilled as "  ) # shown # debounced summarySettleTime
+              staticChrome ", fulfilled as "  ) # debounced summarySettleTime
           ( RecordToRecord.do
               staticChrome "dine in at table "
               text @"Table" ) # shownWhen @"Dine in" fulfillmentOf

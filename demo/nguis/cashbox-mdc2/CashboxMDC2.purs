@@ -20,7 +20,7 @@ cashboxMDC2 =
       card $ ( Category.do
           ( headline6 $ RecordToRecord.do
               staticChrome "Till balance: €"
-              text @"balance" (euros <<< _.balance) ) # shown
+              text @"balance" (euros <<< _.balance) )
           ( Category.do
               RecordToVariant.do
                 button @"Refund a customer" { icon: "undo" } # with standardRefund

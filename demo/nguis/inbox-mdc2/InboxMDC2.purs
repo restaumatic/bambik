@@ -30,7 +30,7 @@ inboxMDC2 =
                   headline6 (text @"subject")
                   body2 Category.do
                     textAs @"from" fromLine
-                  body1 (text @"body")) # shown
+                  body1 (text @"body"))
               iconButton @"Delete message" { icon: "delete" } ) # provided @"reading" messageView # updated (match { "Delete message": const requestDelete })
           ( Category.do
               ( dialog { title: "Delete the last message?" } $ RecordToVariant.do

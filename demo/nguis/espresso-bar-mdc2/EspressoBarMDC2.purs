@@ -36,7 +36,7 @@ espressoBarMDC2 =
               toggleSwitch @"Takeaway cup" {}
               iconToggle @"Mark as favorite" { onIcon: "favorite", offIcon: "favorite_border" }
               checkbox @"Loyalty" @"member" @"guest" { ticked: {} } (staticText "Loyalty member") # tooltip { text: "Members get 10% off" }
-              divider # shown
+              divider
               menu { label: "Presets" } ( RecordToVariant.do
                   menuItem @"The usual" {} # with theUsual
                   menuItem @"Espresso, no frills" {} ) # updated (match { "The usual": const, "Espresso, no frills": const <<< espressoNoFrills })
@@ -46,6 +46,6 @@ espressoBarMDC2 =
               textAs @"summary" summaryText )
           ( ( div $ RecordToRecord.do
               caption $ staticText "Caffeine"
-              linearProgress @"caffeine" ) # projected caffeineFraction ) # shown
+              linearProgress @"caffeine" ) # projected caffeineFraction )
           button @"Place order" { icon: "local_cafe" }
           snackbar # forCase @"Place order" brewedLine
