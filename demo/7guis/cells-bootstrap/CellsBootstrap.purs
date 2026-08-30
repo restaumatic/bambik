@@ -2,7 +2,7 @@ module CellsBootstrap (cellsBootstrap) where
 
 import Prelude (Unit, (#), ($), (<>), (>>>), (<<<))
 
-import CellsLogic (commit, gridRows, orderSheet, selectCell, selectedName)
+import CellsLogic (commit, gridRows, orderSheet, selectCell, selectedName, selectedNameOf)
 import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Variant (match)
 import Effect (Effect)
@@ -15,13 +15,13 @@ cellsBootstrap :: Effect Unit
 cellsBootstrap =
   body $
     card $ ( Category.do
-        ( p $ RecordToRecord.do
-            staticChrome "Cell "
-            textAs @"selectedName" (selectedName <<< _.selected) )
+        ( p $ Category.do
+            staticText "Cell "
+            textAs @"selectedName" selectedNameOf )
         textField @"Formula (e.g. =SUM(A0:A5)*2)" {} # settled commit
         ( div >>> "style" := "overflow: auto; max-height: 420px;" $
             ( table >>> "style" := "border-collapse: collapse; font-size: 13px;" $
-                ( tr $ ( clicked ( td >>> attrWith "style" cellFace $ text @"text" ) ) # foreach @"domKey" _.cells ) # foreach @"rowKey" gridRows ) # toCase @"cellClicked" _.key ) # updated (match { cellClicked: selectCell })
+                ( tr $ ( clicked ( td >>> attrWith "style" cellFace $ text @"text" # forProperty ) ) # foreach @"domKey" _.cells ) # foreach @"rowKey" gridRows ) # toCase @"cellClicked" _.key ) # updated (match { cellClicked: selectCell })
     ) # mvu orderSheet
 cellFace :: { text :: String, kind :: [ header :: {}, cell :: {} ], status :: [ selected :: {}, unselected :: {} ] } -> String
 cellFace { kind, status } = match

@@ -1,4 +1,4 @@
-module CellsLogic (commit, gridRows, orderSheet, selectCell, selectedName) where
+module CellsLogic (commit, gridRows, orderSheet, selectCell, selectedName, selectedNameOf) where
 
 import Prelude ((<>), bind, map, max, min, mod, pure, show, (&&), (*), (+), (-), (/), (/=), (<#>), (<$>), (<=), (==), (>=), (||))
 
@@ -213,3 +213,6 @@ evalExpr cells visiting = go
 
 selectedName :: [ picked :: { name :: String }, none :: {} ] -> String
 selectedName = match { picked: _.name, none: \_ -> "—" }
+
+selectedNameOf :: { selected :: [ picked :: { name :: String }, none :: {} ] } -> String
+selectedNameOf r = selectedName r.selected
