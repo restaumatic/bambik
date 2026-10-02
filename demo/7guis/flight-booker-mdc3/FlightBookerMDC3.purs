@@ -1,37 +1,46 @@
 module FlightBookerMDC3 (flightBookerMDC3) where
 
-import Prelude (Unit, (#), ($))
+import Prelude (Unit, identity, (#), ($))
 
+import Data.Profunctor.Row.RecordToRecord as RecordToRecord
+import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import FlightBookerViewModel (bookedLine, bookingState, itinerarySettleTime, oneWayLine, plannedTrip, problemLine, rejectedLine, returnLine, submit)
-import PUI (action, atCase, debounced, mvu, state)
-import PUI.Web ((<+>), choice, inCase, shownWhen, text)
+import FlightBookerViewModel (bookedLine, itinerary, itinerarySettleTime, plannedTrip, rejectedLine, storeTrip, submit)
+import PUI (action, atCase, debounced, edits, folded, into, looping, observed, stepping, steppingWith)
+import PUI.Web ((<+>), choice, copy, inCase, shownWhen)
 import PUI.Web.MDC3 (body, bodyLarge, button, filledTextField, indeterminateLinearProgress, select, snackbar)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 flightBookerMDC3 :: Effect Unit
 flightBookerMDC3 =
-  body $ Semigroupoid.do
+  body $
     ( Semigroupoid.do
-      select @"Flight type" {}
-        (choice @"one-way" <+> choice @"return")
-      filledTextField @"Start date (DD.MM.YYYY)" {}
-      filledTextField @"Return date (DD.MM.YYYY)" {} # inCase @"return" _."Flight type"
-    ) # mvu plannedTrip
-    ( Semigroupoid.do
-      ( Semigroupoid.do
-        state @"problem" @String
-        bodyLarge (text problemLine) ) # shownWhen @"problem" bookingState
-      ( Semigroupoid.do
-        state @"out" @{ y :: Int, m :: Int, d :: Int }
-        bodyLarge (text oneWayLine) ) # shownWhen @"one-way" bookingState
-      ( Semigroupoid.do
-        state @"out" @{ y :: Int, m :: Int, d :: Int }
-        state @"back" @{ y :: Int, m :: Int, d :: Int }
-        bodyLarge (text returnLine) ) # shownWhen @"return" bookingState ) # debounced itinerarySettleTime
-    button @"Book" { icon: "flight_takeoff" }
-    indeterminateLinearProgress @"Booking flight" # action @[ booked :: [ oneWayOn :: { y :: Int, m :: Int, d :: Int }, returnBetween :: { out :: { y :: Int, m :: Int, d :: Int }, back :: { y :: Int, m :: Int, d :: Int } } ], rejected :: String ] submit # atCase @"Book"
-    VariantToRecord.do
-      snackbar @"booked" bookedLine
-      snackbar @"rejected" rejectedLine
+      folded plannedTrip
+      RecordToRecord.do
+        _."Flight type" # into @"Flight type"
+        _."Start date (DD.MM.YYYY)" # into @"Start date (DD.MM.YYYY)"
+        _."Return date (DD.MM.YYYY)" # into @"Return date (DD.MM.YYYY)"
+        itinerary # into @"itinerary"
+      RecordToVariant.do
+        ( Semigroupoid.do
+          select @"Flight type" {}
+            (choice @"one-way" <+> choice @"return")
+          filledTextField @"Start date (DD.MM.YYYY)" {}
+          filledTextField @"Return date (DD.MM.YYYY)" {} # inCase @"return" _."Flight type"
+          bodyLarge (copy @"line") # shownWhen @"problem" _.itinerary
+          bodyLarge (copy @"line") # shownWhen @"one-way" _.itinerary
+          bodyLarge (copy @"line") # shownWhen @"return" _.itinerary ) # edits # debounced itinerarySettleTime
+        button @"Book" { icon: "flight_takeoff" }
+      VariantToVariant.do
+        storeTrip # steppingWith @"edited"
+        ( Semigroupoid.do
+          indeterminateLinearProgress @"Booking flight" # action submit # atCase @"Book"
+          ( VariantToRecord.do
+            snackbar @"booked" bookedLine
+            snackbar @"rejected" rejectedLine ) # observed
+          VariantToVariant.do
+            identity # stepping @"booked"
+            identity # stepping @"rejected" )
+    ) # looping

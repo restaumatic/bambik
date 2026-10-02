@@ -1,4 +1,4 @@
-module FlightBookerViewModel (bookedLine, bookingState, itinerarySettleTime, oneWayLine, plannedTrip, problemLine, rejectedLine, returnLine, submit) where
+module FlightBookerViewModel (itinerary, storeTrip, bookedLine, bookingState, itinerarySettleTime, oneWayLine, plannedTrip, problemLine, rejectedLine, returnLine, submit) where
 
 import Prelude ((&&), (*), (+), (/=), (<), (<$>), (<=), (<>), (>=), (>>>), bind, pure, show)
 
@@ -85,3 +85,13 @@ formatDate { y, m, d } = pad d <> "." <> pad m <> "." <> show y
 
 dateKey :: forall r1. { y :: Int, m :: Int, d :: Int | r1 } -> Int
 dateKey { y, m, d } = y * 10000 + m * 100 + d
+
+storeTrip :: forall r1 r2. { "Flight type" :: [ "one-way" :: {}, "return" :: {} ], "Start date (DD.MM.YYYY)" :: String, "Return date (DD.MM.YYYY)" :: String | r1 } -> { "Flight type" :: [ "one-way" :: {}, "return" :: {} ], "Start date (DD.MM.YYYY)" :: String, "Return date (DD.MM.YYYY)" :: String | r2 } -> { "Flight type" :: [ "one-way" :: {}, "return" :: {} ], "Start date (DD.MM.YYYY)" :: String, "Return date (DD.MM.YYYY)" :: String | r2 }
+storeTrip screen trip = trip { "Flight type" = screen."Flight type", "Start date (DD.MM.YYYY)" = screen."Start date (DD.MM.YYYY)", "Return date (DD.MM.YYYY)" = screen."Return date (DD.MM.YYYY)" }
+
+itinerary :: forall r1. { "Flight type" :: [ "one-way" :: {}, "return" :: {} ], "Start date (DD.MM.YYYY)" :: String, "Return date (DD.MM.YYYY)" :: String | r1 } -> [ problem :: { line :: String }, "one-way" :: { line :: String }, "return" :: { line :: String } ]
+itinerary = bookingState >>> match
+  { problem: \p -> .problem { line: problemLine p }
+  , "one-way": \o -> ."one-way" { line: oneWayLine o }
+  , "return": \r -> ."return" { line: returnLine r }
+  }

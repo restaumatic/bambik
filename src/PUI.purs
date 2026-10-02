@@ -60,6 +60,7 @@ module PUI
   , applied
   , folded
   , looping
+  , edits
   , debounced
   , dispatched
   , edited
@@ -1022,6 +1023,30 @@ looping w = wrap do
   pure
     { toUser: \_ -> feed (inj (Proxy @"stepped") identity)
     , fromUser: \_ -> w'.fromUser feed
+    }
+
+-- | An editor group as an **event source**: every emission the user causes
+-- | leaves as case `edited`, carrying the edited row, and the group's
+-- | answers to its own feeds — the echoes a `×→×` component owes — leave
+-- | as nothing, so the result is a `×→+` component that obeys the shape's
+-- | law (no synchronous echo) by construction: an echo is an emission
+-- | inside the group's own feed, and this stage is the one that knows
+-- | when its feed is running. The adapter that lets editors live in the
+-- | state model's loop: fed the rendered screen, their edits reach the
+-- | step block as one event (`storeTrip # steppingWith @"edited"`) and come
+-- | back through `into` lines.
+edits :: forall m row. MonadEffect m => PUI m { | row } { | row } -> PUI m { | row } [ edited :: { | row } ]
+edits w = wrap do
+  w' <- unwrap w
+  busyRef <- liftEffect $ Ref.new false
+  pure
+    { toUser: \r -> do
+        Ref.write true busyRef
+        w'.toUser r
+        Ref.write false busyRef
+    , fromUser: \prop -> w'.fromUser \r -> do
+        busy <- Ref.read busyRef
+        if busy then tr "edits: echo dropped" r else prop (inj (Proxy @"edited") r)
     }
 
 -- | The **occurrence stage** — `updated` for an emitter that carries no
