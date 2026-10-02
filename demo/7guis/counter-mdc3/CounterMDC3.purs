@@ -1,11 +1,10 @@
 module CounterMDC3 (counterMDC3) where
 
-import Prelude ((#), ($), Unit, const)
+import Prelude ((#), ($), Unit)
 
-import CounterViewModel (blankCounter, freshCount, increment, render)
-import Data.Variant (match)
+import CounterViewModel (countLine, freshCount, increment)
 import Effect (Effect)
-import PUI (modeled, mvu)
+import PUI (folded, into, looping, stepping)
 import PUI.Web (copy, shown)
 import PUI.Web.MDC3 (body, button, headlineLarge)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -14,6 +13,9 @@ counterMDC3 :: Effect Unit
 counterMDC3 =
   body $
     ( Semigroupoid.do
+      folded freshCount
+      countLine # into @"countLine"
       headlineLarge (copy @"countLine") # shown
-      button @"Count" {} # modeled (match { "Count": const increment }) render freshCount
-    ) # mvu blankCounter
+      button @"Count" {}
+      increment # stepping @"Count"
+    ) # looping

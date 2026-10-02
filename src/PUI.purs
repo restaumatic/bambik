@@ -58,7 +58,8 @@ module PUI
   , ticks
   , accumulated
   , applied
-  , modeled
+  , folded
+  , looping
   , debounced
   , dispatched
   , edited
@@ -97,14 +98,14 @@ import Data.Profunctor.Row.RecordToRecord (class RecordToRecord)
 -- every vocabulary editor is `focusField @l`-lifted inside, the labelled group
 -- (`group @l`) carries sub-model nesting, so application code never lifts a
 -- focus itself (the `widenRecordInput` precedent, one adopter later).
-import Data.Profunctor.Row.RecordToRecord (asField, blank, bracketed, mvu, state, subStrong, muted, settled, with) as Adopters
+import Data.Profunctor.Row.RecordToRecord (asField, blank, bracketed, into, mvu, state, subStrong, muted, settled, with) as Adopters
 import Data.Profunctor.Row.RecordToVariant (armed, replaying, silence) as Adopters
 -- `widenRecordInput` is deliberately NOT re-exported: subsumption is baked
 -- into the stages that consume a row (the gated displays, `updated`,
 -- `every`, `settled`, `armed`, `edited`, `acted`), so a UI component's own row is always
 -- stated by a business function, never coerced at the call site. It stays
 -- exported from `Data.Profunctor.Row` as the merge instances' plumbing.
-import Data.Profunctor.Row.VariantToVariant (atCase, subChoice, toCase) as Adopters
+import Data.Profunctor.Row.VariantToVariant (atCase, stepping, steppingWith, subChoice, toCase) as Adopters
 import Data.Profunctor.Acting (acted, optioned) as Adopters
 import Data.Profunctor.Looping (class Looping, looped)
 import Data.Profunctor.Looping (class Looping, looped) as Looping
@@ -976,49 +977,51 @@ updated handler w = dimap (\s -> { s }) (match { fed: identity, folded: identity
   (dimap _.s (inj (Proxy @"fed")) identity :: PUI m { s :: { | big } } [ fed :: { | big } ])
   (dimap _.s (inj (Proxy @"folded")) (looped (dimap (\s -> Tuple (s :: { | big }) s) (\(Tuple e s) -> unsafeUnion (handler e (unsafeCoerce s)) s :: { | big }) (first w))) :: PUI m { s :: { | big } } [ folded :: { | big } ])
 
--- | The **state model**: fold the events of a `× → +` component into a
--- | hidden state and render that state into the row. `step :: e -> s -> s`
--- | is the Mealy step over the state alone, `render :: s -> row -> row`
--- | writes the state's screen presence into the row — copy fields, derived
--- | variants, emphasis — leaving the edited fields as they came, and `seed`
--- | is the state at start. The state `s` is retained in the stage and never
--- | on the wire: the row holds only what some leaf edits or shows, so every
--- | field of it is typed by the view, and the state is the one value the
--- | view does not type — by nature, since it is the one thing not on screen
--- | (guardrails L18, writing.md *Types and values*). Each feed is answered
--- | with the row rendered from the current state; each event steps the
--- | state and emits the last fed row rendered afresh. `updated`/`applied`
--- | remain the degenerate case where the state *is* the row. A hole in any
--- | of the three arguments leaves the row unrendered and the events
--- | unfolded, so a view runs before its view model exists.
-modeled
-  :: forall m row e s
-   . MonadEffect m
-  => (e -> s -> s)
-  -> (s -> { | row } -> { | row })
-  -> s
-  -> PUI m { | row } e
-  -> PUI m { | row } { | row }
-modeled step render seed w = wrap do
-  inner <- unwrap w
+-- | The fold of the **state model**: apply each `stepped` transition to the
+-- | one retained state and emit the state — `folded mondayMail`, the `+→×`
+-- | stage between the step block (`VariantToVariant.do` of `stepping`
+-- | lines) and the render block (`RecordToRecord.do` of `into` lines). The
+-- | state is on the wire only here, between fold and render; the view
+-- | names none of its fields, so its type is the one a typed hole leaves
+-- | to the view model (guardrails L18). The seed is the state before the
+-- | first transition; `looping` starts the loop with the identity
+-- | transition, so the seed is rendered before any event. A hole seed folds
+-- | nothing, so a view runs before its view model exists.
+folded :: forall m s. MonadEffect m => s -> PUI m [ stepped :: s -> s ] s
+folded seed = wrap do
   stateRef <- liftEffect $ Ref.new seed
-  rowRef <- liftEffect $ Ref.new Nothing
   propRef <- liftEffect $ Ref.new (\_ -> pure unit)
-  let
-    live = not (isHole step || isHole render || isHole seed)
-    shown s r = if live then render s r else r
   pure
-    { toUser: \r -> do
-        Ref.write (Just r) rowRef
-        inner.toUser r
-        s <- Ref.read stateRef
+    { toUser: \v -> unless (isHole seed) do
+        s <- Ref.modify (match { stepped: identity } v) stateRef
         prop <- Ref.read propRef
-        prop (shown s r)
-    , fromUser: \prop -> do
-        Ref.write prop propRef
-        inner.fromUser \e -> when live do
-          s <- Ref.modify (step e) stateRef
-          Ref.read rowRef >>= maybe (pure unit) (prop <<< shown s)
+        prop s
+    , fromUser: \prop -> Ref.write prop propRef
+    }
+
+-- | Close the **state model's** loop: the pipeline from `folded` through
+-- | the render block, the screen and the step block is a component over the
+-- | transition event, `[ stepped :: s -> s ]` in and out, and `PUI` is
+-- | traced over `+` for free (Elgot iteration, no seed needed) — each
+-- | emitted transition is fed back to the fold, re-entrancy-guarded like
+-- | `looped`, and the one `{}` feed `body` gives the app becomes the
+-- | identity transition that renders the seed. `mvu seed` remains the loop
+-- | over a row, for the apps whose state is the screen itself.
+looping :: forall m s. MonadEffect m => PUI m [ stepped :: s -> s ] [ stepped :: s -> s ] -> PUI m {} {}
+looping w = wrap do
+  w' <- unwrap w
+  busyRef <- liftEffect $ Ref.new false
+  let
+    feed e = do
+      busy <- Ref.read busyRef
+      if busy then tr "looping: echo swallowed (re-entrant)" e else do
+        tr "looping: feeding transition" e
+        Ref.write true busyRef
+        w'.toUser e
+        Ref.write false busyRef
+  pure
+    { toUser: \_ -> feed (inj (Proxy @"stepped") identity)
+    , fromUser: \_ -> w'.fromUser feed
     }
 
 -- | The **occurrence stage** — `updated` for an emitter that carries no

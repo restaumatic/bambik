@@ -86,6 +86,7 @@ module Data.Profunctor.Row.RecordToRecord
   , focusField
   , bracketed
   , blank
+  , into
   , state
   , with
   , mvu
@@ -109,7 +110,7 @@ import Data.Profunctor.Strong (class Strong, first)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Tuple (Tuple(..))
 import Data.Unit (Unit, unit)
-import Prim.Row (class Cons, class Union)
+import Prim.Row (class Cons, class Lacks, class Union)
 import Prim.RowList (class RowToList)
 import Record (get, insert, union) as Record
 import Record.Unsafe (unsafeSet)
@@ -203,18 +204,24 @@ blank = lcmap (const {}) identity
 
 -- | Discharge a component's initial-state obligation by announcing its t=0 value.
 -- | Its own input is ignored, so it sits at any row; a seed that is a hole is
--- | Declare a field of the row this stage runs over, and show nothing:
--- | `state @"count" @Int` types the model's `count` where it is first used,
--- | `state @"sender" @String` inside a list item types the element row's
--- | `sender`. The wire with a `Cons` witness — the one-label declaration of a
--- | field no editor or selector binds and no leaf shows verbatim, so that a
--- | typed hole over the row reports it concretely (guardrails L18). A
--- | field's type is a scalar, a variant or an array, never a record: a
--- | record field is declared by the lines of the group or item running over
--- | it. Every row is declared this way by the lines that run over it, and
--- | its tail is closed by the view model module's signature.
+-- | Declare a field of the row this stage runs over, and show nothing —
+-- | kept for the demos not yet moved to the state model; the state model
+-- | makes it unnecessary (`folded`/`into`).
 state :: forall @l @t p rest row. Category p => Cons l t rest row => p { | row } { | row }
 state = identity
+
+-- | One screen field of the **state model**: write `f` of the row this
+-- | stage runs over — the state — as the field `l` of its output, and
+-- | nothing else — `countLine # into @"countLine"`. A `RecordToRecord.do`
+-- | of these is the render step written one screen field per line (the
+-- | `×→×` block of the loop): each operand owns its field, the merge's
+-- | output is the screen record, closed, and `f` is one pure function
+-- | from the state to one field, unit-testable on its own — copy is a
+-- | function, and the field it writes is typed by the leaf that shows it
+-- | (`copy @l`, a list's key, a pane's case), never by `f`.
+into :: forall @l p t st o. IsSymbol l => Cons l t () o => Lacks l () => Category p => Profunctor p => ({ | st } -> t) -> p { | st } { | o }
+into f = rmap (\st -> Record.insert (Proxy @l) (f st) {}) identity
+
 
 -- | never announced (`announce`, guardrails L18).
 with :: forall @a p o r. Seeding p => { | a } -> p { | a } o -> p { | r } o

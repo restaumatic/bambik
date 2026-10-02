@@ -93,11 +93,13 @@ module Data.Profunctor.Row.VariantToVariant
   , focusCase
   , atCase
   , toCase
+  , stepping
+  , steppingWith
   , forCase
   , iterate
   )
   where
-import Control.Category (identity)
+import Control.Category (class Category, identity)
 import Data.Either (Either(..), either)
 import Data.Lens.Prism.Existential (prismE)
 import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
@@ -190,6 +192,23 @@ toCase
   -> p i a
   -> p i [ | s ]
 toCase f = rmap (\a -> inj (Proxy @l) (f a))
+
+-- | One step of the **state model**, per event: own case `l` and emit, for
+-- | every occurrence of it, the state transition `f` as case `stepped` —
+-- | `increment # stepping @"Count"`. A `VariantToVariant.do` of these is
+-- | the step function written one event per line (the `+→+` block of the
+-- | loop), its output the one case `stepped :: s -> s` every operand
+-- | shares, which `folded` applies to the retained state. The event's
+-- | payload is dropped: `f` is a state transformer. The state type `s`
+-- | appears nowhere in the view, so it is the one type a typed hole in a
+-- | view leaves to the view model (guardrails L18).
+stepping :: forall @l p a s t. IsSymbol l => Cons l a () t => Category p => Profunctor p => (s -> s) -> p [ | t ] [ stepped :: s -> s ]
+stepping f = atCase @l (rmap (\_ -> inj (Proxy @"stepped") f) identity)
+
+-- | `stepping` for an event whose payload the step reads: `f :: a -> s -> s`,
+-- | the Mealy shape, `openMessage # steppingWith @"opened"`.
+steppingWith :: forall @l p a s t. IsSymbol l => Cons l a () t => Category p => Profunctor p => (a -> s -> s) -> p [ | t ] [ stepped :: s -> s ]
+steppingWith f = atCase @l (rmap (\a -> inj (Proxy @"stepped") (f a)) identity)
 
 -- | Render business case `l` into a single-case status's own case with `f`.
 forCase

@@ -1,13 +1,10 @@
-module InboxViewModel (blankInbox, mondayMail, render, openMessage, requestDelete, deleteOpened, keepMessages, composeMessage, sortBySender, sortBySubject, sortUnreadFirst, inboxZeroLine) where
+module InboxViewModel (mondayMail, unreadLine, mailboxRows, openedView, deletionState, openMessage, requestDelete, deleteOpened, keepMessages, composeMessage, sortBySender, sortBySubject, sortUnreadFirst, inboxZeroLine) where
 
 import Prelude ((<<<), (<>), (+), (==), comparing, const, map, max, not, show)
 
 import Data.Array (filter, find, foldl, length, snoc, sortBy)
 import Data.Maybe (Maybe(..))
 import Data.Variant (match)
-
-blankInbox :: { unreadLine :: String, messages :: Array { id :: Int, line :: String, emphasis :: [ highlighted :: {}, plain :: {} ] }, opened :: [ reading :: { subjectLine :: String, fromLine :: String, bodyText :: String }, browsing :: {} ], deletion :: [ silent :: {}, confirming :: {} ] }
-blankInbox = { unreadLine: "", messages: [], opened: .browsing {}, deletion: .silent {} }
 
 mondayMail :: { messages :: Array { id :: Int, sender :: String, subject :: String, body :: String, status :: [ unread :: {}, read :: {}, open :: {} ] }, deletion :: [ silent :: {}, confirming :: {} ] }
 mondayMail =
@@ -19,15 +16,19 @@ mondayMail =
   , deletion: .silent {}
   }
 
-render :: forall r. { messages :: Array { id :: Int, sender :: String, subject :: String, body :: String, status :: [ unread :: {}, read :: {}, open :: {} ] }, deletion :: [ silent :: {}, confirming :: {} ] } -> { unreadLine :: String, messages :: Array { id :: Int, line :: String, emphasis :: [ highlighted :: {}, plain :: {} ] }, opened :: [ reading :: { subjectLine :: String, fromLine :: String, bodyText :: String }, browsing :: {} ], deletion :: [ silent :: {}, confirming :: {} ] | r } -> { unreadLine :: String, messages :: Array { id :: Int, line :: String, emphasis :: [ highlighted :: {}, plain :: {} ] }, opened :: [ reading :: { subjectLine :: String, fromLine :: String, bodyText :: String }, browsing :: {} ], deletion :: [ silent :: {}, confirming :: {} ] | r }
-render { messages, deletion } screen = screen
-  { unreadLine = show (length (filter (isUnread <<< _.status) messages)) <> " unread of " <> show (length messages) <> " messages"
-  , messages = map (\m -> { id: m.id, line: messageLine m, emphasis: if isUnread m.status then .highlighted {} else if isOpen m.status then .highlighted {} else .plain {} }) messages
-  , opened = case find (isOpen <<< _.status) messages of
-      Just m -> .reading { subjectLine: m.subject, fromLine: "From: " <> m.sender, bodyText: m.body }
-      Nothing -> .browsing {}
-  , deletion = deletion
-  }
+unreadLine :: forall r. { messages :: Array { id :: Int, sender :: String, subject :: String, body :: String, status :: [ unread :: {}, read :: {}, open :: {} ] } | r } -> String
+unreadLine { messages } = show (length (filter (isUnread <<< _.status) messages)) <> " unread of " <> show (length messages) <> " messages"
+
+mailboxRows :: forall r. { messages :: Array { id :: Int, sender :: String, subject :: String, body :: String, status :: [ unread :: {}, read :: {}, open :: {} ] } | r } -> Array { id :: Int, line :: String, emphasis :: [ highlighted :: {}, plain :: {} ] }
+mailboxRows { messages } = map (\m -> { id: m.id, line: messageLine m, emphasis: if isUnread m.status then .highlighted {} else if isOpen m.status then .highlighted {} else .plain {} }) messages
+
+openedView :: forall r. { messages :: Array { id :: Int, sender :: String, subject :: String, body :: String, status :: [ unread :: {}, read :: {}, open :: {} ] } | r } -> [ reading :: { subjectLine :: String, fromLine :: String, bodyText :: String }, browsing :: {} ]
+openedView { messages } = case find (isOpen <<< _.status) messages of
+  Just m -> .reading { subjectLine: m.subject, fromLine: "From: " <> m.sender, bodyText: m.body }
+  Nothing -> .browsing {}
+
+deletionState :: forall r. { deletion :: [ silent :: {}, confirming :: {} ] | r } -> [ silent :: {}, confirming :: {} ]
+deletionState = _.deletion
 
 messageLine :: forall r1. { sender :: String, subject :: String, status :: [ unread :: {}, read :: {}, open :: {} ] | r1 } -> String
 messageLine { sender, subject, status } = match { unread: const "● ", read: const "", open: const "" } status <> sender <> " — " <> subject

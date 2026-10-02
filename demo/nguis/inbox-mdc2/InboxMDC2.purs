@@ -1,13 +1,14 @@
 module InboxMDC2 (inboxMDC2) where
 
-import Prelude ((#), ($), (<<<), Unit, const)
+import Prelude ((#), ($), (<<<), Unit)
 
+import Data.Profunctor.Row.RecordToRecord as RecordToRecord
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Variant (match)
+import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Data.Variant.Case (is)
 import Effect (Effect)
-import InboxViewModel (blankInbox, composeMessage, deleteOpened, inboxZeroLine, keepMessages, mondayMail, openMessage, render, requestDelete, sortBySender, sortBySubject, sortUnreadFirst)
-import PUI (modeled, mvu, observed, with)
+import InboxViewModel (composeMessage, deleteOpened, deletionState, inboxZeroLine, keepMessages, mailboxRows, mondayMail, openMessage, openedView, requestDelete, sortBySender, sortBySubject, sortUnreadFirst, unreadLine)
+import PUI (folded, into, looping, observed, stepping, steppingWith, with)
 import PUI.Web (copy, provided, shown)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC2 (banner, body, body1, body2, button, caption, dialog, fab, headline6, iconButton, listOf, menu, menuItem)
@@ -17,8 +18,14 @@ inboxMDC2 :: Effect Unit
 inboxMDC2 =
   body $
     ( Semigroupoid.do
+      folded mondayMail
+      RecordToRecord.do
+        unreadLine # into @"unreadLine"
+        mailboxRows # into @"messages"
+        openedView # into @"opened"
+        deletionState # into @"deletion"
       ( caption $ copy @"unreadLine" ) # shown
-      ( RecordToVariant.do
+      RecordToVariant.do
         listOf @"opened" @"id" @Int { selected: is @"highlighted" <<< _.emphasis } _.messages ( span $ copy @"line" # shown )
         ( Semigroupoid.do
           headline6 (copy @"subjectLine") # shown
@@ -34,5 +41,14 @@ inboxMDC2 =
         menu @"Sort" $ RecordToVariant.do
           menuItem @"By sender" {}
           menuItem @"By subject" {}
-          menuItem @"Unread first" {} ) # modeled (match { opened: openMessage, "Delete message": const requestDelete, "Delete": const deleteOpened, "Keep": const keepMessages, "Compose": const composeMessage, "By sender": const sortBySender, "By subject": const sortBySubject, "Unread first": const sortUnreadFirst }) render mondayMail
-    ) # mvu blankInbox
+          menuItem @"Unread first" {}
+      VariantToVariant.do
+        openMessage # steppingWith @"opened"
+        requestDelete # stepping @"Delete message"
+        deleteOpened # stepping @"Delete"
+        keepMessages # stepping @"Keep"
+        composeMessage # stepping @"Compose"
+        sortBySender # stepping @"By sender"
+        sortBySubject # stepping @"By subject"
+        sortUnreadFirst # stepping @"Unread first"
+    ) # looping
