@@ -58,6 +58,7 @@ module PUI
   , ticks
   , accumulated
   , applied
+  , modeled
   , debounced
   , dispatched
   , edited
@@ -974,6 +975,51 @@ updated
 updated handler w = dimap (\s -> { s }) (match { fed: identity, folded: identity }) $ recordToVariant
   (dimap _.s (inj (Proxy @"fed")) identity :: PUI m { s :: { | big } } [ fed :: { | big } ])
   (dimap _.s (inj (Proxy @"folded")) (looped (dimap (\s -> Tuple (s :: { | big }) s) (\(Tuple e s) -> unsafeUnion (handler e (unsafeCoerce s)) s :: { | big }) (first w))) :: PUI m { s :: { | big } } [ folded :: { | big } ])
+
+-- | The **state model**: fold the events of a `× → +` component into a
+-- | hidden state and render that state into the row. `step :: e -> s -> s`
+-- | is the Mealy step over the state alone, `render :: s -> row -> row`
+-- | writes the state's screen presence into the row — copy fields, derived
+-- | variants, emphasis — leaving the edited fields as they came, and `seed`
+-- | is the state at start. The state `s` is retained in the stage and never
+-- | on the wire: the row holds only what some leaf edits or shows, so every
+-- | field of it is typed by the view, and the state is the one value the
+-- | view does not type — by nature, since it is the one thing not on screen
+-- | (guardrails L18, writing.md *Types and values*). Each feed is answered
+-- | with the row rendered from the current state; each event steps the
+-- | state and emits the last fed row rendered afresh. `updated`/`applied`
+-- | remain the degenerate case where the state *is* the row. A hole in any
+-- | of the three arguments leaves the row unrendered and the events
+-- | unfolded, so a view runs before its view model exists.
+modeled
+  :: forall m row e s
+   . MonadEffect m
+  => (e -> s -> s)
+  -> (s -> { | row } -> { | row })
+  -> s
+  -> PUI m { | row } e
+  -> PUI m { | row } { | row }
+modeled step render seed w = wrap do
+  inner <- unwrap w
+  stateRef <- liftEffect $ Ref.new seed
+  rowRef <- liftEffect $ Ref.new Nothing
+  propRef <- liftEffect $ Ref.new (\_ -> pure unit)
+  let
+    live = not (isHole step || isHole render || isHole seed)
+    shown s r = if live then render s r else r
+  pure
+    { toUser: \r -> do
+        Ref.write (Just r) rowRef
+        inner.toUser r
+        s <- Ref.read stateRef
+        prop <- Ref.read propRef
+        prop (shown s r)
+    , fromUser: \prop -> do
+        Ref.write prop propRef
+        inner.fromUser \e -> when live do
+          s <- Ref.modify (step e) stateRef
+          Ref.read rowRef >>= maybe (pure unit) (prop <<< shown s)
+    }
 
 -- | The **occurrence stage** — `updated` for an emitter that carries no
 -- | payload of its own. A `× → +` leaf fed the row it acts on (a button,

@@ -81,6 +81,7 @@ module PUI.Web
   , shownEach
   , text
   , textOf
+  , copy
   , staticString
   , staticText
   , attr
@@ -108,6 +109,7 @@ import ConvertableOptions (class ConvertOption)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (Variant, expand, inj, prj)
 import Prim.Row as Row
+import Record as Record
 import Type.Proxy (Proxy(..))
 import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), isNothing, maybe)
@@ -591,6 +593,18 @@ shownEach proj item = shown (muted (foreach @l proj item))
 -- | doc/research-copy-is-a-function.md is the rationale.
 text :: forall reads. ({ | reads } -> String) -> PUI Web { | reads } {}
 text = textLeaf
+
+-- | Show a `String` field of the row verbatim, named by its label:
+-- | `headlineLarge (copy @"countLine")`, `span $ copy @"line"`. The
+-- | label-indexed display, `text`'s field-reading sibling — where `text`
+-- | takes a read function and types nothing, `copy @l` types the field it
+-- | shows as a `String` (`Cons l String rest row`), so a typed hole over the
+-- | row reports it. Under the state model the row's copy *is* such fields,
+-- | written by `render` from the hidden state (guardrails L18); the stamp
+-- | is left off, since an `aria-label` on running text would replace the
+-- | text itself for a screen reader.
+copy :: forall @l rest row. IsSymbol l => Row.Cons l String rest row => PUI Web { | row } {}
+copy = textLeaf (Record.get (Proxy :: Proxy l))
 
 -- | `text`'s variant-input sibling: a status renders its own payload
 -- | (`textOf eventText`), a `+→×` leaf. Vocabulary-internal — application

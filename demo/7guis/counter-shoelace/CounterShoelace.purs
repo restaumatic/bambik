@@ -1,11 +1,12 @@
 module CounterShoelace (counterShoelace) where
 
-import Prelude ((#), ($), Unit)
+import Prelude ((#), ($), Unit, const)
 
-import CounterViewModel (countLine, freshCount, increment)
+import CounterViewModel (blankCounter, freshCount, increment, render)
+import Data.Variant (match)
 import Effect (Effect)
-import PUI (applied, mvu, state)
-import PUI.Web (shown, text)
+import PUI (modeled, mvu)
+import PUI.Web (copy, shown)
 import PUI.Web.HTML (h4)
 import PUI.Web.Shoelace (body, button)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -14,7 +15,6 @@ counterShoelace :: Effect Unit
 counterShoelace =
   body $
     ( Semigroupoid.do
-      state @"count" @Int
-      h4 (text countLine) # shown
-      button @"Count" {} # applied increment
-    ) # mvu freshCount
+      h4 (copy @"countLine") # shown
+      button @"Count" {} # modeled (match { "Count": const increment }) render freshCount
+    ) # mvu blankCounter

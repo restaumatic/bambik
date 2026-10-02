@@ -17,13 +17,26 @@
 -- | copy the line needs and read it back with `caseText`.
 module Data.Variant.Case
   ( caseText
+  , is
   )
   where
 
-import Data.Symbol (reflectSymbol)
-import Data.Variant (Unvariant(..), Variant, unvariant)
+import Prelude ((<<<))
+
+import Data.Maybe (isJust)
+import Data.Symbol (class IsSymbol, reflectSymbol)
+import Data.Variant (Unvariant(..), Variant, prj, unvariant)
+import Prim.Row (class Cons)
+import Type.Proxy (Proxy(..))
 
 -- | The case label of a variant value, verbatim — `Unvariant`'s eliminator
 -- | applied to symbol reflection alone, the payload dropped.
 caseText :: forall r. Variant r -> String
 caseText v = case unvariant v of Unvariant f -> f \l _ -> reflectSymbol l
+
+-- | Is the variant at case `l`? The value-level case test, `prj`'s Boolean
+-- | — `is @"highlighted" <<< _.emphasis` is a view's predicate over a
+-- | stored variant, naming the case it tests and typing the field with it
+-- | (`Cons l a r v`), where a predicate function would type nothing.
+is :: forall @l a r v. IsSymbol l => Cons l a r v => Variant v -> Boolean
+is = isJust <<< prj (Proxy :: Proxy l)

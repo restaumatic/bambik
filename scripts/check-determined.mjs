@@ -48,12 +48,28 @@ const compile = () => {
   return (purs.stdout + purs.stderr).split(/^(?=Error \d+ of \d+:|Error found:)/m)
 }
 const declOf = b => b.match(/in value declaration (\w+)/)?.[1] ?? '?'
+// A record field whose type is unknown is a screen field the view did not
+// type; a tail, a variant payload and a bare type are the view model's
+// (events and state are not on screen).
+const untypedField = (text, t) => {
+  const stack = []
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '{' || ch === '[' || ch === '(') stack.push(ch)
+    else if (ch === '}' || ch === ']' || ch === ')') stack.pop()
+    else if (ch === 't' && text.startsWith(t, i) && !/\w/.test(text[i + t.length] ?? ' ') && (i === 0 || !/\w/.test(text[i - 1]))) {
+      const before = text.slice(0, i)
+      if (stack[stack.length - 1] === '{' && !/\|\s*$/.test(before) && !/Record\s*$/.test(before)) return true
+    }
+  }
+  return false
+}
 const check = (block, problems) => {
   const unknowns = [...new Set([...block.matchAll(/\b(t\d+) is an unknown type/g)].map(m => m[1]))]
-  for (const t of unknowns) {
-    if (new RegExp(`(?<!\\| )(?<!Record )\\b${t}\\b(?! is an unknown)`).test(block))
-      problems.push(`${declOf(block)}: ${t} is unknown inside a type: a field no line declares (a \`state @l @t\` leaf, an editor, an accessor), an action's outcome or a payload without its type, or a view helper composing two view model functions`)
-  }
+  const types = block.split('\n').filter(l => !/is an unknown type|in value declaration|See https|^Error|^  in module|^  at /.test(l)).join('\n')
+  for (const t of unknowns)
+    if (untypedField(types, t))
+      problems.push(`${declOf(block)}: ${t} is the type of a record field: a screen field no leaf types (an editor, \`copy @l\`, a key, a case)`)
   return unknowns
 }
 
@@ -102,7 +118,7 @@ for (const d of holed) {
   const r = results.get(d.dir)
   if (!r.seen) r.problems.push('no hole list: the view uses nothing it imports, or did not compile down to holes')
   if (r.problems.length === 0)
-    console.log(`✓ ${d.dir}: ${r.listed.length} holes determined${r.tails.length ? ', unknowns only as row tails' : ', nothing unknown'}`)
+    console.log(`✓ ${d.dir}: ${r.listed.length} holes determined${r.tails.length ? ', every screen field typed' : ', nothing unknown'}`)
   else { failed = true; console.error(`✗ ${d.dir}\n  ${r.problems.join('\n  ')}`) }
   if (process.env.SHOW && (r.problems.length || process.env.SHOW === 'all')) for (const l of r.shown) console.log(`    ${l}`)
 }

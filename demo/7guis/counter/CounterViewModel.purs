@@ -1,12 +1,15 @@
-module CounterViewModel (countLine, freshCount, increment) where
+module CounterViewModel (blankCounter, freshCount, increment, render) where
 
 import Prelude ((+), show)
 
-freshCount :: { count :: Int }
-freshCount = { count: 0 }
+blankCounter :: { countLine :: String }
+blankCounter = { countLine: "" }
 
-countLine :: forall r1. { count :: Int | r1 } -> String
-countLine { count } = show count
+freshCount :: Int
+freshCount = 0
 
-increment :: forall r1. { count :: Int | r1 } -> { count :: Int | r1 }
-increment m = m { count = m.count + 1 }
+increment :: Int -> Int
+increment count = count + 1
+
+render :: forall r. Int -> { countLine :: String | r } -> { countLine :: String | r }
+render count screen = screen { countLine = show count }
