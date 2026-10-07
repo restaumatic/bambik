@@ -11,7 +11,7 @@ import PUI (blank, blankStatus, fold, foreach, joined, looped, settled, with)
 import PUI.Web (attrWith, inCase, onClickedXY, (:=))
 import PUI.Web.MDC2 (body, button, cardActions, sliderLive)
 import PUI.Web.SVG (circle, svg)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 circleDrawerMDC2 :: Effect Unit
 circleDrawerMDC2 =

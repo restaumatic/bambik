@@ -10,7 +10,7 @@ import Effect (Effect)
 import PUI (atCase, fold, looped, subChoice, toCase, with)
 import PUI.Web (shown, text)
 import PUI.Web.MDC3 (body, bodyLarge, button, headlineSmall, confirmed, snackbar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 cashboxMDC3 :: Effect Unit
 cashboxMDC3 =

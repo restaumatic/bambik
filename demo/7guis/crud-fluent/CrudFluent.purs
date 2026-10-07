@@ -12,7 +12,7 @@ import PUI (action, atCase, blankStatus, fold, foreach, joined, looped, subChoic
 import PUI.Web.Fluent (body, button, indeterminateLinearProgress, messageBar, textField)
 import PUI.Web (attrWith, clicked, shown, text, (:=))
 import PUI.Web.HTML (li, ul)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 crudFluent :: Effect Unit
 crudFluent =

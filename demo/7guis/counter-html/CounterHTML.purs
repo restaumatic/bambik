@@ -7,7 +7,7 @@ import Effect (Effect)
 import PUI (fold, looped, with)
 import PUI.Web (shown, text)
 import PUI.Web.HTML (body, button, div, h4, output)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 counterHTML :: Effect Unit
 counterHTML =

@@ -8,7 +8,7 @@ import PUI (action, atCase, blankStatus, fold, looped, with)
 import PUI.Web (attr, shown, text)
 import PUI.Web.HTML (code)
 import PUI.Web.MDC2 (body, body2, button, indeterminateLinearProgress, slider, toggleSwitch)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 passwordGeneratorMDC2 :: Effect Unit
 passwordGeneratorMDC2 =

@@ -8,7 +8,7 @@ import PUI (blankStatus, fold, foreach, joined, looped, toCase, with)
 import PUI.Web ((<+>), choice, shown, text)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC3 (body, chipSet, elevation1, filterChip, iconToggle, list, listItem, titleMedium, tabBar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 movieBrowserMDC3 :: Effect Unit
 movieBrowserMDC3 =

@@ -12,7 +12,7 @@ import PUI.Web (attrWith, inCase, onClickedXY, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.Shoelace (body, button, sliderLive)
 import PUI.Web.SVG (circle, svg)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 circleDrawerShoelace :: Effect Unit
 circleDrawerShoelace =

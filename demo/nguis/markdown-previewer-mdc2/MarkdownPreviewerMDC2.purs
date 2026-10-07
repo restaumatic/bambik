@@ -9,7 +9,7 @@ import PUI (PUI, looped, with)
 import PUI.Web (Web, dynamic, each, el, shown, staticText, (:=))
 import PUI.Web.HTML (blockquote, code, em, li, p, strong, ul)
 import PUI.Web.MDC2 (body, filledTextArea, layoutCell, layoutGrid)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 markdownPreviewerMDC2 :: Effect Unit
 markdownPreviewerMDC2 =

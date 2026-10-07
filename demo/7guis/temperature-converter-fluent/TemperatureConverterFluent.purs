@@ -5,7 +5,7 @@ import Prelude (Unit, (#), ($))
 import Effect (Effect)
 import PUI (looped, settled, with)
 import PUI.Web.Fluent (body, textField)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import TemperatureConverterViewModel (fromCelsius, fromFahrenheit, roomTemperature)
 
 temperatureConverterFluent :: Effect Unit

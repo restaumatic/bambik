@@ -10,7 +10,7 @@ import PUI (blankStatus, fold, foreach, joined, looped, with)
 import PUI.Web (attrWith, clicked, shownWhen, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC2 (body, button, headline6)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import TicTacToeViewModel (cellMark, cells, claimCell, drawnLine, gameOutcome, openingPosition, toMoveLine, wonLine)
 
 ticTacToeMDC2 :: Effect Unit

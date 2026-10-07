@@ -10,7 +10,7 @@ import PUI (blankStatus, fold, foreach, joined, looped, settled, with)
 import PUI.Web (attrWith, clicked, shown, text, (:=))
 import PUI.Web.HTML (div, table, td, tr)
 import PUI.Web.MDC3 (body, bodyLarge, filledTextField)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 cellsMDC3 :: Effect Unit
 cellsMDC3 =

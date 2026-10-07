@@ -6,7 +6,7 @@ import Effect (Effect)
 import PUI (action, atCase, blankStatus, fold, joined, looped, with)
 import PUI.Web (shown, text)
 import PUI.Web.MDC3 (body, bodyLarge, bodySmall, displayLarge, headlineMedium, iconButton, indeterminateCircularProgress, listOf, simpleDialog)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import WeatherViewModel (aboutLine, conditionLine, fetchReport, forecastRequests, humidityWindLine, isCurrent, servedLine, temperatureLine, warsawBulletin)
 
 weatherMDC3 :: Effect Unit

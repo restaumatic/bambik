@@ -7,7 +7,7 @@ import PotluckViewModel (guestCountLine, guestName, invitation, menuLine, menuSt
 import PUI (acted, with)
 import PUI.Web ((<+>), choice, shown, shownWhen, text)
 import PUI.Web.MDC3 (body, bodyMedium, group, headlineSmall, list, listItem, segmentedButtonUnpicked, titleMedium)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 potluckMDC3 :: Effect Unit
 potluckMDC3 =

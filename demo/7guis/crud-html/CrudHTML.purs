@@ -11,7 +11,7 @@ import Effect (Effect)
 import PUI (action, atCase, blankStatus, fold, foreach, joined, looped, subChoice)
 import PUI.Web (attrWith, clicked, shown, staticText, text, (:=))
 import PUI.Web.HTML (body, button, div, indeterminateLinearProgress, input, label, li, output, p, ul)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 crudHTML :: Effect Unit
 crudHTML =

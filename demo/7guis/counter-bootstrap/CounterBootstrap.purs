@@ -8,7 +8,7 @@ import PUI (fold, looped, with)
 import PUI.Web.Bootstrap (body, button, toast)
 import PUI.Web (shown, text)
 import PUI.Web.HTML (h4)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 counterBootstrap :: Effect Unit
 counterBootstrap =

@@ -6,7 +6,7 @@ import Effect (Effect)
 import PUI (looped, settled, with)
 import PUI.Web (shown, staticText)
 import PUI.Web.HTML (body, div, input, label, p)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import TemperatureConverterViewModel (fromCelsius, fromFahrenheit, roomTemperature)
 
 temperatureConverterHTML :: Effect Unit

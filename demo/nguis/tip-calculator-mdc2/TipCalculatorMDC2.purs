@@ -7,7 +7,7 @@ import PUI (looped, with)
 import PUI.Web (shown, text)
 import PUI.Web.HTML (rangeInput)
 import PUI.Web.MDC2 (body, body2, filledTextField, slider)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import TipCalculatorViewModel (dinnerBill, perPersonLine, splitLine, tipAmountLine, tipLine, totalLine)
 
 tipCalculatorMDC2 :: Effect Unit

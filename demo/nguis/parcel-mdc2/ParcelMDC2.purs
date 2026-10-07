@@ -7,7 +7,7 @@ import ParcelViewModel (draftParcel, parcelLine)
 import PUI (PUI, looped, subStrong, with)
 import PUI.Web.MDC2 (body, body1, filledTextField)
 import PUI.Web (Web, shown, text)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 parcelMDC2 :: Effect Unit
 parcelMDC2 =

@@ -21,7 +21,7 @@ import PUI.Web (OptCaption(..), Web, attrWith, shown, staticText, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (displaySmall, labelLarge, labelMedium, linearProgress, list, listItem, segmentedButton)
 import PUI.Web.SVG as SVG
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import Type.Proxy (Proxy(..))
 
 board :: Ocular (PUI Web)

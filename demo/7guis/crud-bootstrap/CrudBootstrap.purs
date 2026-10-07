@@ -10,7 +10,7 @@ import Effect (Effect)
 import PUI (action, atCase, blankStatus, fold, foreach, joined, looped, subChoice)
 import PUI.Web.Bootstrap (body, button, indeterminateLinearProgress, listGroup, listGroupItem, textField, toast)
 import PUI.Web (cl, clicked, clWhen, text, (:=))
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 crudBootstrap :: Effect Unit
 crudBootstrap =

@@ -9,7 +9,7 @@ import Effect (Effect)
 import PUI (action, atCase, blankStatus, edited, fold, looped, static, with)
 import PUI.Web (el, shown, (:=))
 import PUI.Web.MDC2 (body, button, filledTextField, group, indeterminateLinearProgress, list, listItem)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import ReorderViewModel (openingSetlist, rotateAction, shuffleAction)
 
 reorderMDC2 :: Effect Unit

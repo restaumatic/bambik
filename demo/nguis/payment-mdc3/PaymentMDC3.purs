@@ -7,7 +7,7 @@ import PaymentViewModel (amountLine, cardChargedLine, chargeFlaky, chargingLine,
 import PUI (action, atCase, fold, looped, observed, with)
 import PUI.Web (shown, text)
 import PUI.Web.MDC3 (body, bodyMedium, button, headlineSmall, indeterminateCircularProgress, snackbar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 paymentMDC3 :: Effect Unit
 paymentMDC3 =

@@ -6,7 +6,7 @@ import Effect (Effect)
 import PUI (fold, looped, with)
 import PUI.Web (shownWhen, text)
 import PUI.Web.MDC2 (body, body2, button, headline3, snackbar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import TicketDispenserViewModel (emptyQueue, firstTicketHint, issue, noTicketLine, servingLine, ticketLine, ticketTakenLine)
 
 ticketDispenserMDC2 :: Effect Unit

@@ -9,7 +9,7 @@ import PUI (action, atCase, debounced, looped, with)
 import PUI.Web ((<+>), choice, inCase, shownWhen, text)
 import PUI.Web.HTML (p)
 import PUI.Web.Shoelace (body, button, select, textField, toast)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 flightBookerShoelace :: Effect Unit
 flightBookerShoelace =

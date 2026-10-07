@@ -8,7 +8,7 @@ import PUI (armed, looped, with)
 import PUI.Web ((<+>), choice, shown, text)
 import PUI.Web.HTML (p)
 import PUI.Web.Shoelace (body, button, card, divider, rating, select, textArea, textField, toast, toggleSwitch)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 productReviewShoelace :: Effect Unit
 productReviewShoelace =

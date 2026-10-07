@@ -10,7 +10,7 @@ import Effect (Effect)
 import PUI (action, atCase, blankStatus, fold, joined, looped, subChoice)
 import PUI.Web (shown, text)
 import PUI.Web.MDC2 (body, button, filledTextField, indeterminateLinearProgress, listOf, snackbar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 crudMDC2 :: Effect Unit
 crudMDC2 =

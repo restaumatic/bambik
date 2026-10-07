@@ -9,7 +9,7 @@ import PUI (blankStatus, fold, looped, ticks, with)
 import PUI.Web.Bootstrap (body, button, progress, sliderLive)
 import PUI.Web (shown, text)
 import PUI.Web.HTML (p)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import TimerViewModel (elapsedFraction, restarted, progressLine, tenSecondFreshTimer, tick, tickPeriod)
 
 timerBootstrap :: Effect Unit

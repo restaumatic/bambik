@@ -10,7 +10,7 @@ import PUI (blankStatus, fold, foreach, joined, looped, settled, with)
 import PUI.Web.Fluent (body, body1, textField)
 import PUI.Web (attrWith, clicked, shown, text, (:=))
 import PUI.Web.HTML (div, table, td, tr)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 cellsFluent :: Effect Unit
 cellsFluent =

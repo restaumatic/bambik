@@ -12,7 +12,7 @@ import PUI.Web.Bootstrap (body, button, sliderLive)
 import PUI.Web (attrWith, cl, inCase, onClickedXY, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.SVG (circle, svg)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 circleDrawerBootstrap :: Effect Unit
 circleDrawerBootstrap =

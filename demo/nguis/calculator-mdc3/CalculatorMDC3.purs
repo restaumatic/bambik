@@ -9,7 +9,7 @@ import PUI (blankStatus, fold, foreach, joined, looped, with)
 import PUI.Web (attrWith, clicked, shownWhen, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 calculatorMDC3 :: Effect Unit
 calculatorMDC3 =

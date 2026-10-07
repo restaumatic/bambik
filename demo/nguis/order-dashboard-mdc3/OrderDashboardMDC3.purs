@@ -8,7 +8,7 @@ import OrderDashboardViewModel (kitchenLoad, openingDay, orderFlow, ordersArrive
 import PUI (blankStatus, fold, looped, ticks, with)
 import PUI.Web ((<+>), choice, shown)
 import PUI.Web.MDC3 (body, topAppBar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 orderDashboardMDC3 :: Effect Unit
 orderDashboardMDC3 =

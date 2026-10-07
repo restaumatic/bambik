@@ -7,7 +7,7 @@ import Effect (Effect)
 import PUI (blankStatus, dispatched, fold, looped, ticks, with)
 import PUI.Web (shown, text)
 import PUI.Web.MDC3 (body, bodyMedium, list, listItem)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 departuresMDC3 :: Effect Unit
 departuresMDC3 =

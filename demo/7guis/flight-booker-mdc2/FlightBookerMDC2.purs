@@ -8,7 +8,7 @@ import FlightBookerViewModel (bookedLine, bookingState, itinerarySettleTime, one
 import PUI (action, atCase, debounced, looped, with)
 import PUI.Web ((<+>), choice, inCase, shownWhen, text)
 import PUI.Web.MDC2 (body, body1, button, filledTextField, indeterminateLinearProgress, select, snackbar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 flightBookerMDC2 :: Effect Unit
 flightBookerMDC2 =

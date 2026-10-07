@@ -11,7 +11,7 @@ import OrderFormViewModel (distanceLine, distanceOf, estimateDistance, fulfillme
 import PUI (action, armed, atCase, blankStatus, bracketed, debounced, fold, looped, settled, updated)
 import PUI.Web ((<+>), choice, inCase, shown, shownWhen, text)
 import PUI.Web.MDC2 (body, body1, button, card, filledTextArea, filledTextField, group, headline6, indeterminateLinearProgress, segmentedButton, snackbar, tabBar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 orderFormMDC2 :: Effect Unit
 orderFormMDC2 =

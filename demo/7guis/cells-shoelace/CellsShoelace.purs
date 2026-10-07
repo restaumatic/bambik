@@ -10,7 +10,7 @@ import PUI (blankStatus, fold, foreach, joined, looped, settled, with)
 import PUI.Web (attrWith, clicked, shown, text, (:=))
 import PUI.Web.HTML (div, p, table, td, tr)
 import PUI.Web.Shoelace (body, textField)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 cellsShoelace :: Effect Unit
 cellsShoelace =

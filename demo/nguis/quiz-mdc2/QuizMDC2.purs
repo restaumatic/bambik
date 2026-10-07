@@ -8,7 +8,7 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import PUI (blankStatus, fold, joined, looped, with)
 import PUI.Web (provided, shown, text)
 import PUI.Web.MDC2 (body, body1, button, headline5, headline6, linearProgress, listOf)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import QuizViewModel (answer, askedPrompt, finalScoreLine, freshQuizRun, questionLine, quizPhase, quizProgress)
 
 quizMDC2 :: Effect Unit

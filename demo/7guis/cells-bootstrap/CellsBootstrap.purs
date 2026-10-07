@@ -10,7 +10,7 @@ import PUI (blankStatus, fold, foreach, joined, looped, settled, with)
 import PUI.Web.Bootstrap (body, textField)
 import PUI.Web (attrWith, clicked, shown, text, (:=))
 import PUI.Web.HTML (div, p, table, td, tr)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 cellsBootstrap :: Effect Unit
 cellsBootstrap =

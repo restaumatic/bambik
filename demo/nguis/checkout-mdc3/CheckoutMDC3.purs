@@ -9,7 +9,7 @@ import Effect (Effect)
 import PUI (blankStatus, fold, joined, looped, with)
 import PUI.Web (provided, shownWhen, text)
 import PUI.Web.MDC3 (body, bodyMedium, button, snackbar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 checkoutMDC3 :: Effect Unit
 checkoutMDC3 =

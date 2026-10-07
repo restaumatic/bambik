@@ -6,7 +6,7 @@ import Effect (Effect)
 import PUI (armed, looped, with)
 import PUI.Web ((<+>), choice, shown, shownWhen, staticText, text)
 import PUI.Web.MDC3 (body, bodyMedium, button, checkbox, debouncedTextField, filledTextField, headlineLarge, radioButton, select, snackbar, titleSmall, tooltip)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import SignupFormViewModel (availableLine, invalidLine, newApplicant, readyLine, signupLine, takenLine, unnamedLine, usernameSettleTime, usernameStatus, validation)
 
 signupFormMDC3 :: Effect Unit

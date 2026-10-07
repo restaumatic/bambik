@@ -10,7 +10,7 @@ import PUI (looped, updated, with)
 import PUI.Web (each, shown, shownEach, staticText, text)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC2 (body, divider, drawer, headline2, imageList, imageListItem, imagePane, list, listItem, listOf, overline, topAppBar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 photoGalleryMDC2 :: Effect Unit
 photoGalleryMDC2 =

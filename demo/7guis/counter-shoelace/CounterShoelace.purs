@@ -8,7 +8,7 @@ import PUI (fold, looped, with)
 import PUI.Web (shown, text)
 import PUI.Web.HTML (h4)
 import PUI.Web.Shoelace (body, button, toast)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 counterShoelace :: Effect Unit
 counterShoelace =

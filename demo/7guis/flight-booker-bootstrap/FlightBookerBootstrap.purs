@@ -9,7 +9,7 @@ import PUI (action, atCase, debounced, looped, with)
 import PUI.Web ((<+>), choice, inCase, shownWhen, text)
 import PUI.Web.Bootstrap (body, button, select, textField, toast)
 import PUI.Web.HTML (p)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 flightBookerBootstrap :: Effect Unit
 flightBookerBootstrap =

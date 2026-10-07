@@ -9,7 +9,7 @@ import Foreign.Object (Object)
 import PUI (blankStatus, fold, foreach, joined, looped, settled, with)
 import PUI.Web (attrWith, clicked, shown, staticText, text, (:=))
 import PUI.Web.HTML (body, div, input, label, p, table, td, tr)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 cellsHTML :: Effect Unit
 cellsHTML =

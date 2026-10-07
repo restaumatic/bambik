@@ -12,7 +12,7 @@ import PUI (action, atCase, blankStatus, fold, foreach, joined, looped, subChoic
 import PUI.Web (attrWith, clicked, shown, text, (:=))
 import PUI.Web.HTML (li, ul)
 import PUI.Web.Shoelace (body, button, indeterminateLinearProgress, textField, toast)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 crudShoelace :: Effect Unit
 crudShoelace =

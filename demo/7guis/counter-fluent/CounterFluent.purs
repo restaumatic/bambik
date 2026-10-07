@@ -7,7 +7,7 @@ import Effect (Effect)
 import PUI (fold, looped, with)
 import PUI.Web.Fluent (body, button, messageBar, title3)
 import PUI.Web (shown, text)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 counterFluent :: Effect Unit
 counterFluent =

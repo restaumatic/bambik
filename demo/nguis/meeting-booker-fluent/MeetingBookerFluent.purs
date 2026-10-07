@@ -9,7 +9,7 @@ import PUI (looped, settled, with)
 import PUI.Web ((<+>), choice, inCase, provided, shown, shownWhen, text)
 import PUI.Web.Fluent (body, body1, button, caption1, card, divider, dropdownOptional, dropdownUnpicked, messageBar, progressBar, radioGroupUnpicked, ratingDisplay, slider, textField, toggleSwitch)
 import PUI.Web.HTML (div)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 meetingBookerFluent :: Effect Unit
 meetingBookerFluent =

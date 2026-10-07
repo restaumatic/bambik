@@ -8,7 +8,7 @@ import PUI (blank, blankStatus, fold, foreach, joined, looped, with)
 import PUI.Web (attrWith, clicked, shown, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body, bodyMedium, sliderLive)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 colorMixerMDC3 :: Effect Unit
 colorMixerMDC3 =
@@ -20,7 +20,7 @@ colorMixerMDC3 =
       ( bodyMedium $ text hexLine ) # shown
       ( bodyMedium $ text rgbLine ) # shown
       ( div $ Semigroupoid.do
-        div >>> attrWith "style" swatchStyle $ blank
+        ( div >>> attrWith "style" swatchStyle $ blank ) # shown
         div >>> "style" := "display: flex; gap: 8px; margin-top: 10px;" $
           clicked @"Preset applied" _.name ( div >>> attrWith "title" _.name >>> attrWith "style" chipFace $ blank ) # foreach @"name"
             @( name :: String

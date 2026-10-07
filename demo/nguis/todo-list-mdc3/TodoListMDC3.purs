@@ -9,7 +9,7 @@ import PUI (blankStatus, fold, joined, looped, with)
 import PUI.Web ((<+>), choice, clWhen, shownWhen, text)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC3 (body, button, bodySmall, filledTextField, listOf, segmentedButton)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import TodoListViewModel (addTodo, clearCompleted, emptyTodoList, isCompleted, remainingItems, severalLine, soleLine, toggleTodo, visibleEntries)
 
 todoListMDC3 :: Effect Unit

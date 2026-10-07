@@ -8,7 +8,7 @@ import FlightBookerViewModel (bookedLine, bookingState, itinerarySettleTime, one
 import PUI (action, atCase, debounced, looped, with)
 import PUI.Web ((<+>), choice, inCase, shownWhen, text)
 import PUI.Web.Fluent (body, body1, button, dropdown, messageBar, textField)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 flightBookerFluent :: Effect Unit
 flightBookerFluent =

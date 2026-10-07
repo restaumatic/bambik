@@ -7,7 +7,7 @@ import Effect (Effect)
 import PUI (fold, looped, with)
 import PUI.Web (shown, text)
 import PUI.Web.MDC2 (body, button, headline4, snackbar)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 counterMDC2 :: Effect Unit
 counterMDC2 =

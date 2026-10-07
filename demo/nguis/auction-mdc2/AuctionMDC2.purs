@@ -7,7 +7,7 @@ import Effect (Effect)
 import PUI (looped, settled, with)
 import PUI.Web (shown, text)
 import PUI.Web.MDC2 (body, body2, headline6, sliderLive)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 auctionMDC2 :: Effect Unit
 auctionMDC2 =

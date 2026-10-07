@@ -9,7 +9,7 @@ import PUI (blankStatus, fold, joined, looped, ticks, with)
 import PUI.Web (provided, shown, shownEach, text)
 import PUI.Web.HTML (li, ul)
 import PUI.Web.MDC2 (body, button, headline3)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import StopwatchViewModel (beginTiming, clearStopwatch, elapsedText, haltTiming, lapLine, lapRows, recordLap, tick, tickPeriod, zeroedStopwatch)
 
 stopwatchMDC2 :: Effect Unit

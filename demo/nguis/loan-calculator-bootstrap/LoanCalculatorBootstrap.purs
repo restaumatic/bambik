@@ -9,7 +9,7 @@ import PUI (armed, looped, with)
 import PUI.Web ((<+>), choice, shown, staticText, text)
 import PUI.Web.Bootstrap (body, button, card, listGroup, listGroupItem, progress, select, sliderLive, textField, toast, toggleSwitch)
 import PUI.Web.HTML (div)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 
 loanCalculatorBootstrap :: Effect Unit
 loanCalculatorBootstrap =

@@ -8,7 +8,7 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import PUI (blankStatus, fold, looped, ticks, with)
 import PUI.Web (shown, staticText, text)
 import PUI.Web.HTML (body, button, div, label, p, progress, rangeInput)
-import QualifiedDo.Semigroupoid as Semigroupoid
+import PUI.Pipeline as Semigroupoid
 import TimerViewModel (elapsedFraction, restarted, progressLine, tenSecondFreshTimer, tick, tickPeriod)
 
 timerHTML :: Effect Unit
