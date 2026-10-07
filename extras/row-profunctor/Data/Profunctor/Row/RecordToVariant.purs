@@ -114,9 +114,9 @@ import Unsafe.Coerce (unsafeCoerce)
 
 class Profunctor p <= RecordToVariant p where
   recordToVariant
-    :: forall i1 o1 i2 o2 i12 i1x i2x o12 o1x o2x i o
+    :: forall i1 o1 i2 o2 i12 i1x i2x o12 o1x o2x i o o1l o2l ol
      . SharedRecordInputs i1 i2 i i12 i1x i2x
-    => SharedVariantOutputs o1 o2 o o12 o1x o2x
+    => SharedVariantOutputs o1 o2 o o12 o1x o2x o1l o2l ol
     => p { | i1 } [ | o1 ]
     -> p { | i2 } [ | o2 ]
     -> p { | i } [ | o ]
@@ -124,18 +124,18 @@ class Profunctor p <= RecordToVariant p where
   silence :: forall i o. p { | i } [ | o ]
 
 bind
-  :: forall p v1 v2 v3 v4 v5 r v
+  :: forall p v1 v2 v3 v4 v5 r v l1 l2 l
    . RecordToVariant p
-  => SharedVariantOutputs v1 v2 v v3 v4 v5
+  => SharedVariantOutputs v1 v2 v v3 v4 v5 l1 l2 l
   => p { | r } [ | v1 ]
   -> (p { | r } [ | v1 ] -> p { | r } [ | v2 ])
   -> p { | r } [ | v ]
 bind first cont = recordToVariant first (cont first)
 
 discard
-  :: forall p v1 v2 v3 v4 v5 r v
+  :: forall p v1 v2 v3 v4 v5 r v l1 l2 l
    . RecordToVariant p
-  => SharedVariantOutputs v1 v2 v v3 v4 v5
+  => SharedVariantOutputs v1 v2 v v3 v4 v5 l1 l2 l
   => p { | r } [ | v1 ]
   -> (Unit -> p { | r } [ | v2 ])
   -> p { | r } [ | v ]

@@ -313,6 +313,8 @@ module Data.Profunctor.Row
   , class FieldNames
   , class SharedRecordInputs
   , class SharedVariantOutputs
+  , class CasesAcceptedL
+  , class CaseAccepted
   , class OwnedVariantInputs
   , class OwnedRecordOutputs
   , class DisjointLabels
@@ -344,7 +346,7 @@ import Prim.Row (class Cons, class Lacks, class Nub, class Union) as Row
 import Prim.RowList (class RowToList, RowList)
 import Prim.RowList (Cons, Nil) as RL
 import Prim.Symbol (class Append, class Compare) as Symbol
-import Prim.TypeError (class Fail, Above, Beside, Text)
+import Prim.TypeError (class Fail, class Warn, Above, Beside, Text)
 import Record (get) as Record
 import Record.Builder (Builder)
 import Record.Builder (buildFromScratch, insert) as Builder
@@ -539,10 +541,28 @@ instance (TypeEquals (Record i1) (Record i), TypeEquals (Record i2) (Record i)) 
 -- | A merge's **variant-output side**: anyone may emit a case, so operand
 -- | rows may overlap. The merge action is a label-blind `expand` — no
 -- | runtime evidence needed.
-class SharedVariantOutputs :: Row Type -> Row Type -> Row Type -> Row Type -> Row Type -> Row Type -> Constraint
-class InclusiveRows o1 o2 o o12 o1x o2x <= SharedVariantOutputs o1 o2 o o12 o1x o2x
+class SharedVariantOutputs :: Row Type -> Row Type -> Row Type -> Row Type -> Row Type -> Row Type -> RowList Type -> RowList Type -> RowList Type -> Constraint
+class (RowToList o1 o1l, RowToList o2 o2l, RowToList o ol, CasesAcceptedL o1l ol, CasesAcceptedL o2l ol, InclusiveRows o1 o2 o o12 o1x o2x) <= SharedVariantOutputs o1 o2 o o12 o1x o2x o1l o2l ol
 
-instance InclusiveRows o1 o2 o o12 o1x o2x => SharedVariantOutputs o1 o2 o o12 o1x o2x
+instance (RowToList o1 o1l, RowToList o2 o2l, RowToList o ol, CasesAcceptedL o1l ol, CasesAcceptedL o2l ol, InclusiveRows o1 o2 o o12 o1x o2x) => SharedVariantOutputs o1 o2 o o12 o1x o2x o1l o2l ol
+
+class CasesAcceptedL :: RowList Type -> RowList Type -> Constraint
+class CasesAcceptedL el al
+
+instance CasesAcceptedL RL.Nil al
+instance (CaseAccepted l al, CasesAcceptedL rest al) => CasesAcceptedL (RL.Cons l a rest) al
+
+class CaseAccepted :: Symbol -> RowList Type -> Constraint
+class CaseAccepted l al
+
+instance CaseAccepted l (RL.Cons l a rest)
+else instance CaseAccepted l rest => CaseAccepted l (RL.Cons l' a rest)
+else instance
+  Warn
+    ( Beside (Beside (Text "The case \"") (Text l))
+        (Text "\" is emitted here, but the stage after this block does not accept it: add a fold for it (… # fold …) or remove the emitter.")
+    )
+  => CaseAccepted l RL.Nil
 
 -- =====================================================================
 -- Custom diagnostics

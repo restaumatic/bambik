@@ -55,6 +55,10 @@ module PUI
   , diagnosticsOn
   , action
   , fold
+  , class EmptyPayloadCheck
+  , class EmptyPayloadCheckL
+  , class EmptyPayloadRecord
+  , class EmptyHandlerArg
   , static
   , ticks
   , accumulated
@@ -129,6 +133,7 @@ import Data.Variant (class Contractable, case_, contract, inj, match, on)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
+import Prim.TypeError (class Warn, Above, Beside, Quote, Text)
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
 import Effect (Effect)
@@ -1277,6 +1282,7 @@ fold
    . MonadEffect m
   => RowToList vs (RL.Cons l { | r } RL.Nil)
   => IsSymbol l
+  => EmptyPayloadCheck l v a
   => Cons l a () v
   => Cons l { | r } () vs
   => (a -> { | r })
@@ -1285,6 +1291,36 @@ fold
 fold f status = dimap (\v -> let o = on (Proxy @l) f case_ v in { outcome: inj (Proxy @l) o, model: o }) _.model $ recordToRecord
   (dimap _.model { model: _ } identity :: PUI m { outcome :: [ | vs ], model :: { | r } } { model :: { | r } })
   (lcmap _.outcome status :: PUI m { outcome :: [ | vs ], model :: { | r } } {})
+
+class EmptyPayloadCheck :: Symbol -> Row Type -> Type -> Constraint
+class EmptyPayloadCheck l v a
+
+instance (RowToList v vl, EmptyPayloadCheckL l vl a) => EmptyPayloadCheck l v a
+
+class EmptyPayloadCheckL :: Symbol -> RL.RowList Type -> Type -> Constraint
+class EmptyPayloadCheckL l vl a
+
+instance (RowToList r rl, EmptyPayloadRecord l rl a) => EmptyPayloadCheckL l (RL.Cons l (Record r) RL.Nil) a
+else instance EmptyPayloadCheckL l vl a
+
+class EmptyPayloadRecord :: Symbol -> RL.RowList Type -> Type -> Constraint
+class EmptyPayloadRecord l rl a
+
+instance (RowToList ra ral, EmptyHandlerArg l ral (Record ra)) => EmptyPayloadRecord l RL.Nil (Record ra)
+else instance EmptyPayloadRecord l rl a
+
+class EmptyHandlerArg :: Symbol -> RL.RowList Type -> Type -> Constraint
+class EmptyHandlerArg l ral a
+
+instance EmptyHandlerArg l RL.Nil a
+else instance
+  Warn
+    ( Above
+        (Beside (Beside (Text "The event \"") (Text l)) (Text "\" arrives with an empty record, but its handler expects"))
+        (Above (Quote a)
+          (Text "A stage above the emitter dropped the row: usually a display missing # shown, or an emitter inside a pane missing # joined."))
+    )
+  => EmptyHandlerArg l ral a
 
 action' :: forall a b s t m. MonadEffect m => (s -> (a -> Effect Unit) -> (t -> Effect Unit) -> Aff Unit) -> Optic (PUI m) s t a b
 action' arr w = wrap do
