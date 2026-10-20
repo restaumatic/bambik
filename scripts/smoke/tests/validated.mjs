@@ -1,4 +1,5 @@
-// Validation shown by the field itself (`feedback @"fine" classify`): on the
+// The validated datum (`filledTextFieldValidated @"Email"`, the field's
+// verdict riding its value, kept true by `# settled checked`): on the
 // registration twins, a blank form is not at fault at mount; pressing
 // Register puts every required field at fault with its message in the
 // catalogue's own error affordance; sound input clears it; the desk's

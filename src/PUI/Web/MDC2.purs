@@ -66,7 +66,8 @@ module PUI.Web.MDC2
   , filledTextField
   , filledTextFieldFrom
   , filledTextField'
-  , feedback
+  , filledTextFieldValidated
+  , filledTextFieldValidated'
   , filterChip
   , group
   , headline1
@@ -144,7 +145,7 @@ import Effect.Ref as Ref
 import PUI (introduced, fromHandles, handles, anyOf, isHole, Ocular, PUI, static, optionWiring, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, acknowledgedOver, eventLeaf)
 import PUI.Web.HTML (aside, div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, table, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body) as HTML
-import PUI.Web (chrome, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=), feedbackOn, createElement, createTextNode, appendChild, insertAfter, setCustomValidity, setTextNodeValue, removeClass, removeAttribute)
+import PUI.Web (chrome, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=), createElement, createTextNode, appendChild, insertAfter, setCustomValidity, setTextNodeValue, removeClass, removeAttribute, Validated, validatedLeaf)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons, class Lacks)
 import Data.Symbol (class IsSymbol, reflectSymbol)
@@ -1777,30 +1778,36 @@ body ui = do
   addClass page "mdc-typography"
   HTML.body ui
 
--- | **Validation shown by the field itself**: `filledTextField @"Email" #
--- | feedback @"fine" emailFeedback` reads the classifier on every feed;
--- | while its case is the one named the field is sound, at any other case
--- | the field is MD2-invalid, the label its validation message in a helper line of its own with that case's label as its message — the
--- | case **is** the copy, as a status tells its case (`[ "Enter a valid
--- | email address" :: {}, "Enter your email" :: {}, fine :: {} ]`,
--- | registration). See `PUI.Web.feedbackOn`.
-feedback :: forall @c r b v a. IsSymbol c => Cons c {} b v => ({ | r } -> [ | v ]) -> PUI Web { | r } a -> PUI Web { | r } a
-feedback = feedbackOn @c \host -> do
+-- | `filledTextField` over the **validated datum**: the field edits
+-- | `value` and shows `feedback` as MD2's validation message in the helper line, the field `--invalid` — the verdict's case label
+-- | is the message while it is not `sound` (`"Email" :: Validated String
+-- | ( "Enter a valid email address" :: {}, "Enter your email" :: {} )`,
+-- | registration). See `PUI.Web.Validated`.
+filledTextFieldValidated :: forall @l r b faults. IsSymbol l => Cons l (Validated String faults) b r => PUI Web { | r } { | r }
+filledTextFieldValidated = fieldLeaf @l $ validatedLeaf (textFieldFace false) (textFieldLeaf "filled" Nothing (reflectSymbol (Proxy @l)) "")
+
+-- | `filledTextFieldValidated` with a `hint`, shown while the field is sound
+-- | and replaced by the message while it is not, MD2's way.
+filledTextFieldValidated' :: forall @l r b faults. IsSymbol l => Cons l (Validated String faults) b r => { hint :: String } -> PUI Web { | r } { | r }
+filledTextFieldValidated' { hint } = fieldLeaf @l $ validatedLeaf (textFieldFace (hint /= "")) (hinted $ textFieldLeaf "filled" Nothing (reflectSymbol (Proxy @l)) hint)
+
+textFieldFace :: Boolean -> Node -> Effect { fault :: String -> Effect Unit, sound :: Effect Unit }
+textFieldFace hinted' host = do
   isField <- hasClass "mdc-text-field" host
   field <- if isField then pure host else querySelectorIn host ".mdc-text-field"
   input <- querySelectorIn field "input"
   line <-
-    if isField then do
+    if hinted' then querySelectorIn host ".mdc-text-field-helper-line"
+    else do
       fresh <- createElement "div"
       addClass fresh "mdc-text-field-helper-line"
       insertAfter fresh field
       pure fresh
-    else querySelectorIn host ".mdc-text-field-helper-line"
   hintShown <-
-    if isField then pure (\_ -> pure unit)
-    else do
+    if hinted' then do
       hint <- querySelectorIn line ".mdc-text-field-helper-text"
       pure \shown -> if shown then removeAttribute hint "style" else setAttribute hint "style" "display: none;"
+    else pure (\_ -> pure unit)
   messageId <- uniqueId
   message <- createElement "div"
   addClass message "mdc-text-field-helper-text"

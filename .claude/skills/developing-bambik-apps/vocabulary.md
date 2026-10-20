@@ -63,7 +63,7 @@ and emitters of a catalogue — are in the design-system module header
 | a card that edits nothing | `card $ body1 $ text summaryLine` | order-form, product-review | writing.md *Components* |
 | a hint on hover | `# tooltip "You must accept the terms of service to sign up"` | signup-form, espresso-bar | the design-system module |
 | a value-computed attribute | `attrWith "style" keyFace` | calculator, circle-drawer | `PUI.Web` |
-| a field's validation, its message the field's own | `filledTextField @"Email" # feedback @"fine" emailFeedback`, the classifier's cases the messages | registration | writing.md *Components* |
+| a field that can be at fault, its message the field's own | `filledTextFieldValidated @"Email"` over a `Validated` field, the form `# settled checked` | registration | writing.md *Components* |
 | a field marked invalid (styled red by the page) | `# attrWith "aria-invalid" startDateInvalid`, the function answering `"true"`/`"false"` | flight-booker | `PUI.Web` |
 | a field as an attribute | `attrAt @"x" "cx"` | circle-drawer | writing.md *Code style* |
 | a fixed attribute or class | `"style" := "…"`; `cl "dish"` | cells; restaurant-menu | `PUI.Web` |

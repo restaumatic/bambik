@@ -142,15 +142,18 @@ How each kind takes its business meaning:
   `# looped`, so every editor sees its siblings' latest values; a form
   inside an app's loop of events keeps a `# looped` of its own
   (order-form).
-- **Validation** is a classifier on the field: `filledTextField @"Email"
-  # feedback @"fine" emailFeedback`, with `emailFeedback :: Registration ->
-  [ "Enter a valid email address" :: {}, "Enter your email" :: {}, fine ::
-  {} ]` — the field is sound while the case is the one named and at fault
-  otherwise, showing that case's label as its message, as a status tells
-  its case. Never a predicate, never a message in the view: one function
-  per field states every state it can be in, exclusive by construction,
-  and whatever else needs the verdict (whether the form may be
-  submitted) reads the same function (registration).
+- **Validation rides the datum.** A field that can be at fault is a
+  `Validated` field — `"Email" :: Validated ( "Enter a valid email
+  address" :: {}, "Enter your email" :: {} )`, the value beside its
+  verdict, the messages it can show the verdict's cases — edited by the
+  `…Validated` sibling (`filledTextFieldValidated @"Email"`), which shows
+  the fault case's label as the field's own message. Like a slider's
+  bounds, the verdict is model data: one normalizer on the form keeps
+  every verdict true of the row (`# settled checked`, registration),
+  cross-field checks included, a fold writes a verdict that arrives from
+  outside, and `complete` reads the stored verdicts. Never a predicate,
+  never a message in the view; a plain `String` field cannot be at
+  fault, so validation exists exactly where the catalogue specifies it.
 - **Selectors** are editors, and the word depends on what the model
   holds. The plain word when the field always holds an option; the
   `…Unpicked` word when a choice is owed but not yet made; the
@@ -229,7 +232,7 @@ takes a trailing word that says what it is for:
 | an event folded into the model | `fold @"Add" addTodo`, one per case, merged in `VariantToRecord.do` | todo-list |
 | an event carrying something of its own, joined with the model | `listOf @"Todo toggled" … # joined @"Todo toggled"` | todo-list, cells, inbox |
 | an action whose outcome is told and keeps the model | `( Semigroupoid.do { button' @"Receipt" { icon: "file" }; indeterminateLinearProgress # action @"Receipt" printReceipt } ) # joined @"Receipt printed"` in the event ensemble, its status folding `kept`; two outcomes `# joined2 @"Order submitted" @"Total missing"`; three `# joined3 @"Registered" @"Form incomplete" @"Email already registered"` | order-form; registration |
-| a field's validation | `filledTextField @"Email" # feedback @"fine" emailFeedback` — one classifier per field whose **cases are the messages** (`[ "Enter a valid email address" :: {}, "Enter your email" :: {}, fine :: {} ]`), the field at fault showing the current case's label in its own error affordance while the case is not the one named; a required field's message waits for a stored `attempt` the submit's "Form incomplete" outcome folds | registration |
+| a field that can be at fault | `filledTextFieldValidated @"Email"` over `"Email" :: Validated ( "Enter a valid email address" :: {}, … )`, the form `# settled checked` — the datum's fault cases **are the messages**, the field showing the current one in its own error affordance; a required field's message waits for a stored `attempt` the submit's "Form incomplete" outcome folds | registration |
 | a periodic occurrence | `ticks @"Clock ticked" tickPeriod` | stopwatch, timer |
 | an invariant between edited fields | `filledTextField @"Celsius" # settled fromCelsius` | temperature-converter |
 | an effect on a button's case, folded by its own outcomes | `( Semigroupoid.do { indeterminateLinearProgress # action @"Place order" placeOrder; snackbar @"Order placed" (const usualOrder) } )`, the pair owning the case in the fold block, the status owning the action's outcome | espresso-bar |
@@ -583,9 +586,13 @@ only for optional presentation (`{ icon }`, `{ selected }`, on a primed word) or
 two same-typed values a positional pair could swap
 (`drawer { title: "Darkroom", subtitle: "photos drawn on the spot" }`).
 If you must open a record to learn what the line is about, the line
-breaks the invariant. Two value types from the library appear in
+breaks the invariant. Three value types from the library appear in
 application rows like `Number` does: the bounded quantity
-`{ current, min, max, step }` and the duration `{ ms :: Number }`.
+`{ current, min, max, step }`, the duration `{ ms :: Number }` and the
+validated datum `{ value, feedback :: [ sound :: {} | faults ] }` — each a
+business fact a widget needs, riding the data so it can change while the
+app runs and reach the widget wherever it is nested, where fixed words for
+the eye (a hint, a unit label) ride the primed record.
 
 Reading the view is then reading the model: an editor line says which
 field, an emitter or pane line which case, a display line where its

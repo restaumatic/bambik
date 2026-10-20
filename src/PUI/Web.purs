@@ -12,8 +12,8 @@
 -- |
 -- | - **decorators** — `attr`/`:=` and `attrDyn`/`:=>` (static and
 -- |   effect-computed attributes), `cl`, and the channel-fed `attrWith`,
--- |   `attrAt` and `clWhen`, and `feedbackOn`, the validation decorator every
--- |   vocabulary's `feedback @c classify` is a face of; `init` for per-element setup;
+-- |   `attrAt` and `clWhen`; `init` for per-element setup; the validated datum
+-- |   `Validated` and `validatedLeaf`, every vocabulary's `…Validated` editor over its face;
 -- | - **text leaves** — `text` (copy from a read function), `textAt` (a
 -- |   field shown as stored), `statusText` (a status's caption), `staticText`,
 -- |   and `staticHTML`, kept off the public vocabularies (L10);
@@ -102,7 +102,9 @@ module PUI.Web
   , setValue
   , uniqueId
   , createElement
-  , feedbackOn
+  , Validated
+  , validatedLeaf
+  , feedbackShown
   , getAttribute
   , insertAfter
   , queryWithin
@@ -815,37 +817,47 @@ attrWith name valueOf w = fromHandles do
     , fromUser: w'.fromUser
     }
 
--- | **Validation shown by the field itself** — the decorator behind every
--- | vocabulary's `feedback @c classify`: on every feed the classifier is
--- | read, and while its case is the one named (`@"fine"`) the field is
--- | sound; at any other case the field is at fault and **the case's label
--- | is the message** (`caseText`), as a status tells its case — so a
--- | field's checks are one classifier in the view model whose cases are
--- | the words the user reads (`[ "Enter a valid email address" :: {},
--- | "Enter your email" :: {}, fine :: {} ]`, registration), exclusive by
--- | construction and shared with whatever else reads the verdict. A
--- | vocabulary supplies the **face**: built once from the decorated
--- | host, it shows a fault's message in the catalogue's own error
--- | affordance and clears it — stamping `aria-invalid` and naming the
--- | message for assistive technology — while the classifier, a hole,
--- | is treated as absent (guardrails L18).
-feedbackOn
-  :: forall @c r b v a
-   . IsSymbol c
-  => Cons c {} b v
-  => (Node -> Effect { fault :: String -> Effect Unit, sound :: Effect Unit })
-  -> ({ | r } -> [ | v ])
-  -> PUI Web { | r } a
-  -> PUI Web { | r } a
-feedbackOn face classify w = fromHandles do
-  w' <- handles w
+-- | **The validated datum** a vocabulary's `…Validated` editors edit:
+-- | the value beside its verdict, `{ value, feedback }`, the verdict a
+-- | variant whose `sound` case the library names and whose other cases
+-- | the application spells as **the messages it can show** — `"Email" ::
+-- | Validated String ( "Enter a valid email address" :: {}, "Enter your
+-- | email" :: {} )` (registration). Business data like the bounded
+-- | quantity: the model states it, a normalizer keeps it true of the
+-- | row (`# settled checked`), a fold writes what arrives from outside,
+-- | and the verdict rides the datum into the editor wherever it is
+-- | nested. The app writes the synonym as it writes `Quantity`; the
+-- | library fixes only the shape and the `sound` case.
+type Validated a faults = { value :: a, feedback :: [ sound :: {} | faults ] }
+
+-- | A vocabulary's **validated editor** over its plain leaf: the leaf
+-- | edits `value` under its own protocol (focus-guarded, echoing), and
+-- | the verdict is shown by the catalogue's **face** — built once from
+-- | the leaf's host, showing a fault's message (the case's label,
+-- | `caseText`) in the catalogue's own error affordance and clearing
+-- | it, stamping `aria-invalid` and naming the message — on **every**
+-- | feed, focused or not, since a verdict changes as the user types.
+validatedLeaf
+  :: forall a faults
+   . (Node -> Effect { fault :: String -> Effect Unit, sound :: Effect Unit })
+  -> PUI Web a a
+  -> PUI Web (Validated a faults) (Validated a faults)
+validatedLeaf face leaf = focusField @"value" leaf >>> feedbackShown face
+
+-- | The verdict half of `validatedLeaf`: a display of `feedback` over the
+-- | face, placed after the leaf so the host it decorates is the leaf's.
+feedbackShown
+  :: forall a faults
+   . (Node -> Effect { fault :: String -> Effect Unit, sound :: Effect Unit })
+  -> PUI Web (Validated a faults) (Validated a faults)
+feedbackShown face = fromHandles do
   node <- gets _.sibling
   shown <- liftEffect (face node)
-  pure
-    { toUser: \fed -> do
-        if isHole classify then pure unit else on (Proxy @c) (\_ -> shown.sound) (\reason -> shown.fault (caseText reason)) (classify fed)
-        w'.toUser fed
-    , fromUser: w'.fromUser
+  liftEffect $ recordToRecordWiring
+    { show: \{ feedback } -> on (Proxy @"sound") (\_ -> shown.sound) (\fault -> shown.fault (caseText fault)) feedback
+    , held: pure false
+    , reports: \_ -> pure unit
+    , read: pure
     }
 
 -- | `attrWith` of one field set as it is stored, the field named by its

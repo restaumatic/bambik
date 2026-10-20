@@ -7,24 +7,34 @@ withdrawn, and the date — so a rule can be read without its obituary.
 Before 2026-07 the history is the git log.
 
 ## 2026-10-19, latest
-- **Added `feedback @c classify`**, validation shown by the field itself,
-  in all six vocabularies over `PUI.Web.feedbackOn`: the classifier is
-  read on every feed, the field is sound while its case is the one named
-  and at fault otherwise, with **that case's label as the message**
-  (`caseText`), as a status tells its case — each face the catalogue's own
-  error affordance (MD3 `error`/`error-text`, MD2 `--invalid` + validation
+- **Added the validated datum and the `…Validated` editors.**
+  `PUI.Web.Validated a faults = { value :: a, feedback :: [ sound :: {} |
+  faults ] }`, the value beside its verdict, edited by
+  `filledTextFieldValidated`/`filledTextFieldValidated'` (MDC2, MDC3),
+  `textFieldValidated`/`textFieldValidated'` (Shoelace, Fluent,
+  Bootstrap) and `inputValidated` (HTML), each over `validatedLeaf` — the
+  plain leaf lifted to `value`, then a display of `feedback` over the
+  catalogue's face (MD3 `error`/`error-text`, MD2 `--invalid` + validation
   helper line, Shoelace help text under `setCustomValidity`, Fluent field
   message, Bootstrap `is-invalid`/`invalid-feedback`, HTML `aria-invalid`
-  + an alert), stamping `aria-invalid` and `aria-errormessage`. Replaces
-  the hand pattern of a pane per case with a static and
-  `attrWith "aria-invalid"` beside a page stylesheet (flight-booker still
-  writes it, having no message to tell). Four FFI primitives came with
-  it: `insertAfter`, `queryWithin`, `getAttribute`, `setCustomValidity`.
+  + an alert), the fault case's label the message, `aria-invalid` and
+  `aria-errormessage` stamped. The verdict is business data like a
+  slider's bounds: stated by the model, kept true by a normalizer,
+  written by a fold when it arrives from outside, riding the datum into
+  a field nested anywhere. **Tried and withdrawn the same day**: a
+  decorator `feedback @c classify` on any editor, the verdict derived by a
+  classifier at the leaf — it could not be refused by type on a widget
+  without the affordance (inert on a slider, crashing on a checkbox), put
+  a business function and a case anchor inside the presentation record,
+  and a classifier typed at its stage could not see past a sub-form's
+  row, where a verdict in the datum reaches it. Four FFI primitives came
+  with it: `insertAfter`, `queryWithin`, `getAttribute`, `setCustomValidity`.
 - **Added `joined3 @l1 @l2 @l3`**, `joined2`'s sibling for a three-outcome
   source, since one label closes one case. Reached by the new
   **registration** demo (MDC2, MDC3), the form-validation showcase: a
-  classifier per field whose cases are the messages, `filledTextField
-  @"Email" # feedback @"fine" emailFeedback`, four fields in four lines;
+  validated datum per field whose fault cases are the messages,
+  `filledTextFieldValidated @"Email"`, four fields in four lines and one
+  `# settled checked`;
   a stored `attempt` phase the submit's "Form incomplete" outcome folds,
   so a required field's message waits for the first press; and the
   desk's refusal of a repeated address (`Registration.Desk`, the first

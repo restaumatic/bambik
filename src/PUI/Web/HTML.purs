@@ -41,7 +41,7 @@ module PUI.Web.HTML
   , i
   , img
   , input
-  , feedback
+  , inputValidated
   , inputFrom
   , inPlaceInput
   , filePicked
@@ -88,7 +88,7 @@ import Prim.Row (class Cons, class Lacks)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row.VariantToVariant (focusCase)
 import PUI (introduced, fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, replayed, source, departures, statusOver, confirmedOver, acknowledgedOver)
-import PUI.Web (chrome, fieldLeaf, Node, Web, adoptHostDiagnostics, onFilePicked, appendChild, attribute, createElementNS, documentBody, el, element, getValue, htmlNS, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>), feedbackOn, createElement, createTextNode, insertAfter, setCustomValidity, setTextNodeValue, uniqueId, removeAttribute)
+import PUI.Web (chrome, fieldLeaf, Node, Web, adoptHostDiagnostics, onFilePicked, appendChild, attribute, createElementNS, documentBody, el, element, getValue, htmlNS, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>), createElement, createTextNode, insertAfter, setCustomValidity, setTextNodeValue, uniqueId, removeAttribute, Validated, validatedLeaf)
 
 -- UIs
 
@@ -617,15 +617,24 @@ indeterminateLinearProgress = fromHandles do
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"
 
--- | **Validation shown by the field itself**: `filledTextField @"Email" #
--- | feedback @"fine" emailFeedback` reads the classifier on every feed;
--- | while its case is the one named the field is sound, at any other case
--- | the input is `aria-invalid` and `:invalid`, the label in an alert beside it with that case's label as its message — the
--- | case **is** the copy, as a status tells its case (`[ "Enter a valid
--- | email address" :: {}, "Enter your email" :: {}, fine :: {} ]`,
--- | registration). See `PUI.Web.feedbackOn`.
-feedback :: forall @c r b v a. IsSymbol c => Cons c {} b v => ({ | r } -> [ | v ]) -> PUI Web { | r } a -> PUI Web { | r } a
-feedback = feedbackOn @c \field -> do
+-- | `input` over the **validated datum**: the field edits
+-- | `value` and shows `feedback` as the platform's constraint validation (`setCustomValidity`, `aria-invalid`) and an alert beside the input — the verdict's case label
+-- | is the message while it is not `sound` (`"Email" :: Validated String
+-- | ( "Enter a valid email address" :: {}, "Enter your email" :: {} )`,
+-- | registration). See `PUI.Web.Validated`.
+inputValidated :: forall @l r b faults. IsSymbol l => Cons l (Validated String faults) b r => String -> PUI Web { | r } { | r }
+inputValidated type_ = fieldLeaf @l $ validatedLeaf inputFace $ "type" := type_ $ fromHandles do
+  element "input" (pure unit)
+  node <- gets _.sibling
+  liftEffect $ recordToRecordWiring
+    { show: setValue node
+    , held: isFocused node
+    , reports: listenNode node "input"
+    , read: \_ -> getValue node
+    }
+
+inputFace :: Node -> Effect { fault :: String -> Effect Unit, sound :: Effect Unit }
+inputFace field = do
   messageId <- uniqueId
   message <- createElement "span"
   setAttribute message "id" messageId

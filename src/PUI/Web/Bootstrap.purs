@@ -36,7 +36,8 @@ module PUI.Web.Bootstrap
   , textField
   , textFieldFrom
   , textField'
-  , feedback
+  , textFieldValidated
+  , textFieldValidated'
   , toast
   , toggleSwitch
   ) where
@@ -54,7 +55,7 @@ import Effect.Class (liftEffect)
 import PUI (introduced, fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, statusOver, eventLeaf)
 import PUI.Web.HTML (div, label, span)
 import PUI.Web.HTML (body, option) as HTML
-import PUI.Web (chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=), feedbackOn, queryWithin, createElement, createTextNode, appendChild, insertAfter, setCustomValidity, setTextNodeValue, addClass, removeClass, removeAttribute)
+import PUI.Web (chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=), queryWithin, createElement, createTextNode, appendChild, insertAfter, setCustomValidity, setTextNodeValue, addClass, removeClass, removeAttribute, Validated, validatedLeaf, Node)
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons, class Lacks)
 import Data.Variant (inj)
@@ -402,15 +403,20 @@ indeterminateLinearProgress = fromHandles do
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"
 
--- | **Validation shown by the field itself**: `filledTextField @"Email" #
--- | feedback @"fine" emailFeedback` reads the classifier on every feed;
--- | while its case is the one named the field is sound, at any other case
--- | the input is `is-invalid`, the label its `invalid-feedback` with that case's label as its message — the
--- | case **is** the copy, as a status tells its case (`[ "Enter a valid
--- | email address" :: {}, "Enter your email" :: {}, fine :: {} ]`,
--- | registration). See `PUI.Web.feedbackOn`.
-feedback :: forall @c r b v a. IsSymbol c => Cons c {} b v => ({ | r } -> [ | v ]) -> PUI Web { | r } a -> PUI Web { | r } a
-feedback = feedbackOn @c \host -> do
+-- | `textField` over the **validated datum**: the field edits
+-- | `value` and shows `feedback` as Bootstrap's `invalid-feedback`, the input `is-invalid` — the verdict's case label
+-- | is the message while it is not `sound` (`"Email" :: Validated String
+-- | ( "Enter a valid email address" :: {}, "Enter your email" :: {} )`,
+-- | registration). See `PUI.Web.Validated`.
+textFieldValidated :: forall @l r b faults. IsSymbol l => Cons l (Validated String faults) b r => PUI Web { | r } { | r }
+textFieldValidated = fieldLeaf @l $ validatedLeaf textFieldFace (inputLeaf (reflectSymbol (Proxy @l)) "")
+
+-- | `textFieldValidated` with a `hint` (form text) beneath it.
+textFieldValidated' :: forall @l r b faults. IsSymbol l => Cons l (Validated String faults) b r => { hint :: String } -> PUI Web { | r } { | r }
+textFieldValidated' { hint } = fieldLeaf @l $ validatedLeaf textFieldFace (inputLeaf (reflectSymbol (Proxy @l)) hint)
+
+textFieldFace :: Node -> Effect { fault :: String -> Effect Unit, sound :: Effect Unit }
+textFieldFace host = do
   input <- queryWithin "input" host
   messageId <- uniqueId
   message <- createElement "div"

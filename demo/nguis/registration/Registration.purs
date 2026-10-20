@@ -1,4 +1,4 @@
-module Registration (Attempt, Registration, attempted, blankRegistration, confirmationFeedback, emailFeedback, emailRefused, nameFeedback, register, ticketsFeedback) where
+module Registration (Attempt, Registration, Validated, attempted, blankRegistration, checked, emailRefused, register) where
 
 import Prelude (const, not, otherwise, pure, (&&), (<), (<#>), (==))
 
@@ -12,48 +12,57 @@ import Registration.Desk (admit)
 import Type.Proxy (Proxy(..))
 
 type Registration =
-  { "Confirm email" :: String
-  , "Email" :: String
-  , "Full name" :: String
-  , "Tickets" :: String
+  { "Confirm email" :: Validated ( "Repeat your email" :: {}, "The two addresses differ" :: {} )
+  , "Email" :: Validated ( "Enter a valid email address" :: {}, "Enter your email" :: {}, "This address is already registered" :: {} )
+  , "Full name" :: Validated ( "Enter your full name" :: {} )
+  , "Tickets" :: Validated ( "Enter a whole number" :: {}, "Enter the number of tickets" :: {}, "Order at least one ticket" :: {} )
   , attempt :: Attempt
   , refused :: Array String
   }
 
+type Validated faults = { value :: String, feedback :: [ sound :: {} | faults ] }
+
 type Attempt = [ made :: {}, none :: {} ]
 
 blankRegistration :: Registration
-blankRegistration = { "Full name": "", "Email": "", "Confirm email": "", "Tickets": "", attempt: .none {}, refused: [] }
+blankRegistration =
+  { "Full name": unchecked
+  , "Email": unchecked
+  , "Confirm email": unchecked
+  , "Tickets": unchecked
+  , attempt: .none {}
+  , refused: []
+  }
 
-nameFeedback :: Registration -> [ "Enter your full name" :: {}, fine :: {} ]
-nameFeedback form
-  | blank form."Full name" && attemptMade form = ."Enter your full name" {}
-  | otherwise = .fine {}
+unchecked :: forall faults. Validated faults
+unchecked = { value: "", feedback: .sound {} }
 
-emailFeedback
-  :: Registration
-  -> [ "Enter a valid email address" :: {}, "Enter your email" :: {}, "This address is already registered" :: {}, fine :: {} ]
-emailFeedback form
-  | blank form."Email" = if attemptMade form then ."Enter your email" {} else .fine {}
-  | not (wellFormed form."Email") = ."Enter a valid email address" {}
-  | address form `elem` form.refused = ."This address is already registered" {}
-  | otherwise = .fine {}
-
-confirmationFeedback :: Registration -> [ "Repeat your email" :: {}, "The two addresses differ" :: {}, fine :: {} ]
-confirmationFeedback form
-  | blank form."Confirm email" = if attemptMade form then ."Repeat your email" {} else .fine {}
-  | toLower (trim form."Confirm email") == address form = .fine {}
-  | otherwise = ."The two addresses differ" {}
-
-ticketsFeedback
-  :: Registration
-  -> [ "Enter a whole number" :: {}, "Enter the number of tickets" :: {}, "Order at least one ticket" :: {}, fine :: {} ]
-ticketsFeedback form
-  | blank form."Tickets" = if attemptMade form then ."Enter the number of tickets" {} else .fine {}
-  | otherwise = case fromString (trim form."Tickets") of
-    Nothing -> ."Enter a whole number" {}
-    Just n | n < 1 -> ."Order at least one ticket" {}
-    _ -> .fine {}
+checked :: Registration -> Registration
+checked form = form
+  { "Full name" = verdict form."Full name" fullName
+  , "Email" = verdict form."Email" email
+  , "Confirm email" = verdict form."Confirm email" confirmation
+  , "Tickets" = verdict form."Tickets" tickets
+  }
+  where
+  fullName v
+    | blank v && attemptMade form = ."Enter your full name" {}
+    | otherwise = .sound {}
+  email v
+    | blank v = if attemptMade form then ."Enter your email" {} else .sound {}
+    | not (wellFormed v) = ."Enter a valid email address" {}
+    | address form `elem` form.refused = ."This address is already registered" {}
+    | otherwise = .sound {}
+  confirmation v
+    | blank v = if attemptMade form then ."Repeat your email" {} else .sound {}
+    | toLower (trim v) == address form = .sound {}
+    | otherwise = ."The two addresses differ" {}
+  tickets v
+    | blank v = if attemptMade form then ."Enter the number of tickets" {} else .sound {}
+    | otherwise = case fromString (trim v) of
+      Nothing -> ."Enter a whole number" {}
+      Just n | n < 1 -> ."Order at least one ticket" {}
+      _ -> .sound {}
 
 register :: Registration -> Aff [ "Email already registered" :: { email :: String }, "Form incomplete" :: {}, "Registered" :: {} ]
 register form
@@ -71,17 +80,20 @@ emailRefused { event: { email }, model } = model { refused = snoc model.refused 
 
 complete :: Registration -> Boolean
 complete form =
-  let checked = form { attempt = .made {} }
-  in fine (nameFeedback checked) && fine (emailFeedback checked) && fine (confirmationFeedback checked) && fine (ticketsFeedback checked)
+  let c = checked form { attempt = .made {} }
+  in sound c."Full name".feedback && sound c."Email".feedback && sound c."Confirm email".feedback && sound c."Tickets".feedback
 
-fine :: forall v. [ fine :: {} | v ] -> Boolean
-fine = on (Proxy @"fine") (const true) (const false)
+verdict :: forall faults. Validated faults -> (String -> [ sound :: {} | faults ]) -> Validated faults
+verdict field rule = field { feedback = rule field.value }
+
+sound :: forall faults. [ sound :: {} | faults ] -> Boolean
+sound = on (Proxy @"sound") (const true) (const false)
 
 attemptMade :: Registration -> Boolean
 attemptMade { attempt } = match { made: const true, none: const false } attempt
 
 address :: Registration -> String
-address form = toLower (trim form."Email")
+address form = toLower (trim form."Email".value)
 
 blank :: String -> Boolean
 blank s = trim s == ""
