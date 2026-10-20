@@ -162,7 +162,7 @@ import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, recordToRecord)
 -- `{}`-input chrome is placed by `eventLeaf` with a bare
 -- `lcmap (const {})`.
 import Data.Profunctor.Row (settled) as Adopters
-import Data.Profunctor.Row.RecordToVariant (joined, joined2, kept) as Adopters
+import Data.Profunctor.Row.RecordToVariant (joined, joined2, joined3, kept) as Adopters
 import Data.Profunctor.Acting (acted, actedAt) as Adopters
 import Data.Profunctor.Coresolving (class Coresolving, coresolve)
 import Data.Profunctor.Resolving (class Resolving)
@@ -1609,8 +1609,8 @@ static o = o identity
 -- | row for it (guardrails L18): what tells the outcomes closes `t` —
 -- | the statuses or capture after it, which own their cases
 -- | (payment, weather), or, standing among emitters in a
--- | `RecordToVariant.do`, the `joined @l` (one outcome) or `joined2 @l1
--- | @l2` (two) it is joined by, which close its source to the labels
+-- | `RecordToVariant.do`, the `joined @l` (one outcome), `joined2 @l1
+-- | @l2` (two) or `joined3 @l1 @l2 @l3` (three) it is joined by, which close its source to the labels
 -- | they name and widen it into the block's row (order-form, ticker).
 -- | With its logic deleted the hole is typed by those followers, so the
 -- | view still compiles and the hint carries the outcome labels.

@@ -38,6 +38,7 @@ module PUI.Web.Shoelace
   , textField
   , textFieldFrom
   , textField'
+  , feedback
   , toast
   , toggleSwitch
   ) where
@@ -55,7 +56,7 @@ import Data.Foldable (for_)
 import PUI (introduced, fromHandles, handles, Ocular, PUI, optionWiring, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, statusOver, confirmedOver, acknowledgedOver, eventLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body) as HTML
-import PUI.Web (chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, (:=))
+import PUI.Web (chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, (:=), feedbackOn, getAttribute, createElement, createTextNode, appendChild, setCustomValidity, setTextNodeValue, uniqueId, ensureStyle)
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons, class Lacks)
 import Data.Symbol (class IsSymbol, reflectSymbol)
@@ -487,3 +488,40 @@ indeterminateLinearProgress = fromHandles do
   where
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"
+
+-- | **Validation shown by the field itself**: `filledTextField @"Email" #
+-- | feedback @"fine" emailFeedback` reads the classifier on every feed;
+-- | while its case is the one named the field is sound, at any other case
+-- | the input is Shoelace-invalid (`setCustomValidity`), the label its help text with that case's label as its message — the
+-- | case **is** the copy, as a status tells its case (`[ "Enter a valid
+-- | email address" :: {}, "Enter your email" :: {}, fine :: {} ]`,
+-- | registration). See `PUI.Web.feedbackOn`.
+feedback :: forall @c r b v a. IsSymbol c => Cons c {} b v => ({ | r } -> [ | v ]) -> PUI Web { | r } a -> PUI Web { | r } a
+feedback = feedbackOn @c \field -> do
+  ensureStyle "pui-shoelace-feedback" feedbackCss
+  hint <- getAttribute "help-text" field
+  messageId <- uniqueId
+  message <- createElement "div"
+  setAttribute message "slot" "help-text"
+  setAttribute message "id" messageId
+  setAttribute message "role" "alert"
+  text <- createTextNode hint
+  appendChild text message
+  appendChild message field
+  let resting = if hint == "" then setAttribute message "hidden" "" else setTextNodeValue text hint
+  resting
+  pure
+    { fault: \msg -> do
+        setCustomValidity msg field
+        setTextNodeValue text msg
+        removeAttribute message "hidden"
+    , sound: do
+        setCustomValidity "" field
+        resting
+    }
+
+feedbackCss :: String
+feedbackCss = """
+sl-input[data-invalid]::part(base) { border-color: var(--sl-color-danger-600); }
+sl-input[data-invalid]::part(form-control-label), sl-input[data-invalid]::part(form-control-help-text) { color: var(--sl-color-danger-700); }
+"""

@@ -41,6 +41,7 @@ module PUI.Web.HTML
   , i
   , img
   , input
+  , feedback
   , inputFrom
   , inPlaceInput
   , filePicked
@@ -87,7 +88,7 @@ import Prim.Row (class Cons, class Lacks)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row.VariantToVariant (focusCase)
 import PUI (introduced, fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, replayed, source, departures, statusOver, confirmedOver, acknowledgedOver)
-import PUI.Web (chrome, fieldLeaf, Node, Web, adoptHostDiagnostics, onFilePicked, appendChild, attribute, createElementNS, documentBody, el, element, getValue, htmlNS, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
+import PUI.Web (chrome, fieldLeaf, Node, Web, adoptHostDiagnostics, onFilePicked, appendChild, attribute, createElementNS, documentBody, el, element, getValue, htmlNS, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>), feedbackOn, createElement, createTextNode, insertAfter, setCustomValidity, setTextNodeValue, uniqueId, removeAttribute)
 
 -- UIs
 
@@ -615,3 +616,34 @@ indeterminateLinearProgress = fromHandles do
   where
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"
+
+-- | **Validation shown by the field itself**: `filledTextField @"Email" #
+-- | feedback @"fine" emailFeedback` reads the classifier on every feed;
+-- | while its case is the one named the field is sound, at any other case
+-- | the input is `aria-invalid` and `:invalid`, the label in an alert beside it with that case's label as its message — the
+-- | case **is** the copy, as a status tells its case (`[ "Enter a valid
+-- | email address" :: {}, "Enter your email" :: {}, fine :: {} ]`,
+-- | registration). See `PUI.Web.feedbackOn`.
+feedback :: forall @c r b v a. IsSymbol c => Cons c {} b v => ({ | r } -> [ | v ]) -> PUI Web { | r } a -> PUI Web { | r } a
+feedback = feedbackOn @c \field -> do
+  messageId <- uniqueId
+  message <- createElement "span"
+  setAttribute message "id" messageId
+  setAttribute message "role" "alert"
+  setAttribute message "hidden" ""
+  text <- createTextNode ""
+  appendChild text message
+  insertAfter message field
+  pure
+    { fault: \msg -> do
+        setCustomValidity msg field
+        setAttribute field "aria-invalid" "true"
+        setAttribute field "aria-errormessage" messageId
+        setTextNodeValue text msg
+        removeAttribute message "hidden"
+    , sound: do
+        setCustomValidity "" field
+        removeAttribute field "aria-invalid"
+        removeAttribute field "aria-errormessage"
+        setAttribute message "hidden" ""
+    }

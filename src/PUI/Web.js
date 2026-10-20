@@ -212,6 +212,28 @@ export function insertBefore(newNode) {
   };
 }
 
+// insertAfter :: Node -> Node -> Effect Unit
+export function insertAfter(newNode) {
+  return function (existingNode) {
+    return function () {
+      existingNode.after(newNode);
+    };
+  };
+}
+
+// queryWithin :: String -> Node -> Effect Node
+export const queryWithin = selector => node => () => node.querySelector(selector);
+
+// getAttribute :: String -> Node -> Effect String
+export const getAttribute = name => node => () => node.getAttribute(name) ?? '';
+
+// setCustomValidity :: String -> Node -> Effect Unit — the platform's own
+// invalid state (`:invalid`, `validity.valid`), so a catalogue's foundation
+// that restyles from native validity agrees with the field's verdict
+export const setCustomValidity = message => node => () => {
+  if (typeof node.setCustomValidity === 'function') node.setCustomValidity(message);
+};
+
 // appendChild :: Node -> Node -> Effect Unit
 export function appendChild(newNode) {
   return function (parent) {

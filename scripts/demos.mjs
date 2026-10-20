@@ -42,6 +42,7 @@ export const sets = {
     'password-generator': ['mdc2', 'mdc3'],
     'color-mixer': ['mdc3'],
     'signup-form': ['mdc2', 'mdc3'],
+    'registration': ['mdc2', 'mdc3'],
     'photo-gallery': ['mdc2', 'mdc3'],
     'inbox': ['mdc2', 'mdc3'],
     'movie-browser': ['mdc2', 'mdc3'],

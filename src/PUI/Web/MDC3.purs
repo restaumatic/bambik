@@ -74,6 +74,7 @@ module PUI.Web.MDC3
   , filledTextArea
   , filledTextField
   , filledTextField'
+  , feedback
   , filledTextFieldFrom
   , debouncedTextFieldFrom
   , radioButtonFrom
@@ -160,7 +161,7 @@ import Effect.Ref as Ref
 import PUI (static, fromHandles, handles, anyOf, introduced, isHole, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), optionWiring, statusOver, confirmedOver, acknowledgedOver, eventLeaf)
 import PUI.Web.HTML (aside, div, h1, h2, h3, img, label, p, span, table, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body) as HTML
-import PUI.Web (chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
+import PUI.Web (chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress, feedbackOn)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons, class Lacks)
 import Data.Variant (Variant)
@@ -1559,3 +1560,20 @@ body ui = do
   HTML.body ui
 
 foreign import adoptTypescale :: Effect Unit
+
+-- | **Validation shown by the field itself**: `filledTextField @"Email" #
+-- | feedback @"fine" emailFeedback` reads the classifier on every feed;
+-- | while its case is the one named the field is sound, at any other case
+-- | the field is in MD3's error state, the label its `error-text` with that case's label as its message — the
+-- | case **is** the copy, as a status tells its case (`[ "Enter a valid
+-- | email address" :: {}, "Enter your email" :: {}, fine :: {} ]`,
+-- | registration). See `PUI.Web.feedbackOn`.
+feedback :: forall @c r b v a. IsSymbol c => Cons c {} b v => ({ | r } -> [ | v ]) -> PUI Web { | r } a -> PUI Web { | r } a
+feedback = feedbackOn @c \field -> pure
+  { fault: \message -> do
+      setAttribute field "error" ""
+      setAttribute field "error-text" message
+  , sound: do
+      removeAttribute field "error"
+      removeAttribute field "error-text"
+  }

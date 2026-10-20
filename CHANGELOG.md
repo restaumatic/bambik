@@ -7,6 +7,30 @@ withdrawn, and the date — so a rule can be read without its obituary.
 Before 2026-07 the history is the git log.
 
 ## 2026-10-19, latest
+- **Added `feedback @c classify`**, validation shown by the field itself,
+  in all six vocabularies over `PUI.Web.feedbackOn`: the classifier is
+  read on every feed, the field is sound while its case is the one named
+  and at fault otherwise, with **that case's label as the message**
+  (`caseText`), as a status tells its case — each face the catalogue's own
+  error affordance (MD3 `error`/`error-text`, MD2 `--invalid` + validation
+  helper line, Shoelace help text under `setCustomValidity`, Fluent field
+  message, Bootstrap `is-invalid`/`invalid-feedback`, HTML `aria-invalid`
+  + an alert), stamping `aria-invalid` and `aria-errormessage`. Replaces
+  the hand pattern of a pane per case with a static and
+  `attrWith "aria-invalid"` beside a page stylesheet (flight-booker still
+  writes it, having no message to tell). Four FFI primitives came with
+  it: `insertAfter`, `queryWithin`, `getAttribute`, `setCustomValidity`.
+- **Added `joined3 @l1 @l2 @l3`**, `joined2`'s sibling for a three-outcome
+  source, since one label closes one case. Reached by the new
+  **registration** demo (MDC2, MDC3), the form-validation showcase: a
+  classifier per field whose cases are the messages, `filledTextField
+  @"Email" # feedback @"fine" emailFeedback`, four fields in four lines;
+  a stored `attempt` phase the submit's "Form incomplete" outcome folds,
+  so a required field's message waits for the first press; and the
+  desk's refusal of a repeated address (`Registration.Desk`, the first
+  demo stand-in server — a module-level fake guest list, as writing.md
+  describes) folded into the model as `refused` and read back by the
+  email pane.
 - **Fixed: an edit undone by the next edit above it.** Nine apps — crud,
   todo-list, password-generator, espresso-bar, movie-browser (all
   twins), color-mixer, loan-calculator, product-review and signup-form's

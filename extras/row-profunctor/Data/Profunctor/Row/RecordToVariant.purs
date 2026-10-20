@@ -13,7 +13,7 @@
 -- |     classes; theirs is `Category`'s `identity`, and this one, which no
 -- |     wire reaches, is the carrier's silent component (`PUI`, `Cont`),
 -- |     named by no class.
--- |   * **free functions** — over `Strong`: `joined`/`joined2` (a source's case joined
+-- |   * **free functions** — over `Strong`: `joined`/`joined2`/`joined3` (a source's case joined
 -- |     with the row its emitter was fed — replay is this at the empty
 -- |     payload, `PUI.Web`'s click source dropping the `{}` event). No strength or co-strength row form: a
 -- |     stage is typed at one row, so no word narrows it to a sub-record
@@ -92,6 +92,7 @@ module Data.Profunctor.Row.RecordToVariant
   , recordToVariant
   , joined
   , joined2
+  , joined3
   , kept
   , bind
   , discard
@@ -147,7 +148,7 @@ discard first cont = bind first (\_ -> cont unit)
 -- | `joined` over every case of a closed source row was the word from
 -- | 2026-10-14 to 2026-10-15; until 2026-10-16 the label left the
 -- | source's other cases passing, and the action declared its outcome
--- | row on its line; CHANGELOG). A two-outcome source is `joined2`. A click is the degenerate
+-- | row on its line; CHANGELOG). A two-outcome source is `joined2`, a three-outcome one `joined3`. A click is the degenerate
 -- | case where the occurrence carries nothing of its own: `PUI.Web.clicked`
 -- | is this with the `{}` event dropped and the case renamed — a
 -- | derivation, so no word of its own (`Data.Profunctor.Row`, *Retention*).
@@ -177,6 +178,23 @@ joined2
   => p { | r } [ | v ]
   -> p { | r } [ | v2 ]
 joined2 = joinedEvery
+
+-- | **All three cases of a three-outcome source joined** with the row it
+-- | was fed, as `joined2` is both of a two-outcome one
+-- | (`… # action @"Register" register ) # joined3 @"Registered" @"Form
+-- | incomplete" @"Email already registered"`, registration).
+joined3
+  :: forall @l1 @l2 @l3 p r e1 e2 e3 b v0 v1 v v2 v3 v4
+   . Strong p
+  => Cons l3 e3 () v0
+  => Cons l2 e2 v0 v1
+  => Cons l1 e1 v1 v
+  => Cons l3 { event :: e3, model :: { | r } } b v2
+  => Cons l2 { event :: e2, model :: { | r } } v2 v3
+  => Cons l1 { event :: e1, model :: { | r } } v3 v4
+  => p { | r } [ | v ]
+  -> p { | r } [ | v4 ]
+joined3 = joinedEvery
 
 joinedEvery :: forall p r v v1. Strong p => p { | r } [ | v ] -> p { | r } [ | v1 ]
 joinedEvery src = dimap (\r -> Tuple r r) (\(Tuple e r) -> withModel r e) (first src)

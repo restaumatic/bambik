@@ -142,6 +142,15 @@ How each kind takes its business meaning:
   `# looped`, so every editor sees its siblings' latest values; a form
   inside an app's loop of events keeps a `# looped` of its own
   (order-form).
+- **Validation** is a classifier on the field: `filledTextField @"Email"
+  # feedback @"fine" emailFeedback`, with `emailFeedback :: Registration ->
+  [ "Enter a valid email address" :: {}, "Enter your email" :: {}, fine ::
+  {} ]` — the field is sound while the case is the one named and at fault
+  otherwise, showing that case's label as its message, as a status tells
+  its case. Never a predicate, never a message in the view: one function
+  per field states every state it can be in, exclusive by construction,
+  and whatever else needs the verdict (whether the form may be
+  submitted) reads the same function (registration).
 - **Selectors** are editors, and the word depends on what the model
   holds. The plain word when the field always holds an option; the
   `…Unpicked` word when a choice is owed but not yet made; the
@@ -219,7 +228,8 @@ takes a trailing word that says what it is for:
 | a message the user must close | `acknowledged @"About this dashboard" $ …` — the `+→+` stage consuming its case, titled by it, closed by its "OK": the row less it goes on to the folds; a rejection and its reason (`acknowledged @"Total missing" $ …`), a reference to keep (`acknowledged @"Report filed" $ … text referenceLine`) | weather, order-form, incident-report |
 | an event folded into the model | `fold @"Add" addTodo`, one per case, merged in `VariantToRecord.do` | todo-list |
 | an event carrying something of its own, joined with the model | `listOf @"Todo toggled" … # joined @"Todo toggled"` | todo-list, cells, inbox |
-| an action whose outcome is told and keeps the model | `( Semigroupoid.do { button' @"Receipt" { icon: "file" }; indeterminateLinearProgress # action @"Receipt" printReceipt } ) # joined @"Receipt printed"` in the event ensemble, its status folding `kept`; two outcomes `# joined2 @"Order submitted" @"Total missing"` | order-form |
+| an action whose outcome is told and keeps the model | `( Semigroupoid.do { button' @"Receipt" { icon: "file" }; indeterminateLinearProgress # action @"Receipt" printReceipt } ) # joined @"Receipt printed"` in the event ensemble, its status folding `kept`; two outcomes `# joined2 @"Order submitted" @"Total missing"`; three `# joined3 @"Registered" @"Form incomplete" @"Email already registered"` | order-form; registration |
+| a field's validation | `filledTextField @"Email" # feedback @"fine" emailFeedback` — one classifier per field whose **cases are the messages** (`[ "Enter a valid email address" :: {}, "Enter your email" :: {}, fine :: {} ]`), the field at fault showing the current case's label in its own error affordance while the case is not the one named; a required field's message waits for a stored `attempt` the submit's "Form incomplete" outcome folds | registration |
 | a periodic occurrence | `ticks @"Clock ticked" tickPeriod` | stopwatch, timer |
 | an invariant between edited fields | `filledTextField @"Celsius" # settled fromCelsius` | temperature-converter |
 | an effect on a button's case, folded by its own outcomes | `( Semigroupoid.do { indeterminateLinearProgress # action @"Place order" placeOrder; snackbar @"Order placed" (const usualOrder) } )`, the pair owning the case in the fold block, the status owning the action's outcome | espresso-bar |
@@ -339,6 +349,7 @@ compile error at `body` naming the missing fields.
 | a knot fed from upstream, no seed of its own | order-form (`looped` after the load action, which `body`'s one feed of `{}` runs) |
 | an action that retries until it succeeds | payment (`chargeFlaky`) |
 | a running maximum, a wizard's step, a counter: model fields | auction (`settled raiseTop`), checkout (`stepper @"step"`, its own selector), ticket-dispenser (`issue`) |
+| form validation: a classifier per field, a submit attempt, a server's refusal folded into the model | registration |
 | a reusable sub-form over a sub-record; an event intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox (`confirmed @"Refund a customer" $ …`) |
 | an effect's outcome folded into the model it lands on | order-form (`… # joined @"Distance estimated"`, `fold @"Distance estimated" setDistance`) |
 | keyed event streams | departures (`dispatched`), scoreboard (`accumulated`) |
@@ -485,7 +496,7 @@ Its outcome cases are typed by its `Aff` (`submitOrder :: Order -> Aff
 and the line names only the case it handles: the action is typed at
 exactly those outcomes, and what tells them closes them — the statuses
 after it, owning their cases, or among emitters the `joined @l` that
-joins it (`joined2 @l1 @l2` for two outcomes). With the `Aff` still a
+joins it (`joined2 @l1 @l2` for two outcomes, `joined3 @l1 @l2 @l3` for three). With the `Aff` still a
 hole, those followers are what type it. It is **opened by
 its progress indicator**: the slot owns the run's `started` and `ended`
 and nothing else — a status that tells an outcome is never the slot, and

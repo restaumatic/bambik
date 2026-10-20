@@ -44,6 +44,7 @@ module PUI.Web.Fluent
   , textField
   , textFieldFrom
   , textField'
+  , feedback
   , title3
   , toggleSwitch
   ) where
@@ -62,7 +63,7 @@ import Data.Profunctor.Row.VariantToVariant (focusCase)
 import PUI (introduced, fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, statusOver, confirmedOver, acknowledgedOver, eventLeaf)
 import PUI.Web.HTML (div)
 import PUI.Web.HTML (body) as HTML
-import PUI.Web (chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, (:=))
+import PUI.Web (chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, (:=), feedbackOn, queryWithin, createElement, createTextNode, appendChild, setTextNodeValue, uniqueId)
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons, class Lacks)
 import Data.Variant (inj)
@@ -585,3 +586,50 @@ indeterminateLinearProgress = fromHandles do
   where
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"
+
+-- | **Validation shown by the field itself**: `filledTextField @"Email" #
+-- | feedback @"fine" emailFeedback` reads the classifier on every feed;
+-- | while its case is the one named the field is sound, at any other case
+-- | the field is `aria-invalid`, the label a message of the `fluent-field` with that case's label as its message — the
+-- | case **is** the copy, as a status tells its case (`[ "Enter a valid
+-- | email address" :: {}, "Enter your email" :: {}, fine :: {} ]`,
+-- | registration). See `PUI.Web.feedbackOn`.
+feedback :: forall @c r b v a. IsSymbol c => Cons c {} b v => ({ | r } -> [ | v ]) -> PUI Web { | r } a -> PUI Web { | r } a
+feedback = feedbackOn @c \field -> do
+  ensureStyle "pui-fluent-feedback" feedbackCss
+  input <- queryWithin "fluent-text-input" field
+  messageId <- uniqueId
+  message <- createElement "fluent-text"
+  setAttribute message "slot" "message"
+  setAttribute message "size" "200"
+  setAttribute message "id" messageId
+  setAttribute message "role" "alert"
+  setAttribute message "style" "display: none;"
+  text <- createTextNode ""
+  appendChild text message
+  appendChild message field
+  pure
+    { fault: \msg -> do
+        setAttribute field "aria-invalid" "true"
+        setAttribute input "aria-invalid" "true"
+        setAttribute input "aria-errormessage" messageId
+        setTextNodeValue text msg
+        removeAttribute message "style"
+    , sound: do
+        removeAttribute field "aria-invalid"
+        removeAttribute input "aria-invalid"
+        removeAttribute input "aria-errormessage"
+        setAttribute message "style" "display: none;"
+    }
+
+feedbackCss :: String
+feedbackCss = """
+fluent-field[aria-invalid="true"] {
+  --colorNeutralForeground1: var(--colorPaletteRedForeground1, #c50f1f);
+  --colorNeutralStrokeAccessible: var(--colorPaletteRedBorder2, #c50f1f);
+  --colorNeutralStrokeAccessibleHover: var(--colorPaletteRedBorder2, #c50f1f);
+  --colorCompoundBrandStroke: var(--colorPaletteRedBorder2, #c50f1f);
+  color: var(--colorPaletteRedForeground1, #c50f1f);
+}
+fluent-field[aria-invalid="true"] > fluent-text[slot="message"] { color: var(--colorPaletteRedForeground1, #c50f1f); }
+"""

@@ -12,7 +12,8 @@
 -- |
 -- | - **decorators** — `attr`/`:=` and `attrDyn`/`:=>` (static and
 -- |   effect-computed attributes), `cl`, and the channel-fed `attrWith`,
--- |   `attrAt` and `clWhen`; `init` for per-element setup;
+-- |   `attrAt` and `clWhen`, and `feedbackOn`, the validation decorator every
+-- |   vocabulary's `feedback @c classify` is a face of; `init` for per-element setup;
 -- | - **text leaves** — `text` (copy from a read function), `textAt` (a
 -- |   field shown as stored), `statusText` (a status's caption), `staticText`,
 -- |   and `staticHTML`, kept off the public vocabularies (L10);
@@ -100,6 +101,12 @@ module PUI.Web
   , setTextNodeValue
   , setValue
   , uniqueId
+  , createElement
+  , feedbackOn
+  , getAttribute
+  , insertAfter
+  , queryWithin
+  , setCustomValidity
   , hole
   , separating
   , geolocated
@@ -137,7 +144,8 @@ import ConvertableOptions (class ConvertOption)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import Data.Array (concat)
-import Data.Variant (inj)
+import Data.Variant (inj, on)
+import Data.Variant.Case (caseText)
 import Type.Proxy (Proxy(..))
 import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), isNothing, maybe)
@@ -302,6 +310,10 @@ foreign import createElementNS :: String -> String -> Effect Node
 foreign import namespaceURI :: Node -> Effect String
 foreign import insertBefore :: Node -> Node -> Effect Unit
 foreign import appendChild :: Node -> Node -> Effect Unit
+foreign import insertAfter :: Node -> Node -> Effect Unit
+foreign import queryWithin :: String -> Node -> Effect Node
+foreign import getAttribute :: String -> Node -> Effect String
+foreign import setCustomValidity :: String -> Node -> Effect Unit
 foreign import removeAllNodesBetweenSiblings :: Node -> Node -> Effect Unit
 foreign import appendRawHtml :: String -> Node -> Effect Node
 foreign import moveAllNodesBetweenSiblings :: Node -> Node -> Node -> Effect Unit
@@ -799,6 +811,39 @@ attrWith name valueOf w = fromHandles do
   pure
     { toUser: \fed -> do
         setAttribute node name (valueOf fed)
+        w'.toUser fed
+    , fromUser: w'.fromUser
+    }
+
+-- | **Validation shown by the field itself** — the decorator behind every
+-- | vocabulary's `feedback @c classify`: on every feed the classifier is
+-- | read, and while its case is the one named (`@"fine"`) the field is
+-- | sound; at any other case the field is at fault and **the case's label
+-- | is the message** (`caseText`), as a status tells its case — so a
+-- | field's checks are one classifier in the view model whose cases are
+-- | the words the user reads (`[ "Enter a valid email address" :: {},
+-- | "Enter your email" :: {}, fine :: {} ]`, registration), exclusive by
+-- | construction and shared with whatever else reads the verdict. A
+-- | vocabulary supplies the **face**: built once from the decorated
+-- | host, it shows a fault's message in the catalogue's own error
+-- | affordance and clears it — stamping `aria-invalid` and naming the
+-- | message for assistive technology — while the classifier, a hole,
+-- | is treated as absent (guardrails L18).
+feedbackOn
+  :: forall @c r b v a
+   . IsSymbol c
+  => Cons c {} b v
+  => (Node -> Effect { fault :: String -> Effect Unit, sound :: Effect Unit })
+  -> ({ | r } -> [ | v ])
+  -> PUI Web { | r } a
+  -> PUI Web { | r } a
+feedbackOn face classify w = fromHandles do
+  w' <- handles w
+  node <- gets _.sibling
+  shown <- liftEffect (face node)
+  pure
+    { toUser: \fed -> do
+        if isHole classify then pure unit else on (Proxy @c) (\_ -> shown.sound) (\reason -> shown.fault (caseText reason)) (classify fed)
         w'.toUser fed
     , fromUser: w'.fromUser
     }

@@ -66,6 +66,7 @@ module PUI.Web.MDC2
   , filledTextField
   , filledTextFieldFrom
   , filledTextField'
+  , feedback
   , filterChip
   , group
   , headline1
@@ -143,7 +144,7 @@ import Effect.Ref as Ref
 import PUI (introduced, fromHandles, handles, anyOf, isHole, Ocular, PUI, static, optionWiring, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, acknowledgedOver, eventLeaf)
 import PUI.Web.HTML (aside, div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, table, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body) as HTML
-import PUI.Web (chrome, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
+import PUI.Web (chrome, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=), feedbackOn, createElement, createTextNode, appendChild, insertAfter, setCustomValidity, setTextNodeValue, removeClass, removeAttribute)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons, class Lacks)
 import Data.Symbol (class IsSymbol, reflectSymbol)
@@ -1775,3 +1776,56 @@ body ui = do
   page <- documentBody
   addClass page "mdc-typography"
   HTML.body ui
+
+-- | **Validation shown by the field itself**: `filledTextField @"Email" #
+-- | feedback @"fine" emailFeedback` reads the classifier on every feed;
+-- | while its case is the one named the field is sound, at any other case
+-- | the field is MD2-invalid, the label its validation message in a helper line of its own with that case's label as its message — the
+-- | case **is** the copy, as a status tells its case (`[ "Enter a valid
+-- | email address" :: {}, "Enter your email" :: {}, fine :: {} ]`,
+-- | registration). See `PUI.Web.feedbackOn`.
+feedback :: forall @c r b v a. IsSymbol c => Cons c {} b v => ({ | r } -> [ | v ]) -> PUI Web { | r } a -> PUI Web { | r } a
+feedback = feedbackOn @c \host -> do
+  isField <- hasClass "mdc-text-field" host
+  field <- if isField then pure host else querySelectorIn host ".mdc-text-field"
+  input <- querySelectorIn field "input"
+  line <-
+    if isField then do
+      fresh <- createElement "div"
+      addClass fresh "mdc-text-field-helper-line"
+      insertAfter fresh field
+      pure fresh
+    else querySelectorIn host ".mdc-text-field-helper-line"
+  hintShown <-
+    if isField then pure (\_ -> pure unit)
+    else do
+      hint <- querySelectorIn line ".mdc-text-field-helper-text"
+      pure \shown -> if shown then removeAttribute hint "style" else setAttribute hint "style" "display: none;"
+  messageId <- uniqueId
+  message <- createElement "div"
+  addClass message "mdc-text-field-helper-text"
+  addClass message "mdc-text-field-helper-text--persistent"
+  addClass message "mdc-text-field-helper-text--validation-msg"
+  setAttribute message "id" messageId
+  setAttribute message "role" "alert"
+  setAttribute message "style" "display: none;"
+  text <- createTextNode ""
+  appendChild text message
+  appendChild message line
+  pure
+    { fault: \msg -> do
+        setCustomValidity msg input
+        addClass field "mdc-text-field--invalid"
+        setAttribute input "aria-invalid" "true"
+        setAttribute input "aria-errormessage" messageId
+        setTextNodeValue text msg
+        hintShown false
+        removeAttribute message "style"
+    , sound: do
+        setCustomValidity "" input
+        removeClass field "mdc-text-field--invalid"
+        removeAttribute input "aria-invalid"
+        removeAttribute input "aria-errormessage"
+        setAttribute message "style" "display: none;"
+        hintShown true
+    }

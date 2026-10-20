@@ -192,7 +192,7 @@ newtype PUI m i o = PUI (m { toUser :: i -> Effect Unit, fromUser :: (o -> Effec
   It writes no row for an action either: `action @"Charge card" chargeFlaky` is
   typed at exactly the outcomes `chargeFlaky` names, and what tells them
   closes them — the statuses owning its cases, or among emitters the
-  `joined @l` / `joined2 @l1 @l2` naming its outcome labels (until
+  `joined @l` / `joined2 @l1 @l2` / `joined3 @l1 @l2 @l3` naming its outcome labels (until
   2026-10-16 the action declared them as a row, CHANGELOG). Every leaf therefore reads as a noun phrase — word, anchor,
   then its positional arguments — and a published leaf MUST NOT take an anchor or
   a required value inside a record: records carry only optional
@@ -252,7 +252,7 @@ newtype PUI m i o = PUI (m { toUser :: i -> Effect Unit, fromUser :: (o -> Effec
   typed at, at `×→+` and `+→+` alike (an equality): an emitter is open
   on its output and sits in the block's row by its label, an action
   is typed at exactly its outcomes and sits in it by the `joined @l`
-  (`joined2 @l1 @l2`) that closes it to those labels and widens it,
+  (`joined2 @l1 @l2`, `joined3 @l1 @l2 @l3`) that closes it to those labels and widens it,
   and a handler's row, coming from a function, is the block's (an
   inclusive union could not be split back out under holes). A handler missing for a case is a type
   error either way. Variant handling and
@@ -687,7 +687,8 @@ code below the UI) are algebra-layer material and exempt by location.
   nothing: after it, the statuses owning its cases close its row; among
   emitters, `joined @l` closes its source to case `l` and widens it —
   a hole names no outcome, so the labels on its followers are what the
-  row goes on, and a two-outcome source is `joined2 @l1 @l2`, since one
+  row goes on, and a two-outcome source is `joined2 @l1 @l2`, a
+  three-outcome one `joined3 @l1 @l2 @l3`, since one
   label closes one case (two `joined`s leave the source's rest open to
   the block's siblings).
 - **No `Eq`/`Ord` a business type must close.** A selector's options and

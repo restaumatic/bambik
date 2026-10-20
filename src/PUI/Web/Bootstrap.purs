@@ -36,6 +36,7 @@ module PUI.Web.Bootstrap
   , textField
   , textFieldFrom
   , textField'
+  , feedback
   , toast
   , toggleSwitch
   ) where
@@ -53,7 +54,7 @@ import Effect.Class (liftEffect)
 import PUI (introduced, fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, statusOver, eventLeaf)
 import PUI.Web.HTML (div, label, span)
 import PUI.Web.HTML (body, option) as HTML
-import PUI.Web (chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=))
+import PUI.Web (chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=), feedbackOn, queryWithin, createElement, createTextNode, appendChild, insertAfter, setCustomValidity, setTextNodeValue, addClass, removeClass, removeAttribute)
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons, class Lacks)
 import Data.Variant (inj)
@@ -400,3 +401,35 @@ indeterminateLinearProgress = fromHandles do
   where
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"
+
+-- | **Validation shown by the field itself**: `filledTextField @"Email" #
+-- | feedback @"fine" emailFeedback` reads the classifier on every feed;
+-- | while its case is the one named the field is sound, at any other case
+-- | the input is `is-invalid`, the label its `invalid-feedback` with that case's label as its message — the
+-- | case **is** the copy, as a status tells its case (`[ "Enter a valid
+-- | email address" :: {}, "Enter your email" :: {}, fine :: {} ]`,
+-- | registration). See `PUI.Web.feedbackOn`.
+feedback :: forall @c r b v a. IsSymbol c => Cons c {} b v => ({ | r } -> [ | v ]) -> PUI Web { | r } a -> PUI Web { | r } a
+feedback = feedbackOn @c \host -> do
+  input <- queryWithin "input" host
+  messageId <- uniqueId
+  message <- createElement "div"
+  addClass message "invalid-feedback"
+  setAttribute message "id" messageId
+  setAttribute message "role" "alert"
+  text <- createTextNode ""
+  appendChild text message
+  insertAfter message input
+  pure
+    { fault: \msg -> do
+        setCustomValidity msg input
+        addClass input "is-invalid"
+        setAttribute input "aria-invalid" "true"
+        setAttribute input "aria-errormessage" messageId
+        setTextNodeValue text msg
+    , sound: do
+        setCustomValidity "" input
+        removeClass input "is-invalid"
+        removeAttribute input "aria-invalid"
+        removeAttribute input "aria-errormessage"
+    }
