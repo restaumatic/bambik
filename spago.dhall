@@ -52,6 +52,5 @@ to generate this file without the comments in this block.
   , "demo/nguis/**/*.purs"
   , "demo/diner/**/*.purs"
   , "demo/laws/**/*.purs"
-  , "demo/pulse/**/*.purs"
   ]
 }

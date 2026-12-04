@@ -1,13 +1,14 @@
-// experiment/pulse: chains mounted unfed under a pulse at their head
+// Chains mounted unfed under a pulse at their head
 // (`PUI Web [] {}`: pageReady, windowFocused, sentinel). Each assertion is
 // one of the experiment's questions, stated as the answer it found.
 import { byName } from '../../demos.mjs'
 
 const names = ['focus-now', 'focus-or-ready', 'focus-counter', 'focus-load', 'focus-load-knot', 'focus-form', 'sentinel-load']
-export const demos = names
-export const pages = names.map(n => ({ url: `/${byName(n).page}`, label: n }))
+export const demos = names.map(n => `${n}-html`)
+export const pages = names.map(n => ({ url: `/${byName(`${n}-html`).page}`, label: n }))
 
-const text = `document.body.innerText.trim()`
+const demo = `[...document.querySelector('#demo-column').children].filter(n => n.id !== 'demo-note')`
+const text = `${demo}.map(n => n.innerText).join('\\n').trim()`
 const focus = `window.dispatchEvent(new Event('focus'))`
 
 export const run = async ({ ev, session, assertEq, sleep, page }) => {
@@ -34,7 +35,7 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
     await ev(`document.querySelector('button').click()`)
     await ev(`document.querySelector('button').click()`)
     assertEq(await ev(`document.querySelector('h2').innerText`), '2', `[${page}] and runs`)
-    await ev(`(() => { window.__writes = 0; new MutationObserver(m => { window.__writes += m.length }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true }) })()`)
+    await ev(`(() => { window.__writes = 0; new MutationObserver(m => { window.__writes += m.length }).observe(document.querySelector('#demo-column'), { subtree: true, childList: true, characterData: true, attributes: true }) })()`)
     await ev(focus)
     await sleep(200)
     assertEq(await ev(`document.querySelector('h2').innerText`), '2', `[${page}] a beat does not reach it: the count stands`)
@@ -77,13 +78,13 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
     assertEq(await ev(`document.querySelector('p').innerText`), 'Hello, Ann', `[${page}] and the line below still reads it`)
   }
   if (page === 'sentinel-load') {
-    assertEq(await ev(`document.body.firstElementChild.tagName + ':' + document.body.firstElementChild.childNodes.length`), 'DIV:0', `[${page}] the sentinel stands where the word stands: first in the page`)
+    assertEq(await ev(`${demo}[0].tagName + ':' + ${demo}[0].childNodes.length`), 'DIV:0', `[${page}] the sentinel stands where the word stands: first in the page`)
     assertEq(await ev(`document.querySelector('h2').innerText`), 'Page 1', `[${page}] in view at the start, it gives one beat: the first page`)
     assertEq(await ev(`document.querySelectorAll('li').length`), 40, `[${page}] forty rows`)
-    await ev(`window.scrollTo(0, document.body.scrollHeight)`)
+    await ev(`document.querySelector('li:last-child').scrollIntoView()`)
     await sleep(600)
     assertEq(await ev(`document.querySelector('h2').innerText`), 'Page 1', `[${page}] the end of the list scrolled into view gives no beat: the sentinel is not there`)
-    await ev(`window.scrollTo(0, 0)`)
+    await ev(`document.querySelector('#page-header').scrollIntoView()`)
     await sleep(600)
     assertEq(await ev(`document.querySelector('h2').innerText`), 'Page 2', `[${page}] back at the top it beats again`)
     assertEq(await ev(`document.querySelectorAll('li').length`), 40, `[${page}] and the page is replaced, not appended to: no model holds the rows`)
