@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import PUI (acted, actedAt, actedOf, looped, with)
+import PUI (acted, actedAt, actedOf, closed, looped, with)
 import PUI.Web (inCaseAt, text, textAt)
 import PUI.Web.MDC3 (body, bodyMedium, card, columnHeader, dataCell, dataRow, dataTable, filledTextField, group, labelLarge, list, listItem, option, segment, segmentedButton, select, sliderLive', titleLarge)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -49,4 +49,4 @@ venue =
       bodyMedium $ text addressLine
       list $ ( listItem $ text dayLine ) # actedOf @"day" tradingDays
       bodyMedium $ text deliveryLine
-  # looped # with trattoria
+  # looped # with trattoria # closed

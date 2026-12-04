@@ -331,7 +331,7 @@ badge variant w = span w # cl "badge" # cl ("text-bg-" <> variant)
 -- | Mount the app in the page's `<body>`: `PUI.Web.HTML.body` unchanged,
 -- | under this vocabulary's name (same signature, same closed-app
 -- | demand), since Bootstrap's reboot needs nothing on the page body.
-body :: forall o. PUI Web {} o -> Effect Unit
+body :: PUI Web {} [] -> Effect Unit
 body = HTML.body
 
 -- | The **indeterminate progress bar** (the striped, animated

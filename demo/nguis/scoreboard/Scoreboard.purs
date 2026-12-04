@@ -1,45 +1,51 @@
-module Scoreboard (Leader, Score, Summary, boardSummary, clockPeriod, goal, scoreLine, summaryLine) where
+module Scoreboard (Board, Score, Tick, clockPeriod, emptyBoard, goalScored, scoreLine, summaryLine) where
 
-import Prelude (const, show, (*), (+), (<>), (==), mod)
+import Prelude (map, mod, otherwise, show, (*), (+), (<>), (==))
 
-import Data.Array (filter, index, length, range)
+import Data.Array (any, filter, index, length, range, snoc)
 import Data.Foldable (maximumBy)
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Ord (comparing)
-import Data.Variant (match)
 
 type Score = { points :: Int, team :: String }
 
-type Summary = { key :: String, leader :: Leader, teams :: Int }
+type Board = { scores :: Array Score }
 
-type Leader = [ led :: Score, unled :: {} ]
+type Tick = { scores :: Array Score, time :: { hours :: Int, minutes :: Int, seconds :: Int } }
 
 clockPeriod :: { ms :: Number }
 clockPeriod = { ms: 1000.0 }
 
-goal :: [ "Clock ticked" :: { time :: { hours :: Int, minutes :: Int, seconds :: Int } } ] -> Score
-goal = match { "Clock ticked": \{ time } -> at (time.minutes * 60 + time.seconds) }
-  where
-  at beat = { team: pick teams beat, points: scored (pick teams beat) beat }
+emptyBoard :: Board
+emptyBoard = { scores: [] }
+
+goalScored :: { event :: Tick, model :: Board } -> Board
+goalScored { event: { time }, model } = model { scores = recorded (goalAt (time.minutes * 60 + time.seconds)) model.scores }
 
 scoreLine :: Score -> String
 scoreLine { team, points } = team <> ": " <> show points
 
+summaryLine :: Board -> String
+summaryLine { scores } =
+  show count <> (if count == 1 then " team" else " teams") <> " on the board — leading: " <> leaderLine scores
+  where
+  count = length scores
+
+leaderLine :: Array Score -> String
+leaderLine scores = case maximumBy (comparing _.points) scores of
+  Just { team, points } -> team <> " (" <> show points <> ")"
+  Nothing -> "—"
+
+goalAt :: Int -> Score
+goalAt beat = { team: pick teams beat, points: scored (pick teams beat) beat }
+
+recorded :: Score -> Array Score -> Array Score
+recorded score scores
+  | any (\known -> known.team == score.team) scores = map (\known -> if known.team == score.team then score else known) scores
+  | otherwise = snoc scores score
+
 scored :: String -> Int -> Int
 scored team beat = length (filter (\i -> pick teams i == team) (range 0 beat))
-
-boardSummary :: Array Score -> Array Summary
-boardSummary scores = [ { key: "summary", teams: length scores, leader: leaderOf scores } ]
-
-summaryLine :: Summary -> String
-summaryLine { teams: count, leader } =
-  show count <> (if count == 1 then " team" else " teams") <> " on the board — leading: "
-    <> match { led: \{ team, points } -> team <> " (" <> show points <> ")", unled: const "—" } leader
-
-leaderOf :: Array Score -> Leader
-leaderOf scores = case maximumBy (comparing _.points) scores of
-  Just top -> .led top
-  Nothing -> .unled {}
 
 pick :: Array String -> Int -> String
 pick options i = fromMaybe "" (index options (i `mod` length options))

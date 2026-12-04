@@ -276,7 +276,8 @@ allocated there, once per instantiation (2026-10-16).
   as no contribution (L6). The one unit no wire reaches is `×→+`'s
   (nothing maps terminal → initial): it is the carrier's silent
   component, `PUI`'s private `silent`, named by no class (a `Silencing`
-  class was tried and withdrawn, 2026-10-14). Silence is what an event
+  class was tried and withdrawn, 2026-10-14); a view reaches `[]` only
+  through the two words built on it, `acknowledged` and `closed`. Silence is what an event
   source removed by `provided` observationally *is*, but NOT an operand
   `provided` is built from: copairing with silence leaves the source's
   emission channel connected (verified on the probe carrier), so absence
@@ -317,8 +318,15 @@ allocated there, once per instantiation (2026-10-16).
 ### L7. Pointedness is a typing discipline, supplied by terms.
 
 - A record input row is an initial-state obligation; `{}` is the one
-  self-pointed record. Every vocabulary's `body` MUST demand a closed app
-  (`PUI Web {} o`) and MUST feed it `{}` exactly once after registration.
+  self-pointed record. Every vocabulary's `body` MUST demand an app closed
+  at both ends (`PUI Web {} []`, as a program is an `Effect Unit`), MUST
+  feed it `{}` exactly once after registration and MUST listen with
+  `case_`, discarding nothing. The exit is the application's: `closed`,
+  `with`'s mirror, which lets a **record** go and nothing else, so an
+  event leaving the application unheard is a compile error at `closed`
+  (`Variant` against `Record`), and an app left open is one at `body`. A closing
+  word over a variant, or a `body` free in its output, would compile a
+  dead button.
   The knot MUST be primed by a term the caller supplies — a seed after it
   (`# looped # with seed`) or a load before it landed on `body`'s `{}`
   (`# landed`) — and an unprimed knot is a compile error at `body` naming
@@ -425,9 +433,11 @@ allocated there, once per instantiation (2026-10-16).
   array, and a `tile`'s or `listOf`'s content; an editor placed in either
   is a mistake the type cannot catch, so `npm run check-view-model`
   rejects an editor word inside an `actedOf` element. Nothing discards
-  deliberately either — there is no counit; a chain whose output is not
-  the model ends the block (`muted` went with the last slot that demanded
-  `{}`, 2026-10-13).
+  deliberately inside an application either — there is no counit; a
+  chain whose output is not the model ends the block (`muted` went with
+  the last slot that demanded `{}`, 2026-10-13). The one exit is the
+  application's last word: the row it ends in has nowhere to go, and
+  `closed` lets a record go there and nowhere else (L7).
 
 ### L14. The library stays small by rule, not by accident.
 

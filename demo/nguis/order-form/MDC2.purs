@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import OrderForm (distanceLine, estimateDistance, fulfillmentMode, loadOrder, orderLine, payingLine, printReceipt, setDistance, staleDistanceForgotten, submitOrder, summaryLine)
-import PUI (acknowledged, action, captured, foldInto, kept, landed, load, looped, settled, stepped)
+import PUI (acknowledged, action, captured, closed, foldInto, kept, landed, load, looped, settled, stepped)
 import PUI.Web (inCaseAt, provided, staticText, text)
 import PUI.Web.MDC2 (body, body1, button', card, filledTextArea, filledTextField, group, headline6, indeterminateLinearProgress, modal, segment, segmentedButton, snackbar, tab, tabBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -60,4 +60,4 @@ orderForm =
             snackbar @"Order submitted" kept
           Semigroupoid.do
             indeterminateLinearProgress # action @"Receipt" printReceipt
-            snackbar @"Receipt printed" kept ) # stepped ) # looped
+            snackbar @"Receipt printed" kept ) # stepped ) # looped # closed

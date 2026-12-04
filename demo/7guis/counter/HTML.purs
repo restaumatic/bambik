@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Counter (countLine, freshCount, increment)
 import Effect (Effect)
-import PUI (fold, looped, stepped, with)
+import PUI (closed, fold, looped, stepped, with)
 import PUI.Web (text)
 import PUI.Web.HTML (body, button, div, h4)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -16,4 +16,4 @@ counter =
     ( Semigroupoid.do
       button @"Count"
       fold @"Count" increment ) # stepped
-  # looped # with freshCount
+  # looped # with freshCount # closed

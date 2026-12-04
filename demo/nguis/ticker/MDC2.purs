@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (action, fold, looped, stepped, ticks, with)
+import PUI (action, closed, fold, looped, stepped, ticks, with)
 import PUI.Web (inCaseAt, providedAt, text)
 import PUI.Web.MDC2 (body, body1, button', headline6, indeterminateLinearProgress, snackbar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -30,4 +30,4 @@ ticker =
       button' @"Fetch quote" { icon: "download" }
       indeterminateLinearProgress # action @"Fetch quote" fetchQuote
       snackbar @"Quote fetched" recordQuote ) # stepped # inCaseAt @"watching" @"phase"
-  # looped # with closedTicker
+  # looped # with closedTicker # closed

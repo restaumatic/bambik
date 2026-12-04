@@ -4,7 +4,7 @@ import Prelude (Unit, (#), ($))
 
 import Effect (Effect)
 import Parcel (draftParcel, parcelLine)
-import PUI (looped, PUI, with)
+import PUI (closed, looped, PUI, with)
 import PUI.Web (Web, text)
 import PUI.Web.Fluent (body, body1, group, textField)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -15,7 +15,7 @@ parcel =
     textField @"Recipient"
     group @"Address" addressForm
     body1 $ text parcelLine
-  # looped # with draftParcel
+  # looped # with draftParcel # closed
 
 addressForm
   :: PUI Web { "City" :: String, "Street" :: String } { "City" :: String, "Street" :: String }

@@ -5,13 +5,13 @@ import Prelude
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import LawBench (bench, benchStep, runBench)
-import PUI (acknowledged, PUI)
+import PUI (acknowledged, closed, PUI)
 import PUI.Web (Web, text, staticText)
 import PUI.Web.Fluent (confirmed, body, button, dropdown, dropdownOptional, dropdownUnpicked, group, indeterminateLinearProgress, messageBar, option, progressBar, radio, radioGroup, radioGroupOptional, radioGroupUnpicked, ratingDisplay, slider, textField, toggleSwitch, modal)
 
 lawBenchFluent :: Effect Unit
 lawBenchFluent = do
-  body (staticText "Leaf-law bench · Fluent")
+  body (staticText "Leaf-law bench · Fluent" # closed)
   runBench
     [ bench "textField" "×→×" texts (textField @"Name")
     , bench "group" "×→×" grouped (group @"Customer" (textField @"Name"))

@@ -67,7 +67,7 @@
 import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
-import PUI (action, captured, looped, stepped, with)
+import PUI (action, captured, closed, looped, stepped, with)
 import PUI.Web (text)
 import PUI.Web.MDC3 (body, button, filledTextField, headlineSmall, indeterminateLinearProgress, snackbar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -81,7 +81,7 @@ order =
       button @"Order"
       indeterminateLinearProgress # action @"Order" ?placeOrder
       snackbar @"Pizza ordered" captured ) # stepped
-  # looped # with ?start
+  # looped # with ?start # closed
 </code></pre>
 
     <p>The compiler answers with a message per hole and a last one listing
@@ -300,7 +300,7 @@ import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
 import Order (orderLine, placeOrder, plainMargherita)
-import PUI (action, captured, looped, stepped, with)
+import PUI (action, captured, closed, looped, stepped, with)
 import PUI.Web (text)
 import PUI.Web.MDC3 (body, button, filledTextField, headlineSmall, indeterminateLinearProgress, snackbar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -314,7 +314,7 @@ order =
       button @"Order"
       indeterminateLinearProgress # action @"Order" placeOrder
       snackbar @"Pizza ordered" captured ) # stepped
-  # looped # with plainMargherita
+  # looped # with plainMargherita # closed
 </code></pre>
 
 <pre class="compiler">[1 of 2] Compiling Order

@@ -1663,8 +1663,8 @@ foreign import openMenuAnchoredTo :: Node -> Node -> Effect Unit
 -- | typeface is set to the type scale's plain face, a touch press the
 -- | catalogue's ripple would hold for good is released, and the app then
 -- | mounts as `PUI.Web.HTML.body` does — same signature, same closed-app
--- | demand (`PUI Web {} o`). Nothing runs at import time (guardrails L11).
-body :: forall o. PUI Web {} o -> Effect Unit
+-- | demand (`PUI Web {} []`). Nothing runs at import time (guardrails L11).
+body :: PUI Web {} [] -> Effect Unit
 body ui = do
   adoptTypescale
   ensureStyle "md3-body" bodyCss

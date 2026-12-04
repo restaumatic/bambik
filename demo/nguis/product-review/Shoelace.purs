@@ -5,7 +5,7 @@ import Prelude (($), (#), Unit)
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import ProductReview (freshImpression, previewLine, submitReview)
-import PUI (action, captured, looped, stepped, with)
+import PUI (action, captured, closed, looped, stepped, with)
 import PUI.Web (text)
 import PUI.Web.HTML (p)
 import PUI.Web.Shoelace (body, button, card, divider, indeterminateLinearProgress, option, rating, select, textArea, textField, toast, toggleSwitch)
@@ -28,4 +28,4 @@ productReview =
       button @"Submit review"
       indeterminateLinearProgress # action @"Submit review" submitReview
       toast @"Review submitted" captured ) # stepped
-  # looped # with freshImpression
+  # looped # with freshImpression # closed

@@ -6,7 +6,7 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (foldInto, gatheredOf, looped, reset, stepped, with)
+import PUI (closed, foldInto, gatheredOf, looped, reset, stepped, with)
 import PUI.Web (attrWith, inCase, staticText, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body, button', headlineSmall, tile)
@@ -27,7 +27,7 @@ ticTacToe =
       VariantToRecord.do
         foldInto @"Cell claimed" claimCell
         reset @"New game" openingPosition ) # stepped
-  # looped # with openingPosition
+  # looped # with openingPosition # closed
 
 cellFace
   :: { key :: Int

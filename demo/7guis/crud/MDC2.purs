@@ -6,7 +6,7 @@ import Crud (createPerson, deletePerson, entries, filterChanged, freshCatalogue,
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (fold, foldInto, looped, settled, stepped, with)
+import PUI (closed, fold, foldInto, looped, settled, stepped, with)
 import PUI.Web (providedAt, text)
 import PUI.Web.MDC2 (body, button, filledTextField, listOf')
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -28,4 +28,4 @@ crud =
         fold @"Create" createPerson
         fold @"Update" updatePerson
         fold @"Delete" deletePerson ) # stepped
-  # looped # with freshCatalogue
+  # looped # with freshCatalogue # closed

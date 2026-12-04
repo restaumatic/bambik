@@ -80,7 +80,7 @@ import Data.Foldable (for_)
 import Data.Maybe (Maybe(..), fromMaybe, isNothing)
 import Data.Number (fromString) as Number
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Variant (inj, match)
+import Data.Variant (case_, inj, match)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
@@ -574,24 +574,27 @@ h6 :: Ocular (PUI Web)
 h6 = el "h6"
 
 -- | Mount the app in the page's `<body>` — the one call an application
--- | makes: `body $ … # looped # with freshCount` (counter). The plain-HTML
+-- | makes: `body $ … # looped # with freshCount # closed` (counter). The plain-HTML
 -- | floor's entry; every design-system module exports a `body` of the same
 -- | signature that first dresses the page for its catalogue and then
 -- | mounts here, so no vocabulary acts on the page at import time
--- | (guardrails L11). The app must be closed to `{}`: a knot left unprimed
--- | is a compile error here naming the missing fields (L7). Mounting
+-- | (guardrails L11). The app must be closed at both ends, `PUI Web {}
+-- | []`, as a program is an `Effect Unit`: a knot left unprimed is a
+-- | compile error here naming the missing fields, and an event left
+-- | unheard is one at `closed` (L7). Nothing is discarded at mount: the
+-- | listener is `case_`. Mounting
 -- | registers the wiring and then feeds `{}` **once**, the terminal
 -- | record's one value: a `{}`-input display renders on that feed; a point
 -- | (`announce`, `with`) has already answered at registration and, by
 -- | Repetition at `{}`, has nothing more to say.
-body :: forall o. PUI Web {} o -> Effect Unit
+body :: PUI Web {} [] -> Effect Unit
 body ui = do
   adoptHostDiagnostics
   node <- documentBody
   runDomInNode node do
     { toUser, fromUser } <- handles ui
     liftEffect do
-      fromUser \_ -> pure unit
+      fromUser case_
       toUser {}
 
 -- | Mount a UI component into an existing element rather than taking over the

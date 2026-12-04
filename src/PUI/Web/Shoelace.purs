@@ -425,7 +425,7 @@ foreign import optionValue :: String -> String
 -- | — where `sl-rating`'s stars and the alert icons are fetched from, the
 -- | CDN release matching the bundled components. Nothing runs at import
 -- | time (guardrails L11).
-body :: forall o. PUI Web {} o -> Effect Unit
+body :: PUI Web {} [] -> Effect Unit
 body ui = do
   adoptIconBasePath
   HTML.body ui

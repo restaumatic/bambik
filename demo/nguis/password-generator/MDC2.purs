@@ -4,7 +4,7 @@ import Prelude (Unit, (#), ($), (>>>))
 
 import Effect (Effect)
 import PasswordGenerator (characterKinds, samplePassword, strengthLine, strongMixRecipe)
-import PUI (action, capture, looped, stepped, with)
+import PUI (action, capture, closed, looped, stepped, with)
 import PUI.Web (attr, provided, text, textAt)
 import PUI.Web.HTML (code)
 import PUI.Web.MDC2 (body, body2, button, indeterminateLinearProgress, slider, toggleSwitch)
@@ -24,4 +24,4 @@ passwordGenerator =
       button @"Generate" # provided @"chosen" characterKinds
       indeterminateLinearProgress # action @"Generate" samplePassword
       capture @"Password generated" ) # stepped
-  # looped # with strongMixRecipe
+  # looped # with strongMixRecipe # closed

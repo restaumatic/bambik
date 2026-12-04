@@ -5,7 +5,7 @@ import Prelude (Unit, show, (#), ($), (<>), (>>>))
 import Data.Variant (match)
 import Effect (Effect)
 import MarkdownPreviewer (parseMarkdown, welcomeDocument)
-import PUI (looped, PUI, with)
+import PUI (closed, looped, PUI, with)
 import PUI.Web (Web, dynamic, each, el, staticText, (:=))
 import PUI.Web.HTML (blockquote, code, em, li, p, strong, ul)
 import PUI.Web.MDC3 (body, filledTextArea, layoutCell, layoutGrid)
@@ -16,7 +16,7 @@ markdownPreviewer =
   body $ layoutGrid $ Semigroupoid.do
     layoutCell 6 $ filledTextArea @"Source" { columns: 60, rows: 24 }
     layoutCell 6 $ dynamic documentView
-  # looped # with welcomeDocument
+  # looped # with welcomeDocument # closed
 
 documentView :: { "Source" :: String } -> PUI Web {} {}
 documentView document = each (parseMarkdown document) blockView

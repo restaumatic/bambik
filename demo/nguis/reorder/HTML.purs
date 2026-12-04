@@ -5,7 +5,7 @@ import Prelude ((#), ($), (>>>), Unit)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (actedAt, action, capture, fold, looped, static, stepped, with)
+import PUI (actedAt, action, capture, closed, fold, looped, static, stepped, with)
 import PUI.Web (el, staticText, textAt, (:=))
 import PUI.Web.HTML (body, button, dd, div, dl, dt, h3, indeterminateLinearProgress, input, label)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -32,4 +32,4 @@ reorder =
         ( Semigroupoid.do
           indeterminateLinearProgress # action @"Shuffle" shuffleSetlist
           capture @"Setlist shuffled" ) ) # stepped
-  # looped # with openingSetlist
+  # looped # with openingSetlist # closed

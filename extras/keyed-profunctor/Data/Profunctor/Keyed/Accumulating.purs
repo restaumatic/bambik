@@ -67,8 +67,7 @@ accumulated :: forall @l r r1 p k b1 b2. Accumulating p => IsSymbol l => Cons l 
 accumulated w = withStructuralOrd @k (dimap (keyed @l) (map (keyRestored @l)) (accumulating w))
 
 -- | `accumulated` over a projection of the fed value to one entity
--- | (`( listItem $ text scoreLine ) # accumulatedOf @"team" goal`,
--- | scoreboard).
+-- | (`( listItem $ text scoreLine ) # accumulatedOf @"team" goal`).
 accumulatedOf :: forall @l r r1 p k b1 b2 a. Accumulating p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a (Array { | r1 })
 accumulatedOf f w = lcmap f (accumulated @l w)
 

@@ -29,8 +29,8 @@ bookingState trip = if bookable trip then .bookable {} else .unbookable {}
 
 bookingLine :: Trip -> String
 bookingLine { "Flight type": flightType, "Start date": out, "Return date": back } = flightType # match
-  { "one-way flight": \_ -> "You are going to book a one-way flight on " <> out <> "."
-  , "return flight": \_ -> "You are going to book a return flight on " <> out <> ", returning on " <> back <> "."
+  { "one-way flight": \_ -> "You have booked a one-way flight on " <> out <> "."
+  , "return flight": \_ -> "You have booked a return flight on " <> out <> ", returning on " <> back <> "."
   }
 
 invalidity :: String -> String

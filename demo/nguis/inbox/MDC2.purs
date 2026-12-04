@@ -6,7 +6,7 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
 import Inbox (composeMessage, deleteMessage, deletionLine, fromLine, highlighted, inboxState, messageLine, mondayMail, openMessage, openMessages, sortBySender, sortBySubject, sortUnreadFirst, unreadLine)
-import PUI (fold, foldInto, gatheredOf, looped, stepped, with)
+import PUI (closed, fold, foldInto, gatheredOf, looped, stepped, with)
 import PUI.Web (inCase, staticText, text, textAt)
 import PUI.Web.HTML (div, span)
 import PUI.Web.MDC2 (banner, body, body1, body2, caption, confirmed, fab, headline6, iconButton, listOfAt', menu, menuItem)
@@ -39,4 +39,4 @@ inbox =
         fold @"By sender" sortBySender
         fold @"By subject" sortBySubject
         fold @"Unread first" sortUnreadFirst ) # stepped
-  # looped # with mondayMail
+  # looped # with mondayMail # closed

@@ -5,7 +5,7 @@ import Prelude (($), (#), Unit)
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import LoanCalculator (applyForLoan, cityCarLoan, interestShare, monthlyLine, rateLine, totalInterestLine)
-import PUI (action, kept, looped, stepped, with)
+import PUI (action, closed, kept, looped, stepped, with)
 import PUI.Web (staticText, text)
 import PUI.Web.Bootstrap (body, button, card, indeterminateLinearProgress, listGroup, listGroupItem, option, progress, select, sliderLive', textField, toast, toggleSwitch)
 import PUI.Web.HTML (div)
@@ -34,4 +34,4 @@ loanCalculator =
       button @"Apply for this loan"
       indeterminateLinearProgress # action @"Apply for this loan" applyForLoan
       toast @"Application received" kept ) # stepped
-  # looped # with cityCarLoan
+  # looped # with cityCarLoan # closed

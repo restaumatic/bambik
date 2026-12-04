@@ -42,7 +42,8 @@ whichever twin matches your design system.
   qualified `do` block ([The pipeline](#the-pipeline)).
 - **knot** — the app's one loop, `# looped`, closed with its **seed**,
   the model's value at start (`# looped # with freshCount`); the seed's
-  signature is the model row.
+  signature is the model row. The app's last word is `# closed`: the
+  model is let go and nothing leaves.
 - **pane** — a component that exists only while the model is in one
   case (`# provided @"bookable" bookingState`).
 - **ocular** — a wrapper that shows content and changes no data: an
@@ -196,7 +197,7 @@ index from the line you need to the word and a demo that writes it.
 | a list whose elements emit | `tile @"Key entered" @"key" ( … ) # gatheredOf @"key" (const keyPad)`; over a stored array `# gatheredAt @"key" @"cells"` | calculator, tic-tac-toe; cells |
 | a filter, a sort or a pick of a stored array, its rows edited in place | `( … iconToggle @"Favorite" … ) # actedWithin @"title" @"movies" visibleMovies`; the picked row's form, `( … ) # actedWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
 | a projection that reshapes its rows, its elements edited | `editsOf @l @k proj editor`, folded by `foldInto @l f` | no demo; `PUI` |
-| one entity at a time, each shown by its key | `( listItem $ text flightLine ) # dispatchedOf @"code" arrival`; the array of them `# accumulatedOf @"team" goal` | departures, scoreboard |
+| one entity at a time, each shown by its key | `( listItem $ text flightLine ) # dispatchedOf @"code" arrival`; the array of them `# accumulatedOf @"team" goal` | departures; the array form has no demo |
 | a value the user gives through the platform, owning its field | `filePicked @"Photo"`, below a line `# supplied` | incident-report |
 | a line that shows a fact of the environment: no model field | `( h2 $ text whereLine ) # geolocated @"position"`; likewise `online`, `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`; `# timeZone @"zone" # timestamped @"time" clockPeriod`, the zone re-read on each beat | here-and-now, incident-report |
 | an event that carries where the device was | `button @"File the report" # geolocating @"position"`, the place a field of the event | incident-report |
@@ -253,7 +254,7 @@ Facts the table cannot hold:
 ## App shape
 
 An app is one loop through the four shapes, tied once by `# looped #
-with seed`:
+with seed` and ended by `# closed`:
 
 ```purescript
 Semigroupoid.do
@@ -269,7 +270,7 @@ Semigroupoid.do
       ( Semigroupoid.do                       --   an effect on a case, folded by its outcome's status
         indeterminateLinearProgress # action @"Place order" placeOrder
         snackbar @"Order placed" (const usualOrder) ) ) # stepped
-# looped # with seed
+# looped # with seed # closed
 ```
 
 - The event path — emitters, dialogs, folds — is one line of the body,
@@ -284,6 +285,15 @@ Semigroupoid.do
   at `body` naming the missing fields. A load before the knot is a path
   of its own, closed by `# landed`; its outcome is the model the knot
   loops, so that knot takes no seed (order-form).
+- `# closed` is the app's last word: `body` takes an application with
+  nothing left to supply and nothing left to hear, as a program is an
+  `Effect Unit`. It lets a **record** go — the model after the knot, the
+  row a knotless flow ends in (`# with invitation # closed`, potluck) —
+  and takes nothing else, so an event that would leave the app unheard
+  is a compile error at `closed`: fold it on an event path, or end it
+  with `# acknowledged`. An app whose last line already ends every
+  case takes no `# closed` (flight-booker's `( modal @"Book" $ … ) #
+  acknowledged`, incident-report).
 - **A form is the exception to the loop.** When nothing in the logic
   writes into a field — no load, reset, fold or normalizer touches it,
   and every editor exists unconditionally — the form needs no knot and
@@ -309,7 +319,8 @@ Semigroupoid.do
 | an action that retries until it succeeds | payment (`chargeFlaky`) |
 | a running maximum, a wizard's step, a counter: model fields | auction (`settled raiseTop`), checkout (`stepper @"step"`), ticket-dispenser |
 | a reusable sub-form over a sub-record; an event intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox |
-| keyed event streams | departures (`dispatchedOf`), scoreboard (`accumulatedOf`) |
+| a keyed event stream | departures (`dispatchedOf`) |
+| a clock folded into a stored list | scoreboard (`foldInto @"Clock ticked" goalScored`, `actedAt @"team" @"scores"`) |
 
 ## Conditional visibility
 
@@ -598,7 +609,7 @@ With the watch build running ([building.md](building.md)):
    hole; every other value — a copy function, a handler, a classifier,
    an action, the seed — starts as a typed hole, any name after `?`
    (`text ?countLine`; `fold @"Count" ?increment`; `# looped # with
-   ?freshCount`). A hole fails the build by design.
+   ?freshCount # closed`). A hole fails the build by design.
 2. **Read the holes.** The compiler reports one declaration's holes per
    build, each at its full inferred type, and a last message lists them
    all with one numbering of the unknowns across them. Counter's three:
@@ -703,6 +714,8 @@ in the message, the one the line wants and the one it got, and look
 | the model row against `()` | the whole app expression | the loop has no seed: the entry feeds only `{}` | close the loop with `# with seed` (counter) |
 | the model row against `( event :: …, model :: … )` | the event line | a handler and its fold word disagree: `fold @l f` hands `f` the model alone, `foldInto @l f` one record, `{ event, model }` | match the word to the handler: `fold` for `model -> model` (counter's `increment`), `foldInto` for `{ event, model } -> model` (crud's `pick`) |
 | `Function …` against `Record` | the line after the event path, or the knot (`looped`) when the path is the body's last line | the event path is not closed: bare folds release a step, `model -> model`, where the next line and the knot take a row | close the path, `( … ) # stepped` (counter) |
+| `Record` against `Variant`, the model row against `Variant ()` | the whole app expression | the app is not ended: its last row still leaves it | end it with `# closed` (counter) |
+| `Variant` against `Record` | `closed` | an event leaves the app unheard: the last line emits and nothing folds it | fold it on an event path, `( … ) # stepped`, or end it with a message, `( modal @l $ … ) # acknowledged` (flight-booker) |
 | `( "Count" :: … )` against `( "Cout" :: … )` | the fold | one case spelled two ways | spell the case the same on the emitter and its fold |
 | `( "Reset" :: … )` against `( … )` | the first line of the emitter block | no fold handles the case | add its fold to the fold block, silent if nothing needs telling (ticker's `fold @"Clock ticked" tick`), or remove the emitter |
 | `( "Undo" :: … )` against `( … )` | the first line of the fold block | a fold for a case nothing emits | remove the fold, or add the emitter it was written for |
@@ -769,8 +782,8 @@ contract, but about appearance, not meaning.
 - **Closing parens and `#` chains never start a line.** A trailing
   chain stays at the end of the component's last line, nested closers
   cascading onto it (`fold @"Count" increment ) # stepped`). The
-  exception is the knot's closer, `# looped # with seed` / `# with
-  seed`, on its own line.
+  exception is the app's closer, `# looped # with seed # closed` /
+  `# with seed # closed` / `# closed`, on its own line.
 - **A long signature breaks** at 100 columns: the name on its own line,
   `::` and each `->` leading a line beneath it, a record or variant too
   long for its line one field per line under its bracket (cells).

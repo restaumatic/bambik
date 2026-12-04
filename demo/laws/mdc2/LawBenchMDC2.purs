@@ -4,14 +4,14 @@ import Prelude
 
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import PUI (acknowledged, PUI)
+import PUI (acknowledged, closed, PUI)
 import LawBench (bench, benchStep, runBench)
 import PUI.Web (Web, text, staticText, textAt)
 import PUI.Web.MDC2 (body, confirmed, button, button', checkbox, debouncedTextField, fab, filledIntegerField, filledNumberField, filledTextArea, filledTextField, filterChip, group, iconButton, iconButton', iconToggle, imagePane, indeterminateCircularProgress, indeterminateLinearProgress, linearProgress, listOf, listOfAt, menuItem, option, outlinedButton, outlinedIntegerField, outlinedNumberField, outlinedTextField, radio, radioButton, radioButtonOptional, radioButtonUnpicked, rangeSlider, rangeSliderLive, segment, segmentedButton, segmentedButtonOptional, segmentedButtonUnpicked, select, select', selectOptional, selectUnpicked, slider, sliderLive, snackbar, tab, tab', tabBar, textButton, toggleSwitch, modal)
 
 lawBenchMDC2 :: Effect Unit
 lawBenchMDC2 = do
-  body (staticText "Leaf-law bench · MDC2")
+  body (staticText "Leaf-law bench · MDC2" # closed)
   runBench
     [ bench "filledTextField" "×→×" texts (filledTextField @"Name")
     , bench "outlinedTextField" "×→×" texts (outlinedTextField @"Name")

@@ -4,7 +4,7 @@ import Prelude (Unit, (#), ($))
 
 import Effect (Effect)
 import Parcel (draftParcel, parcelLine)
-import PUI (looped, PUI, with)
+import PUI (closed, looped, PUI, with)
 import PUI.Web (Web, text)
 import PUI.Web.Bootstrap (body, group, textField)
 import PUI.Web.HTML (p)
@@ -16,7 +16,7 @@ parcel =
     textField @"Recipient"
     group @"Address" addressForm
     p $ text parcelLine
-  # looped # with draftParcel
+  # looped # with draftParcel # closed
 
 addressForm
   :: PUI Web { "City" :: String, "Street" :: String } { "City" :: String, "Street" :: String }

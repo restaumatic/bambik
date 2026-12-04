@@ -522,7 +522,7 @@ foreign import containsFocus :: Node -> Effect Boolean
 -- | signature, same closed-app demand), after setting the web light
 -- | theme's tokens (`--colorNeutral*`, `--fontFamilyBase`, …) on the
 -- | document. Nothing runs at import time (guardrails L11).
-body :: forall o. PUI Web {} o -> Effect Unit
+body :: PUI Web {} [] -> Effect Unit
 body ui = do
   adoptTheme
   HTML.body ui

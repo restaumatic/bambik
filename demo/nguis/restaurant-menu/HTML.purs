@@ -3,7 +3,7 @@ module RestaurantMenu.HTML (restaurantMenu) where
 import Prelude ((#), ($), (>>>), Unit, const)
 
 import Effect (Effect)
-import PUI (actedAt, actedOf, static)
+import PUI (actedAt, actedOf, closed, static)
 import PUI.Web (cl, staticText, text, textAt, (:=))
 import PUI.Web.HTML (a, article, blockquote, body, div, footer, h1, h2, h3, header, hr, li, p, section, span, ul)
 import PUI.Web.SVG as SVG
@@ -46,3 +46,4 @@ restaurantMenu =
         staticText "A static page composed from HTML oculars with "
         a >>> "href" := "https://github.com/restaumatic/bambik" >>> "target" := "_blank" $ staticText "Bambik"
         staticText " — no Material components, just structure."
+  # closed

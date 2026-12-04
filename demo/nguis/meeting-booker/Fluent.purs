@@ -5,7 +5,7 @@ import Prelude (($), (#), Unit)
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import MeetingBooker (blankBooking, bookRoom, plan, planLine, roomStars, seatOccupancy, seatsInRoom)
-import PUI (action, kept, looped, settled, stepped, with)
+import PUI (action, closed, kept, looped, settled, stepped, with)
 import PUI.Web (inCaseAt, provided, staticText, text)
 import PUI.Web.Fluent (body, body1, button, caption1, card, divider, dropdownOptional, dropdownUnpicked, indeterminateLinearProgress, messageBar, option, progressBar, radio, radioGroupUnpicked, ratingDisplay, slider, textField, toggleSwitch)
 import PUI.Web.HTML (div)
@@ -40,4 +40,4 @@ meetingBooker =
         button @"Book the room" ) # provided @"complete" plan
       indeterminateLinearProgress # action @"Book the room" bookRoom
       messageBar @"Room booked" kept ) # stepped
-  # looped # with blankBooking
+  # looped # with blankBooking # closed

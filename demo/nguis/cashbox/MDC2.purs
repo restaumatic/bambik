@@ -6,7 +6,7 @@ import Cashbox (balanceLine, openedTill, payCourier, payoutLine, refundLine, ref
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (fold, looped, stepped, with)
+import PUI (closed, fold, looped, stepped, with)
 import PUI.Web (text)
 import PUI.Web.MDC2 (body, body1, button', confirmed, headline6)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -26,4 +26,4 @@ cashbox =
         fold @"Refund a customer" refundStandard
         fold @"Pay the courier" payCourier
         fold @"Take a deposit" takeDeposit ) # stepped
-  # looped # with openedTill
+  # looped # with openedTill # closed

@@ -112,6 +112,7 @@ module PUI
   , debounced
   , editsOf
   , with
+  , closed
   , looped
   , inCase
   , inCaseAt
@@ -814,6 +815,25 @@ seeded a = dimap Right (either identity identity) (left (announce a))
 -- | the one self-pointed record, which `body` demands.
 with :: forall a m b r. Applicative m => a -> PUI m a b -> PUI m { | r } b
 with a w = lcmap (const {}) (announce a >>> w)
+
+-- | A chain **closed**: the row it ends in is let go and nothing leaves —
+-- | `with`'s mirror, the last word of an application (`# looped # with
+-- | seed # closed`, the app shape; `# closed` under a knotless flow).
+-- | `with` enters from `{}` with a value, the point; this exits into `[]`
+-- | with none, `silent` composed after the chain, and `body` demands both
+-- | ends: `PUI Web {} []`, the application with nothing left to supply
+-- | and nothing left to hear. It takes a **record**: a model that leaves
+-- | is state with no reader, and letting it go loses nothing, while an
+-- | event that leaves is an occurrence nobody heard, so a chain ending in
+-- | a variant with a case left is a type error at this word, `Variant`
+-- | against `Record` — fold the cases (`# stepped`, `# landed`) or end
+-- | them (`# acknowledged`). A
+-- | chain already at `[]` is closed and takes no word. Laws: **silence**
+-- | — whatever the chain releases, at registration or after, nothing is
+-- | emitted; **transparency** — the chain is registered and fed exactly
+-- | as it is without the word.
+closed :: forall m a r. Applicative m => PUI m a { | r } -> PUI m a (Variant ())
+closed w = w >>> silent
 
 -- | **The knot** — the point's sibling: the point says *a beginning
 -- | exists* (one registration moment), the knot says *feedback exists* (an
@@ -1848,7 +1868,9 @@ continued exit leaf = onCase @l $ dimap (inj (Proxy @l)) (exit <<< on (Proxy @l)
 -- | the one stage into `[]`, the variant with no case, and the point's
 -- | mirror (`announce a` leaves `{}` and needs a value; this enters `[]`
 -- | and needs none). `rmap case_` places it at any variant row
--- | (`acknowledged`'s exit); it is `×→+`'s unit (guardrails L5).
+-- | (`acknowledged`'s exit); it is `×→+`'s unit (guardrails L5), and what
+-- | `closed` composes after an application. Private: a view reaches `[]`
+-- | by `closed` or `acknowledged`.
 silent :: forall m a. Applicative m => PUI m a (Variant ())
 silent = PUI $ pure \_ -> pure mempty
 

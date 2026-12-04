@@ -21,7 +21,7 @@
 // `seed` names an initial model: a value of the app's `<App>.Fixtures`
 // (diner's Fixtures.purs) or of its view model module — prepared data,
 // compiled. Each (part, seed) is mounted as an app of its own, `body $ part
-// # looped # with seed`, compiled into .part/ (gitignored) against a copy
+// # looped # with seed # closed`, compiled into .part/ (gitignored) against a copy
 // of output/, and every test runs on a fresh page.
 //
 // The view's own tests, `test/View.test.mjs` beside `View.purs`, run the
@@ -122,11 +122,11 @@ for (const s of suites) for (const t of s.tests) {
   const from = seedModule(t.seed)
   writeFileSync(`${out}/src/${name}.purs`, [
     `module PartMain.${name} (main) where`, '',
-    'import Prelude', 'import Effect (Effect)', 'import PUI (looped, with)',
+    'import Prelude', 'import Effect (Effect)', 'import PUI (closed, looped, with)',
     `import PUI.Web.${labels[demo.variant]} (body)`,
     `import ${from} as Seed`, `import ${s.part} as Part`, '',
     'main :: Effect Unit',
-    `main = body $ Part.${s.fn} # looped # with Seed.${t.seed}`, '',
+    `main = body $ Part.${s.fn} # looped # with Seed.${t.seed} # closed`, '',
   ].join('\n'))
 }
 if (!existsSync(`${out}/output`)) cpSync('output', `${out}/output`, { recursive: true })

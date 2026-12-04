@@ -3,7 +3,7 @@ module TemperatureConverter.HTML (temperatureConverter) where
 import Prelude (Unit, (#), ($))
 
 import Effect (Effect)
-import PUI (looped, settled, with)
+import PUI (closed, looped, settled, with)
 import PUI.Web (staticText)
 import PUI.Web.HTML (body, div, input, label, p)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -18,4 +18,4 @@ temperatureConverter =
     ( p $ label $ Semigroupoid.do
       staticText "°F "
       input @"Fahrenheit" "text" ) # settled fromFahrenheit
-  # looped # with blankTemperatures
+  # looped # with blankTemperatures # closed

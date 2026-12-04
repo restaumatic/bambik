@@ -71,8 +71,8 @@
       <ul>
         <li>Never import the ecosystem's <code>Data.Profunctor</code>; a reshaping rides a word's argument (<code>actedOf @l rowsOf</code>). State lives in the model, and an application has one knot, <code># looped</code>, around everything that changes it. Stock components only; custom style only for data-driven graphics.</li>
         <li>No comments in a view; the view model says in <code>-- |</code> comments what each type and function means in the domain. Explicit imports, <code>Prelude</code> included.</li>
-        <li>A line leads with what is seen, via <code>$</code> (<code>headline4 $ text countLine</code>, never parentheses), and trails with data words, via <code>#</code> (<code>( headlineSmall $ text wonLine ) # inCase @"won" gameOutcome</code>); a decorator trails its element. Two-space indentation; a closer or <code>#</code> chain never starts a line, except the knot's closer (<code># looped # with seed</code>) and that of a broken row; a signature too long for its line takes one field per line.</li>
-        <li>Pipeline order: load, form, live summary, events, actions with their statuses, closed by the seed. The entry is <code>body $ …</code>; the page supplies the surface.</li>
+        <li>A line leads with what is seen, via <code>$</code> (<code>headline4 $ text countLine</code>, never parentheses), and trails with data words, via <code>#</code> (<code>( headlineSmall $ text wonLine ) # inCase @"won" gameOutcome</code>); a decorator trails its element. Two-space indentation; a closer or <code>#</code> chain never starts a line, except the app's closer (<code># looped # with seed # closed</code>) and that of a broken row; a signature too long for its line takes one field per line.</li>
+        <li>Pipeline order: load, form, live summary, events, actions with their statuses, closed by the seed and ended by <code># closed</code>, after which nothing leaves the application: an event left unheard there is a compile error. The entry is <code>body $ …</code>; the page supplies the surface.</li>
       </ul>
 
       <h3>Compiler</h3>

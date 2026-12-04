@@ -3,7 +3,7 @@ module Timer.Fluent (timer) where
 import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
-import PUI (foldInto, looped, settled, stepped, with)
+import PUI (closed, foldInto, looped, settled, stepped, with)
 import PUI.Web (text, timed, timing, timingEdits)
 import PUI.Web.Fluent (body, body1, button, progressBar, slider)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -19,4 +19,4 @@ timer =
     ( Semigroupoid.do
       button @"Reset" # timing @"time"
       foldInto @"Reset" restarted ) # stepped
-  # looped # with tenSecondFreshTimer
+  # looped # with tenSecondFreshTimer # closed

@@ -6,7 +6,7 @@ import CircleDrawer (adjustDiameter, canvasCircles, circleFill, clickCanvas, clo
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (actedOf, fold, foldInto, looped, settled, stepped, with)
+import PUI (actedOf, closed, fold, foldInto, looped, settled, stepped, with)
 import PUI.Web (attrAt, attrWith, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, providedAt, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC2 (body, button', card, cardActions, sliderLive, subtitle1, textButton)
@@ -41,7 +41,7 @@ circleDrawer =
         fold @"Close" closeAdjustment
         fold @"Undo" undo
         fold @"Redo" redo ) # stepped
-  # looped # with emptyCanvas
+  # looped # with emptyCanvas # closed
 
 canvasFace :: String
 canvasFace = "border: 1px solid #ccc; display: block; margin: 10px 0; background: white; width: 100%; height: auto; touch-action: none;"

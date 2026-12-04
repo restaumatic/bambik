@@ -1863,8 +1863,8 @@ foreign import material
 -- | typography baseline (`mdc-typography`) goes on the page body, so plain
 -- | text between components rides the type scale too, and the app then
 -- | mounts as `PUI.Web.HTML.body` does — same signature, same closed-app
--- | demand (`PUI Web {} o`). Nothing runs at import time (guardrails L11).
-body :: forall o. PUI Web {} o -> Effect Unit
+-- | demand (`PUI Web {} []`). Nothing runs at import time (guardrails L11).
+body :: PUI Web {} [] -> Effect Unit
 body ui = do
   page <- documentBody
   addClass page "mdc-typography"

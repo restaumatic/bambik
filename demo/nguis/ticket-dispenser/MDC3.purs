@@ -3,7 +3,7 @@ module TicketDispenser.MDC3 (ticketDispenser) where
 import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
-import PUI (fold, looped, stepped, with)
+import PUI (closed, fold, looped, stepped, with)
 import PUI.Web (inCaseAt, staticText, text)
 import PUI.Web.MDC3 (body, bodyMedium, button, displaySmall)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -21,4 +21,4 @@ ticketDispenser =
     ( Semigroupoid.do
       button @"Take a number"
       fold @"Take a number" issue ) # stepped
-  # looped # with emptyQueue
+  # looped # with emptyQueue # closed

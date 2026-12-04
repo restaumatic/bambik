@@ -4,7 +4,7 @@ import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Effect (Effect)
-import PUI (acknowledged, action, continued, foldInto, looped, stepped, with)
+import PUI (acknowledged, action, closed, continued, foldInto, looped, stepped, with)
 import PUI.Web (text)
 import PUI.Web.MDC2 (body, body1, caption, headline1, headline5, iconButton, indeterminateCircularProgress, listOf', modal)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -25,4 +25,4 @@ weather =
       indeterminateCircularProgress # action @"Forecast requested" fetchReport
       ( modal @"Weather warning" $ body1 $ text warningLine ) # continued asForecast
       foldInto @"Forecast fetched" rememberReport ) # stepped
-  # looped # with warsawBulletin
+  # looped # with warsawBulletin # closed

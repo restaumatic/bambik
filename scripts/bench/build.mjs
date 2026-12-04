@@ -38,7 +38,7 @@ const source = m => {
     'import Data.Profunctor.Row.VariantToVariant as VariantToVariant',
     'import Diner.Fixtures (busyWith)',
     'import Diner.Service (standardLoad)',
-    'import PUI (looped, with)',
+    'import PUI (closed, looped, with)',
     'import PUI.Web (inCaseAt)',
     'import PUI.Web.MDC3 (body, tab, tabBar)',
     'import QualifiedDo.Semigroupoid as Semigroupoid',
@@ -46,7 +46,7 @@ const source = m => {
   if (m.kind === 'station') {
     const s = stations[m.part]
     return [...head, ...imports, `import Diner.View.${m.part} as Part`, '', 'main :: Effect Unit', 'main =',
-      '  body $', '    ( Semigroupoid.do', `      Part.${s.fn}`, `    ) # looped # with ${seed(s.tab)}`, '',
+      '  body $', '    ( Semigroupoid.do', `      Part.${s.fn}`, `    ) # looped # with ${seed(s.tab)} # closed`, '',
     ].join('\n')
   }
   const parts = Object.entries(stations)
@@ -54,7 +54,7 @@ const source = m => {
     '  body $', '    ( Semigroupoid.do', '      tabBar @"Stanowisko" $ VariantToVariant.do',
     ...parts.map(([, s]) => `        tab @"${s.tab}"`),
     ...parts.map(([part, s]) => `      ${part}.${s.fn} # inCaseAt @"${s.tab}" @"Stanowisko"`),
-    `    ) # looped # with ${seed('Sala')}`, '',
+    `    ) # looped # with ${seed('Sala')} # closed`, '',
   ].join('\n')
 }
 

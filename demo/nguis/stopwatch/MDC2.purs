@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (actedOf, fold, foldInto, looped, stepped, with)
+import PUI (actedOf, closed, fold, foldInto, looped, stepped, with)
 import PUI.Web (providedAt, text, timed, timing)
 import PUI.Web.HTML (li, ul)
 import PUI.Web.MDC2 (body, button', headline3)
@@ -28,4 +28,4 @@ stopwatch =
         foldInto @"Lap" recordLap
         fold @"Reset" clearStopwatch ) # stepped
     ul $ ( li $ text lapLine ) # actedOf @"number" lapRows
-  # looped # with zeroedStopwatch
+  # looped # with zeroedStopwatch # closed

@@ -4,7 +4,7 @@ import Prelude (const, (#), ($), (<>), (>>>), Unit)
 
 import Calculator (blankTally, isFunctionKey, isOperatorKey, keyPad, pressKey)
 import Effect (Effect)
-import PUI (foldInto, gatheredOf, looped, stepped, with)
+import PUI (closed, foldInto, gatheredOf, looped, stepped, with)
 import PUI.Web (attrWith, inCaseAt, staticText, textAt, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body, tile)
@@ -20,7 +20,7 @@ calculator =
       div >>> "style" := "display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;" $
         ( tile @"Key entered" @"key" $ textAt @"key" ) # attrWith "style" keyFace # gatheredOf @"key" (const keyPad)
       foldInto @"Key entered" pressKey ) # stepped
-  # looped # with blankTally
+  # looped # with blankTally # closed
 
 readoutFace :: String
 readoutFace =

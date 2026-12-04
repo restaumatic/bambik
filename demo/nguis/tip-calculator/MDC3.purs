@@ -3,7 +3,7 @@ module TipCalculator.MDC3 (tipCalculator) where
 import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
-import PUI (looped, with)
+import PUI (closed, looped, with)
 import PUI.Web (text)
 import PUI.Web.HTML (rangeInput)
 import PUI.Web.MDC3 (body, bodyMedium, filledTextField, slider)
@@ -22,4 +22,4 @@ tipCalculator =
     bodyMedium $ text tipAmountLine
     bodyMedium $ text totalLine
     bodyMedium $ text perPersonLine
-  # looped # with dinnerBill
+  # looped # with dinnerBill # closed

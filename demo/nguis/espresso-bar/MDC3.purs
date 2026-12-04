@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import EspressoBar (caffeineFraction, cupLine, placeOrder, plainEspresso, theUsual, usualOrder)
-import PUI (action, fold, looped, stepped, with)
+import PUI (action, closed, fold, looped, stepped, with)
 import PUI.Web (staticText, text)
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body, bodyMedium, button', checkbox, chipSet, divider, filledTextField, filterChip, iconToggle, indeterminateLinearProgress, labelMedium, linearProgress, menu, menuItem, option, radio, radioButton, segment, segmentedButton, select, sliderLive, snackbar, tab, tabBar, toggleSwitch, tooltip, topAppBar)
@@ -58,4 +58,4 @@ espressoBar =
         ( Semigroupoid.do
           indeterminateLinearProgress # action @"Place order" placeOrder
           snackbar @"Order placed" (const usualOrder) ) ) # stepped
-  # looped # with usualOrder
+  # looped # with usualOrder # closed

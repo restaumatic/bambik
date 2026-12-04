@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (fold, foldInto, gatheredOf, looped, stepped, with)
+import PUI (closed, fold, foldInto, gatheredOf, looped, stepped, with)
 import PUI.Web (text, textAt)
 import PUI.Web.MDC2 (body, body1, button, columnHeader, dataCell, dataRow, dataTable, iconButton, listOf)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -34,4 +34,4 @@ shoppingCart =
         foldInto @"Unit added" addUnit
         foldInto @"Unit removed" removeUnit
         fold @"Empty cart" returnEverything ) # stepped
-  # looped # with morningShelf
+  # looped # with morningShelf # closed

@@ -7,7 +7,7 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import PUI (actedWithin, fold, foldInto, looped, stepped, with)
+import PUI (actedWithin, closed, fold, foldInto, looped, stepped, with)
 import PUI.Web (inCaseAt, providedAt, text)
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body, bodySmall, button', filledTextField, listOf', segment, segmentedButton)
@@ -35,4 +35,4 @@ contacts =
       VariantToRecord.do
         fold @"New contact" addContact
         fold @"Delete contact" removePicked ) # stepped
-  # looped # with addressBook
+  # looped # with addressBook # closed

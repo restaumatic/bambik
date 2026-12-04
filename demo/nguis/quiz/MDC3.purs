@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (foldInto, looped, reset, stepped, with)
+import PUI (closed, foldInto, looped, reset, stepped, with)
 import PUI.Web (provided, text, textAt)
 import PUI.Web.MDC3 (body, bodyLarge, button', headlineMedium, headlineSmall, linearProgress, listOf)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -27,4 +27,4 @@ quiz =
       VariantToRecord.do
         foldInto @"Question answered" answer
         reset @"Restart" freshQuizRun ) # stepped
-  # looped # with freshQuizRun
+  # looped # with freshQuizRun # closed

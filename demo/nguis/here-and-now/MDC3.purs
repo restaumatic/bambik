@@ -4,6 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
 import HereAndNow (clockPeriod, connectionLine, languageLine, motionLine, pointerLine, schemeLine, whenLine, whereLine, windowLine)
+import PUI (closed)
 import PUI.Web (colorScheme, geolocated, language, online, pointer, reducedMotion, text, timeZone, timestamped, viewport)
 import PUI.Web.MDC3 (body, bodyMedium, bodySmall, headlineSmall)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -19,3 +20,4 @@ hereAndNow =
     ( bodySmall $ text pointerLine ) # pointer @"pointer"
     ( bodySmall $ text windowLine ) # viewport @"window"
     ( bodySmall $ text languageLine ) # language @"language"
+  # closed

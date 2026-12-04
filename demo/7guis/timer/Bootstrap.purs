@@ -3,7 +3,7 @@ module Timer.Bootstrap (timer) where
 import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
-import PUI (foldInto, looped, settled, stepped, with)
+import PUI (closed, foldInto, looped, settled, stepped, with)
 import PUI.Web (text, timed, timing, timingEdits)
 import PUI.Web.Bootstrap (body, button, progress, sliderLive)
 import PUI.Web.HTML (p)
@@ -20,4 +20,4 @@ timer =
     ( Semigroupoid.do
       button @"Reset" # timing @"time"
       foldInto @"Reset" restarted ) # stepped
-  # looped # with tenSecondFreshTimer
+  # looped # with tenSecondFreshTimer # closed

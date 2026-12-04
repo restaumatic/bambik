@@ -16,7 +16,7 @@ counter =
     ( Semigroupoid.do
       button @"Count"
       fold @"Count" increment ) # stepped
-  # looped # with freshCount
+  # looped # with freshCount # closed
 ```
 
 ```purescript
@@ -36,7 +36,8 @@ Read top to bottom, the view is the screen: a heading showing
 `countLine` of the model, then a `Count` button whose press `increment`
 folds silently (the heading already shows the count) — the button and
 its fold one line of the body, closed by `# stepped` — the whole over
-the model `{ counted :: Int }` started at `freshCount`. The view names design
+the model `{ counted :: Int }` started at `freshCount`, and ended by
+`# closed`: nothing leaves the application. The view names design
 system words and view model values; the view model module is plain
 functions typed as the view reported them, unit-testable, importing no
 UI, its signatures read off the view (writing.md *Writing order*). What the screen reads is a

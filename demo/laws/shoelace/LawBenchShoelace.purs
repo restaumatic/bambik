@@ -5,13 +5,13 @@ import Prelude
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import LawBench (bench, benchStep, runBench)
-import PUI (acknowledged, PUI)
+import PUI (acknowledged, closed, PUI)
 import PUI.Web (Web, text, staticText)
 import PUI.Web.Shoelace (confirmed, body, button, group, indeterminateLinearProgress, option, progressBar, rating, select, selectOptional, selectUnpicked, sliderLive, textArea, textField, toast, toggleSwitch, modal)
 
 lawBenchShoelace :: Effect Unit
 lawBenchShoelace = do
-  body (staticText "Leaf-law bench · Shoelace")
+  body (staticText "Leaf-law bench · Shoelace" # closed)
   runBench
     [ bench "textField" "×→×" texts (textField @"Name")
     , bench "group" "×→×" grouped (group @"Customer" (textField @"Name"))

@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import PUI (action, kept, looped, stepped, with)
+import PUI (action, closed, kept, looped, stepped, with)
 import PUI.Web (inCase, provided, staticText, text)
 import PUI.Web.MDC2 (body, body2, button', checkbox, debouncedTextField, filledTextField, headline4, indeterminateLinearProgress, option, radio, radioButton, select, snackbar, subtitle2, tooltip)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -33,4 +33,4 @@ signupForm =
       button' @"Sign up" { icon: "person_add" } # provided @"ready" validation
       indeterminateLinearProgress # action @"Sign up" signUp
       snackbar @"Account created" kept ) # stepped
-  # looped # with newApplicant
+  # looped # with newApplicant # closed

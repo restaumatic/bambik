@@ -3,7 +3,7 @@ module TemperatureConverter.Fluent (temperatureConverter) where
 import Prelude (Unit, (#), ($))
 
 import Effect (Effect)
-import PUI (looped, settled, with)
+import PUI (closed, looped, settled, with)
 import PUI.Web.Fluent (body, textField)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import TemperatureConverter (blankTemperatures, fromCelsius, fromFahrenheit)
@@ -13,4 +13,4 @@ temperatureConverter =
   body $ Semigroupoid.do
     textField @"Celsius" # settled fromCelsius
     textField @"Fahrenheit" # settled fromFahrenheit
-  # looped # with blankTemperatures
+  # looped # with blankTemperatures # closed

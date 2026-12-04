@@ -5,9 +5,9 @@ import Prelude (Unit, (#), ($))
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import FlightBooker (bookingLine, bookingState, plannedTrip, returnDateInvalid, startDateInvalid)
-import PUI (looped, with)
+import PUI (acknowledged, looped, with)
 import PUI.Web (attrWith, inCaseAt, provided, text)
-import PUI.Web.MDC2 (body, body1, button', confirmed, filledTextField', option, select)
+import PUI.Web.MDC2 (body, body1, button', filledTextField', modal, option, select)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 flightBooker :: Effect Unit
@@ -21,4 +21,4 @@ flightBooker =
       filledTextField' @"Return date" { hint: "DD.MM.YYYY" } # attrWith "aria-invalid" returnDateInvalid # inCaseAt @"return flight" @"Flight type"
     ) # looped # with plannedTrip
     button' @"Book" { icon: "flight_takeoff" } # provided @"bookable" bookingState
-    confirmed @"Book" $ body1 $ text bookingLine
+    ( modal @"Book" $ body1 $ text bookingLine ) # acknowledged

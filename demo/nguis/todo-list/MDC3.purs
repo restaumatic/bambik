@@ -4,7 +4,7 @@ import Prelude ((#), ($), (>>>), Unit)
 
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import PUI (actedWithin, fold, looped, stepped, with)
+import PUI (actedWithin, closed, fold, looped, stepped, with)
 import PUI.Web (clWhen, text, textAt)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC3 (body, bodySmall, button, filledTextField', iconToggle, list, listItem, segment, segmentedButton)
@@ -30,4 +30,4 @@ todoList =
     ( Semigroupoid.do
       button @"Clear completed"
       fold @"Clear completed" clearCompleted ) # stepped
-  # looped # with weekendChores
+  # looped # with weekendChores # closed

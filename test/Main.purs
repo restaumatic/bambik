@@ -39,7 +39,7 @@ import Effect.Aff (delay, launchAff_)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (fromHandles, handles, PUI, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, capture, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
+import PUI (fromHandles, handles, PUI, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, capture, closed, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -681,6 +681,31 @@ main = do
     Ref.read ins >>= assertEqual "with: seed fed at registration" [ { n: 1 } ]
     m.toUser {}
     Ref.read ins >>= assertEqual "with: closed — the informationless {} feeds nothing further" [ { n: 1 } ]
+
+  -- closed (with's mirror, the exit into []): the chain is fed as it is
+  -- without the word, and nothing it releases — answering a feed, at
+  -- registration under a seed, or fired by hand — is emitted
+  do
+    ins <- Ref.new ([] :: Array { n :: Int })
+    gProp <- Ref.new Nothing
+    heard <- Ref.new 0
+    m <- handles (closed (with { n: 1 } (echoProbe identity ins gProp :: PUI Effect { n :: Int } { n :: Int })) :: PUI Effect {} [])
+    m.fromUser \_ -> Ref.modify_ (_ + 1) heard
+    Ref.read ins >>= assertEqual "closed/transparency: the seed reaches the chain at registration" [ { n: 1 } ]
+    m.toUser {}
+    fire gProp { n: 2 }
+    Ref.read ins >>= assertEqual "closed/transparency: the chain is fed nothing the word adds" [ { n: 1 } ]
+    Ref.read heard >>= assertEqual "closed/silence: nothing the chain releases is emitted" 0
+  do
+    ins <- Ref.new ([] :: Array { n :: Int })
+    gProp <- Ref.new Nothing
+    heard <- Ref.new 0
+    m <- handles (closed (echoProbe identity ins gProp :: PUI Effect { n :: Int } { n :: Int }))
+    m.fromUser \_ -> Ref.modify_ (_ + 1) heard
+    m.toUser { n: 3 }
+    m.toUser { n: 4 }
+    Ref.read ins >>= assertEqual "closed/transparency: every feed reaches the chain" [ { n: 3 }, { n: 4 } ]
+    Ref.read heard >>= assertEqual "closed/silence: an answered feed is not emitted" 0
 
   -- seeded (the pointedness primitive): one emission of the seed at
   -- registration, then a plain wire
