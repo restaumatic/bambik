@@ -21,6 +21,7 @@ module PUI.Web.HTML
   , article
   , aside
   , body
+  , mounted
   , button
   , blockquote
   , code
@@ -89,7 +90,7 @@ import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import Data.Profunctor.Row.VariantToVariant (focusCase)
 import PUI (fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
-import PUI.Web (chrome, fieldLeaf, Node, Web, adoptHostDiagnostics, onFilePicked, appendChild, attribute, createElementNS, documentBody, el, element, getValue, htmlNS, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
+import PUI.Web (chrome, fieldLeaf, Node, Web, adoptHostDiagnostics, pageReady, onFilePicked, appendChild, attribute, createElementNS, documentBody, el, element, getValue, htmlNS, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
 
@@ -588,14 +589,19 @@ h6 = el "h6"
 -- | (`announce`, `with`) has already answered at registration and, by
 -- | Repetition at `{}`, has nothing more to say.
 body :: PUI Web {} [] -> Effect Unit
-body ui = do
+body app = mounted (pageReady >>> app)
+
+-- | Mount a component closed to `[] → []` in the page's `<body>`:
+-- | registered and never fed — nothing can be, and nothing leaves. The
+-- | host supplies no beat; whatever starts the component stands at its
+-- | head as a pulse (`pageReady >>> app` is `body app`). Experiment.
+mounted :: PUI Web [] [] -> Effect Unit
+mounted ui = do
   adoptHostDiagnostics
   node <- documentBody
   runDomInNode node do
-    { toUser, fromUser } <- handles ui
-    liftEffect do
-      fromUser case_
-      toUser {}
+    { fromUser } <- handles ui
+    liftEffect $ fromUser case_
 
 -- | Mount a UI component into an existing element rather than taking over the
 -- | page — for embedding into a page bambik does not own. The starting value

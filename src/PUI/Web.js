@@ -622,6 +622,45 @@ const listening = (target, types, tell) => {
 
 export function isOnline() { return navigator.onLine; }
 
+// Pulses (experiment/pulse)
+
+// pageReadyWatch :: Effect Unit -> Effect (Effect Unit)
+// `window.__bambikReadyLate` defers the beat past registration even when
+// the document is ready: the experiment's switch for the timing question.
+export function pageReadyWatch(tell) {
+  return function () {
+    if (document.readyState === "loading") {
+      const handler = () => tell();
+      document.addEventListener("DOMContentLoaded", handler, { once: true });
+      return function () { document.removeEventListener("DOMContentLoaded", handler); };
+    }
+    if (window.__bambikReadyLate) {
+      const t = setTimeout(() => tell(), 0);
+      return function () { clearTimeout(t); };
+    }
+    tell();
+    return function () {};
+  };
+}
+
+// windowFocusWatch :: Effect Unit -> Effect (Effect Unit)
+export function windowFocusWatch(tell) {
+  return function () { return listening(window, ["focus"], tell); };
+}
+
+// sentinelWatch :: Node -> Effect Unit -> Effect (Effect Unit)
+export function sentinelWatch(node) {
+  return function (tell) {
+    return function () {
+      const observer = new IntersectionObserver(entries => {
+        for (const e of entries) if (e.isIntersecting) tell();
+      });
+      observer.observe(node);
+      return function () { observer.disconnect(); };
+    };
+  };
+}
+
 // onlineChanges :: Effect Unit -> Effect (Effect Unit)
 export function onlineChanges(tell) {
   return function () { return listening(window, ["online", "offline"], tell); };

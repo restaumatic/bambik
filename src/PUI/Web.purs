@@ -82,6 +82,10 @@ module PUI.Web
   , createTextNode
   , createCommentNode
   , adoptHostDiagnostics
+  , pulse
+  , pageReady
+  , windowFocused
+  , sentinel
   , documentBody
   , element
   , htmlNS
@@ -146,7 +150,7 @@ import Control.Monad.State (class MonadState, StateT, gets, modify_, runStateT)
 import ConvertableOptions (class ConvertOption)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Profunctor.Row.RecordToRecord (focusField)
-import Data.Variant (inj)
+import Data.Variant (case_, inj)
 import Type.Proxy (Proxy(..))
 import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), isNothing, maybe)
@@ -156,7 +160,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Interacting, Gesture(..), fromHandles, handles, reading, recordToRecordWiring, stamping, stampingEdits, class Hosting, class Scoped, Ocular, PUI, Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (class Interacting, Gesture(..), fromHandles, handles, reading, recordToRecordWiring, stamping, stampingEdits, class Hosting, class Scoped, Ocular, PUI, Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, scope, scopeActive, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -1133,6 +1137,43 @@ timingEdits = stampingEdits @l timeRun unwatched
 
 unwatched :: Effect Unit -> Effect (Effect Unit)
 unwatched _ = pure (pure unit)
+
+-- Pulses: the experiment at `[] → {}` (branch experiment/pulse)
+
+-- | A **pulse**: never fed, emitting `{}` each time `watch` tells — the
+-- | carrier's `[] → {}`, a subscription with no payload. Quiet while its
+-- | scope is suspended, ended when it is cancelled. Experiment.
+pulse :: (Effect Unit -> Effect (Effect Unit)) -> PUI Web [] {}
+pulse watch = fromHandles do
+  sc <- scope
+  pure
+    { toUser: case_
+    , fromUser: \prop -> do
+        stop <- watch do
+          active <- scopeActive sc
+          when active (prop {})
+        onCancel sc stop
+    }
+
+-- | The page **ready**: one beat when the document has been parsed —
+-- | `DOMContentLoaded`, or at registration when that has passed.
+pageReady :: PUI Web [] {}
+pageReady = pulse pageReadyWatch
+
+-- | The window **focused**: a beat each time the window gains focus.
+windowFocused :: PUI Web [] {}
+windowFocused = pulse windowFocusWatch
+
+-- | The **sentinel**: an empty element where the word stands, a beat each
+-- | time it scrolls into view (an `IntersectionObserver`).
+sentinel :: PUI Web [] {}
+sentinel = fromHandles do
+  node <- element "div" (gets _.parent)
+  handles (pulse (sentinelWatch node))
+
+foreign import pageReadyWatch :: Effect Unit -> Effect (Effect Unit)
+foreign import windowFocusWatch :: Effect Unit -> Effect (Effect Unit)
+foreign import sentinelWatch :: Node -> Effect Unit -> Effect (Effect Unit)
 
 -- Entry point
 

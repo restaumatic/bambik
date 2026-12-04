@@ -85,6 +85,17 @@ export const sets = {
   apps: {
     'diner': { variant: 'mdc3', view: 'View', lang: 'pl' },
   },
+  // experiment/pulse: chains mounted unfed (`mounted`) under a pulse at
+  // their head, one module, an entry each — not demos, never deployed
+  pulse: {
+    'focus-now': ['Pulse', 'focusNow'],
+    'focus-or-ready': ['Pulse', 'focusOrReady'],
+    'focus-counter': ['Pulse', 'focusCounter'],
+    'focus-load': ['Pulse', 'focusLoad'],
+    'focus-load-knot': ['Pulse', 'focusLoadKnot'],
+    'focus-form': ['Pulse', 'focusForm'],
+    'sentinel-load': ['Pulse', 'sentinelLoad'],
+  },
   // the leaf-law bench (scripts/smoke/tests/leaf-laws.mjs): every published
   // component mounted alone and fed from outside — not a demo, never deployed
   laws: {
@@ -128,7 +139,7 @@ export const all = Object.entries(sets).flatMap(([set, demos]) =>
       bundle: `${dir}/bundle-${variant}.js`, page: `${dir}/?${variant}`,
     }))
     const [mod, fn] = entry
-    return [{ set, name: family, family, variant: null, mod, fn, file: `${dir}/${mod}.purs`, viewModel: null, viewModelFile: null,
+    return [{ set, name: family, family, variant: null, mod, fn, file: set === 'pulse' ? `demo/pulse/${mod}.purs` : `${dir}/${mod}.purs`, viewModel: null, viewModelFile: null,
       dir, bundle: `${dir}/bundle.js`, page: `${dir}/` }]
   }))
 
