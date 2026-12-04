@@ -159,7 +159,7 @@ Six vocabularies — the HTML floor and five catalogues — interchangeable by g
 
 ## Demo Structure
 
-112 demos on 53 pages and one application, registered in **scripts/demos.mjs**. Two suites: **demo/7guis/** (the [7GUIs](https://eugenkiss.github.io/7guis/) benchmark, compared in doc/7guis-comparison.md) and **demo/nguis/** (showcase apps, mostly one idea each). README's reading order — counter, temperature-converter, flight-booker, todo-list, checkout, order-form — is the path through them. demo/laws/ holds the leaf-law benches, one page per vocabulary. **demo/diner/** is an application: a plain page, its view `Diner.View` (the load, then the knot: the station tabs, the stations) split into station parts under `View/`, its own components in `Diner.Design`, its stand-in server in `Diner.Service`, its part tests under `test/`.
+109 demos on 50 pages and one application, registered in **scripts/demos.mjs**. Two suites: **demo/7guis/** (the [7GUIs](https://eugenkiss.github.io/7guis/) benchmark, compared in doc/7guis-comparison.md) and **demo/nguis/** (showcase apps, mostly one idea each). README's reading order — counter, temperature-converter, flight-booker, todo-list, checkout, order-form — is the path through them. demo/laws/ holds the leaf-law benches, one page per vocabulary. **demo/diner/** is an application: a plain page, its view `Diner.View` (the load, then the knot: the station tabs, the stations) split into station parts under `View/`, its own components in `Diner.Design`, its stand-in server in `Diner.Service`, its part tests under `test/`.
 
 Conventions:
 

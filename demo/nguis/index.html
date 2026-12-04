@@ -50,13 +50,10 @@
       <li><a href="loan-calculator/">Loan Calculator</a> <small>(Bootstrap)</small> <small>— the <code>PUI.Web.Bootstrap</code> vocabulary: the CSS-only design system, native elements dressed in Bootstrap's classes</small></li>
       <li><a href="venue/">Venue</a> <small>(<a href="venue/?mdc3">MDC3</a> | <a href="venue/?mdc2">MDC2</a>)</small> <small>— a document edited in place as deep as it nests: sub-records (<code>group</code>), stored arrays (<code>acted</code>, <code>actedAt</code>), a choice with its fields beside it, and a summary reading the same value</small></li>
       <li><a href="contacts/">Contacts</a> <small>(<a href="contacts/?mdc3">MDC3</a> | <a href="contacts/?mdc2">MDC2</a>)</small> <small>— master and detail over one stored array: the form is the picked row, written back where its key is stored (<code>actedWithin</code>)</small></li>
-      <li><a href="focus-now/">Focus Now</a> <small>(HTML)</small> <small>— a pulse at the head of a chain with no model (<code>windowFocused</code>, a <code>[] → {}</code> word under <code>mounted</code>): nothing drawn until the first focus, the time read again on each</small></li>
-      <li><a href="focus-or-ready/">Focus or Ready</a> <small>(HTML)</small> <small>— two pulses merged by the <code>+→×</code> block, each owning no case (<code>pageReady</code>, <code>windowFocused</code>)</small></li>
-      <li><a href="focus-counter/">Focus Counter</a> <small>(HTML)</small> <small>— a knot seeded by <code>with</code> under a pulse: it draws with no beat and ignores every beat</small></li>
-      <li><a href="focus-load/">Focus Load</a> <small>(HTML)</small> <small>— refetch on focus: a <code>{}</code>-fed <code>load</code> re-run by each beat, no model</small></li>
-      <li><a href="focus-load-knot/">Focus Load Knot</a> <small>(HTML)</small> <small>— the same load landing on a knot: each beat replaces the knot's model whole</small></li>
-      <li><a href="focus-form/">Focus Form</a> <small>(HTML)</small> <small>— a knotless <code>introduced</code> form re-fed by each beat keeps what was typed</small></li>
-      <li><a href="sentinel-load/">Sentinel Load</a> <small>(HTML)</small> <small>— what a <code>sentinel</code> pulse cannot do: it stands only at the head of its chain and each beat replaces the page, so it is no infinite list</small></li>
+      <li><a href="at-a-glance/">At a Glance</a> <small>(HTML)</small> <small>— a pulse at the head of an application: the time read when the page is ready and each time its window is focused (<code>pageReady</code>, <code>windowFocused</code>, merged by the <code>+→×</code> block under <code>mounted</code>)</small></li>
+      <li><a href="fresh-on-return/">Fresh on Return</a> <small>(HTML)</small> <small>— refetch on focus with no model: a <code>load</code> run again by every beat</small></li>
+      <li><a href="back-to-saved/">Back to Saved</a> <small>(HTML)</small> <small>— the same load before a knot: every beat lands the server's copy on the model, so coming back discards what was not saved</small></li>
+      <li><a href="back-to-top/">Back to Top</a> <small>(HTML)</small> <small>— a pulse with a place on the page (<code>sentinel</code>): the latest orders fetched each time the top of the list scrolls into view</small></li>
     </ol>
   </body>
 </html>

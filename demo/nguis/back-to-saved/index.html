@@ -5,14 +5,31 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/haskell.min.js"></script>
-    <template data-variant="html" data-source="HTML.purs FocusOrReady.purs">
+    <template data-variant="html" data-source="HTML.purs BackToSaved.purs">
       <style>
-        body { font-family: system-ui, sans-serif; }
-        #demo-column { flex: 0 1 520px; }
-        #demo-column > :not(#demo-note) { width: 100%; }
+        body { font-family: system-ui, sans-serif; background: #f4f5f7; }
+        #demo-column { flex: 0 1 420px; }
+        #demo-column > :not(#demo-note) { width: 100%; box-sizing: border-box; }
+        .card { background: #fff; border-radius: 16px; padding: 28px 32px; box-shadow: 0 1px 2px rgba(20,30,60,.08), 0 8px 28px rgba(20,30,60,.08); color: #1c2333; }
+        .card h2 { margin: 0 0 16px; font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #5b6cff; }
+        .card .figure { margin: 0; font-size: 2.6rem; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+        .card .caption { margin: 6px 0 0; color: #6a7285; font-size: .95rem; }
+        .card progress { display: block; width: 100%; height: 4px; margin: 0 0 4px; accent-color: #5b6cff; }
+        .card output { display: block; font-size: .75rem; color: #9aa1b2; margin-bottom: 12px; }
+        .card table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        .card th { text-align: left; font-weight: 500; color: #6a7285; padding: 10px 0; border-bottom: 1px solid #eceef3; }
+        .card td { text-align: right; font-size: 1.25rem; font-weight: 600; padding: 10px 0; border-bottom: 1px solid #eceef3; }
+        .card table + .caption { margin-top: 16px; }
+        .card ul { list-style: none; margin: 16px 0 0; padding: 0; }
+        .card li { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eceef3; font-weight: 600; }
+        .card li span { font-weight: 400; color: #6a7285; }
+        .card .actions { display: flex; gap: 8px; margin-top: 20px; }
+        .card button { font: inherit; padding: 9px 16px; border-radius: 999px; border: 1px solid #d5d9e4; background: #fff; color: #1c2333; cursor: pointer; }
+        .card button:last-child { margin-left: auto; background: #5b6cff; border-color: #5b6cff; color: #fff; }
+        .card button:disabled { opacity: .5; cursor: default; }
       </style>
     </template>
-    <title>Bambik · nGUIs · Focus or Ready</title>
+    <title>Bambik · nGUIs · Back to Saved</title>
     <style>
       html, body { height: 100%; }
       body {
@@ -63,7 +80,7 @@
     <header id="page-header">
       <a href="../">&#171; Go back to all nGUIs</a>
       <span class="sep">·</span>
-      <span id="page-title">Focus or Ready</span>
+      <span id="page-title">Back to Saved</span>
       <span class="sep">·</span>
       <span id="src-size"></span>
       <span class="sep" id="bundle-sep" hidden>·</span>
@@ -73,7 +90,7 @@
       <pre><code id="src" class="language-haskell">loading…</code></pre>
     </section>
     <section id="demo-note">
-      <p class="note">Two pulses merged by the <code>+→×</code> block, each owning no case: the page being ready draws the line, each window focus re-feeds it.</p>
+      <p class="note">Change the party size, then switch to another window and come back: the booking is loaded again and an unsaved change is gone. Save first and it stays.</p>
       <p class="note">See the <a href="../../#tracing">tracing</a> note.</p>
     </section>
     <script src="../../page.js?v=b27a8df4"></script>
