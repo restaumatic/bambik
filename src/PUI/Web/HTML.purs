@@ -593,8 +593,8 @@ body app = mounted (pageReady >>> app)
 
 -- | Mount a component closed to `[] → []` in the page's `<body>`:
 -- | registered and never fed — nothing can be, and nothing leaves. The
--- | host supplies no beat; whatever starts the component stands at its
--- | head as a pulse (`pageReady >>> app` is `body app`). Experiment.
+-- | host supplies no feed; whatever starts the component stands at its
+-- | head as a cue (`pageReady >>> app` is `body app`).
 mounted :: PUI Web [] [] -> Effect Unit
 mounted ui = do
   adoptHostDiagnostics

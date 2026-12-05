@@ -82,6 +82,7 @@ module PUI
   , reading
   , stamping
   , stampingEdits
+  , cue
   , class Interacting
   , gestured
   , focused
@@ -1554,6 +1555,24 @@ derived
   -> PUI m { | v } { | v }
   -> PUI m { | r } { | r }
 derived block inner = rmap (forgetFields (Proxy @dl)) (onFields block >>> inner)
+
+-- | A **cue**: what starts a component from outside, `[] → {}` — never
+-- | fed, emitting `{}` each time `watch` tells, a subscription with no
+-- | payload. The host words are this at one occasion each (`pageReady`,
+-- | `windowFocused`, `sentinel` in `PUI.Web`). `watch` is started at
+-- | registration and ended with the scope; a cue in a suspended scope is
+-- | not passed on. Plumbing.
+cue :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
+cue watch = fromHandles do
+  sc <- scope
+  pure
+    { toUser: case_
+    , fromUser: \prop -> do
+        stop <- watch do
+          active <- scopeActive sc
+          when active (prop {})
+        onCancel sc stop
+    }
 
 -- | A line that **reads a fact beside the model**: the stage is fed its
 -- | row with `now` read under field `l`, and fed the row it was last fed

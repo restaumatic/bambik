@@ -39,7 +39,7 @@ import Effect.Aff (delay, launchAff_)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (fromHandles, handles, PUI, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, capture, closed, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
+import PUI (fromHandles, handles, PUI, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -2313,6 +2313,49 @@ main = do
       delay (Milliseconds 80.0)
       cancelled <- liftEffect $ Ref.read beats
       liftEffect $ assertEqual "scope: a cancelled scope's ticks end" atCancel cancelled
+
+  -- == Cue: `[] → {}`, what starts a component from outside. Watching ==
+  -- == starts at registration; each tell is one `{}`; a tell in a      ==
+  -- == suspended scope is not passed on; the watch ends with the scope. ==
+  do
+    sc <- newScope Nothing Active
+    tell <- Ref.new (pure unit)
+    watching <- Ref.new 0
+    cues <- Ref.new 0
+    let
+      watch t = do
+        Ref.write t tell
+        Ref.modify_ (_ + 1) watching
+        pure (Ref.modify_ (_ - 1) watching)
+    c <- inScope sc (handles (cue watch :: PUI Effect [] {}))
+    Ref.read watching >>= assertEqual "cue: nothing is watched before registration" 0
+    c.fromUser \{} -> Ref.modify_ (_ + 1) cues
+    Ref.read watching >>= assertEqual "cue: watching starts at registration" 1
+    Ref.read cues >>= assertEqual "cue: registration itself is no cue" 0
+    join (Ref.read tell)
+    join (Ref.read tell)
+    Ref.read cues >>= assertEqual "cue: each tell is one {}" 2
+    suspendScope sc
+    join (Ref.read tell)
+    Ref.read cues >>= assertEqual "cue: a tell in a suspended scope is not passed on" 2
+    resumeScope sc
+    join (Ref.read tell)
+    Ref.read cues >>= assertEqual "cue: and is not made up for on resume; the next one passes" 3
+    cancelScope sc
+    Ref.read watching >>= assertEqual "cue: the watch ends with the scope" 0
+    join (Ref.read tell)
+    Ref.read cues >>= assertEqual "cue: a tell after the end is not passed on" 3
+
+  -- A cue at the head of a chain feeds it: each tell reaches the stage
+  -- after it as one feed of `{}`.
+  do
+    tell <- Ref.new (pure unit)
+    outs <- Ref.new []
+    c <- handles (cue (\t -> Ref.write t tell $> pure unit) >>> rmap (const 7) (identity :: PUI Effect {} {}))
+    c.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    join (Ref.read tell)
+    join (Ref.read tell)
+    Ref.read outs >>= assertEqual "cue: a chain under a cue is fed once per tell" [ 7, 7 ]
 
   -- A child scope is active only while every ancestor is: suspending the
   -- parent silences the child, and cancelling the parent cancels it.

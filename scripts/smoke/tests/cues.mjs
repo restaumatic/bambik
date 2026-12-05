@@ -1,7 +1,7 @@
-// Applications mounted unfed under a pulse at their head (`PUI Web [] {}`:
-// pageReady, windowFocused, sentinel), on the real DOM: a beat re-feeds a
+// Applications mounted unfed under a cue at their head (`PUI Web [] {}`:
+// pageReady, windowFocused, sentinel), on the real DOM: a cue re-feeds a
 // chain with no model, re-runs a load, lands a load on a knot again, and a
-// sentinel beats where it stands.
+// sentinel cues where it stands.
 import { byName } from '../../demos.mjs'
 
 const names = ['at-a-glance', 'fresh-on-return', 'back-to-saved', 'back-to-top']
@@ -18,7 +18,7 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
     const first = await ev(q('.figure'))
     assertEq(/^\d\d:\d\d:\d\d$/.test(first), true, `[${page}] page ready draws the time`)
     await sleep(2200)
-    assertEq(await ev(q('.figure')), first, `[${page}] nothing ticks between beats`)
+    assertEq(await ev(q('.figure')), first, `[${page}] nothing ticks between cues`)
     await ev(focus)
     assertEq(await ev(q('.figure')) !== first, true, `[${page}] a window focus reads the time again`)
   }
@@ -45,17 +45,17 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
     assertEq(await ev(q('.caption')), 'Saved.', `[${page}] saved`)
     await ev(focus)
     await sleep(700)
-    assertEq(await ev(q('.figure')), 'A table for 4', `[${page}] and a saved change survives the next beat`)
+    assertEq(await ev(q('.figure')), 'A table for 4', `[${page}] and a saved change survives the next cue`)
   }
   if (page === 'back-to-top') {
-    assertEq(await ev(`document.querySelectorAll('#demo-column li').length`), 30, `[${page}] in view at the start, the sentinel gives one beat: thirty orders`)
+    assertEq(await ev(`document.querySelectorAll('#demo-column li').length`), 30, `[${page}] in view at the start, the sentinel gives one cue: thirty orders`)
     const first = await ev(q('li'))
     await ev(`document.querySelector('#demo-column li:last-child').scrollIntoView()`)
     await sleep(700)
     assertEq(await ev(q('li')), first, `[${page}] scrolling down fetches nothing`)
     await ev(`document.querySelector('#page-header').scrollIntoView()`)
     await sleep(900)
-    assertEq(await ev(q('li')) !== first, true, `[${page}] back at the top it beats: newer orders`)
+    assertEq(await ev(q('li')) !== first, true, `[${page}] back at the top it cues again: newer orders`)
     assertEq(await ev(`document.querySelectorAll('#demo-column li').length`), 30, `[${page}] still the latest thirty`)
   }
 }
