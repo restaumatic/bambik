@@ -65,7 +65,7 @@ module PUI
   , setDiagnostics
   , diagnosticsOn
   -- carrier plumbing the vocabularies and the law tests build on, not
-  -- application vocabulary: no demo writes one (`with` closes over
+  -- application vocabulary: no demo writes one (`introduced` closes over
   -- `announce`, `debounced` over `seeded` and `resolveFor`)
   , announce
   , seeded
@@ -83,11 +83,13 @@ module PUI
   , stamping
   , stampingEdits
   , cue
+  , begun
   , class Interacting
   , gestured
   , focused
   , Gesture(..)
   , occurrencesOn
+  , flown
   , departures
   , eventLeaf
   , statusOver
@@ -192,8 +194,9 @@ import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
 import Effect (Effect)
 import Effect.AVar as AVar
-import Effect.Aff (Aff, attempt, delay, error, forkAff, killFiber, launchAff_, message)
+import Effect.Aff (Aff, attempt, delay, error, finally, forkAff, killFiber, launchAff, launchAff_, message)
 import Effect.Class (class MonadEffect, liftEffect)
+import Effect.Exception (throwException, try)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI.Gate (GateInput(..), GateOutput(..), GateState, StepKind(..), gateStep, initialGate)
@@ -768,9 +771,10 @@ instance Applicative m => Category (PUI m) where
 -- | channel) has a known initial state; an event (a variant channel) merely
 -- | occurs. The **point** `announce a :: p {} a` is how this carrier
 -- | supplies that initial state: one emission of `a` at registration, then
--- | nothing — the informationless `{}` it is fed is ignored. `with` closes
--- | the knot over it, and `seeded`, the echo wire `debounced` primes its
--- | loop branch with, is derived from it through `Choice`.
+-- | nothing — the informationless `{}` it is fed is ignored. `seeded`, the
+-- | echo wire `debounced` primes its loop branch with, is derived from it
+-- | through `Choice`. An application's seed is not a point: `with` answers
+-- | every feed, the law's right-hand side below.
 -- |
 -- | `{}` has exactly one value, so every feed of a `{}`-input component is
 -- | a repetition of the first, and the Repetition law of a record input
@@ -804,18 +808,22 @@ announce a = PUI $ pure \prop -> do
 seeded :: forall m a. Applicative m => a -> PUI m a a
 seeded a = dimap Right (either identity identity) (left (announce a))
 
--- | Discharge a chain's initial obligation by announcing its t=0 value.
+-- | Discharge a chain's initial obligation with its starting value: every
+-- | feed is answered with the seed, `lcmap (const seed)`. Under `body`
+-- | that is the one feed of `{}`, the start; under a cue it is every cue,
+-- | so `windowFocused >>> ( … # looped # with seed # closed )` starts
+-- | over on each focus, as a load before the knot lands again on each.
+-- | Nothing is fed at registration: a chain no one feeds shows nothing.
 -- | The seed is whatever the chain's first stage takes: a model row into
 -- | the knot (`w # looped # with seed`, the app shape) or into a
 -- | knotless flow (`# with invitation`, potluck), the seed's signature
--- | stating the row. Never `{}`: `body`
--- | feeds the terminal record once itself, so a load action standing
--- | before the knot runs on that feed with no seed written. Its own input
--- | is ignored, so it sits at any row. A pipeline's residual input row
--- | *is* its initial-state obligation, discharged by `with` down to `{}`,
--- | the one self-pointed record, which `body` demands.
+-- | stating the row. Never `{}`: a load action standing before the knot
+-- | runs on `body`'s feed with no seed written. What it is fed is not
+-- | read, so it sits at any row. A pipeline's residual input row *is* its
+-- | initial-state obligation, discharged by `with` down to `{}`, the one
+-- | self-pointed record, which `body` demands.
 with :: forall a m b r. Applicative m => a -> PUI m a b -> PUI m { | r } b
-with a w = lcmap (const {}) (announce a >>> w)
+with a w = lcmap (const a) w
 
 -- | A chain **closed**: the row it ends in is let go and nothing leaves —
 -- | `with`'s mirror, the last word of an application (`# looped # with
@@ -1559,7 +1567,7 @@ derived block inner = rmap (forgetFields (Proxy @dl)) (onFields block >>> inner)
 -- | A **cue**: what starts a component from outside, `[] → {}` — never
 -- | fed, emitting `{}` each time `watch` tells, a subscription with no
 -- | payload. The host words are this at one occasion each (`pageReady`,
--- | `windowFocused`, `sentinel` in `PUI.Web`). `watch` is started at
+-- | `pageShown`, `windowFocused`, `sentinel` in `PUI.Web`). `watch` is started at
 -- | registration and ended with the scope; a cue in a suspended scope is
 -- | not passed on. Plumbing.
 cue :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
@@ -1573,6 +1581,16 @@ cue watch = fromHandles do
           when active (prop {})
         onCancel sc stop
     }
+
+-- | The cue of **having begun**: one `{}` at registration and none
+-- | after — the point of the terminal record entered from the empty
+-- | variant, `lcmap case_ (announce {})`, so it is no primitive. It is
+-- | the head every vocabulary's `body` puts before an application
+-- | (`body app = mounted (begun >>> app)`). Law: **once** — exactly one
+-- | `{}` reaches what follows, after it has registered and before
+-- | `mounted` returns. Plumbing.
+begun :: forall m. Applicative m => PUI m (Variant ()) {}
+begun = lcmap case_ (announce {})
 
 -- | A line that **reads a fact beside the model**: the stage is fed its
 -- | row with `now` read under field `l`, and fed the row it was last fed
@@ -1702,8 +1720,9 @@ replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") 
 -- | is written. `Web` answers on the DOM; the `Effect` probe has no user
 -- | and never fires.
 class MonadEffect m <= Interacting m where
-  -- | Register an action run on each `gesture` on the element built last.
-  gestured :: Gesture -> m (Effect Unit -> Effect Unit)
+  -- | The element built last: register an action run on each `gesture` on
+  -- | it, and show it unavailable or available again.
+  gestured :: Gesture -> m { listen :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit }
   -- | The container being built: move the focus inside it (unless it is
   -- | there already), and register an action run each time it leaves.
   focused :: m { focusInside :: Effect Unit, onDeparture :: Effect Unit -> Effect Unit }
@@ -1712,7 +1731,7 @@ class MonadEffect m <= Interacting m where
 data Gesture = Click | DoubleClick
 
 instance Interacting Effect where
-  gestured _ = pure \_ -> pure unit
+  gestured _ = pure { listen: \_ -> pure unit, withhold: \_ -> pure unit }
   focused = pure { focusInside: pure unit, onDeparture: \_ -> pure unit }
 
 -- | The occurrence source every emitter is built from: each `gesture` on
@@ -1723,17 +1742,20 @@ instance Interacting Effect where
 -- | PUI m {} [ occurred :: {} ]` is the point's dual, an occurrence out of
 -- | the terminal record (`ticks` is its timer sibling). One fixed case:
 -- | the business label is the vocabulary leaf's to state, and `replayed
--- | @l` relabels while it attaches the row. Plumbing.
+-- | @l` relabels while it attaches the row. Law: **one flight at a time**
+-- | — while a run the gesture fed is out (`action`), the element is shown
+-- | unavailable and a further gesture on it is dropped; an emission that
+-- | feeds no run withholds nothing. Plumbing.
 occurrencesOn :: forall m a b. Interacting m => Gesture -> PUI m a b -> PUI m a [ occurred :: {} ]
 occurrencesOn gesture w = fromHandles do
   w' <- handles w
-  listen <- gestured gesture
+  { listen, withhold } <- gestured gesture
   pure
     { toUser: w'.toUser
     , fromUser: \prop -> do
         -- content is display-only: give its wiring a sink so echoes flow
         w'.fromUser \_ -> pure unit
-        listen $ prop (inj (Proxy @"occurred") {})
+        flown withhold (prop (inj (Proxy @"occurred") {})) >>= listen
     }
 
 -- | The **departure** source of an in-place editor's container: an
@@ -1947,7 +1969,9 @@ static o = o identity
 -- | `foldInto @l f` where nothing needs telling, and it lands on the model
 -- | as it is when it lands, so an edit made while the `Aff` ran is kept.
 -- | No application owns a "busy": the indicator shows between `started`
--- | and `ended`. The action a mount runs, fed `body`'s one `{}` rather
+-- | and `ended` — of the first run out and the last one back, where runs
+-- | overlap — and the button whose click fed the run is unavailable until
+-- | the run is over, so a second click cannot send it twice. The action a mount runs, fed `body`'s one `{}` rather
 -- | than a case, is `load`.
 -- |
 -- | A failing action is **reported, not swallowed**: `ended` is dispatched
@@ -1967,7 +1991,7 @@ action
   => (a -> Aff [ | t ])
   -> PUI m [ | v1 ] {}
   -> PUI m [ | v ] [ | t ]
-action arr slot = atCase @l (running arr slot)
+action arr slot = atCase @l (running Concurrent arr slot)
 
 -- | The action a **feed** runs — `×→+`, the row fed is the `Aff`'s
 -- | argument and its outcome leaves as the case the `Aff` names: the
@@ -1975,7 +1999,9 @@ action arr slot = atCase @l (running arr slot)
 -- | (`( indeterminateLinearProgress # load loadOrder; snackbar @"Order
 -- | loaded" captured ) # landed`, order-form), its outcome the model the
 -- | knot loops. Typed at exactly its outcomes; opened by its progress
--- | indicator, reported and scoped as `action` is.
+-- | indicator, reported and scoped as `action` is. Law: **the latest feed
+-- | wins** — a feed arriving while a run is out kills that run, so only
+-- | the newest outcome leaves and an older answer never lands over it.
 load
   :: forall t r v1 m
    . Scoped m
@@ -1983,31 +2009,99 @@ load
   => ({ | r } -> Aff [ | t ])
   -> PUI m [ | v1 ] {}
   -> PUI m { | r } [ | t ]
-load = running
+load = running Superseding
 
--- The run behind `action`: `started` and `ended` are told to the slot
--- around the `Aff`, and its outcome is posted onward.
+-- The run behind `action` and `load`. The slot is told `started` when
+-- the first run goes out and `ended` when the last is back, so runs that
+-- overlap show one indicator for as long as any is out. `Concurrent` runs
+-- each feed to its outcome; `Superseding` kills the run in flight when a
+-- newer feed arrives. A run holds the flight of the gesture that fed it
+-- until it is over, whichever way it ends.
+data Overlap = Concurrent | Superseding
+
 running
   :: forall t a v1 m
    . Scoped m
   => Contractable ( started :: {}, ended :: {} ) v1
-  => (a -> Aff [ | t ])
+  => Overlap
+  -> (a -> Aff [ | t ])
   -> PUI m [ | v1 ] {}
   -> PUI m a [ | t ]
-running run w = action'
-  (\i pro post active -> do
-    let tell v = for_ (contract (v :: [ started :: {}, ended :: {} ]) :: Maybe _) pro
-    liftEffect $ tell (inj (Proxy @"started") {})
-    result <- attempt (run i)
-    liftEffect $ tell (inj (Proxy @"ended") {})
-    case result of
-      Left err -> liftEffect $ warn $ "action: the Aff failed and nothing was emitted — " <> message err
-      Right o -> liftEffect do
-        on <- active
-        if on
-          then post o
-          else tr "action: outcome dropped, the scope is suspended or cancelled" o)
-  w
+running overlap run w = fromHandles do
+  w' <- handles w
+  sc <- scope
+  oVar <- liftEffect AVar.empty
+  outRef <- liftEffect $ Ref.new 0
+  fiberRef <- liftEffect $ Ref.new Nothing
+  let
+    tell v = for_ (contract (v :: [ started :: {}, ended :: {} ]) :: Maybe _) w'.toUser
+    begin = do
+      out <- Ref.modify (_ + 1) outRef
+      when (out == 1) $ tell (inj (Proxy @"started") {})
+    end = do
+      out <- Ref.modify (_ - 1) outRef
+      when (out == 0) $ tell (inj (Proxy @"ended") {})
+  pure
+    { toUser: \i -> do
+        release <- holdFlight
+        begin
+        case overlap of
+          Concurrent -> pure unit
+          Superseding -> Ref.read fiberRef >>= traverse_ \fiber ->
+            launchAff_ $ killFiber (error "load: superseded by a newer feed") fiber
+        fiber <- launchAff $ finally (liftEffect release) do
+          result <- finally (liftEffect end) (attempt (run i))
+          liftEffect case result of
+            Left err -> warn $ "action: the Aff failed and nothing was emitted — " <> message err
+            Right o -> do
+              on <- scopeActive sc
+              if on
+                then void $ AVar.put o oVar mempty
+                else tr "action: outcome dropped, the scope is suspended or cancelled" o
+        Ref.write (Just fiber) fiberRef
+    , fromUser: \prop ->
+      let waitAndPropagate = void $ AVar.take oVar case _ of
+            -- the take failed (the var was killed): the chain stops here, so
+            -- say so rather than going quiet — a dead stage with no output and
+            -- no diagnostic is the failure mode the watchdog exists to prevent
+            Left err -> warn $ "action: the output channel closed, so this stage will emit nothing further — " <> message err
+            Right o -> do
+              prop o
+              waitAndPropagate
+      in waitAndPropagate
+    }
+
+-- The **flight** of a gesture: the runs its emission fed, while any is
+-- out. The source withholds itself for that time — a second gesture is
+-- dropped and the host is told to show the element unavailable — so a
+-- request cannot be sent twice by a second click. An emission that feeds
+-- no run holds nothing and withholds nothing. `flown withhold emit` is
+-- the action to run on each gesture; `holdFlight`, read by a run inside its
+-- feed, takes the flight that feed belongs to and gives its release.
+flightRef :: Ref.Ref (Maybe (Effect (Effect Unit)))
+flightRef = unsafePerformEffect (Ref.new Nothing)
+
+flown :: (Boolean -> Effect Unit) -> Effect Unit -> Effect (Effect Unit)
+flown withhold emit = do
+  outRef <- Ref.new 0
+  let
+    hold = do
+      out <- Ref.modify (_ + 1) outRef
+      when (out == 1) (withhold true)
+      pure do
+        left <- Ref.modify (_ - 1) outRef
+        when (left == 0) (withhold false)
+  pure do
+    out <- Ref.read outRef
+    when (out == 0) do
+      outer <- Ref.read flightRef
+      Ref.write (Just hold) flightRef
+      result <- try emit
+      Ref.write outer flightRef
+      either throwException pure result
+
+holdFlight :: Effect (Effect Unit)
+holdFlight = Ref.read flightRef >>= fromMaybe (pure (pure unit))
 
 -- | The event path as **one line of the body** (`×→×` over `×→+ … +→×`):
 -- | fed a row it passes the row on, like every other line, and an event
@@ -2138,25 +2232,6 @@ folding
 folding f status = dimap (\v -> { event: v, model: on (Proxy @l) (\event model -> f { event, model }) case_ v }) _.model $ recordToRecord
   (dimap _.model { model: _ } identity :: PUI m { event :: [ | v ], model :: i -> o } { model :: i -> o })
   (lcmap _.event status :: PUI m { event :: [ | v ], model :: i -> o } {})
-
-action' :: forall a b s t m. Scoped m => (s -> (a -> Effect Unit) -> (t -> Effect Unit) -> Effect Boolean -> Aff Unit) -> Optic (PUI m) s t a b
-action' arr w = fromHandles do
-  w' <- handles w
-  sc <- scope
-  oVar <- liftEffect AVar.empty
-  pure
-    { toUser: \i -> launchAff_ $ arr i (\a -> void $ w'.toUser a) (\o -> void $ AVar.put o oVar mempty) (scopeActive sc)
-    , fromUser: \prop ->
-      let waitAndPropagate = void $ AVar.take oVar case _ of
-            -- the take failed (the var was killed): the chain stops here, so
-            -- say so rather than going quiet — a dead stage with no output and
-            -- no diagnostic is the failure mode the watchdog exists to prevent
-            Left err -> warn $ "action: the output channel closed, so this stage will emit nothing further — " <> message err
-            Right o -> do
-              prop o
-              waitAndPropagate
-      in waitAndPropagate
-    }
 
 -- Oculars
 

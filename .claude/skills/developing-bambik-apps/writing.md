@@ -294,6 +294,17 @@ Semigroupoid.do
   with `# acknowledged`. An app whose last line already ends every
   case takes no `# closed` (flight-booker's `( modal @"Book" $ … ) #
   acknowledged`, incident-report).
+- **An application fed more than once is headed by a cue.** `body` feeds
+  its application once, at the start. One that starts again on an
+  occasion of the host is entered by `mounted` instead, the occasion
+  written at its head: `mounted $ windowFocused >>> ( … ) # closed`,
+  several occasions as a `VariantToRecord.do` block of cues
+  (`pageReady`, `pageShown`, `windowFocused`, `sentinel div`). Each cue feeds the
+  application `{}` again: a line with no model reads its facts again, a
+  load runs again and lands on the knot after it, replacing its model,
+  and `# with seed` answers with the seed, so a seeded application
+  starts over. A cue stands only at the head; inside a knot time and
+  occasions are events (`ticks`) and facts (`timestamped`).
 - **A form is the exception to the loop.** When nothing in the logic
   writes into a field — no load, reset, fold or normalizer touches it,
   and every editor exists unconditionally — the form needs no knot and
@@ -320,6 +331,9 @@ Semigroupoid.do
 | a running maximum, a wizard's step, a counter: model fields | auction (`settled raiseTop`), checkout (`stepper @"step"`), ticket-dispenser |
 | a reusable sub-form over a sub-record; an event intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox |
 | a keyed event stream | departures (`dispatchedOf`) |
+| facts read again each time the window is focused | at-a-glance (`windowFocused`) |
+| a load run again on each return (`pageShown`), with no model; landing on a knot | fresh-on-return; back-to-saved |
+| a load run each time an element scrolls into view | back-to-top (`sentinel div`) |
 | a clock folded into a stored list | scoreboard (`foldInto @"Clock ticked" goalScored`, `actedAt @"team" @"scores"`) |
 
 ## Conditional visibility
@@ -420,6 +434,11 @@ line of its own (photo-gallery).
   `ended` and nothing else; it stands after the emitters, on the line
   after its button or in the fold block folded by its own statuses. No
   word passes an event around a stage.
+- A run needs no "busy" in the model. The button whose click an action
+  is running is unavailable until the run is over, so a second click
+  cannot send it twice; the indicator shows for as long as any run is
+  out; and a `load` fed again while it runs keeps only the latest run,
+  so an older answer never lands over a newer one.
 - Design-system twins are two view modules over one view model module,
   so anything that would differ between twins is view by definition. An
   app with no business functions (hello-world) is a single view module.

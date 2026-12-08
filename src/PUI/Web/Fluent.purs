@@ -19,6 +19,7 @@ module PUI.Web.Fluent
   , confirmed'
   , modal
   , body
+  , mounted
   , body1
   , button
   , caption1
@@ -59,7 +60,7 @@ import Data.Profunctor.Row.RecordToRecord (focusField)
 import Data.Profunctor.Row.VariantToVariant (focusCase)
 import PUI (fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div)
-import PUI.Web.HTML (body) as HTML
+import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, uniqueId, (:=))
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
@@ -523,9 +524,14 @@ foreign import containsFocus :: Node -> Effect Boolean
 -- | theme's tokens (`--colorNeutral*`, `--fontFamilyBase`, …) on the
 -- | document. Nothing runs at import time (guardrails L11).
 body :: PUI Web {} [] -> Effect Unit
-body ui = do
-  adoptTheme
-  HTML.body ui
+body ui = adoptTheme *> HTML.body ui
+
+-- | Mount a component closed to `[] → []`, dressed as `body` dresses the
+-- | page and never fed: `PUI.Web.HTML.mounted` under this vocabulary's
+-- | page setup, for an application headed by a cue (`mounted $
+-- | windowFocused >>> ( … # closed )`).
+mounted :: PUI Web [] [] -> Effect Unit
+mounted ui = adoptTheme *> HTML.mounted ui
 
 foreign import adoptTheme :: Effect Unit
 

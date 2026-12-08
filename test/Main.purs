@@ -32,14 +32,14 @@ import Data.Structural (withStructuralEq, withStructuralOrd)
 import Record as Record
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Retaining (retain)
-import Data.Variant (expand, match)
+import Data.Variant (expand, inj, match)
 import Data.Variant.Case (caseText)
 import Effect (Effect)
-import Effect.Aff (delay, launchAff_)
+import Effect.Aff (Aff, delay, launchAff_)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (fromHandles, handles, PUI, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
+import PUI (fromHandles, handles, PUI, action, flown, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -678,21 +678,23 @@ main = do
     gProp <- Ref.new Nothing
     m <- handles (with { n: 1 } (probeIO ins gProp :: PUI Effect { n :: Int } { n :: Int }))
     m.fromUser \_ -> pure unit
-    Ref.read ins >>= assertEqual "with: seed fed at registration" [ { n: 1 } ]
+    Ref.read ins >>= assertEqual "with: nothing is fed at registration" []
     m.toUser {}
-    Ref.read ins >>= assertEqual "with: closed — the informationless {} feeds nothing further" [ { n: 1 } ]
+    Ref.read ins >>= assertEqual "with: a feed is answered with the seed" [ { n: 1 } ]
+    m.toUser {}
+    Ref.read ins >>= assertEqual "with: and so is every feed after it" [ { n: 1 }, { n: 1 } ]
 
   -- closed (with's mirror, the exit into []): the chain is fed as it is
-  -- without the word, and nothing it releases — answering a feed, at
-  -- registration under a seed, or fired by hand — is emitted
+  -- without the word, and nothing it releases — answering a feed, under
+  -- a seed, or fired by hand — is emitted
   do
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
     heard <- Ref.new 0
     m <- handles (closed (with { n: 1 } (echoProbe identity ins gProp :: PUI Effect { n :: Int } { n :: Int })) :: PUI Effect {} [])
     m.fromUser \_ -> Ref.modify_ (_ + 1) heard
-    Ref.read ins >>= assertEqual "closed/transparency: the seed reaches the chain at registration" [ { n: 1 } ]
     m.toUser {}
+    Ref.read ins >>= assertEqual "closed/transparency: the seed reaches the chain on the feed" [ { n: 1 } ]
     fire gProp { n: 2 }
     Ref.read ins >>= assertEqual "closed/transparency: the chain is fed nothing the word adds" [ { n: 1 } ]
     Ref.read heard >>= assertEqual "closed/silence: nothing the chain releases is emitted" 0
@@ -2357,6 +2359,30 @@ main = do
     join (Ref.read tell)
     Ref.read outs >>= assertEqual "cue: a chain under a cue is fed once per tell" [ 7, 7 ]
 
+  -- begun, the cue of having begun: one {} to what follows, once it has
+  -- registered, and none after — what `body` puts before an application.
+  do
+    ins <- Ref.new ([] :: Array { n :: Int })
+    gProp <- Ref.new Nothing
+    c <- handles (begun >>> with { n: 1 } (probeIO ins gProp :: PUI Effect { n :: Int } { n :: Int }))
+    Ref.read ins >>= assertEqual "begun: nothing before registration" []
+    c.fromUser \_ -> pure unit
+    Ref.read ins >>= assertEqual "begun/once: the chain is fed at registration" [ { n: 1 } ]
+
+  -- A seeded knot under a cue starts over on each: the seed answers every
+  -- feed, so what was changed since the last cue is gone.
+  do
+    tell <- Ref.new (pure unit)
+    ins <- Ref.new ([] :: Array { n :: Int })
+    gProp <- Ref.new Nothing
+    c <- handles (cue (\t -> Ref.write t tell $> pure unit) >>> with { n: 1 } (looped (probeIO ins gProp :: PUI Effect { n :: Int } { n :: Int })))
+    c.fromUser \_ -> pure unit
+    Ref.read ins >>= assertEqual "cue/with: a seeded knot no one has cued shows nothing" []
+    join (Ref.read tell)
+    fire gProp { n: 2 }
+    join (Ref.read tell)
+    Ref.read ins >>= assertEqual "cue/with: each cue lands the seed on the knot again" [ { n: 1 }, { n: 2 }, { n: 1 } ]
+
   -- A child scope is active only while every ancestor is: suspending the
   -- parent silences the child, and cancelling the parent cancels it.
   do
@@ -2380,6 +2406,71 @@ main = do
       delay (Milliseconds 60.0)
       cancelled <- liftEffect $ Ref.read beats
       liftEffect $ assertEqual "scope: a cancelled parent ends the child's ticks" atCancel cancelled
+
+  -- == Runs that overlap: one indicator for as long as any is out; an ==
+  -- == action runs each feed, a load keeps only the latest; a gesture ==
+  -- == is withheld while a run it fed is out.                         ==
+  do
+    slotLog <- Ref.new ([] :: Array String)
+    outs <- Ref.new ([] :: Array Int)
+    a <- handles (action @"go" paced (lifecycle slotLog) :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ])
+    a.fromUser (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs })
+    a.toUser (inj (Proxy :: Proxy "go") { ms: 60.0, n: 1 })
+    a.toUser (inj (Proxy :: Proxy "go") { ms: 20.0, n: 2 })
+    launchAff_ do
+      delay (Milliseconds 40.0)
+      liftEffect $ Ref.read slotLog >>= assertEqual "action/overlap: the indicator stays while a run is still out" [ "started" ]
+      delay (Milliseconds 80.0)
+      liftEffect $ Ref.read slotLog >>= assertEqual "action/overlap: started once, ended once the last run is back" [ "started", "ended" ]
+      liftEffect $ Ref.read outs >>= assertEqual "action/overlap: every feed runs to its outcome" [ 2, 1 ]
+
+  do
+    slotLog <- Ref.new ([] :: Array String)
+    outs <- Ref.new ([] :: Array Int)
+    l <- handles (load paced (lifecycle slotLog) :: PUI Effect Paced [ done :: { n :: Int } ])
+    l.fromUser (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs })
+    l.toUser { ms: 60.0, n: 1 }
+    l.toUser { ms: 20.0, n: 2 }
+    launchAff_ do
+      delay (Milliseconds 120.0)
+      liftEffect $ Ref.read outs >>= assertEqual "load/latest: the run in flight is killed by a newer feed" [ 2 ]
+      liftEffect $ Ref.read slotLog >>= assertEqual "load/latest: one indicator over both runs" [ "started", "ended" ]
+
+  do
+    withheld <- Ref.new ([] :: Array Boolean)
+    outs <- Ref.new ([] :: Array Int)
+    a <- handles (action @"go" paced (lifecycle' :: PUI Effect [ started :: {}, ended :: {} ] {}) :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ])
+    a.fromUser (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs })
+    click <- flown (\on -> Ref.modify_ (_ <> [ on ]) withheld) (a.toUser (inj (Proxy :: Proxy "go") { ms: 30.0, n: 1 }))
+    click
+    click
+    Ref.read withheld >>= assertEqual "flight: the source is withheld as soon as its gesture feeds a run" [ true ]
+    launchAff_ do
+      delay (Milliseconds 80.0)
+      liftEffect $ Ref.read outs >>= assertEqual "flight: a gesture while the run is out is dropped" [ 1 ]
+      liftEffect $ Ref.read withheld >>= assertEqual "flight: let go when the run is over" [ true, false ]
+      liftEffect click
+      delay (Milliseconds 80.0)
+      liftEffect $ Ref.read outs >>= assertEqual "flight: and the next gesture runs again" [ 1, 1 ]
+
+  do
+    withheld <- Ref.new ([] :: Array Boolean)
+    a <- handles (action @"go" (\(_ :: Paced) -> liftEffect (throw "refused") :: Aff [ done :: { n :: Int } ]) (lifecycle' :: PUI Effect [ started :: {}, ended :: {} ] {}) :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ])
+    a.fromUser \_ -> pure unit
+    click <- flown (\on -> Ref.modify_ (_ <> [ on ]) withheld) (a.toUser (inj (Proxy :: Proxy "go") { ms: 0.0, n: 1 }))
+    click
+    launchAff_ do
+      delay (Milliseconds 40.0)
+      liftEffect $ Ref.read withheld >>= assertEqual "flight: a run that fails lets its source go" [ true, false ]
+
+  do
+    withheld <- Ref.new ([] :: Array Boolean)
+    emitted <- Ref.new 0
+    click <- flown (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.modify_ (_ + 1) emitted)
+    click
+    click
+    Ref.read emitted >>= assertEqual "flight: an emission that feeds no run is never dropped" 2
+    Ref.read withheld >>= assertEqual "flight: and withholds nothing" []
 
   -- == A row re-presented beside itself (`derivation`, `derived`): the ==
   -- == block's fields computed at each feed, in one row, inside only.  ==
@@ -2464,3 +2555,17 @@ disjointOperands = recordToRecord (rmap (\r -> { a: r.s }) idProbe) (rmap (\r ->
   where
   idProbe :: PUI Effect { s :: Int } { s :: Int }
   idProbe = identity
+
+type Paced = { ms :: Number, n :: Int }
+
+paced :: Paced -> Aff [ done :: { n :: Int } ]
+paced { ms, n } = delay (Milliseconds ms) $> inj (Proxy :: Proxy "done") { n }
+
+lifecycle :: Ref.Ref (Array String) -> PUI Effect [ started :: {}, ended :: {} ] {}
+lifecycle logRef = fromHandles $ pure
+  { toUser: \v -> Ref.modify_ (_ <> [ match { started: \_ -> "started", ended: \_ -> "ended" } v ]) logRef
+  , fromUser: \_ -> pure unit
+  }
+
+lifecycle' :: PUI Effect [ started :: {}, ended :: {} ] {}
+lifecycle' = fromHandles $ pure { toUser: \_ -> pure unit, fromUser: \_ -> pure unit }

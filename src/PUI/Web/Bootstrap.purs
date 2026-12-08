@@ -22,6 +22,7 @@
 module PUI.Web.Bootstrap
   ( badge
   , body
+  , mounted
   , button
   , card
   , group
@@ -54,7 +55,7 @@ import Effect.Class (liftEffect)
 import PUI (fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, statusOver, eventLeaf)
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import PUI.Web.HTML (div, h5, label, span)
-import PUI.Web.HTML (body, option) as HTML
+import PUI.Web.HTML (body, mounted, option) as HTML
 import PUI.Web (chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=))
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
@@ -333,6 +334,13 @@ badge variant w = span w # cl "badge" # cl ("text-bg-" <> variant)
 -- | demand), since Bootstrap's reboot needs nothing on the page body.
 body :: PUI Web {} [] -> Effect Unit
 body = HTML.body
+
+-- | Mount a component closed to `[] → []`, dressed as `body` dresses the
+-- | page and never fed: `PUI.Web.HTML.mounted` under this vocabulary's
+-- | page setup, for an application headed by a cue (`mounted $
+-- | windowFocused >>> ( … # closed )`).
+mounted :: PUI Web [] [] -> Effect Unit
+mounted = HTML.mounted
 
 -- | The **indeterminate progress bar** (the striped, animated
 -- | `.progress-bar`): the action slot, fed a run's `started` and `ended`

@@ -384,9 +384,32 @@ export function setChecked(node) {
   };
 }
 
+// A node withheld for a flight is disabled whatever its decorators ask;
+// what they ask meanwhile is remembered and applied when it is let go.
+const withheld = new WeakMap();
+
+// withholdNode :: Node -> Boolean -> Effect Unit
+export function withholdNode(node) {
+  return function (on) {
+    return function () {
+      if (on) {
+        withheld.set(node, { disabled: node.hasAttribute("disabled"), focused: document.activeElement === node });
+        node.setAttribute("disabled", "");
+      } else {
+        const was = withheld.get(node);
+        withheld.delete(node);
+        if (was && !was.disabled) node.removeAttribute("disabled");
+        if (was && was.focused && document.activeElement === document.body) node.focus();
+      }
+    };
+  };
+}
+
 export function removeAttribute(node) {
   return function (name) {
     return function () {
+      const was = name === "disabled" && withheld.get(node);
+      if (was) { was.disabled = false; return; }
       node.removeAttribute(name);
     }
   }
@@ -396,6 +419,8 @@ export function setAttribute(node) {
   return function (name) {
     return function (value) {
       return function () {
+          const was = name === "disabled" && withheld.get(node);
+          if (was) { was.disabled = true; return; }
           node.setAttribute(name, value);
       }
     }
@@ -634,6 +659,15 @@ export function pageReadyWatch(tell) {
     }
     tell();
     return function () {};
+  };
+}
+
+// pageShownWatch :: Effect Unit -> Effect (Effect Unit)
+export function pageShownWatch(tell) {
+  return function () {
+    return listening(document, ["visibilitychange"], () => {
+      if (document.visibilityState === "visible") tell();
+    });
   };
 }
 

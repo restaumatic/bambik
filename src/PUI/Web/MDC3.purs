@@ -48,6 +48,7 @@
 -- | rail, search, carousel) are absent.
 module PUI.Web.MDC3
   ( body
+  , mounted
   , bodyLarge
   , bodyMedium
   , bodySmall
@@ -170,7 +171,7 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import PUI (integral, static, fromHandles, handles, gatheredOf, numeral, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), optionWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (aside, div, h1, h2, h3, img, label, p, span, table, tbody, td, th, thead, tr)
-import PUI.Web.HTML (body) as HTML
+import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
@@ -1665,11 +1666,20 @@ foreign import openMenuAnchoredTo :: Node -> Node -> Effect Unit
 -- | mounts as `PUI.Web.HTML.body` does — same signature, same closed-app
 -- | demand (`PUI Web {} []`). Nothing runs at import time (guardrails L11).
 body :: PUI Web {} [] -> Effect Unit
-body ui = do
+body ui = dressed *> HTML.body ui
+
+-- | Mount a component closed to `[] → []`, dressed as `body` dresses the
+-- | page and never fed: `PUI.Web.HTML.mounted` under this vocabulary's
+-- | page setup, for an application headed by a cue (`mounted $
+-- | windowFocused >>> ( … # closed )`).
+mounted :: PUI Web [] [] -> Effect Unit
+mounted ui = dressed *> HTML.mounted ui
+
+dressed :: Effect Unit
+dressed = do
   adoptTypescale
   ensureStyle "md3-body" bodyCss
   releaseStrandedPresses
-  HTML.body ui
 
 -- the page's base typeface: text outside every typography word still
 -- reads in the type scale's plain face

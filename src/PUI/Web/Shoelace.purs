@@ -22,6 +22,7 @@ module PUI.Web.Shoelace
   , confirmed'
   , modal
   , body
+  , mounted
   , button
   , card
   , group
@@ -55,7 +56,7 @@ import Effect.Ref as Ref
 import Data.Foldable (for_)
 import PUI (fromHandles, handles, Ocular, PUI, optionWiring, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, span)
-import PUI.Web.HTML (body) as HTML
+import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
@@ -426,9 +427,14 @@ foreign import optionValue :: String -> String
 -- | CDN release matching the bundled components. Nothing runs at import
 -- | time (guardrails L11).
 body :: PUI Web {} [] -> Effect Unit
-body ui = do
-  adoptIconBasePath
-  HTML.body ui
+body ui = adoptIconBasePath *> HTML.body ui
+
+-- | Mount a component closed to `[] → []`, dressed as `body` dresses the
+-- | page and never fed: `PUI.Web.HTML.mounted` under this vocabulary's
+-- | page setup, for an application headed by a cue (`mounted $
+-- | windowFocused >>> ( … # closed )`).
+mounted :: PUI Web [] [] -> Effect Unit
+mounted ui = adoptIconBasePath *> HTML.mounted ui
 
 foreign import adoptIconBasePath :: Effect Unit
 

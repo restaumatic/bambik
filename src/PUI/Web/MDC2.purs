@@ -39,6 +39,7 @@
 module PUI.Web.MDC2
   ( banner
   , body
+  , mounted
   , body1
   , body2
   , button
@@ -149,7 +150,7 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import PUI (integral, numeral, fromHandles, handles, gatheredOf, Ocular, PUI, static, optionWiring, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (aside, div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, table, tbody, td, th, thead, tr, ul)
-import PUI.Web.HTML (body) as HTML
+import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (chrome, removeAttribute, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
@@ -1865,7 +1866,16 @@ foreign import material
 -- | mounts as `PUI.Web.HTML.body` does — same signature, same closed-app
 -- | demand (`PUI Web {} []`). Nothing runs at import time (guardrails L11).
 body :: PUI Web {} [] -> Effect Unit
-body ui = do
+body ui = dressed *> HTML.body ui
+
+-- | Mount a component closed to `[] → []`, dressed as `body` dresses the
+-- | page and never fed: `PUI.Web.HTML.mounted` under this vocabulary's
+-- | page setup, for an application headed by a cue (`mounted $
+-- | windowFocused >>> ( … # closed )`).
+mounted :: PUI Web [] [] -> Effect Unit
+mounted ui = dressed *> HTML.mounted ui
+
+dressed :: Effect Unit
+dressed = do
   page <- documentBody
   addClass page "mdc-typography"
-  HTML.body ui

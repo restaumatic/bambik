@@ -83,6 +83,7 @@ module PUI.Web
   , createCommentNode
   , adoptHostDiagnostics
   , pageReady
+  , pageShown
   , windowFocused
   , sentinel
   , documentBody
@@ -193,7 +194,10 @@ instance Scoped Web where
 instance Interacting Web where
   gestured gesture = do
     node <- gets _.sibling
-    pure \action -> void $ addEventListener (eventName gesture) node (const action)
+    pure
+      { listen: \action -> void $ addEventListener (eventName gesture) node (const action)
+      , withhold: withholdNode node
+      }
     where
     eventName Click = "click"
     eventName DoubleClick = "dblclick"
@@ -325,6 +329,7 @@ foreign import invokeMethod :: String -> Node -> Effect Unit
 foreign import showModalOnce :: Node -> Effect Unit
 foreign import setAttribute :: Node -> String -> String -> Effect Unit
 foreign import removeAttribute :: Node -> String -> Effect Unit
+foreign import withholdNode :: Node -> Boolean -> Effect Unit
 foreign import removeAllChildren :: Node -> Effect Unit
 foreign import removeChild :: Node -> Node -> Effect Unit
 foreign import addClass :: Node -> String -> Effect Unit
@@ -1140,22 +1145,45 @@ unwatched _ = pure (pure unit)
 -- Cues: what starts a component from outside, at `[] → {}`
 
 -- | The page **ready**: one cue when the document has been parsed —
--- | `DOMContentLoaded`, or at registration when that has passed.
+-- | `DOMContentLoaded`, or at registration when that has passed. Law:
+-- | **once** — one cue in the life of the page. An application that must
+-- | not wait for the page takes `body`'s own head, `begun`.
 pageReady :: PUI Web [] {}
 pageReady = cue pageReadyWatch
 
--- | The window **focused**: a cue each time the window gains focus.
+-- | The page **shown** again: a cue each time the page turns from hidden
+-- | to visible — its tab chosen again, its window restored
+-- | (`visibilitychange`). The word for *the user is back*. Law: **one per
+-- | return** — none while the page stays visible, none at registration
+-- | even when it is, and none for a click into the page, so what the cue
+-- | starts never races the click that brought the user back.
+pageShown :: PUI Web [] {}
+pageShown = cue pageShownWatch
+
+-- | The window **focused**: a cue each time the window gains focus, which
+-- | `pageShown` misses between two windows both in view. Law: **one per
+-- | gain** — none while the window keeps the focus, none at registration
+-- | even when it has it. The focus arrives before the click that brought
+-- | it: what the cue starts runs first, and a load it starts lands after
+-- | that click, over what the click did — the cue for what only reads,
+-- | `pageShown` for a load that lands on an edited model.
 windowFocused :: PUI Web [] {}
 windowFocused = cue windowFocusWatch
 
 -- | The **sentinel**: an empty element where the word stands, a cue each
--- | time it scrolls into view (an `IntersectionObserver`).
-sentinel :: PUI Web [] {}
-sentinel = fromHandles do
-  node <- element "div" (gets _.parent)
+-- | time it scrolls into view (an `IntersectionObserver`). The element
+-- | is the vocabulary's to name: `sentinel div`. Laws: **one per
+-- | entrance** — a cue when the element comes into view, the first when
+-- | it is in view at registration, none while it stays there; **placed**
+-- | — the element stands where the word does, which is the head of its
+-- | chain, since nothing can be fed to it.
+sentinel :: Ocular (PUI Web) -> PUI Web [] {}
+sentinel ocular = ocular $ fromHandles do
+  node <- gets _.parent
   handles (cue (sentinelWatch node))
 
 foreign import pageReadyWatch :: Effect Unit -> Effect (Effect Unit)
+foreign import pageShownWatch :: Effect Unit -> Effect (Effect Unit)
 foreign import windowFocusWatch :: Effect Unit -> Effect (Effect Unit)
 foreign import sentinelWatch :: Node -> Effect Unit -> Effect (Effect Unit)
 

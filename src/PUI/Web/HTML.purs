@@ -89,8 +89,8 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import Data.Profunctor.Row.VariantToVariant (focusCase)
-import PUI (fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
-import PUI.Web (chrome, fieldLeaf, Node, Web, adoptHostDiagnostics, pageReady, onFilePicked, appendChild, attribute, createElementNS, documentBody, el, element, getValue, htmlNS, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
+import PUI (begun, eventLeaf, fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
+import PUI.Web (chrome, fieldLeaf, Node, Web, adoptHostDiagnostics, onFilePicked, appendChild, attribute, createElementNS, documentBody, el, element, getValue, htmlNS, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
 
@@ -350,23 +350,10 @@ modalFace { title, decide, cancel } content = fromHandles do
 -- | `l`, that the user asked for something, carrying the row it was being
 -- | shown at the time: `button @"Count"`. An event source, `× → +`,
 -- | disabled until it has been shown something (a click before any value
--- | arrived has nothing to report), and live after a click — a request a
--- | screen must not send twice is its action's concern.
+-- | arrived has nothing to report), and unavailable while a run its click
+-- | fed is out.
 button :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-button = fromHandles do
-  w' <- handles (el "button" >>> "disabled" :=> (\x -> if isNothing x then Just "true" else Nothing) $ staticText config.label)
-  -- a click before any value arrived has nothing valid to emit — withheld
-  mARef <- liftEffect $ Ref.new Nothing
-  node <- gets _.sibling
-  pure
-    { toUser: \occur -> do
-        status <- w'.toUser {}
-        Ref.write (Just occur) mARef
-        pure status
-    , fromUser: \prop -> listenNode node "click" do
-        mA <- Ref.read mARef
-        for_ mA \fed -> prop (inj (Proxy @l) fed)
-    }
+button = eventLeaf @l $ el "button" >>> "disabled" :=> (\x -> if isNothing x then Just "true" else Nothing) $ staticText config.label
   where
   config = { label: reflectSymbol (Proxy @l) } :: { label :: String }
 
@@ -585,16 +572,22 @@ h6 = el "h6"
 -- | unheard is one at `closed` (L7). Nothing is discarded at mount: the
 -- | listener is `case_`. Mounting
 -- | registers the wiring and then feeds `{}` **once**, the terminal
--- | record's one value: a `{}`-input display renders on that feed; a point
--- | (`announce`, `with`) has already answered at registration and, by
--- | Repetition at `{}`, has nothing more to say.
+-- | record's one value, before `body` returns: a `{}`-input display
+-- | renders on that feed and a seed (`with`) answers it; a point
+-- | (`announce`) has already answered at registration and, by Repetition
+-- | at `{}`, has nothing more to say. That one feed is the cue
+-- | `begun` at the application's head: `body` is `mounted` under it.
 body :: PUI Web {} [] -> Effect Unit
-body app = mounted (pageReady >>> app)
+body app = mounted (begun >>> app)
 
 -- | Mount a component closed to `[] → []` in the page's `<body>`:
 -- | registered and never fed — nothing can be, and nothing leaves. The
 -- | host supplies no feed; whatever starts the component stands at its
--- | head as a cue (`pageReady >>> app` is `body app`).
+-- | head as a cue, and the application is fed once per cue: `mounted $
+-- | windowFocused >>> ( … # closed )`, cues merged by `VariantToRecord.do`
+-- | (at-a-glance). `body app` is `mounted (begun >>> app)`. Every
+-- | design-system module exports a `mounted` of the same signature that
+-- | first dresses the page, as its `body` does.
 mounted :: PUI Web [] [] -> Effect Unit
 mounted ui = do
   adoptHostDiagnostics

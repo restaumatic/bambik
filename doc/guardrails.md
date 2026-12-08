@@ -320,8 +320,8 @@ allocated there, once per instantiation (2026-10-16).
 - A record input row is an initial-state obligation; `{}` is the one
   self-pointed record. Every vocabulary's `body` MUST demand an app closed
   at both ends (`PUI Web {} []`, as a program is an `Effect Unit`), MUST
-  feed it `{}` exactly once after registration and MUST listen with
-  `case_`, discarding nothing. The exit is the application's: `closed`,
+  feed it `{}` exactly once after registration, before it returns, and
+  MUST listen with `case_`, discarding nothing. The exit is the application's: `closed`,
   `with`'s mirror, which lets a **record** go and nothing else, so an
   event leaving the application unheard is a compile error at `closed`
   (`Variant` against `Record`), and an app left open is one at `body`. A closing
@@ -331,6 +331,16 @@ allocated there, once per instantiation (2026-10-16).
   (`# looped # with seed`) or a load before it landed on `body`'s `{}`
   (`# landed`) — and an unprimed knot is a compile error at `body` naming
   the fields.
+- What feeds an application is a **cue** at its head, `PUI Web [] {}`:
+  never fed, one `{}` per occasion. The host MUST NOT feed a mounted
+  component itself: `mounted` takes `PUI Web [] []`, registers it and
+  feeds nothing, and `body app` MUST be `mounted (begun >>> app)`,
+  `begun` the cue given once at registration. A seed is no point:
+  `with seed` MUST answer every feed with the seed, so an application
+  under a cue starts over on each, as a load before its knot lands again
+  on each. A cue MUST NOT stand anywhere but the head of its chain — its
+  input is the empty variant, so the types hold this — and cues are
+  merged by the `+→×` block, each owning no case.
 - An application MUST NOT have more than **one knot**, `looped`, around
   every line that changes the model, and a looped state is a model field
   (a variant knot or a per-shape knot over a hidden field was a second
@@ -704,9 +714,9 @@ material and exempt by location.
   from a bare element (the twelve twins deleted with `clicked`,
   2026-10-15).
 - Every vocabulary MUST keep the leaf protocols identical, each leaf
-  built over the shared wirings, and is entered through its own `body`,
-  of the plain one's type, which does that catalogue's page setup at
-  mount (L11).
+  built over the shared wirings, and is entered through its own `body`
+  or, headed by a cue, its own `mounted`, each of the plain one's type
+  and each doing that catalogue's page setup at mount (L11).
 - **Checkable form**: twins share their view model module verbatim, so a
   signature that differs fails `spago build` for every twin; the
   leaf-law bench (demo/laws/) checks each vocabulary's leaves against the
