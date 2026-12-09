@@ -169,7 +169,7 @@ import Data.Variant.Case (caseText)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
-import PUI (integral, static, fromHandles, handles, PUI(..), gatheredOf, numeral, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), optionWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (fromLegs, legs, integral, static, fromHandles, handles, PUI(..), gatheredOf, numeral, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), optionWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (aside, div, h1, h2, h3, img, label, p, span, table, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
@@ -1089,9 +1089,9 @@ elevation5 :: Ocular (PUI Web)
 elevation5 = elevationOf "md3-elevation-5"
 
 elevationOf :: String -> Ocular (PUI Web)
-elevationOf klass w = fromHandles do
+elevationOf klass w = fromLegs do
   liftEffect $ ensureStyle "md3-elevation" elevationCss
-  handles (div w # cl klass)
+  legs (div w # cl klass)
 
 elevationCss :: String
 elevationCss = """
@@ -1110,9 +1110,9 @@ elevationCss = """
 -- | `headlineSmall`). A card whose content is one model sub-record is the
 -- | labelled group, `group @l`.
 card :: Ocular (PUI Web)
-card content = fromHandles do
+card content = fromLegs do
   liftEffect $ ensureStyle "md3-card" cardCss
-  handles $ div >>> cl "md3-card" $ content
+  legs $ div >>> cl "md3-card" $ content
 
 -- a flex column with a gap: MD3 custom elements carry no margins of their
 -- own, so the card supplies the vertical rhythm between its children
@@ -1338,9 +1338,9 @@ listOf'
   -> ({ | i } -> Array { | r })
   -> PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOf' provided f item = withStructuralOrd @key $ fromHandles do
+listOf' provided f item = withStructuralOrd @key $ fromLegs do
   liftEffect $ ensureStyle "md3-list" listCss
-  handles $ el "md-list" >>> "style" := "overflow-y: auto;" $
+  legs $ el "md-list" >>> "style" := "overflow-y: auto;" $
     ( replayed @l (Record.get (Proxy @k)) $ occurrencesOn Click $ clWhen config.selected "md3-list-item--selected"
         $ el "md-list-item" >>> "type" := "button" $ item
     ) # gatheredOf @k f
@@ -1390,9 +1390,9 @@ tileOn
   => Gesture
   -> PUI Web { | r } o
   -> PUI Web { | r } [ | v ]
-tileOn gesture content = fromHandles do
+tileOn gesture content = fromLegs do
   liftEffect $ ensureStyle "md3-tile" tileCss
-  handles $ replayed @l (Record.get (Proxy @k)) $ occurrencesOn gesture $ el "button" >>> "type" := "button" >>> cl "md3-tile" $ content
+  legs $ replayed @l (Record.get (Proxy @k)) $ occurrencesOn gesture $ el "button" >>> "type" := "button" >>> cl "md3-tile" $ content
 
 tileCss :: String
 tileCss = ".md3-tile { display: block; width: 100%; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; box-sizing: border-box; }"
@@ -1451,9 +1451,9 @@ dataTable tableName = dataTable' tableName { fullWidth: false }
 -- | diner), and given less than 600px it tightens its cells, as
 -- | `layoutGrid` folds its columns. `fullWidth: false` is `dataTable`.
 dataTable' :: String -> { fullWidth :: Boolean } -> PUI Web {} {} -> Ocular (PUI Web)
-dataTable' tableName { fullWidth } headerCells content = fromHandles do
+dataTable' tableName { fullWidth } headerCells content = fromLegs do
   liftEffect $ ensureStyle "md3-data-table" dataTableCss
-  handles $ div >>> cl "md3-data-table" >>> (if fullWidth then cl "md3-data-table--full" else identity) $
+  legs $ div >>> cl "md3-data-table" >>> (if fullWidth then cl "md3-data-table--full" else identity) $
     table >>> "aria-label" := tableName $ fromHandles do
       chrome (thead $ tr $ headerCells)
       handles (tbody $ content)
@@ -1494,9 +1494,9 @@ dataCell = td >>> cl "md-typescale-body-medium"
 -- | one an `imageListItem` — a gallery, where the pictures are the content
 -- | rather than an illustration of it.
 imageList :: Int -> Ocular (PUI Web)
-imageList columns content = fromHandles do
+imageList columns content = fromLegs do
   liftEffect $ ensureStyle "md3-image-list" imageListCss
-  handles $ el "ul" >>> cl "md3-image-list" >>> "style" := ("column-count: " <> show columns <> "; column-gap: 16px; margin: 0;") $ content
+  legs $ el "ul" >>> cl "md3-image-list" >>> "style" := ("column-count: " <> show columns <> "; column-gap: 16px; margin: 0;") $ content
 
 imageListCss :: String
 imageListCss = """
@@ -1513,9 +1513,9 @@ imageListCss = """
 -- | below it. In a grid narrower than 600 px (MD3's compact window)
 -- | every cell takes the whole row.
 layoutGrid :: Ocular (PUI Web)
-layoutGrid content = fromHandles do
+layoutGrid content = fromLegs do
   liftEffect $ ensureStyle "md3-layout-grid" layoutGridCss
-  handles $ div >>> cl "md3-layout-grid" $ content
+  legs $ div >>> cl "md3-layout-grid" $ content
 
 -- | One region of a `layoutGrid`, `span` columns wide out of twelve. A
 -- | `card` in a cell fills it, the grid's gap spacing the cards.
@@ -1613,9 +1613,9 @@ divider = separating dividerExact
 -- | One picture in an `imageList`, with `label` shown as its caption and
 -- | used as its alternative text.
 imageListItem :: forall r. { src :: String, alt :: String } -> PUI Web { | r } { | r }
-imageListItem config = fromHandles do
+imageListItem config = fromLegs do
   liftEffect $ ensureStyle "md3-image-list" imageListCss
-  handles $ el "li" >>> cl "md3-image-list__item" $ Semigroupoid.do
+  legs $ el "li" >>> cl "md3-image-list__item" $ Semigroupoid.do
     static (img >>> cl "md3-image-list__image" >>> "src" := config.src >>> "alt" := config.alt)
     span >>> cl "md3-image-list__label" >>> cl "md-typescale-title-small" $ staticText config.alt
 
@@ -1630,9 +1630,9 @@ imagePane :: forall r. ({ | r } -> { src :: String, alt :: String }) -> PUI Web 
 imagePane picture = imagePaneFace picture
 
 imagePaneFace :: forall r. ({ | r } -> { src :: String, alt :: String }) -> PUI Web { | r } { | r }
-imagePaneFace picture = fromHandles do
+imagePaneFace picture = fromLegs do
   liftEffect $ ensureStyle "md3-image-list" imageListCss
-  handles $ el "li" >>> cl "md3-image-list__item" $ Semigroupoid.do
+  legs $ el "li" >>> cl "md3-image-list__item" $ Semigroupoid.do
     img >>> cl "md3-image-list__image" >>> attrWith "src" (_.src <<< picture) >>> attrWith "alt" (_.alt <<< picture) $ identity
     span >>> cl "md3-image-list__label" >>> cl "md-typescale-title-small" $ text (_.alt <<< picture)
 

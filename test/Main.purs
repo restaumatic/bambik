@@ -5,7 +5,7 @@ import Prelude
 import Data.Array (filter, last, length, nub, uncons, (!!))
 import Data.String as String
 import Data.Either (Either(..))
-import Data.Foldable (foldl, for_, traverse_)
+import Data.Foldable (foldMap, foldl, for_, traverse_)
 import Data.Lens (over, set, view)
 import Data.Maybe (Maybe(..), isJust)
 import Data.Profunctor.Choice (left, right)
@@ -27,6 +27,7 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row (atCase, atField, toCase, toField)
 import Data.Profunctor.Keyed (keyRestored, keyed)
+import Data.Profunctor.Keyed.Gathering (gathering)
 import Data.Ordering (invert)
 import Data.Structural (withStructuralEq, withStructuralOrd)
 import Record as Record
@@ -2494,6 +2495,26 @@ main = do
       liftEffect click
       liftEffect $ Ref.read emitted >>= assertEqual "gesture/quantum: one after it is an event" 2
       liftEffect $ Ref.read withheld >>= assertEqual "gesture/quantum: withheld for the quantum, let go, withheld again" [ true, false, true ]
+
+  -- the answer crosses a collection: a row's emission that feeds a run
+  -- after the list is over when that run is
+  do
+    withheld <- Ref.new ([] :: Array Boolean)
+    rowProp <- Ref.new Nothing
+    let
+      row = PUI (pure \prop -> Ref.write (Just prop) rowProp $> \_ -> pure (pure unit)) :: PUI Effect Unit Paced
+      PUI built = rmap (\(Tuple (_ :: String) p) -> inj (Proxy :: Proxy "go") p) (gathering row) >>> action @"go" paced lifecycle'
+        :: PUI Effect (Array (Tuple String Unit)) [ done :: { n :: Int } ]
+    reg <- built
+    leg <- reg \_ -> pure (pure unit)
+    _ <- leg [ Tuple "a" unit ]
+    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.read rowProp >>= foldMap (_ $ { ms: 60.0, n: 1 }))
+    click
+    launchAff_ do
+      delay (Milliseconds 30.0)
+      liftEffect $ Ref.read withheld >>= assertEqual "completion/keyed: a row's source is withheld while the run after the list is out" [ true ]
+      delay (Milliseconds 80.0)
+      liftEffect $ Ref.read withheld >>= assertEqual "completion/keyed: and let go when it is over" [ true, false ]
 
   -- == A row re-presented beside itself (`derivation`, `derived`): the ==
   -- == block's fields computed at each feed, in one row, inside only.  ==

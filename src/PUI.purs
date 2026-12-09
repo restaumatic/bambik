@@ -42,6 +42,9 @@ module PUI
   , Handles
   , fromHandles
   , handles
+  , Legs
+  , fromLegs
+  , legs
   , Hooks
   , Logged
   , Sink
@@ -237,7 +240,24 @@ fromHandles = PUI <<< map \h prop -> h.fromUser (void <<< prop) $> \i -> h.toUse
 -- | (chrome a leaf drives and never listens to) works unsubscribed, and an
 -- | emission before `fromUser` reaches no one.
 handles :: forall m i o. MonadEffect m => PUI m i o -> m (Handles i o)
-handles (PUI mreg) = do
+handles w = legs w <#> \l ->
+  { toUser: void <<< l.toUser
+  , fromUser: \prop -> l.fromUser \o -> prop o $> pure unit
+  }
+
+-- | `Handles` with the answers kept: each leg returns what its step left
+-- | running. For code that stands between a child and what follows it —
+-- | a collection over its rows — and must pass the answer back.
+type Legs i o =
+  { toUser :: i -> Effect (Aff Unit)
+  , fromUser :: (o -> Effect (Aff Unit)) -> Effect Unit
+  }
+
+fromLegs :: forall m i o. Functor m => m (Legs i o) -> PUI m i o
+fromLegs = PUI <<< map \l prop -> l.fromUser prop $> l.toUser
+
+legs :: forall m i o. MonadEffect m => PUI m i o -> m (Legs i o)
+legs (PUI mreg) = do
   reg <- mreg
   propRef <- liftEffect $ Ref.new Nothing
   -- Nothing: not registered; Left: registering, feeds held (a component
@@ -247,14 +267,14 @@ handles (PUI mreg) = do
   let
     registered = do
       Ref.write (Just (Left [])) legRef
-      leg <- reg \o -> (Ref.read propRef >>= traverse_ (_ $ o)) $> pure unit
+      leg <- reg \o -> Ref.read propRef >>= foldMap (_ $ o)
       held <- Ref.read legRef
       Ref.write (Just (Right leg)) legRef
       for_ held (either (traverse_ (void <<< leg)) (const (pure unit)))
     fed i = Ref.read legRef >>= case _ of
       Nothing -> registered *> fed i
-      Just (Left held) -> Ref.write (Just (Left (held <> [ i ]))) legRef
-      Just (Right leg) -> void (leg i)
+      Just (Left held) -> Ref.write (Just (Left (held <> [ i ]))) legRef $> pure unit
+      Just (Right leg) -> leg i
   pure
     { toUser: fed
     , fromUser: \prop -> do
@@ -2289,7 +2309,7 @@ class MonadEffect m <= Hosting m node | m -> node where
   attachable :: forall r. m r -> m { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
 
 type Hooks a b node =
-  { instantiate :: Effect { feed :: a -> Effect Unit, subscribe :: (b -> Effect Unit) -> Effect Unit, node :: node, cancel :: Effect Unit }
+  { instantiate :: Effect { feed :: a -> Effect (Aff Unit), subscribe :: (b -> Effect (Aff Unit)) -> Effect Unit, node :: node, cancel :: Effect Unit }
   , detach :: node -> Effect Unit
   , restack :: Array node -> Effect Unit
   }
@@ -2301,7 +2321,7 @@ instance Hosting Effect Unit where
     { instantiate: do
         outer <- scope
         child <- newScope (Just outer) Active
-        inst <- inScope child (handles w)
+        inst <- inScope child (legs w)
         pure { feed: inst.toUser, subscribe: inst.fromUser, node: unit, cancel: cancelScope child }
     , detach: \_ -> pure unit
     , restack: \_ -> pure unit
@@ -2316,7 +2336,7 @@ instance Hosting Effect Unit where
 -- | Keyed, retaining collection on any hosting carrier (laws in
 -- | `Data.Profunctor.Keyed.Acting`'s header; the vocabulary form is `acted @l`).
 instance Hosting m node => Acting (PUI m) where
-  acting w = fromHandles do
+  acting w = fromLegs do
     hooks <- hosting w
     liftEffect $ actedWith hooks
 
@@ -2324,7 +2344,7 @@ instance Hosting m node => Acting (PUI m) where
 -- | `Data.Profunctor.Keyed.Dispatching`'s header; the vocabulary forms are
 -- | `dispatched @l`, `dispatchedOf @l proj`, `dispatchedOn @l @c`).
 instance Hosting m node => Dispatching (PUI m) where
-  dispatching w = fromHandles do
+  dispatching w = fromLegs do
     hooks <- hosting w
     liftEffect $ dispatchedWith hooks
 
@@ -2332,7 +2352,7 @@ instance Hosting m node => Dispatching (PUI m) where
 -- | `Data.Profunctor.Keyed.Gathering`'s header; the vocabulary forms are
 -- | `gathered @l`, `gatheredOf @l proj`, `gatheredAt @l @t`).
 instance Hosting m node => Gathering (PUI m) where
-  gathering w = fromHandles do
+  gathering w = fromLegs do
     hooks <- hosting w
     liftEffect $ collapsedWith hooks
 
@@ -2340,7 +2360,7 @@ instance Hosting m node => Gathering (PUI m) where
 -- | `Data.Profunctor.Keyed.Accumulating`'s header; the vocabulary forms are
 -- | `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c`).
 instance Hosting m node => Accumulating (PUI m) where
-  accumulating w = fromHandles do
+  accumulating w = fromLegs do
     hooks <- hosting w
     liftEffect $ accumulatedWith hooks
 
@@ -2509,15 +2529,13 @@ unanswering (PUI p) = PUI $ p <#> \reg prop -> do
 
 -- The dispatch mode: one instance per key, fed on its key, its emissions
 -- forwarded as they come; nothing is ever detached.
-dispatchedWith :: forall k a b node. Ord k => Hooks a b node -> Effect { toUser :: Tuple k a -> Effect Unit, fromUser :: (Tuple k b -> Effect Unit) -> Effect Unit }
+dispatchedWith :: forall k a b node. Ord k => Hooks a b node -> Effect (Legs (Tuple k a) (Tuple k b))
 dispatchedWith hooks = do
   propRef <- Ref.new Nothing
   indexRef <- Ref.new Map.empty
   orderRef <- Ref.new []
   let
-    onEmit k _ b = do
-      mProp <- Ref.read propRef
-      for_ mProp \prop -> prop (Tuple k b)
+    onEmit k _ b = Ref.read propRef >>= foldMap \prop -> prop (Tuple k b)
   pure
     { toUser: \(Tuple k a) -> do
         e <- ensureInstance hooks onEmit indexRef orderRef k
@@ -2533,7 +2551,7 @@ dispatchedWith hooks = do
 -- emission contributes its slot and the gate re-releases the whole,
 -- retain-last. The key is enrolled before its instance is built, so an
 -- element speaking at registration finds its participant.
-accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> Effect { toUser :: Tuple k a -> Effect Unit, fromUser :: (Array (Tuple k b) -> Effect Unit) -> Effect Unit }
+accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> Effect (Legs (Tuple k a) (Array (Tuple k b)))
 accumulatedWith hooks = do
   gate <- newGate []
   indexRef <- Ref.new Map.empty
@@ -2542,7 +2560,7 @@ accumulatedWith hooks = do
     traced = case _ of
       Withheld missing -> tr "accumulated: vector withheld (elements not heard from yet)" missing
       _ -> pure unit
-    onEmit k _ b = driveGate gate (Contributed [ Tuple k b ]) >>= traced
+    onEmit k _ b = driveGate gate (Contributed [ Tuple k b ]) >>= traced <#> \_ -> pure unit
   pure
     { toUser: \(Tuple k a) -> do
         out <- steppedFeed Shared gate do
@@ -2550,9 +2568,9 @@ accumulatedWith hooks = do
           keys <- map _.key <$> Ref.read orderRef
           _ <- driveGate gate (Rekeyed (if Map.member k index then keys else keys <> [ k ]))
           e <- ensureInstance hooks onEmit indexRef orderRef k
-          e.feed a
-        traced out
-    , fromUser: \prop -> Ref.write (Just prop) gate.prop
+          void $ e.feed a
+        traced out $> pure unit
+    , fromUser: \prop -> Ref.write (Just (void <<< prop)) gate.prop
     }
 
 -- Look up the instance for a runtime case, instantiating it on first
@@ -2564,7 +2582,7 @@ ensureInstance
   :: forall k a b node
    . Ord k
   => Hooks a b node
-  -> (k -> Ref.Ref (Maybe b) -> b -> Effect Unit)
+  -> (k -> Ref.Ref (Maybe b) -> b -> Effect (Aff Unit))
   -> Ref.Ref (Map.Map k (ActingEntry k a b node))
   -> Ref.Ref (Array (ActingEntry k a b node))
   -> k
@@ -2590,7 +2608,7 @@ ensureInstance hooks onEmit indexRef orderRef k = do
 -- unique, and identity is never read back from what an element shows.
 type ActingEntry k a b node =
   { key :: k
-  , feed :: a -> Effect Unit
+  , feed :: a -> Effect (Aff Unit)
   , slot :: Ref.Ref (Maybe b)
   , node :: node
   , cancel :: Effect Unit
@@ -2605,7 +2623,7 @@ reconcileKeyed
   :: forall k a b node
    . Ord k
   => Hooks a b node
-  -> (k -> Ref.Ref (Maybe b) -> b -> Effect Unit)
+  -> (k -> Ref.Ref (Maybe b) -> b -> Effect (Aff Unit))
   -> Ref.Ref Boolean
   -> Ref.Ref (Array (ActingEntry k a b node))
   -> Array (Tuple k a)
@@ -2619,7 +2637,7 @@ reconcileKeyed hooks onEmit busyRef entriesRef items = do
     entries <- for items \(Tuple k a) ->
       case Map.lookup k oldByKey of
         Just e -> do
-          e.feed a
+          void $ e.feed a
           pure e
         Nothing -> enteringKeyed hooks onEmit k a
     let keep = Set.fromFoldable (map _.key entries)
@@ -2636,7 +2654,7 @@ reconcileKeyed hooks onEmit busyRef entriesRef items = do
 enteringKeyed
   :: forall k a b node
    . Hooks a b node
-  -> (k -> Ref.Ref (Maybe b) -> b -> Effect Unit)
+  -> (k -> Ref.Ref (Maybe b) -> b -> Effect (Aff Unit))
   -> k
   -> a
   -> Effect (ActingEntry k a b node)
@@ -2644,7 +2662,7 @@ enteringKeyed hooks onEmit k a = do
   slot <- Ref.new Nothing
   inst <- hooks.instantiate
   inst.subscribe \b -> onEmit k slot b
-  inst.feed a
+  _ <- inst.feed a
   pure { key: k, feed: inst.feed, slot, node: inst.node, cancel: inst.cancel }
 
 -- Skip a feed that arrives while a reconcile is in flight: the whole step,
@@ -2668,7 +2686,7 @@ actingGuarded busyRef act = do
 -- feeds each element emission contributes its one slot and the gate
 -- re-releases the whole, retain-last. Rekeying precedes the reconcile so
 -- that an entrant's echo finds its participant enrolled.
-actedWith :: forall k a b node. Ord k => Hooks a b node -> Effect { toUser :: Array (Tuple k a) -> Effect Unit, fromUser :: (Array (Tuple k b) -> Effect Unit) -> Effect Unit }
+actedWith :: forall k a b node. Ord k => Hooks a b node -> Effect (Legs (Array (Tuple k a)) (Array (Tuple k b)))
 actedWith hooks = do
   gate <- newGate []
   entriesRef <- Ref.new []
@@ -2677,20 +2695,20 @@ actedWith hooks = do
     traced = case _ of
       Withheld missing -> tr "acted: vector withheld (elements not heard from yet)" missing
       _ -> pure unit
-    onEmit k _ b = driveGate gate (Contributed [ Tuple k b ]) >>= traced
+    onEmit k _ b = driveGate gate (Contributed [ Tuple k b ]) >>= traced <#> \_ -> pure unit
   pure
-    { toUser: \items -> actingGuarded busyRef do
+    { toUser: \items -> pure unit <$ actingGuarded busyRef do
         out <- steppedFeed Shared gate do
           _ <- driveGate gate (Rekeyed (map fst items))
           reconcileKeyed hooks onEmit busyRef entriesRef items
         traced out
-    , fromUser: \prop -> Ref.write (Just prop) gate.prop
+    , fromUser: \prop -> Ref.write (Just (void <<< prop)) gate.prop
     }
 
 -- The forward (collapsed) mode: element emissions exit onto the shared
 -- channel as they happen; the slot is kept written so a later gather-mode
 -- reading of the same core stays possible, but nothing gates.
-collapsedWith :: forall k a b node. Ord k => Hooks a b node -> Effect { toUser :: Array (Tuple k a) -> Effect Unit, fromUser :: ((Tuple k b -> Effect Unit) -> Effect Unit) }
+collapsedWith :: forall k a b node. Ord k => Hooks a b node -> Effect (Legs (Array (Tuple k a)) (Tuple k b))
 collapsedWith hooks = do
   propRef <- Ref.new Nothing
   entriesRef <- Ref.new []
@@ -2698,9 +2716,8 @@ collapsedWith hooks = do
   let
     onEmit k slot o = do
       Ref.write (Just o) slot
-      mProp <- Ref.read propRef
-      for_ mProp \prop -> prop (Tuple k o)
+      Ref.read propRef >>= foldMap \prop -> prop (Tuple k o)
   pure
-    { toUser: reconcileKeyed hooks onEmit busyRef entriesRef
+    { toUser: \items -> pure unit <$ reconcileKeyed hooks onEmit busyRef entriesRef items
     , fromUser: \prop -> Ref.write (Just prop) propRef
     }

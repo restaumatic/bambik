@@ -160,7 +160,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Interacting, Gesture(..), cue, fromHandles, handles, reading, recordToRecordWiring, stamping, stampingEdits, class Hosting, class Scoped, Ocular, PUI, Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (class Interacting, Gesture(..), cue, fromHandles, fromLegs, handles, legs, reading, recordToRecordWiring, stamping, stampingEdits, class Hosting, class Scoped, Ocular, PUI, Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -411,7 +411,7 @@ instance Hosting Web (Array Node) where
           -- an element is the run of nodes its builder appended — one for a
           -- wrapped item, several for a bare group of siblings, none for `blank`
           before <- childCount parent
-          inst <- runDomInScope child parent (handles w)
+          inst <- runDomInScope child parent (legs w)
           nodes <- childrenFrom before parent
           pure { feed: inst.toUser, subscribe: inst.fromUser, node: nodes, cancel: cancelScope child }
       , detach: \nodes -> liveRun nodes >>= traverse_ \node -> removeChild node parent
@@ -586,14 +586,14 @@ clearedByRepress beforeClick options = fromHandles do
 -- | (meeting-booker: no rule above an absent slider). Every vocabulary's
 -- | `divider`, and HTML's `hr`, is `separating` over its own rule.
 separating :: forall a b. PUI Web {} {} -> PUI Web a b -> PUI Web a b
-separating rule w = fromHandles do
+separating rule w = fromLegs do
   parentNode <- gets _.parent
   sc <- gets _.scope
   start <- liftEffect $ createCommentNode "separator"
   liftEffect $ appendChild start parentNode
   _ <- handles rule
   ruleEnd <- liftEffect $ lastChild parentNode
-  w' <- handles w
+  w' <- legs w
   end <- liftEffect $ createCommentNode "/separator"
   liftEffect $ appendChild end parentNode
   disconnect <- liftEffect $ separatorRule start ruleEnd end
@@ -610,9 +610,9 @@ separating rule w = fromHandles do
 -- | channel. A text written again as it was moves nothing, and so does
 -- | whatever is already in view.
 revealing :: forall a b. PUI Web a b -> PUI Web a b
-revealing w = fromHandles do
+revealing w = fromLegs do
   sc <- gets _.scope
-  w' <- handles w
+  w' <- legs w
   node <- gets _.sibling
   disconnect <- liftEffect $ revealRule node
   liftEffect $ onCancel sc disconnect
@@ -703,8 +703,8 @@ staticText = built <<< handles <<< staticTextExact
 -- | attribute that follows the data (a colour, a coordinate, a width), use
 -- | `attrWith`.
 attr :: String -> String -> Ocular (PUI Web)
-attr name value w = fromHandles do
-  w' <- handles w
+attr name value w = fromLegs do
+  w' <- legs w
   attribute name value
   pure w'
 
@@ -715,8 +715,8 @@ infixr 10 attr as :=
 -- | system's stylesheet is applied. For a class that comes and goes with the
 -- | data, use `clWhen`.
 cl :: String -> Ocular (PUI Web)
-cl name w = fromHandles do
-  w' <- handles w
+cl name w = fromLegs do
+  w' <- legs w
   clazz name
   pure
     { toUser: w'.toUser
@@ -730,8 +730,8 @@ cl name w = fromHandles do
 -- | design-system vocabulary attaches an off-the-shelf component — a
 -- | dialog's show and close, a ripple. Application code has no use for it.
 init :: forall a. (Node -> Effect a) -> (a -> Effect Unit) -> (a -> Effect Unit) -> Ocular (PUI Web)
-init nodeInitializer pre post w = fromHandles do
-  w' <- handles w
+init nodeInitializer pre post w = fromLegs do
+  w' <- legs w
   node <- gets _.sibling
   ctx <- liftEffect $ nodeInitializer node
   pure
@@ -740,8 +740,9 @@ init nodeInitializer pre post w = fromHandles do
         w'.toUser new
     , fromUser: \prop -> do
       w'.fromUser \change -> do
-        prop change
+        answer <- prop change
         post ctx
+        pure answer
     }
 
 -- | An attribute that marks the "nothing to show yet" state. The function
@@ -750,8 +751,8 @@ init nodeInitializer pre post w = fromHandles do
 -- | until its data arrives. Written infix as `:=>`. For an attribute
 -- | computed from the data itself, use `attrWith`.
 attrDyn :: String -> (Maybe {} -> Maybe String) -> Ocular (PUI Web)
-attrDyn name valueFunction w = fromHandles do
-  w' <- handles w
+attrDyn name valueFunction w = fromLegs do
+  w' <- legs w
   node <- gets _.sibling
   liftEffect $ updateAttribute node Nothing
   pure
@@ -775,8 +776,8 @@ infixr 10 attrDyn as :=>
 -- | disappear*, use a pane. Applies to the last element built, not to a
 -- | group of siblings.
 clWhen :: forall r a. ({ | r } -> Boolean) -> String -> PUI Web { | r } a -> PUI Web { | r } a
-clWhen pred name w = fromHandles do
-  w' <- handles w
+clWhen pred name w = fromLegs do
+  w' <- legs w
   node <- gets _.sibling
   pure
     { toUser: \fed -> do
@@ -794,8 +795,8 @@ clWhen pred name w = fromHandles do
 -- | selection, focus and scrolling survive every update. Pair it with
 -- | `actedOf` for a collection whose elements are never torn down.
 attrWith :: forall r a. String -> ({ | r } -> String) -> PUI Web { | r } a -> PUI Web { | r } a
-attrWith name valueOf w = fromHandles do
-  w' <- handles w
+attrWith name valueOf w = fromLegs do
+  w' <- legs w
   node <- gets _.sibling
   pure
     { toUser: \fed -> do
@@ -1193,4 +1194,4 @@ foreign import sentinelWatch :: Node -> Effect Unit -> Effect (Effect Unit)
 -- | for a tag computed at runtime (`el ("h" <> show level)`). The named
 -- | oculars above are all `el` at a fixed tag.
 el :: String -> Ocular (PUI Web)
-el tagName = fromHandles <<< element tagName <<< handles
+el tagName = fromLegs <<< element tagName <<< legs

@@ -42,8 +42,9 @@ where it started none.
   300 ms at least, so neither a second click during an `action` nor the
   second click of an accidental double click is an event.
 - A stage that passes a feed or an emission on SHOULD pass the answer
-  back; one that cannot (a leaf written as handles, the `×→×` gate, a
-  keyed row) answers complete, which lets an emitter go early and never
+  back — an ocular, a decorator and a collection over its rows do
+  (`legs`/`fromLegs`); one that cannot (a leaf written as handles, the
+  `×→×` gate) answers complete, which lets an emitter go early and never
   strands it.
 
 - Every feature MUST be an instance of a class on `PUI m`, a plain

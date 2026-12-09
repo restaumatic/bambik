@@ -58,7 +58,7 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import Data.Profunctor.Row.VariantToVariant (focusCase)
-import PUI (fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (fromLegs, legs, fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -470,9 +470,9 @@ caption1 w = el "fluent-text" >>> "size" := "200" >>> "block" := "" $ w
 -- | plain ocular with no config: a heading is typography in its content
 -- | (`title3`, `body1`).
 card :: Ocular (PUI Web)
-card content = fromHandles do
+card content = fromLegs do
   liftEffect $ ensureStyle "fluent-card" cardCss
-  handles $ div >>> "class" := "fluent-card" $ content
+  legs $ div >>> "class" := "fluent-card" $ content
 
 -- | The **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
 -- | `w` on a `card` headed by the label verbatim (`title3`), its model
