@@ -24,12 +24,27 @@ Every guardrail is a consequence of taking that seriously.
 
 ```purescript
 newtype PUI m i o = PUI (m (Registration i o))
-type Registration i o = (o -> Effect Unit) -> Effect (i -> Effect Unit)
+type Registration i o = (o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))
 ```
 
 Registration hands the output continuation over and returns the input
 leg, so a feed cannot precede it and every cell a component keeps is
 allocated there, once per instantiation (2026-10-16).
+
+Each leg answers with what its step left running. A feed or an emission
+is one synchronous step, which is what every law reads; the `Aff` it
+returns completes when the runs that step started are over, `pure unit`
+where it started none.
+
+- A component MUST NOT learn that a run is over from anything but that
+  answer: no ambient cell set during an emission, no flag on the wire.
+  An emitter is withheld until its emission's answer completes and for
+  300 ms at least, so neither a second click during an `action` nor the
+  second click of an accidental double click is an event.
+- A stage that passes a feed or an emission on SHOULD pass the answer
+  back; one that cannot (a leaf written as handles, the `×→×` gate, a
+  keyed row) answers complete, which lets an emitter go early and never
+  strands it.
 
 - Every feature MUST be an instance of a class on `PUI m`, a plain
   combinator over such instances, or a law relating them. There MUST NOT

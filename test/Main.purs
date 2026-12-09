@@ -39,7 +39,7 @@ import Effect.Aff (Aff, delay, launchAff_)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (fromHandles, handles, PUI, action, flown, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
+import PUI (fromHandles, handles, PUI(..), action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -2439,38 +2439,61 @@ main = do
   do
     withheld <- Ref.new ([] :: Array Boolean)
     outs <- Ref.new ([] :: Array Int)
-    a <- handles (action @"go" paced (lifecycle' :: PUI Effect [ started :: {}, ended :: {} ] {}) :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ])
-    a.fromUser (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs })
-    click <- flown (\on -> Ref.modify_ (_ <> [ on ]) withheld) (a.toUser (inj (Proxy :: Proxy "go") { ms: 30.0, n: 1 }))
+    let PUI built = action @"go" paced lifecycle' :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ]
+    reg <- built
+    leg <- reg (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs $> pure unit })
+    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 30.0, n: 1 }))
     click
     click
-    Ref.read withheld >>= assertEqual "flight: the source is withheld as soon as its gesture feeds a run" [ true ]
+    Ref.read withheld >>= assertEqual "completion: the source is withheld as soon as its emission leaves a run out" [ true ]
     launchAff_ do
       delay (Milliseconds 80.0)
-      liftEffect $ Ref.read outs >>= assertEqual "flight: a gesture while the run is out is dropped" [ 1 ]
-      liftEffect $ Ref.read withheld >>= assertEqual "flight: let go when the run is over" [ true, false ]
+      liftEffect $ Ref.read outs >>= assertEqual "completion: a gesture while the run is out is dropped" [ 1 ]
+      liftEffect $ Ref.read withheld >>= assertEqual "completion: let go when the run is over" [ true, false ]
       liftEffect click
       delay (Milliseconds 80.0)
-      liftEffect $ Ref.read outs >>= assertEqual "flight: and the next gesture runs again" [ 1, 1 ]
+      liftEffect $ Ref.read outs >>= assertEqual "completion: and the next gesture runs again" [ 1, 1 ]
+
+  -- the outcome's own run is part of the emission: a run whose outcome
+  -- feeds a second run is over when the second is
+  do
+    withheld <- Ref.new ([] :: Array Boolean)
+    let
+      PUI built = action @"go" paced lifecycle' >>> action @"done" (\r -> paced { ms: 60.0, n: r.n }) lifecycle'
+        :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ]
+    reg <- built
+    leg <- reg \_ -> pure (pure unit)
+    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 20.0, n: 1 }))
+    click
+    launchAff_ do
+      delay (Milliseconds 50.0)
+      liftEffect $ Ref.read withheld >>= assertEqual "completion: still withheld while the outcome's own run is out" [ true ]
+      delay (Milliseconds 80.0)
+      liftEffect $ Ref.read withheld >>= assertEqual "completion: over when the last run in the chain is" [ true, false ]
 
   do
     withheld <- Ref.new ([] :: Array Boolean)
-    a <- handles (action @"go" (\(_ :: Paced) -> liftEffect (throw "refused") :: Aff [ done :: { n :: Int } ]) (lifecycle' :: PUI Effect [ started :: {}, ended :: {} ] {}) :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ])
-    a.fromUser \_ -> pure unit
-    click <- flown (\on -> Ref.modify_ (_ <> [ on ]) withheld) (a.toUser (inj (Proxy :: Proxy "go") { ms: 0.0, n: 1 }))
+    let PUI built = action @"go" (\(_ :: Paced) -> liftEffect (throw "refused") :: Aff [ done :: { n :: Int } ]) lifecycle' :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ]
+    reg <- built
+    leg <- reg \_ -> pure (pure unit)
+    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 0.0, n: 1 }))
     click
     launchAff_ do
       delay (Milliseconds 40.0)
-      liftEffect $ Ref.read withheld >>= assertEqual "flight: a run that fails lets its source go" [ true, false ]
+      liftEffect $ Ref.read withheld >>= assertEqual "completion: a run that fails lets its source go" [ true, false ]
 
   do
     withheld <- Ref.new ([] :: Array Boolean)
     emitted <- Ref.new 0
-    click <- flown (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.modify_ (_ + 1) emitted)
+    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.modify_ (_ + 1) emitted $> pure unit)
     click
     click
-    Ref.read emitted >>= assertEqual "flight: an emission that feeds no run is never dropped" 2
-    Ref.read withheld >>= assertEqual "flight: and withholds nothing" []
+    Ref.read emitted >>= assertEqual "gesture/quantum: a second gesture inside the quantum is dropped" 1
+    launchAff_ do
+      delay (Milliseconds 40.0)
+      liftEffect click
+      liftEffect $ Ref.read emitted >>= assertEqual "gesture/quantum: one after it is an event" 2
+      liftEffect $ Ref.read withheld >>= assertEqual "gesture/quantum: withheld for the quantum, let go, withheld again" [ true, false, true ]
 
   -- == A row re-presented beside itself (`derivation`, `derived`): the ==
   -- == block's fields computed at each feed, in one row, inside only.  ==

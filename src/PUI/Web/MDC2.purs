@@ -148,7 +148,7 @@ import Data.Variant.Case (caseText)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
-import PUI (integral, numeral, fromHandles, handles, gatheredOf, Ocular, PUI, static, optionWiring, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (integral, numeral, fromHandles, handles, PUI(..), gatheredOf, Ocular, PUI, static, optionWiring, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (aside, div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, table, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (chrome, removeAttribute, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
@@ -273,15 +273,12 @@ buttonOf mModifier provided = disabledWhen config.disabled $ eventLeaf @l $
 -- The `disabled` attribute of the element just built, set while `holds`
 -- is true of the row fed: a disabled control reports no click.
 disabledWhen :: forall r a. ({ | r } -> Boolean) -> PUI Web { | r } a -> PUI Web { | r } a
-disabledWhen holds w = fromHandles do
-  w' <- handles w
+disabledWhen holds (PUI w) = PUI do
+  reg <- w
   node <- gets _.sibling
-  pure
-    { toUser: \row -> do
-        if holds row then setAttribute node "disabled" "" else removeAttribute node "disabled"
-        w'.toUser row
-    , fromUser: w'.fromUser
-    }
+  pure \prop -> reg prop <#> \leg row -> do
+    if holds row then setAttribute node "disabled" "" else removeAttribute node "disabled"
+    leg row
 
 -- | The **floating action button**: the one action a screen is *for*, kept
 -- | in view above the content. Reports on click carrying what it was

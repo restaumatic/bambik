@@ -434,9 +434,10 @@ line of its own (photo-gallery).
   `ended` and nothing else; it stands after the emitters, on the line
   after its button or in the fold block folded by its own statuses. No
   word passes an event around a stage.
-- A run needs no "busy" in the model. The button whose click an action
-  is running is unavailable until the run is over, so a second click
-  cannot send it twice; the indicator shows for as long as any run is
+- A run needs no "busy" in the model. A clicked button is unavailable
+  for 300 ms, so the second click of an accidental double click is no
+  event, and for as long as the action its click started is running, so
+  a second click cannot send it twice; the indicator shows for as long as any run is
   out; and a `load` fed again while it runs keeps only the latest run,
   so an older answer never lands over a newer one.
 - Design-system twins are two view modules over one view model module,

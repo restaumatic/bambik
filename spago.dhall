@@ -14,7 +14,6 @@ to generate this file without the comments in this block.
 , dependencies =
   [ "aff"
   , "arrays"
-  , "avar"
   , "console"
   , "convertable-options"
   , "datetime"

@@ -384,7 +384,7 @@ export function setChecked(node) {
   };
 }
 
-// A node withheld for a flight is disabled whatever its decorators ask;
+// A node withheld after a gesture is disabled whatever its decorators ask;
 // what they ask meanwhile is remembered and applied when it is let go.
 const withheld = new WeakMap();
 

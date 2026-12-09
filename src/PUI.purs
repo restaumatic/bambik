@@ -89,7 +89,7 @@ module PUI
   , focused
   , Gesture(..)
   , occurrencesOn
-  , flown
+  , gesturing
   , departures
   , eventLeaf
   , statusOver
@@ -137,7 +137,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Either (Either(..), either)
-import Data.Foldable (all, elem, foldl, for_)
+import Data.Foldable (all, elem, foldMap, foldl, for_)
 import Data.Lens (Optic)
 import Data.Lens.Lens (lens)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
@@ -193,10 +193,8 @@ import Prim.RowList as RL
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
 import Effect (Effect)
-import Effect.AVar as AVar
-import Effect.Aff (Aff, attempt, delay, error, finally, forkAff, killFiber, launchAff, launchAff_, message)
+import Effect.Aff (Aff, attempt, delay, error, finally, forkAff, joinFiber, killFiber, launchAff, launchAff_, message)
 import Effect.Class (class MonadEffect, liftEffect)
-import Effect.Exception (throwException, try)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI.Gate (GateInput(..), GateOutput(..), GateState, StepKind(..), gateStep, initialGate)
@@ -213,7 +211,13 @@ import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
 -- | continuation is in scope where the input leg is made.
 newtype PUI m i o = PUI (m (Registration i o))
 
-type Registration i o = (o -> Effect Unit) -> Effect (i -> Effect Unit)
+-- | Each leg answers with what its step left running: a feed or an
+-- | emission is one synchronous step, as the laws read it, and the `Aff`
+-- | it returns completes when the runs it started are over — the `Aff` of
+-- | an `action`, and whatever that run's outcome started in turn. A step
+-- | that started nothing returns `pure unit`, complete as it is launched;
+-- | steps side by side are over when both are (`<>`).
+type Registration i o = (o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))
 
 -- | The two legs of a component as separate closures — the shape most
 -- | leaves are written in: `toUser` takes a feed, `fromUser` subscribes.
@@ -225,7 +229,7 @@ type Handles i o =
 -- | A component from its two legs: registering subscribes, then hands back
 -- | the input leg.
 fromHandles :: forall m i o. Functor m => m (Handles i o) -> PUI m i o
-fromHandles = PUI <<< map \h prop -> h.fromUser prop $> h.toUser
+fromHandles = PUI <<< map \h prop -> h.fromUser (void <<< prop) $> \i -> h.toUser i $> pure unit
 
 -- | The two legs of a component, for code that subscribes and feeds a
 -- | child separately. The component registers on whichever leg is used
@@ -243,14 +247,14 @@ handles (PUI mreg) = do
   let
     registered = do
       Ref.write (Just (Left [])) legRef
-      leg <- reg \o -> Ref.read propRef >>= traverse_ (_ $ o)
+      leg <- reg \o -> (Ref.read propRef >>= traverse_ (_ $ o)) $> pure unit
       held <- Ref.read legRef
       Ref.write (Just (Right leg)) legRef
-      for_ held (either (traverse_ leg) (const (pure unit)))
+      for_ held (either (traverse_ (void <<< leg)) (const (pure unit)))
     fed i = Ref.read legRef >>= case _ of
       Nothing -> registered *> fed i
       Just (Left held) -> Ref.write (Just (Left (held <> [ i ]))) legRef
-      Just (Right leg) -> leg i
+      Just (Right leg) -> void (leg i)
   pure
     { toUser: fed
     , fromUser: \prop -> do
@@ -398,17 +402,17 @@ optionWiring leaf = do
 -- | Register with the input leg in scope of the continuation: a feedback
 -- | re-entering the component from its own emission. A re-entry fired
 -- | during registration is held and delivered once the leg exists.
-registeredSelf :: forall i o. Registration i o -> ((i -> Effect Unit) -> o -> Effect Unit) -> Effect (i -> Effect Unit)
+registeredSelf :: forall i o. Registration i o -> ((i -> Effect (Aff Unit)) -> o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))
 registeredSelf reg continuation = do
   legRef <- Ref.new (Left [])
   let
     self i = Ref.read legRef >>= case _ of
       Right leg -> leg i
-      Left held -> Ref.write (Left (held <> [ i ])) legRef
+      Left held -> Ref.write (Left (held <> [ i ])) legRef $> pure unit
   leg <- reg (continuation self)
   held <- Ref.read legRef
   Ref.write (Right leg) legRef
-  either (traverse_ leg) (const (pure unit)) held
+  either (traverse_ (void <<< leg)) (const (pure unit)) held
   pure leg
 
 
@@ -442,7 +446,7 @@ retainingPair name focus completed reg prop = do
   leg <- reg \b -> Ref.read lastRef >>= case _ of
     Nothing -> do
       guard.blocked (name <> ": emissions dropped for 3s — the pair state was never fed (no input arrived), so the gate cannot complete a Tuple. Feed the stage a first value.") []
-      tr (name <> ": emission withheld (pair state unknown)") b
+      tr (name <> ": emission withheld (pair state unknown)") b $> pure unit
     Just x -> prop (completed b x)
   pure \x -> do
     guard.fed
@@ -654,7 +658,7 @@ instance Functor m => Costrong (PUI m) where
     pure \a -> Ref.read cRef >>= case _ of
       Nothing -> do
         guard.blocked "Costrong.unfirst: inputs dropped for 3s — the state feedback channel was never primed (the traced UI component never emitted). Loop state through the model instead (`looped`, closed by `with`), or seed a raw `unfirst`/`colens` chain from inside (`seeded`)." []
-        tr "Costrong.unfirst: input withheld (state unprimed)" a
+        tr "Costrong.unfirst: input withheld (state unprimed)" a $> pure unit
       Just c -> leg $ Tuple a c
   unsecond (PUI p) = PUI $ p <#> \reg prop -> do
     aRef <- Ref.new Nothing
@@ -666,7 +670,7 @@ instance Functor m => Costrong (PUI m) where
     pure \b -> Ref.read aRef >>= case _ of
       Nothing -> do
         guard.blocked "Costrong.unsecond: inputs dropped for 3s — the state feedback channel was never primed (the traced UI component never emitted). Loop state through the model instead (`looped`, closed by `with`), or seed a raw chain from inside (`seeded`)." []
-        tr "Costrong.unsecond: input withheld (state unprimed)" b
+        tr "Costrong.unsecond: input withheld (state unprimed)" b $> pure unit
       Just a -> leg $ Tuple a b
 
 -- | The `+`-diagonal **trace** (dual of `Choice`): a looped-branch emission
@@ -712,16 +716,17 @@ instance Functor m => Coresolving (PUI m) where
         tr "Coresolving.coresolve: fold step, re-feeding" c
         Ref.write (Just c) cRef
         busy <- Ref.read busyRef
-        unless busy do
+        if busy then pure (pure unit) else do
           Ref.write true busyRef
-          Ref.read aRef >>= traverse_ \a -> self $ Tuple a c
+          fed <- Ref.read aRef >>= foldMap \a -> self $ Tuple a c
           Ref.write false busyRef
+          pure fed
     pure \a -> do
       Ref.write (Just a) aRef
       Ref.read cRef >>= case _ of
         Nothing -> do
           guard.blocked "Coresolving.coresolve: inputs dropped for 3s — the fold state was never primed (no loop-branch emission arrived). Seed the loop branch (`seeded`, as `debounced` does); an application loop closes at its record junction instead (`looped`)." []
-          tr "Coresolving.coresolve: input withheld (fold state unprimed)" a
+          tr "Coresolving.coresolve: input withheld (fold state unprimed)" a $> pure unit
         Just c -> leg $ Tuple a c
 
 -- | The `+ → ×` **co-strength** (retraction of `Retaining`): every emission
@@ -736,13 +741,14 @@ instance Functor m => Coretaining (PUI m) where
     -- its input, and an unguarded re-feed would loop on its own echo
     busyRef <- Ref.new false
     leg <- registeredSelf reg \self (Tuple b c) -> do
-      prop b
+      out <- prop b
       busy <- Ref.read busyRef
-      unless busy do
+      if busy then pure out else do
         tr "Coretaining.coretain: resuming with state" c
         Ref.write true busyRef
-        self $ Right c
+        resumed <- self $ Right c
         Ref.write false busyRef
+        pure (out <> resumed)
     pure \a -> leg $ Left a
 
 instance Apply m => Semigroupoid (PUI m) where
@@ -796,7 +802,7 @@ instance Applicative m => Category (PUI m) where
 -- | of zero fields — pointing is this word's business alone.
 announce :: forall m a. Applicative m => a -> PUI m {} a
 announce a = PUI $ pure \prop -> do
-    prop a
+    _ <- prop a
     pure mempty
 
 -- | The **seeded echo wire**: `identity`'s pass-through plus the point,
@@ -911,24 +917,25 @@ looped (PUI p) = PUI $ p <#> \reg prop -> do
       refeed u = do
         busy <- Ref.read busyRef
         if busy
-          then tr "looped: echo swallowed (re-entrant)" u
+          then tr "looped: echo swallowed (re-entrant)" u $> pure unit
           else do
             tr "looped: re-feeding emission" u
             Ref.write true busyRef
-            Ref.read legRef >>= traverse_ (_ $ u)
+            fed <- Ref.read legRef >>= foldMap (_ $ u)
             Ref.write false busyRef
-            prop u
+            out <- prop u
+            pure (fed <> out)
     leg <- reg \u -> do
       wiring <- Ref.read wiringRef
       case wiring of
         Just pending -> do
           tr "looped: emission while wiring, held until the body is wired" u
-          Ref.write (Just (pending <> [ u ])) wiringRef
+          Ref.write (Just (pending <> [ u ])) wiringRef $> pure unit
         Nothing -> refeed u
     Ref.write (Just leg) legRef
     pending <- Ref.read wiringRef
     Ref.write Nothing wiringRef
-    for_ (fromMaybe [] pending) refeed
+    for_ (fromMaybe [] pending) (void <<< refeed)
     pure leg
 
 -- The four row merges, one instance per shape, in the order of the grid in
@@ -946,9 +953,11 @@ instance Apply m => RecordToRecord (PUI m) where
       -- and preservation laws; the carrier's part is `steppedFeed`, the
       -- batched broadcast
       Tuple leg1 leg2 <- gatedRecordOutputs gate exactRow exactRow reg1 reg2 prop
-      pure \new -> steppedRecordFeed Shared gate do
-        leg1 new
-        leg2 new
+      -- the gate releases at the end of the step, so what a feed leaves
+      -- running is not carried through it
+      pure \new -> pure unit <$ steppedRecordFeed Shared gate do
+        void $ leg1 new
+        void $ leg2 new
     where
     labels1 = labelsOf p1
     labels2 = labelsOf p2
@@ -965,7 +974,7 @@ instance Applicative m => RecordToVariant (PUI m) where
     in \prop -> do
       leg1 <- reg1 (prop <<< widened)
       leg2 <- reg2 (prop <<< widened)
-      pure \new -> leg1 new *> leg2 new
+      pure \new -> leg1 new <> leg2 new
     where
     -- an operand's case in the merged row: a variant carries its one tag,
     -- and `OwnedVariantOutputs` makes the merged row the operands' union
@@ -982,9 +991,7 @@ instance Applicative m => VariantToVariant (PUI m) where
     in \prop -> do
       leg1 <- reg1 prop
       leg2 <- reg2 prop
-      pure \v -> do
-        for_ (contract v :: Maybe _) leg1
-        for_ (contract v :: Maybe _) leg2
+      pure \v -> foldMap leg1 (contract v :: Maybe _) <> foldMap leg2 (contract v :: Maybe _)
 
 instance Applicative m => VariantToRecord (PUI m) where
   -- the copairing: an occurrence is dispatched to the one operand owning
@@ -996,9 +1003,7 @@ instance Applicative m => VariantToRecord (PUI m) where
     in \prop -> do
       leg1 <- reg1 prop
       leg2 <- reg2 prop
-      pure \v -> do
-        for_ (contract v :: Maybe _) leg1
-        for_ (contract v :: Maybe _) leg2
+      pure \v -> foldMap leg1 (contract v :: Maybe _) <> foldMap leg2 (contract v :: Maybe _)
 
 -- The gate the `×→×` merge and the container action share: the pure
 -- machine is `PUI.Gate`; this is its runner, then the record merge's
@@ -1098,19 +1103,19 @@ gatedRecordOutputs
   -> (e2 -> { | r2 })
   -> Registration i1 e1
   -> Registration i2 e2
-  -> ({ | r } -> Effect Unit)
-  -> Effect (Tuple (i1 -> Effect Unit) (i2 -> Effect Unit))
+  -> ({ | r } -> Effect (Aff Unit))
+  -> Effect (Tuple (i1 -> Effect (Aff Unit)) (i2 -> Effect (Aff Unit)))
 gatedRecordOutputs rg exact1 exact2 reg1 reg2 prop = do
   -- the release reads the downstream continuation from the gate, so it is
   -- written before the operands subscribe: a registration-time announcement
   -- releases into a listening channel
-  Ref.write (Just (prop <<< assembled)) rg.gate.prop
+  Ref.write (Just (void <<< prop <<< assembled)) rg.gate.prop
   -- a side owning zero fields contributes nothing: its only possible
   -- emission is the informationless {}, which fills no participant, so it
   -- neither opens the gate nor re-fires it — `identity @{}`, a silent
   -- display and an announcing one are indistinguishable as operands
-  leg1 <- reg1 \partial -> contributed rg (fieldsOf rg.labels1 (exact1 partial))
-  leg2 <- reg2 \partial -> contributed rg (fieldsOf rg.labels2 (exact2 partial))
+  leg1 <- reg1 \partial -> contributed rg (fieldsOf rg.labels1 (exact1 partial)) $> pure unit
+  leg2 <- reg2 \partial -> contributed rg (fieldsOf rg.labels2 (exact2 partial)) $> pure unit
   pure $ Tuple leg1 leg2
   where
   assembled :: Array (Tuple String Field) -> { | r }
@@ -1179,13 +1184,13 @@ resolveFor millis (PUI p) = PUI $ p <#> \reg prop -> do
       for_ mFiber $ killFiber (error "Superseded by a newer emission")
       newFiber <- forkAff do
         delay (Milliseconds millis.ms)
-        liftEffect $ prop $ Left b
+        liftEffect $ void $ prop $ Left b
       liftEffect $ Ref.write (Just newFiber) mFiberRef
     -- loop immediately with the retained state
     Ref.read cRef >>= case _ of
       Nothing -> do
         guard.blocked "Resolving.resolve: loop-branch emissions dropped for 3s — no input has primed the retained state (only quiescence resolutions pass). Feed the stage a first value." []
-        tr "Resolving.resolve: loop branch withheld (state unprimed)" b
+        tr "Resolving.resolve: loop branch withheld (state unprimed)" b $> pure unit
       Just c -> prop $ Right c
   pure \(Tuple a c) -> do
     guard.fed
@@ -1204,13 +1209,13 @@ instance Functor m => Retaining (PUI m) where
     leg <- reg \b -> Ref.read cRef >>= case _ of
       Nothing -> do
         guard.blocked "Retaining.retain: emissions dropped for 3s — the retained state was never fed (no state-case input arrived), so the gate cannot complete a Tuple. Prime the state channel: seed the state case (`seeded`); an application loop closes at its record junction instead (`looped`)." []
-        tr "Retaining.retain: emission withheld (state unprimed)" b
+        tr "Retaining.retain: emission withheld (state unprimed)" b $> pure unit
       Just c -> prop $ Tuple b c
     pure case _ of
       Left a -> leg a
       Right c -> do
         guard.fed
-        Ref.write (Just c) cRef
+        Ref.write (Just c) cRef $> pure unit
 
 
 --------------------------------------------------------------------------------
@@ -1624,12 +1629,13 @@ reading now follow (PUI inner) = PUI ado
     followingRef <- Ref.new false
     feedInner <- innerReg \o -> do
       following <- Ref.read followingRef
-      unless following $ prop (unsafeDelete name o)
+      if following then pure (pure unit) else prop (unsafeDelete name o)
     let feed row = now >>= \a -> feedInner (unsafeSet name a row)
-    _ <- changeReg \_ -> Ref.read rowRef >>= traverse_ \row -> do
+    _ <- changeReg \_ -> Ref.read rowRef >>= foldMap \row -> do
       Ref.write true followingRef
-      feed row
+      fed <- feed row
       Ref.write false followingRef
+      pure fed
     pure \row -> do
       Ref.write (Just row) rowRef
       feed row
@@ -1660,7 +1666,7 @@ stamping now follow (PUI inner) = PUI ado
   keptReg <- kept'
   innerReg <- inner
   in \prop -> do
-    _ <- keptReg \_ -> pure unit
+    _ <- keptReg \_ -> pure (pure unit)
     innerReg
       ( on (Proxy @c)
           (\payload -> now >>= \a -> prop (inj (Proxy @c) (unsafeSet (reflectSymbol (Proxy @l)) a payload)))
@@ -1686,15 +1692,16 @@ stampingEdits now follow (PUI inner) = PUI ado
   keptReg <- kept'
   innerReg <- inner
   in \prop -> do
-    _ <- keptReg \_ -> pure unit
+    _ <- keptReg \_ -> pure (pure unit)
     feeding <- Ref.new false
     leg <- innerReg \o -> do
       answering <- Ref.read feeding
       if answering then prop o else now >>= \a -> prop (unsafeSet (reflectSymbol (Proxy @l)) a o)
     pure \i -> do
       Ref.write true feeding
-      leg i
+      fed <- leg i
       Ref.write false feeding
+      pure fed
   where
   PUI kept' = followed follow :: PUI m {} { change :: Unit }
 
@@ -1742,21 +1749,47 @@ instance Interacting Effect where
 -- | PUI m {} [ occurred :: {} ]` is the point's dual, an occurrence out of
 -- | the terminal record (`ticks` is its timer sibling). One fixed case:
 -- | the business label is the vocabulary leaf's to state, and `replayed
--- | @l` relabels while it attaches the row. Law: **one flight at a time**
--- | — while a run the gesture fed is out (`action`), the element is shown
--- | unavailable and a further gesture on it is dropped; an emission that
--- | feeds no run withholds nothing. Plumbing.
+-- | @l` relabels while it attaches the row. Law: **one emission at a time**
+-- | — after a gesture the element is shown unavailable, a further gesture
+-- | on it dropped, for 300 ms and for as long as what its emission
+-- | started is still running (an `action`). Plumbing.
 occurrencesOn :: forall m a b. Interacting m => Gesture -> PUI m a b -> PUI m a [ occurred :: {} ]
-occurrencesOn gesture w = fromHandles do
+occurrencesOn gesture w = PUI do
   w' <- handles w
   { listen, withhold } <- gestured gesture
-  pure
-    { toUser: w'.toUser
-    , fromUser: \prop -> do
-        -- content is display-only: give its wiring a sink so echoes flow
-        w'.fromUser \_ -> pure unit
-        flown withhold (prop (inj (Proxy @"occurred") {})) >>= listen
-    }
+  pure \prop -> do
+    -- content is display-only: give its wiring a sink so echoes flow
+    w'.fromUser \_ -> pure unit
+    gesturing doubleClickQuantum withhold (prop (inj (Proxy @"occurred") {})) >>= listen
+    pure \a -> w'.toUser a $> pure unit
+
+-- | What a source does on each gesture: emit, and withhold itself — the
+-- | host told to show the element unavailable, every further gesture
+-- | dropped — until `quantum` has passed and what the emission started is
+-- | over: the `Aff` the emission returned, joined with the wait. The
+-- | quantum is what makes the second click of an accidental double click
+-- | no event. Plumbing.
+gesturing :: Milliseconds -> (Boolean -> Effect Unit) -> Effect (Aff Unit) -> Effect (Effect Unit)
+gesturing quantum withhold emit = do
+  withheldRef <- Ref.new false
+  pure do
+    withheld <- Ref.read withheldRef
+    unless withheld do
+      Ref.write true withheldRef
+      withhold true
+      waited <- launchAff (delay quantum)
+      running' <- emit
+      launchAff_ do
+        _ <- attempt running'
+        joinFiber waited
+        liftEffect do
+          Ref.write false withheldRef
+          withhold false
+
+-- | How long after a gesture a further one on the same element is no
+-- | event: the carrier's double-click quantum.
+doubleClickQuantum :: Milliseconds
+doubleClickQuantum = Milliseconds 300.0
 
 -- | The **departure** source of an in-place editor's container: an
 -- | occurrence each time the focus leaves the container — a click
@@ -1971,7 +2004,8 @@ static o = o identity
 -- | No application owns a "busy": the indicator shows between `started`
 -- | and `ended` — of the first run out and the last one back, where runs
 -- | overlap — and the button whose click fed the run is unavailable until
--- | the run is over, so a second click cannot send it twice. The action a mount runs, fed `body`'s one `{}` rather
+-- | the run is over (and for 300 ms at least, as after every click), so a
+-- | second click cannot send it twice. The action a mount runs, fed `body`'s one `{}` rather
 -- | than a case, is `load`.
 -- |
 -- | A failing action is **reported, not swallowed**: `ended` is dispatched
@@ -2015,8 +2049,8 @@ load = running Superseding
 -- the first run goes out and `ended` when the last is back, so runs that
 -- overlap show one indicator for as long as any is out. `Concurrent` runs
 -- each feed to its outcome; `Superseding` kills the run in flight when a
--- newer feed arrives. A run holds the flight of the gesture that fed it
--- until it is over, whichever way it ends.
+-- newer feed arrives. A feed's completion is its run's, the outcome's own
+-- included, whichever way the run ends.
 data Overlap = Concurrent | Superseding
 
 running
@@ -2027,81 +2061,38 @@ running
   -> (a -> Aff [ | t ])
   -> PUI m [ | v1 ] {}
   -> PUI m a [ | t ]
-running overlap run w = fromHandles do
-  w' <- handles w
+running overlap run (PUI slot) = PUI do
+  slotReg <- slot
   sc <- scope
-  oVar <- liftEffect AVar.empty
-  outRef <- liftEffect $ Ref.new 0
-  fiberRef <- liftEffect $ Ref.new Nothing
-  let
-    tell v = for_ (contract (v :: [ started :: {}, ended :: {} ]) :: Maybe _) w'.toUser
-    begin = do
-      out <- Ref.modify (_ + 1) outRef
-      when (out == 1) $ tell (inj (Proxy @"started") {})
-    end = do
-      out <- Ref.modify (_ - 1) outRef
-      when (out == 0) $ tell (inj (Proxy @"ended") {})
-  pure
-    { toUser: \i -> do
-        release <- holdFlight
-        begin
-        case overlap of
-          Concurrent -> pure unit
-          Superseding -> Ref.read fiberRef >>= traverse_ \fiber ->
-            launchAff_ $ killFiber (error "load: superseded by a newer feed") fiber
-        fiber <- launchAff $ finally (liftEffect release) do
-          result <- finally (liftEffect end) (attempt (run i))
-          liftEffect case result of
-            Left err -> warn $ "action: the Aff failed and nothing was emitted — " <> message err
-            Right o -> do
-              on <- scopeActive sc
-              if on
-                then void $ AVar.put o oVar mempty
-                else tr "action: outcome dropped, the scope is suspended or cancelled" o
-        Ref.write (Just fiber) fiberRef
-    , fromUser: \prop ->
-      let waitAndPropagate = void $ AVar.take oVar case _ of
-            -- the take failed (the var was killed): the chain stops here, so
-            -- say so rather than going quiet — a dead stage with no output and
-            -- no diagnostic is the failure mode the watchdog exists to prevent
-            Left err -> warn $ "action: the output channel closed, so this stage will emit nothing further — " <> message err
-            Right o -> do
-              prop o
-              waitAndPropagate
-      in waitAndPropagate
-    }
-
--- The **flight** of a gesture: the runs its emission fed, while any is
--- out. The source withholds itself for that time — a second gesture is
--- dropped and the host is told to show the element unavailable — so a
--- request cannot be sent twice by a second click. An emission that feeds
--- no run holds nothing and withholds nothing. `flown withhold emit` is
--- the action to run on each gesture; `holdFlight`, read by a run inside its
--- feed, takes the flight that feed belongs to and gives its release.
-flightRef :: Ref.Ref (Maybe (Effect (Effect Unit)))
-flightRef = unsafePerformEffect (Ref.new Nothing)
-
-flown :: (Boolean -> Effect Unit) -> Effect Unit -> Effect (Effect Unit)
-flown withhold emit = do
-  outRef <- Ref.new 0
-  let
-    hold = do
-      out <- Ref.modify (_ + 1) outRef
-      when (out == 1) (withhold true)
-      pure do
-        left <- Ref.modify (_ - 1) outRef
-        when (left == 0) (withhold false)
-  pure do
-    out <- Ref.read outRef
-    when (out == 0) do
-      outer <- Ref.read flightRef
-      Ref.write (Just hold) flightRef
-      result <- try emit
-      Ref.write outer flightRef
-      either throwException pure result
-
-holdFlight :: Effect (Effect Unit)
-holdFlight = Ref.read flightRef >>= fromMaybe (pure (pure unit))
+  pure \prop -> do
+    slotLeg <- slotReg \_ -> pure (pure unit)
+    outRef <- Ref.new 0
+    fiberRef <- Ref.new Nothing
+    let
+      tell v = for_ (contract (v :: [ started :: {}, ended :: {} ]) :: Maybe _) (void <<< slotLeg)
+      begin = do
+        out <- Ref.modify (_ + 1) outRef
+        when (out == 1) $ tell (inj (Proxy @"started") {})
+      end = do
+        out <- Ref.modify (_ - 1) outRef
+        when (out == 0) $ tell (inj (Proxy @"ended") {})
+    pure \i -> do
+      begin
+      case overlap of
+        Concurrent -> pure unit
+        Superseding -> Ref.read fiberRef >>= traverse_ \fiber ->
+          launchAff_ $ killFiber (error "load: superseded by a newer feed") fiber
+      fiber <- launchAff do
+        result <- finally (liftEffect end) (attempt (run i))
+        case result of
+          Left err -> liftEffect $ warn $ "action: the Aff failed and nothing was emitted — " <> message err
+          Right o -> do
+            on <- liftEffect $ scopeActive sc
+            if on
+              then join $ liftEffect $ prop o
+              else liftEffect $ tr "action: outcome dropped, the scope is suspended or cancelled" o
+      Ref.write (Just fiber) fiberRef
+      pure $ void $ attempt $ joinFiber fiber
 
 -- | The event path as **one line of the body** (`×→×` over `×→+ … +→×`):
 -- | fed a row it passes the row on, like every other line, and an event
@@ -2508,12 +2499,13 @@ unanswering (PUI p) = PUI $ p <#> \reg prop -> do
   leg <- reg \o -> do
     answering <- Ref.read feeding
     if answering
-      then tr "unanswering: an answer to the feed is no event" o
+      then tr "unanswering: an answer to the feed is no event" o $> pure unit
       else prop o
   pure \i -> do
     Ref.write true feeding
-    leg i
+    fed <- leg i
     Ref.write false feeding
+    pure fed
 
 -- The dispatch mode: one instance per key, fed on its key, its emissions
 -- forwarded as they come; nothing is ever detached.

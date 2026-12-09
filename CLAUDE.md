@@ -90,10 +90,10 @@ curl -s -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
 
 ```purescript
 newtype PUI m i o = PUI (m (Registration i o))
-type Registration i o = (o -> Effect Unit) -> Effect (i -> Effect Unit)
+type Registration i o = (o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))
 ```
 
-A `PUI m i o` is a **wire with a face**: `i` the values pushed at it (the model to show), `o` the values it emits (what the user changed or did). Registering it hands over the callback for its `o` and returns the leg that pushes `i` at it, so nothing is pushed before it is listened to, and whatever the component remembers is allocated there, once per use. `m` builds its face (for the DOM, `Web = StateT DOM Effect`). Everything is structure *on* this type, not machinery beside it.
+A `PUI m i o` is a **wire with a face**: `i` the values pushed at it (the model to show), `o` the values it emits (what the user changed or did). Registering it hands over the callback for its `o` and returns the leg that pushes `i` at it, so nothing is pushed before it is listened to, and whatever the component remembers is allocated there, once per use. Each leg answers with what its step left running: the step itself is synchronous, and the `Aff` it returns completes when the runs it started (an `action`) are over, which is how a clicked button knows to stay unavailable. `m` builds its face (for the DOM, `Web = StateT DOM Effect`). Everything is structure *on* this type, not machinery beside it.
 
 **The four shapes are the four arrows of an app's cycle** (guardrails L3), and the rows between them are named by it — use these names for these positions and nothing else:
 
