@@ -52,7 +52,8 @@ import Data.Number.Format (toString)
 import Data.Variant (match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
-import PUI (legs, fromLegs, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, statusOver, eventLeaf)
+import Data.Newtype (un)
+import PUI (Ocular, PUI(..), recordToRecordLeaf, statusOver, eventLeaf)
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import PUI.Web.HTML (div, h5, label, span)
 import PUI.Web.HTML (body, mounted, option) as HTML
@@ -93,7 +94,7 @@ textField' :: forall @l r b. IsSymbol l => Cons l String b r => { hint :: String
 textField' { hint } = fieldLeaf @l $ inputLeaf (reflectSymbol (Proxy @l)) hint
 
 inputLeaf :: String -> String -> PUI Web String String
-inputLeaf lbl hint = div >>> "style" := "width: 100%;" $ fromLegs do
+inputLeaf lbl hint = div >>> "style" := "width: 100%;" $ PUI do
   hintId <- liftEffect uniqueId
   chrome ((label $ staticText lbl) # cl "form-label")
   element "input" (pure unit)
@@ -101,7 +102,7 @@ inputLeaf lbl hint = div >>> "style" := "width: 100%;" $ fromLegs do
   attribute "class" "form-control"
   when (hint /= "") $ attribute "aria-describedby" hintId
   node <- gets _.sibling
-  wiring <- liftEffect $ recordToRecordWiring
+  wiring <- pure $ recordToRecordLeaf
     { show: setValue node
     , held: isFocused node
     , reports: listenNode node "input"
@@ -128,24 +129,24 @@ sliderLive' :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: N
 sliderLive' config = fieldLeaf @l $ rangeLeaf (reflectSymbol (Proxy @l)) config.unit
 
 rangeLeaf :: String -> String -> PUI Web { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] }
-rangeLeaf lbl measure = div >>> "style" := "width: 100%;" $ fromLegs do
-  readout <- legs $ (label $ fromLegs do
+rangeLeaf lbl measure = div >>> "style" := "width: 100%;" $ PUI do
+  readoutReg <- un PUI $ (label $ PUI do
       chrome (span $ staticText lbl)
-      legs ((span $ text _.readout) # cl "text-body-secondary")
+      un PUI ((span $ text _.readout) # cl "text-body-secondary")
     ) # cl "form-label" # cl "d-flex" # cl "justify-content-between"
-  -- the readout is written, never listened to; text's echo needs a listener
-  liftEffect $ readout.fromUser \_ -> pure (pure unit)
+  -- the readout is written, never listened to
+  readout <- liftEffect $ readoutReg \_ -> pure (pure unit)
   element "input" (pure unit)
   attribute "type" "range"
   attribute "class" "form-range"
   node <- gets _.sibling
-  liftEffect $ recordToRecordWiring
+  pure $ recordToRecordLeaf
     { show: \q -> do
         setAttribute node "min" (show q.min)
         setAttribute node "max" (show q.max)
         setAttribute node "step" (Variant.match { discrete: show, continuous: \_ -> "any" } q.step)
         setValue node (show q.current)
-        void $ readout.toUser { readout: measured q.current }
+        void $ readout { readout: measured q.current }
     , held: pure false
     , reports: listenNode node "input"
     , read: \q -> getValue node <#> \value -> q { current = fromMaybe q.current (Number.fromString value) }
@@ -181,19 +182,16 @@ selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (fo
 -- feed so a case no option owns shows nothing picked; `blank` leads with an
 -- empty option, the one a cleared optional select shows.
 selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
-selectGroupOf blank options = div >>> "style" := "width: 100%;" $ fromLegs do
+selectGroupOf blank options = div >>> "style" := "width: 100%;" $ PUI do
   chrome ((label $ staticText (reflectSymbol (Proxy @l))) # cl "form-label")
-  legs $ el "select" >>> "class" := "form-select" $ fromLegs do
+  un PUI $ el "select" >>> "class" := "form-select" $ PUI do
     selectNode <- gets _.parent
     when blank do
       element "option" (pure unit)
       noneNode <- gets _.sibling
       liftEffect $ setAttribute noneNode "value" ""
-    inner <- legs options
-    pure
-      { toUser: \fed -> setValue selectNode "" *> inner.toUser fed
-      , fromUser: inner.fromUser
-      }
+    reg <- un PUI options
+    pure \prop -> reg prop <#> \leg fed -> setValue selectNode "" *> leg fed
 
 -- | One option of a `select`: the native `<option>` showing its case.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
@@ -201,23 +199,21 @@ option = HTML.option @c
 
 -- The clearing of an optional select: picking the empty option emits `n`.
 blankEmits :: forall @n b v. IsSymbol n => Cons n {} b v => PUI Web [ | v ] [ | v ] -> PUI Web [ | v ] [ | v ]
-blankEmits options = fromLegs do
+blankEmits options = PUI do
   selectNode <- gets _.parent
-  inner <- legs options
-  pure
-    { toUser: inner.toUser
-    , fromUser: \prop -> do
-        inner.fromUser prop
-        listenNode selectNode "change" do
-          value <- getValue selectNode
-          when (value == "") $ void $ prop (inj (Proxy @n) {})
-    }
+  reg <- un PUI options
+  pure \prop -> do
+    leg <- reg prop
+    listenNode selectNode "change" do
+      value <- getValue selectNode
+      when (value == "") $ void $ prop (inj (Proxy @n) {})
+    pure leg
 
 -- | The **switch** (`.form-check.form-switch`): a Boolean setting that
 -- | takes effect the moment it is flipped. The label is part of the
 -- | target, so clicking the words toggles it too.
 toggleSwitch :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Web { | r } { | r }
-toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (div $ fromLegs do
+toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (div $ PUI do
   inputId <- liftEffect uniqueId
   element "input" (pure unit)
   node <- gets _.sibling
@@ -227,7 +223,7 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
     setAttribute node "role" "switch"
     setAttribute node "id" inputId
   chrome ((label >>> "for" := inputId $ staticText config.label) # cl "form-check-label")
-  liftEffect $ recordToRecordWiring
+  pure $ recordToRecordLeaf
     { show: setChecked node
     , held: pure false
     , reports: listenNode node "change"
@@ -241,7 +237,7 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 progress
   :: forall r
    . ({ | r } -> Number) -> PUI Web { | r } { | r }
-progress f = fromLegs do
+progress f = PUI do
   barNode <- element "div" do
     element "div" (pure unit)
     bar <- gets _.sibling
@@ -252,7 +248,7 @@ progress f = fromLegs do
     setAttribute node "class" "progress"
     setAttribute node "role" "progressbar"
     setAttribute node "style" "width: 100%; min-width: 200px;"
-  liftEffect $ recordToRecordWiring { show: \r -> setAttribute barNode "style" ("width: " <> show (round (f r * 100.0)) <> "%;"), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ recordToRecordLeaf { show: \r -> setAttribute barNode "style" ("width: " <> show (round (f r * 100.0)) <> "%;"), held: pure false, reports: \_ -> pure unit, read: pure }
 
 -- | The **toast** (`.toast` fixed at the bottom, dismissed after a few
 -- | seconds by the hand-wired `autoDismiss` timer): a brief message that
@@ -269,16 +265,13 @@ toast
 toast = statusOver @l toastFace
 
 toastFace :: forall a r. String -> PUI Web a { | r }
-toastFace caseLabel = fromLegs do
-  w <- legs $ (el "div" >>> "role" := "status"
+toastFace caseLabel = PUI do
+  reg <- un PUI $ (el "div" >>> "role" := "status"
     >>> "style" := "position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000;" $
       (div $ statusText caseLabel) # cl "toast-body")
     # cl "toast" # cl "text-bg-primary" # cl "border-0"
   node <- gets _.sibling
-  pure
-    { toUser: \i -> w.toUser i <* autoDismiss node "show" 5000
-    , fromUser: w.fromUser
-    }
+  pure \prop -> reg prop <#> \leg i -> leg i <* autoDismiss node "show" 5000
 
 -- UIOculars
 
@@ -305,9 +298,9 @@ group
   => Cons l f' b t
   => PUI Web f f'
   -> PUI Web { | s } { | t }
-group w = fromLegs do
+group w = PUI do
   headingId <- liftEffect uniqueId
-  legs $ "role" := "group" $ "aria-labelledby" := headingId $ card $
+  un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ card $
     ("id" := headingId $ h5 >>> cl "card-title" $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
 
 -- | A **list group** (`.list-group`): rows of `listGroupItem`s sharing
@@ -345,7 +338,7 @@ mounted = HTML.mounted
 -- | and shown between them (`indeterminateLinearProgress # action @l
 -- | f`). No label: it names no field and no case.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
-indeterminateLinearProgress = fromLegs do
+indeterminateLinearProgress = PUI do
   _ <- element "div" do
     element "div" (pure unit)
     bar <- gets _.sibling
@@ -355,7 +348,7 @@ indeterminateLinearProgress = fromLegs do
     setAttribute node "class" "progress"
     setAttribute node "role" "progressbar"
     setAttribute node "style" hiddenStyle
-  pure $ variantToRecordWiring $ Variant.match
+  pure \_ -> pure $ (_ $> pure unit) <<< Variant.match
     { started: \_ -> setAttribute node "style" visibleStyle
     , ended: \_ -> setAttribute node "style" hiddenStyle }
   where

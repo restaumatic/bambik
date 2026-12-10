@@ -42,7 +42,7 @@
 -- |      dispatched to one owner and `≈` counts every occurrence: a
 -- |      handler may forward once (`identity`), respond later (`action`)
 -- |      or never answer, and nothing coalesces two occurrences — no
--- |      `Eq` is ever needed. Emitting inside `toUser`
+-- |      `Eq` is ever needed. Emitting inside a feed
 -- |      here is a response to an occurrence, not the echo law 2 forbids
 -- |      at `×→+`.
 -- |   3. **Symmetry and associativity** — up to `≈`.

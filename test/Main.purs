@@ -41,7 +41,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (fromHandles, handles)
-import PUI (PUI(..), recordToRecordWiring, variantToVariantWiring, action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -2495,7 +2495,8 @@ main = do
     click
     Ref.read emitted >>= assertEqual "gesture/quantum: a second gesture inside the quantum is dropped" 1
     launchAff_ do
-      delay (Milliseconds 40.0)
+      delay (Milliseconds 20.0)
+      delay (Milliseconds 20.0)
       liftEffect click
       liftEffect $ Ref.read emitted >>= assertEqual "gesture/quantum: one after it is an event" 2
       liftEffect $ Ref.read withheld >>= assertEqual "gesture/quantum: withheld for the quantum, let go, withheld again" [ true, false, true ]
@@ -2575,17 +2576,18 @@ main = do
         cancelRef <- Ref.new (pure unit)
         dismissRef <- Ref.new (pure unit)
         closes <- Ref.new 0
-        wiring <- variantToVariantWiring
-          { open: pure unit
-          , close: Ref.modify_ (_ + 1) closes
-          , content: { toUser: \_ -> pure (pure unit), fromUser: \prop -> void $ prop 7 }
-          , reports: \decided -> Ref.write decided decideRef
-          , cancels: \cancelled -> Ref.write cancelled cancelRef
-          , dismissed: \dismissed -> Ref.write dismissed dismissRef
-          }
+        let
+          wiring = variantToVariantLeaf
+            { open: pure unit
+            , close: Ref.modify_ (_ + 1) closes
+            , content: \prop -> prop 7 $> \_ -> pure (pure unit)
+            , reports: \decided -> Ref.write decided decideRef
+            , cancels: \cancelled -> Ref.write cancelled cancelRef
+            , dismissed: \dismissed -> Ref.write dismissed dismissRef
+            }
         over' <- Ref.new false
-        wiring.fromUser \_ -> pure (delay (Milliseconds 30.0))
-        wiring.toUser 7 >>= \answer -> launchAff_ (answer *> liftEffect (Ref.write true over'))
+        opened <- wiring \_ -> pure (delay (Milliseconds 30.0))
+        opened 7 >>= \answer -> launchAff_ (answer *> liftEffect (Ref.write true over'))
         pure { decide: join (Ref.read decideRef), cancel: join (Ref.read cancelRef), dismiss: join (Ref.read dismissRef), over: Ref.read over' }
     decided <- dialog
     decided.over >>= assertEqual "completion/dialog: an open dialog is not over" false
@@ -2603,10 +2605,9 @@ main = do
 
   -- a leaf answers its feed with what its echo left running
   do
-    leaf <- recordToRecordWiring { show: \(_ :: Int) -> pure unit, held: pure false, reports: \_ -> pure unit, read: pure }
     over' <- Ref.new false
-    leaf.fromUser \_ -> pure (delay (Milliseconds 30.0))
-    leaf.toUser 1 >>= \answer -> launchAff_ (answer *> liftEffect (Ref.write true over'))
+    leaf <- recordToRecordLeaf { show: \(_ :: Int) -> pure unit, held: pure false, reports: \_ -> pure unit, read: pure } \_ -> pure (delay (Milliseconds 30.0))
+    leaf 1 >>= \answer -> launchAff_ (answer *> liftEffect (Ref.write true over'))
     Ref.read over' >>= assertEqual "completion/leaf: a display's echo carries back what follows it" false
 
   -- == A row re-presented beside itself (`derivation`, `derived`): the ==

@@ -50,7 +50,8 @@ import Prelude hiding (div)
 
 import Control.Monad.State (gets)
 import Data.Foldable (for_)
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Traversable (for)
+import Data.Maybe (Maybe, fromMaybe)
 import Data.Number.Format (toString)
 import Data.Variant (match) as Variant
 import Effect (Effect)
@@ -58,7 +59,8 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import Data.Profunctor.Row.VariantToVariant (focusCase)
-import PUI (Legs, Gesture(..), gestures, fromLegs, legs, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, optionWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import Data.Newtype (un)
+import PUI (Gesture(..), gestures, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -92,10 +94,10 @@ button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String }
 
 -- a `<fluent-field>` associating a label with the editor its builder
 -- appends (Fluent's label protocol: both are slotted children of the field)
-fieldWith :: forall i o. String -> String -> Web (Legs i o) -> PUI Web i o
-fieldWith position lbl editor = el "fluent-field" >>> "label-position" := position $ fromLegs do
+fieldWith :: forall i o. String -> String -> PUI Web i o -> PUI Web i o
+fieldWith position lbl editor = el "fluent-field" >>> "label-position" := position $ PUI do
   chrome (el "fluent-label" >>> "slot" := "label" $ staticText lbl)
-  editor
+  un PUI editor
 
 -- | The **text field** (`<fluent-text-input>` in a `<fluent-field>`): a
 -- | labelled single-line input editing field `l`. Shows the string it is
@@ -111,7 +113,7 @@ textField' :: forall @l r b. IsSymbol l => Cons l String b r => { hint :: String
 textField' { hint } = fieldLeaf @l $ textInputLeaf (reflectSymbol (Proxy @l)) hint
 
 textInputLeaf :: String -> String -> PUI Web String String
-textInputLeaf lbl hint = el "fluent-field" >>> "label-position" := "above" $ fromLegs do
+textInputLeaf lbl hint = el "fluent-field" >>> "label-position" := "above" $ PUI do
   chrome (el "fluent-label" >>> "slot" := "label" $ staticText lbl)
   editor <- textInput
   when (hint /= "") $
@@ -124,7 +126,7 @@ textInputLeaf lbl hint = el "fluent-field" >>> "label-position" := "above" $ fro
     element "fluent-text-input" (pure unit)
     attribute "slot" "input"
     node <- gets _.sibling
-    liftEffect $ recordToRecordWiring
+    pure $ recordToRecordLeaf
       { show: setValue node
       , held: containsFocus node
       , reports: listenNode node "input"
@@ -135,11 +137,11 @@ textInputLeaf lbl hint = el "fluent-field" >>> "label-position" := "above" $ fro
 -- | effect the moment it is flipped. Its label sits after the control, in
 -- | Fluent's manner.
 toggleSwitch :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Web { | r } { | r }
-toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ fieldWith "after" config.label do
+toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ fieldWith "after" config.label $ PUI do
   element "fluent-switch" (pure unit)
   attribute "slot" "input"
   node <- gets _.sibling
-  liftEffect $ recordToRecordWiring
+  pure $ recordToRecordLeaf
     { show: setChecked node
     , held: pure false
     , reports: listenNode node "change"
@@ -163,22 +165,22 @@ slider' :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Numbe
 slider' config = fieldLeaf @l $ sliderLeaf (reflectSymbol (Proxy @l)) config.unit
 
 sliderLeaf :: String -> String -> PUI Web { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] }
-sliderLeaf lbl measure = el "fluent-field" >>> "label-position" := "above" $ fromLegs do
-  readout <- legs $ (el "fluent-label" >>> "slot" := "label" >>> "style" := "display: flex; justify-content: space-between; width: 100%;" $ fromLegs do
+sliderLeaf lbl measure = el "fluent-field" >>> "label-position" := "above" $ PUI do
+  readoutReg <- un PUI $ (el "fluent-label" >>> "slot" := "label" >>> "style" := "display: flex; justify-content: space-between; width: 100%;" $ PUI do
       chrome (staticText lbl)
-      legs (el "span" >>> "style" := "color: var(--colorNeutralForeground3, #616161);" $ text _.readout))
-  -- the readout is written, never listened to; text's echo needs a listener
-  liftEffect $ readout.fromUser \_ -> pure (pure unit)
+      un PUI (el "span" >>> "style" := "color: var(--colorNeutralForeground3, #616161);" $ text _.readout))
+  -- the readout is written, never listened to
+  readout <- liftEffect $ readoutReg \_ -> pure (pure unit)
   element "fluent-slider" (pure unit)
   attribute "slot" "input"
   node <- gets _.sibling
-  liftEffect $ recordToRecordWiring
+  pure $ recordToRecordLeaf
     { show: \q -> do
         setAttribute node "min" (show q.min)
         setAttribute node "max" (show q.max)
         Variant.match { discrete: \s -> setAttribute node "step" (show s), continuous: \_ -> removeAttribute node "step" } q.step
         setNumberProp "valueAsNumber" node q.current
-        void $ readout.toUser { readout: measured q.current }
+        void $ readout { readout: measured q.current }
     , held: pure false
     , reports: listenNode node "change"
     , read: \q -> getNumberProp "valueAsNumber" node <#> \v -> q { current = v }
@@ -218,39 +220,34 @@ dropdownOptional options = fieldLeaf @l $ dropdownOf @l true (blankEmits @n (foc
 -- nothing. Both writes wait for the dropdown to bind (`whenBoundDo`), in
 -- the order they were made.
 dropdownOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
-dropdownOf blank options = fieldWith "above" (reflectSymbol (Proxy @l)) do
-  inner <- element "fluent-dropdown" do
+dropdownOf blank options = fieldWith "above" (reflectSymbol (Proxy @l)) $ PUI do
+  reg <- element "fluent-dropdown" do
     element "fluent-listbox" do
       when blank $ chrome (staticHTML "<fluent-option value=\"\"></fluent-option>")
-      legs options
+      un PUI options
   node <- gets _.sibling
   liftEffect $ setAttribute node "slot" "input"
-  pure
-    { toUser: \a -> selectDropdownOption node "" *> inner.toUser a
-    , fromUser: inner.fromUser
-    }
+  pure \prop -> reg prop <#> \leg a -> selectDropdownOption node "" *> leg a
 
 -- The clearing of an optional dropdown: picking the empty option emits `n`.
 blankEmits :: forall @n b v. IsSymbol n => Cons n {} b v => PUI Web [ | v ] [ | v ] -> PUI Web [ | v ] [ | v ]
-blankEmits options = fromLegs do
+blankEmits options = PUI do
   dropdownNode <- gets _.parent >>= liftEffect <<< enclosingDropdown
-  inner <- legs options
-  pure
-    { toUser: inner.toUser
-    , fromUser: \prop -> do
-        inner.fromUser prop
-        listenNode dropdownNode "change" do
-          value <- getStringProp "value" dropdownNode
-          when (value == "") $ void $ prop (inj (Proxy @n) {})
-    }
+  reg <- un PUI options
+  pure \prop -> do
+    leg <- reg prop
+    listenNode dropdownNode "change" do
+      value <- getStringProp "value" dropdownNode
+      when (value == "") $ void $ prop (inj (Proxy @n) {})
+    pure leg
 
 -- | One option of a `dropdown`: a `<fluent-option>` reading its case.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-option = fromLegs do
+option = PUI do
   dropdownNode <- gets _.parent >>= liftEffect <<< enclosingDropdown
   element "fluent-option" (chrome (staticText (reflectSymbol (Proxy @c))))
   attribute "value" (reflectSymbol (Proxy @c))
-  liftEffect $ optionWiring @c
+  pure $ optionLeaf @c
     { show: selectDropdownOption dropdownNode (reflectSymbol (Proxy @c))
     , reports: listenNode dropdownNode "change"
     , picked: (_ == reflectSymbol (Proxy @c)) <$> getStringProp "value" dropdownNode
@@ -280,14 +277,11 @@ radioGroupOptional options = fieldLeaf @l $ radioGroupOf @l (clearedByRepress @n
 -- the group bound (its bind-time sync would clear earlier per-radio
 -- writes), so the clearing and an option's showing both go through it.
 radioGroupOf :: forall @l a. IsSymbol l => PUI Web a a -> PUI Web a a
-radioGroupOf options = fieldWith "above" (reflectSymbol (Proxy @l)) do
-  inner <- element "fluent-radio-group" (_.result <$> grouping (legs options))
+radioGroupOf options = fieldWith "above" (reflectSymbol (Proxy @l)) $ PUI do
+  reg <- element "fluent-radio-group" (_.result <$> grouping (un PUI options))
   groupNode <- gets _.sibling
   liftEffect $ setAttribute groupNode "slot" "input"
-  pure
-    { toUser: \a -> selectGroupValue groupNode "" *> inner.toUser a
-    , fromUser: inner.fromUser
-    }
+  pure \prop -> reg prop <#> \leg a -> selectGroupValue groupNode "" *> leg a
 
 radioBeforeClick :: Node -> Effect Unit -> Effect Unit
 radioBeforeClick groupNode snapshot = do
@@ -296,7 +290,7 @@ radioBeforeClick groupNode snapshot = do
 
 -- | One option of a `radioGroup`: a `<fluent-radio>` labelled by its case.
 radio :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-radio = fromLegs do
+radio = PUI do
   groupNode <- gets _.parent
   radioNode <- element "fluent-field" do
     chrome (el "fluent-label" >>> "slot" := "label" $ staticText (reflectSymbol (Proxy @c)))
@@ -313,7 +307,7 @@ radio = fromLegs do
     wasCheckedRef <- Ref.new false
     listenNode fieldNode "pointerdown" (getChecked radioNode >>= flip Ref.write wasCheckedRef)
     listenNode fieldNode "click" (Ref.write false wasCheckedRef)
-    optionWiring @c
+    pure $ optionLeaf @c
       { show: selectGroupValue groupNode (reflectSymbol (Proxy @c))
       , reports: \k -> listenNode radioNode "change" do
           wasChecked <- Ref.read wasCheckedRef
@@ -328,12 +322,12 @@ radio = fromLegs do
 progressBar
   :: forall r
    . ({ | r } -> Number) -> PUI Web { | r } { | r }
-progressBar f = fromLegs do
+progressBar f = PUI do
   element "fluent-progress-bar" (pure unit)
   attribute "max" "1"
   attribute "style" "min-width: 200px;"
   node <- gets _.sibling
-  liftEffect $ recordToRecordWiring { show: \r -> setNumberProp "value" node (f r), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ recordToRecordLeaf { show: \r -> setNumberProp "value" node (f r), held: pure false, reports: \_ -> pure unit, read: pure }
 
 -- | A **read-only star rating** (`<fluent-rating-display>`): a score
 -- | shown, not edited, from a read function. Fluent's catalogue has the
@@ -342,10 +336,10 @@ progressBar f = fromLegs do
 ratingDisplay
   :: forall r
    . ({ | r } -> Number) -> PUI Web { | r } { | r }
-ratingDisplay f = fromLegs do
+ratingDisplay f = PUI do
   element "fluent-rating-display" (pure unit)
   node <- gets _.sibling
-  liftEffect $ recordToRecordWiring { show: \r -> setNumberProp "value" node (f r), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ recordToRecordLeaf { show: \r -> setNumberProp "value" node (f r), held: pure false, reports: \_ -> pure unit, read: pure }
 
 -- | The **message bar** (`<fluent-message-bar intent="success">`, fixed
 -- | at the bottom): a brief message that dismisses itself after a few
@@ -362,15 +356,12 @@ messageBar
 messageBar = statusOver @l messageBarFace
 
 messageBarFace :: forall a r. String -> PUI Web a { | r }
-messageBarFace caseLabel = fromLegs do
+messageBarFace caseLabel = PUI do
   liftEffect $ ensureStyle "fluent-toast" toastCss
-  w <- legs $ (el "fluent-message-bar" >>> "intent" := "success" $
+  reg <- un PUI $ (el "fluent-message-bar" >>> "intent" := "success" $
     statusText caseLabel) # cl "fluent-toast"
   node <- gets _.sibling
-  pure
-    { toUser: \i -> w.toUser i <* autoDismiss node "fluent-toast--open" 5000
-    , fromUser: w.fromUser
-    }
+  pure \prop -> reg prop <#> \leg i -> leg i <* autoDismiss node "fluent-toast--open" 5000
 
 toastCss :: String
 toastCss = """
@@ -412,7 +403,7 @@ modal
   -> PUI Web [ | v ] [ | v ]
 modal = modalOver @l modalFace
 
--- the modal the dialog leaves are built over: `variantToVariantWiring`
+-- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over `<fluent-dialog>` and its `<fluent-dialog-body>` (v3's markup
 -- contract: title, content and action slots), an optional title, an
 -- optional cancel button and the deciding button in the action slot,
@@ -423,28 +414,21 @@ modalFace
    . { title :: Maybe String, decide :: String, cancel :: Maybe String }
   -> PUI Web { | r } { | r }
   -> PUI Web { | r } { | r }
-modalFace { title, decide, cancel } content = fromLegs do
-  decideRef <- liftEffect $ Ref.new Nothing
-  cancelRef <- liftEffect $ Ref.new Nothing
-  shown <- legs $ el "fluent-dialog" >>> "aria-label" := fromMaybe decide title $ el "fluent-dialog-body" $ fromLegs do
-    for_ title \t -> legs (div >>> "slot" := "title" $ staticText t)
-    w <- legs (div $ content)
-    for_ cancel \c -> do
-      chrome (el "fluent-button" >>> "slot" := "action" $ staticText c)
-      node <- gets _.sibling
-      liftEffect $ Ref.write (Just node) cancelRef
+modalFace { title, decide, cancel } content = PUI do
+  { shown, cancelNode, decided } <- element "fluent-dialog" $ element "fluent-dialog-body" do
+    for_ title \t -> chrome (div >>> "slot" := "title" $ staticText t)
+    shown <- un PUI (div $ content)
+    cancelNode <- for cancel \c -> chrome (el "fluent-button" >>> "slot" := "action" $ staticText c) *> gets _.sibling
     chrome (el "fluent-button" >>> "slot" := "action" >>> "appearance" := "primary" $ staticText decide)
     decided <- gestures Click
-    liftEffect $ Ref.write (Just decided) decideRef
-    pure w
+    pure { shown, cancelNode, decided }
+  attribute "aria-label" (fromMaybe decide title)
   dialogNode <- gets _.sibling
-  decided <- liftEffect $ Ref.read decideRef
-  cancelNode <- liftEffect $ Ref.read cancelRef
-  liftEffect $ variantToVariantWiring
+  pure $ variantToVariantLeaf
     { open: invokeMethod "show" dialogNode
     , close: invokeMethod "hide" dialogNode
     , content: shown
-    , reports: \decision -> for_ decided (_ $ decision)
+    , reports: decided
     , cancels: \cancelled -> for_ cancelNode \node -> listenNode node "click" cancelled
     , dismissed: onClosed "toggle" dialogNode
     }
@@ -469,9 +453,9 @@ caption1 w = el "fluent-text" >>> "size" := "200" >>> "block" := "" $ w
 -- | plain ocular with no config: a heading is typography in its content
 -- | (`title3`, `body1`).
 card :: Ocular (PUI Web)
-card content = fromLegs do
+card content = PUI do
   liftEffect $ ensureStyle "fluent-card" cardCss
-  legs $ div >>> "class" := "fluent-card" $ content
+  un PUI $ div >>> "class" := "fluent-card" $ content
 
 -- | The **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
 -- | `w` on a `card` headed by the label verbatim (`title3`), its model
@@ -485,9 +469,9 @@ group
   => Cons l f' b t
   => PUI Web f f'
   -> PUI Web { | s } { | t }
-group w = fromLegs do
+group w = PUI do
   headingId <- liftEffect uniqueId
-  legs $ "role" := "group" $ "aria-labelledby" := headingId $ card $
+  un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ card $
     ("id" := headingId $ title3 $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
 
 cardCss :: String
@@ -539,11 +523,11 @@ foreign import adoptTheme :: Effect Unit
 -- | (`indeterminateLinearProgress # action @l f`). No label: it names no
 -- | field and no case.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
-indeterminateLinearProgress = fromLegs do
+indeterminateLinearProgress = PUI do
   element "fluent-progress-bar" (pure unit)
   attribute "style" hiddenStyle
   node <- gets _.sibling
-  pure $ variantToRecordWiring $ Variant.match
+  pure \_ -> pure $ (_ $> pure unit) <<< Variant.match
     { started: \_ -> setAttribute node "style" visibleStyle
     , ended: \_ -> setAttribute node "style" hiddenStyle }
   where

@@ -42,8 +42,11 @@ where it started none.
   300 ms at least, so neither a second click during an `action` nor the
   second click of an accidental double click is an event.
 - A stage that passes a feed or an emission on MUST pass the answer
-  back. There is one leg type, `Legs`, and it carries the answer
-  (`legs`/`fromLegs`), so a leaf, an ocular, a decorator, a pane and a
+  back. There is one form, the registration: a leaf listens with the
+  continuation it is handed and returns its input leg, and whatever
+  holds a child registers it and feeds the leg that returns. The
+  continuation and the leg are the only two ways through, and both
+  carry the answer, so a leaf, an ocular, a decorator, a pane and a
   collection cannot drop it unsaid: the places that answer complete are
   written `void`, and are an edit (an editor is not withheld), a timer or
   a cue (no gesture waits on them) and chrome a leaf feeds. At the
@@ -567,7 +570,7 @@ Three floors, each greppable:
   `Data.Profunctor` for the few reshapings it writes bare.
 - **Vocabulary layer** (the design-system modules, `PUI.Web.HTML`,
   `PUI.Web.SVG`, packaged controls) — builds from the carrier
-  (`fromLegs`/`legs`, `PUI.Web`, FFI) plus the row vocabulary, and
+  (the `PUI` constructor, the leaf protocols, `PUI.Web`, FFI) plus the row vocabulary, and
   never imports the ecosystem algebra: a design-system module proves the
   vocabulary complete by being its first customer. Checkable form: `grep
   "import Data.Profunctor (" src/PUI/Web/ demo/` is empty. **The floor is
@@ -738,7 +741,7 @@ material and exempt by location.
   from a bare element (the twelve twins deleted with `clicked`,
   2026-10-15).
 - Every vocabulary MUST keep the leaf protocols identical, each leaf
-  built over the shared wirings, and is entered through its own `body`
+  built over the shared leaf protocols, and is entered through its own `body`
   or, headed by a cue, its own `mounted`, each of the plain one's type
   and each doing that catalogue's page setup at mount (L11).
 - **Checkable form**: twins share their view model module verbatim, so a

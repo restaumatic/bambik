@@ -91,7 +91,7 @@
 -- |      after.
 -- |
 -- | The type cannot carry either law; they are the protocol a vocabulary
--- | provider discharges at its leaves (`PUI.recordToRecordWiring`), and
+-- | provider discharges at its leaves (`PUI.recordToRecordLeaf`), and
 -- | the leaf-law bench checks them on the real DOM.
 -- |
 -- | ## The merge at `×→×`

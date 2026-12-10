@@ -11,7 +11,8 @@ import Data.Traversable (traverse)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Prim.Row (class Cons)
-import PUI (static, PUI, fromLegs, legs, optionWiring)
+import Data.Newtype (un)
+import PUI (static, PUI(..), optionLeaf)
 import PUI.Web (Node, Web, addClass, appendChild, clazz, createTextNode, grouping, member, unpickAll, element, ensureStyle, chrome, el, cl, staticText, fieldLeaf, getValue, hasClass, invokeMethod, listenNode, removeAttribute, removeClass, setAttribute, setTextNodeValue, (:=))
 import PUI.Web.HTML (div, span)
 import Type.Proxy (Proxy(..))
@@ -25,7 +26,7 @@ stepper steps = fieldLeaf @l $ "aria-label" := reflectSymbol (Proxy @l) $ steppe
 
 -- | One step of a `stepper`: a dot, current while the field holds case `c`.
 step :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-step = fromLegs do
+step = PUI do
   chrome (static (el "data" >>> cl "md3-stepper__dot" >>> "aria-hidden" := "true" >>> "value" := reflectSymbol (Proxy @c)))
   dot <- lastBuilt
   steps <- member
@@ -37,7 +38,7 @@ step = fromLegs do
     current = do
       unpickAll steps
       addClass dot "md3-stepper__dot--current"
-  liftEffect $ optionWiring @c
+  pure $ optionLeaf @c
     { show: current
     , reports: \k -> listenNode dot "click" do
         already <- hasClass "md3-stepper__dot--current" dot
@@ -47,11 +48,11 @@ step = fromLegs do
 
 stepperGroup :: forall a. PUI Web a a -> PUI Web a a
 stepperGroup steps =
-  div >>> cl "md3-stepper" >>> "role" := "group" $ fromLegs do
+  div >>> cl "md3-stepper" >>> "role" := "group" $ PUI do
     liftEffect $ ensureStyle "md3-stepper" stepperCss
     back <- navButton "chevron_left" "Back"
     { dots, inner, caption } <- element "div" do
-      { result: inner, members: dots } <- element "div" (grouping (legs steps))
+      { result: inner, members: dots } <- element "div" (grouping (un PUI steps))
       clazz "md3-stepper__dots"
       caption <- liftEffect $ createTextNode ""
       chrome (static (span >>> cl "md3-stepper__caption" >>> "aria-live" := "polite"))
@@ -85,10 +86,9 @@ stepperGroup steps =
     liftEffect do
       listenNode back "click" (moveBy (-1))
       listenNode next "click" (moveBy 1)
-    pure
-      { toUser: \a -> inner.toUser a <* refresh
-      , fromUser: \k -> inner.fromUser \a -> k a <* refresh
-      }
+    pure \prop -> do
+      leg <- inner \a -> prop a <* refresh
+      pure \a -> leg a <* refresh
 
 navButton :: String -> String -> Web Node
 navButton icon caption = do

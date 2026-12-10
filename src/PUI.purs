@@ -20,7 +20,7 @@
 -- | `Functor` for one operand, `Apply` for two, `Applicative` for none.
 -- | `MonadEffect m` is left to what genuinely builds in `m` — the scope a
 -- | word reads (`Scoped`), the host placing collection elements
--- | (`Hosting`) — and to `legs`, the two-leg bridge. The six laws — two
+-- | (`Hosting`). The six laws — two
 -- | on components, four on merges — are stated once in
 -- | `Data.Profunctor.Row` ("The laws") and read per shape in the four
 -- | `Data.Profunctor.Row.*` headers; nothing of them is restated here. How
@@ -38,10 +38,6 @@ module PUI
   ( Action
   , Ocular
   , PUI(..)
-  , Registration
-  , Legs
-  , fromLegs
-  , legs
   , Hooks
   , Logged
   , Sink
@@ -71,10 +67,9 @@ module PUI
   , seeded
   , resolveFor
   , folding
-  , recordToRecordWiring
-  , variantToRecordWiring
-  , variantToVariantWiring
-  , optionWiring
+  , recordToRecordLeaf
+  , variantToVariantLeaf
+  , optionLeaf
   , numeral
   , integral
   , replayed
@@ -210,70 +205,22 @@ import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
 -- | registration returns the input leg. A feed therefore cannot precede
 -- | registration, and a stage that only forwards needs no state: the
 -- | continuation is in scope where the input leg is made.
-newtype PUI m i o = PUI (m (Registration i o))
-
+-- |
 -- | Each leg answers with what its step left running: a feed or an
 -- | emission is one synchronous step, as the laws read it, and the `Aff`
 -- | it returns completes when the runs it started are over — the `Aff` of
 -- | an `action`, and whatever that run's outcome started in turn. A step
 -- | that started nothing returns `pure unit`, complete as it is launched;
 -- | steps side by side are over when both are (`<>`).
-type Registration i o = (o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))
-
--- | The two legs of a component as separate closures — the shape leaves
--- | and containers are written in: `toUser` takes a feed, `fromUser`
--- | subscribes. Each answers with what its step left running, so whatever
--- | stands between a child and what follows it passes the answer back.
-type Legs i o =
-  { toUser :: i -> Effect (Aff Unit)
-  , fromUser :: (o -> Effect (Aff Unit)) -> Effect Unit
-  }
-
--- | A component from its two legs: registering subscribes, then hands back
--- | the input leg.
-fromLegs :: forall m i o. Functor m => m (Legs i o) -> PUI m i o
-fromLegs = PUI <<< map \l prop -> l.fromUser prop $> l.toUser
-
--- | The two legs of a component, for code that subscribes and feeds a
--- | child separately. The component registers on whichever leg is used
--- | first, its continuation read through a ref: a child that is only fed
--- | (chrome a leaf drives and never listens to) works unsubscribed, and an
--- | emission before `fromUser` reaches no one.
-legs :: forall m i o. MonadEffect m => PUI m i o -> m (Legs i o)
-legs (PUI mreg) = do
-  reg <- mreg
-  propRef <- liftEffect $ Ref.new Nothing
-  -- Nothing: not registered; Left: registering, feeds held (a component
-  -- re-feeding itself from an emission inside its own registration);
-  -- Right: the input leg
-  legRef <- liftEffect $ Ref.new Nothing
-  let
-    registered = do
-      Ref.write (Just (Left [])) legRef
-      leg <- reg \o -> Ref.read propRef >>= foldMap (_ $ o)
-      held <- Ref.read legRef
-      Ref.write (Just (Right leg)) legRef
-      for_ held (either (traverse_ (void <<< leg)) (const (pure unit)))
-    fed i = Ref.read legRef >>= case _ of
-      Nothing -> registered *> fed i
-      Just (Left held) -> Ref.write (Just (Left (held <> [ i ]))) legRef $> pure unit
-      Just (Right leg) -> leg i
-  pure
-    { toUser: fed
-    , fromUser: \prop -> do
-        Ref.write (Just prop) propRef
-        Ref.read legRef >>= case _ of
-          Nothing -> registered
-          _ -> pure unit
-    }
+newtype PUI m i o = PUI (m ((o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))))
 
 -- The leaf protocol, as functions, one per shape a leaf answers in: every
--- leaf of every vocabulary is one of these wirings over its own element
+-- leaf of every vocabulary is one of these over its own element
 -- (an emitter is `eventLeaf`, a derivation), so the echo a gate depends
 -- on, the busy guard around a programmatic write and the one-registration
 -- listener are written once here.
 
--- | The **`×→×` leaf**'s wiring — an editor's, and a display's, which is
+-- | The **`×→×` leaf** — an editor, and a display, which is
 -- | an editor the user never changes (`held` false, `reports` registering
 -- | nothing, `read` `pure`): `show` writes each fed value to the
 -- | element unless `held` says the user is in it (the focus guard — a model
@@ -285,44 +232,33 @@ legs (PUI mreg) = do
 -- | quantity it was shown). A report while a write is in progress is the
 -- | write's own echo and is dropped, and a report before any feed has
 -- | nothing to complete and is dropped too.
-recordToRecordWiring
+recordToRecordLeaf
   :: forall a
    . { show :: a -> Effect Unit
      , held :: Effect Boolean
      , reports :: Effect Unit -> Effect Unit
      , read :: a -> Effect a
      }
-  -> Effect (Legs a a)
-recordToRecordWiring leaf = do
-  propRef <- Ref.new Nothing
+  -> (a -> Effect (Aff Unit))
+  -> Effect (a -> Effect (Aff Unit))
+recordToRecordLeaf leaf prop = do
   lastRef <- Ref.new Nothing
   busyRef <- Ref.new false
-  pure
-    { toUser: \a -> do
-        Ref.write (Just a) lastRef
-        held <- leaf.held
-        unless held do
-          Ref.write true busyRef
-          leaf.show a
-          Ref.write false busyRef
-        Ref.read propRef >>= foldMap (_ $ a)
-    , fromUser: \prop -> do
-        Ref.write (Just prop) propRef
-        leaf.reports do
-          busy <- Ref.read busyRef
-          unless busy do
-            last <- Ref.read lastRef
-            for_ last \a -> void $ leaf.read a >>= prop
-    }
+  leaf.reports do
+    busy <- Ref.read busyRef
+    unless busy do
+      last <- Ref.read lastRef
+      for_ last \a -> void $ leaf.read a >>= prop
+  pure \a -> do
+    Ref.write (Just a) lastRef
+    held <- leaf.held
+    unless held do
+      Ref.write true busyRef
+      leaf.show a
+      Ref.write false busyRef
+    prop a
 
--- | The **`+→×` leaf**'s wiring, a status's: `show` renders each occurrence, and the
--- | status releases nothing — the `+→×` merge forwards every release as
--- | the whole shared row, so a status is typed at every row, as the
--- | silent component is.
-variantToRecordWiring :: forall a b. (a -> Effect Unit) -> Legs a b
-variantToRecordWiring show = { toUser: \a -> show a $> pure unit, fromUser: \_ -> pure unit }
-
--- | The **`+→+` leaf**'s wiring, a dialog's: the leaf is `a → a`, a
+-- | The **`+→+` leaf**, a dialog: the leaf is `a → a`, a
 -- | case's payload, lifted by `focusCase @l` into the event row as an
 -- | editor's `a → a` is lifted by `focusField @l` into the model row. On a
 -- | feed it `open`s and feeds the payload to its `content` — the stage the
@@ -341,17 +277,18 @@ variantToRecordWiring show = { toUser: \a -> show a $> pure unit, fromUser: \_ -
 -- | the emitter that opened it is withheld until then. `reports` takes
 -- | the decision with its answer, for a deciding button that is withheld
 -- | like any emitter.
-variantToVariantWiring
+variantToVariantLeaf
   :: forall a
    . { open :: Effect Unit
      , close :: Effect Unit
-     , content :: Legs a a
+     , content :: (a -> Effect (Aff Unit)) -> Effect (a -> Effect (Aff Unit))
      , reports :: Effect (Aff Unit) -> Effect Unit
      , cancels :: Effect Unit -> Effect Unit
      , dismissed :: Effect Unit -> Effect Unit
      }
-  -> Effect (Legs a a)
-variantToVariantWiring leaf = do
+  -> (a -> Effect (Aff Unit))
+  -> Effect (a -> Effect (Aff Unit))
+variantToVariantLeaf leaf prop = do
   shownRef <- Ref.new Nothing
   openingRef <- Ref.new Nothing
   let
@@ -360,42 +297,39 @@ variantToVariantWiring leaf = do
       waiting <- Ref.read opening
       Ref.write (Right answer) opening
       for_ (either identity (const []) waiting) (_ $ answer)
-  pure
-    { toUser: \a -> do
-        opening <- Ref.read openingRef >>= case _ of
-          Just opening -> pure opening
-          Nothing -> do
-            opening <- Ref.new (Left [])
-            Ref.write (Just opening) openingRef
-            pure opening
-        leaf.open
-        fed <- leaf.content.toUser a
-        pure $ fed <> join (makeAff \settled -> do
-          Ref.read opening >>= case _ of
-            Right answer -> settled (Right answer)
-            Left waiting -> Ref.write (Left (waiting <> [ settled <<< Right ])) opening
-          pure nonCanceler)
-    , fromUser: \prop -> do
-        leaf.content.fromUser \a -> Ref.write (Just a) shownRef $> pure unit
-        leaf.reports do
-          shown <- Ref.read shownRef
-          shown # foldMap \a -> do
-            Ref.write Nothing shownRef
-            opening <- taken
-            leaf.close
-            answer <- prop a
-            over answer opening
-            pure answer
-        leaf.cancels do
-          Ref.write Nothing shownRef
-          opening <- taken
-          leaf.close
-          over (pure unit) opening
-        leaf.dismissed (taken >>= over (pure unit))
-    }
+  content <- leaf.content \a -> Ref.write (Just a) shownRef $> pure unit
+  leaf.reports do
+    shown <- Ref.read shownRef
+    shown # foldMap \a -> do
+      Ref.write Nothing shownRef
+      opening <- taken
+      leaf.close
+      answer <- prop a
+      over answer opening
+      pure answer
+  leaf.cancels do
+    Ref.write Nothing shownRef
+    opening <- taken
+    leaf.close
+    over (pure unit) opening
+  leaf.dismissed (taken >>= over (pure unit))
+  pure \a -> do
+    opening <- Ref.read openingRef >>= case _ of
+      Just opening -> pure opening
+      Nothing -> do
+        opening <- Ref.new (Left [])
+        Ref.write (Just opening) openingRef
+        pure opening
+    leaf.open
+    fed <- content a
+    pure $ fed <> join (makeAff \settled -> do
+      Ref.read opening >>= case _ of
+        Right answer -> settled (Right answer)
+        Left waiting -> Ref.write (Left (waiting <> [ settled <<< Right ])) opening
+      pure nonCanceler)
 
 
--- | The **option leaf**'s wiring — one case `c` of a selector's field,
+-- | The **option leaf** — one case `c` of a selector's field,
 -- | `[ c :: {} ] → [ | o ]`: options are merged `VariantToVariant.do` under
 -- | a selector group, so each is fed only when the field holds its case.
 -- | Fed, it `show`s itself picked and **echoes** its case, so the group's
@@ -403,7 +337,7 @@ variantToVariantWiring leaf = do
 -- | When `reports` fires and `picked` says the user chose it, it emits its
 -- | case; a report while its own write is in progress is that write's echo
 -- | and is dropped. Exclusivity is the group's and the platform's.
-optionWiring
+optionLeaf
   :: forall @c v b o
    . IsSymbol c
   => Cons c {} () v
@@ -412,30 +346,26 @@ optionWiring
      , reports :: Effect Unit -> Effect Unit
      , picked :: Effect Boolean
      }
-  -> Effect (Legs [ | v ] [ | o ])
-optionWiring leaf = do
-  propRef <- Ref.new Nothing
+  -> ([ | o ] -> Effect (Aff Unit))
+  -> Effect ([ | v ] -> Effect (Aff Unit))
+optionLeaf leaf prop = do
   busyRef <- Ref.new false
-  let emit = Ref.read propRef >>= foldMap (_ $ inj (Proxy @c) {})
-  pure
-    { toUser: \_ -> do
-        Ref.write true busyRef
-        leaf.show
-        Ref.write false busyRef
-        emit
-    , fromUser: \prop -> do
-        Ref.write (Just prop) propRef
-        leaf.reports do
-          busy <- Ref.read busyRef
-          unless busy do
-            picked <- leaf.picked
-            when picked (void emit)
-    }
+  let emit = prop (inj (Proxy @c) {})
+  leaf.reports do
+    busy <- Ref.read busyRef
+    unless busy do
+      picked <- leaf.picked
+      when picked (void emit)
+  pure \_ -> do
+    Ref.write true busyRef
+    leaf.show
+    Ref.write false busyRef
+    emit
 
 -- | Register with the input leg in scope of the continuation: a feedback
 -- | re-entering the component from its own emission. A re-entry fired
 -- | during registration is held and delivered once the leg exists.
-registeredSelf :: forall i o. Registration i o -> ((i -> Effect (Aff Unit)) -> o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))
+registeredSelf :: forall i o. ((o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))) -> ((i -> Effect (Aff Unit)) -> o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))
 registeredSelf reg continuation = do
   legRef <- Ref.new (Left [])
   let
@@ -472,7 +402,14 @@ instance Functor m => Strong (PUI m) where
 -- which is what keeps every `actedOf` row on its own ref: the last pair
 -- fed, the inner leg shown its focus, an emission completed with the
 -- retained side or withheld before any pair arrived.
-retainingPair :: forall a b x y. String -> (x -> a) -> (b -> x -> y) -> Registration a b -> Registration x y
+retainingPair
+  :: forall a b x y
+   . String
+  -> (x -> a)
+  -> (b -> x -> y)
+  -> ((b -> Effect (Aff Unit)) -> Effect (a -> Effect (Aff Unit)))
+  -> (y -> Effect (Aff Unit))
+  -> Effect (x -> Effect (Aff Unit))
 retainingPair name focus completed reg prop = do
   lastRef <- Ref.new Nothing
   guard <- gateGuard
@@ -708,7 +645,7 @@ instance Functor m => Costrong (PUI m) where
 
 -- | The `+`-diagonal **trace** (dual of `Choice`): a looped-branch emission
 -- | re-enters the UI component as input — feedback of **control**, i.e. iteration —
--- | until an exit-branch emission passes through. The re-entry is a `toUser`,
+-- | until an exit-branch emission passes through. The re-entry is a feed,
 -- | so in `PUI` the loop is an *event* loop: it advances on the UI component's next
 -- | emission (variant-output UI components do not echo, so the leaf protocol cannot
 -- | provoke a synchronous spin — the no-synchronous-event-echo law is this
@@ -888,7 +825,7 @@ closed w = w >>> silent
 -- | emission can re-enter its own input), the two things a timeless
 -- | carrier lacks. The `×`-diagonal **self-trace** at record rows: feed a
 -- | UI component its own emissions, re-entrancy-guarded — leaf UI
--- | components echo on `toUser`, and the guard swallows the echoes the
+-- | components echo on a feed, and the guard swallows the echoes the
 -- | re-feed provokes. A primitive because no ecosystem class reaches it: on
 -- | this knowledge-gated carrier `Costrong`'s `unfirst` cannot self-feed
 -- | (no `c` before the first emission, no emission before the first input
@@ -981,11 +918,11 @@ instance Apply m => RecordToRecord (PUI m) where
     reg1 <- q1
     reg2 <- q2
     in \prop -> do
-      gate <- newRecordGate "×→×" labels1 labels2
+      gate <- newRecordGate "×→×" labels1 labels2 (prop <<< assembledRow)
       -- broadcast in, gate out, one feed one step — the shape's projection
       -- and preservation laws; the carrier's part is `steppedFeed`, the
       -- batched broadcast
-      Tuple leg1 leg2 <- gatedRecordOutputs gate exactRow exactRow reg1 reg2 prop
+      Tuple leg1 leg2 <- gatedRecordOutputs gate exactRow exactRow reg1 reg2
       pure \new -> steppedRecordFeed Shared gate $ (<>) <$> leg1 new <*> leg2 new
     where
     labels1 = labelsOf p1
@@ -1049,17 +986,16 @@ labelsOf :: forall m a r rl. RowToList r rl => RowLabels rl => PUI m a { | r } -
 labelsOf _ = rowLabels (Proxy @rl)
 
 -- | The gate as run: the pure machine's state in one `Ref` and the
--- | downstream continuation, written at registration and read at release,
--- | allocated in the construction monad of whatever it gates (the phase
--- | state belongs to). `k` is the participant key — a field label, an
--- | element key — and `v` the slot, never inspected.
+-- | downstream continuation a release goes to, allocated at the
+-- | registration of whatever it gates. `k` is the participant key — a
+-- | field label, an element key — and `v` the slot, never inspected.
 type Gate k v =
   { state :: Ref.Ref (GateState k v)
-  , prop :: Ref.Ref (Maybe (Array (Tuple k v) -> Effect (Aff Unit)))
+  , release :: Array (Tuple k v) -> Effect (Aff Unit)
   }
 
-newGate :: forall k v. Ord k => Array k -> Effect (Gate k v)
-newGate order = { state: _, prop: _ } <$> Ref.new (initialGate order) <*> Ref.new Nothing
+newGate :: forall k v. Ord k => Array k -> (Array (Tuple k v) -> Effect (Aff Unit)) -> Effect (Gate k v)
+newGate order release = { state: _, release } <$> Ref.new (initialGate order)
 
 -- | One transition of the gate machine (`PUI.Gate.gateStep`), run: read the
 -- | state, step, write the new state **before** acting on the output — so a
@@ -1077,7 +1013,7 @@ driveGate gate input = do
   let Tuple s' out = gateStep s input
   Ref.write s' gate.state
   Tuple out <$> case out of
-    Released kvs -> Ref.read gate.prop >>= foldMap \prop -> prop kvs
+    Released kvs -> gate.release kvs
     _ -> pure (pure unit)
 
 -- | Bracket a feed as one gate step: `StepBegun`, the feed, `StepEnded`.
@@ -1104,19 +1040,17 @@ type RecordGate =
   , shape :: String
   , labels1 :: Array String
   , labels2 :: Array String
-  , guard1 :: GateGuard
-  , guard2 :: GateGuard
+  , guard1 :: { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
+  , guard2 :: { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
   }
 
 -- | A field's value on its way through the gate: stored under its label and
 -- | re-attached at release, never inspected — the machine's `v` here.
 data Field
 
-type GateGuard = { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
-
-newRecordGate :: String -> Array String -> Array String -> Effect RecordGate
-newRecordGate shape labels1 labels2 = do
-  gate <- newGate (labels1 <> labels2)
+newRecordGate :: String -> Array String -> Array String -> (Array (Tuple String Field) -> Effect (Aff Unit)) -> Effect RecordGate
+newRecordGate shape labels1 labels2 release = do
+  gate <- newGate (labels1 <> labels2) release
   guard1 <- gateGuard
   guard2 <- gateGuard
   pure { gate, shape, labels1, labels2, guard1, guard2 }
@@ -1127,19 +1061,14 @@ newRecordGate shape labels1 labels2 = do
 -- | their labels; a release is assembled back into the merged row, `Union
 -- | o1 o2 o` witnessing that the assembled fields are exactly `o`'s.
 gatedRecordOutputs
-  :: forall i1 i2 e1 e2 r1 r2 r
+  :: forall i1 i2 e1 e2 r1 r2
    . RecordGate
   -> (e1 -> { | r1 })
   -> (e2 -> { | r2 })
-  -> Registration i1 e1
-  -> Registration i2 e2
-  -> ({ | r } -> Effect (Aff Unit))
+  -> ((e1 -> Effect (Aff Unit)) -> Effect (i1 -> Effect (Aff Unit)))
+  -> ((e2 -> Effect (Aff Unit)) -> Effect (i2 -> Effect (Aff Unit)))
   -> Effect (Tuple (i1 -> Effect (Aff Unit)) (i2 -> Effect (Aff Unit)))
-gatedRecordOutputs rg exact1 exact2 reg1 reg2 prop = do
-  -- the release reads the downstream continuation from the gate, so it is
-  -- written before the operands subscribe: a registration-time announcement
-  -- releases into a listening channel
-  Ref.write (Just (prop <<< assembled)) rg.gate.prop
+gatedRecordOutputs rg exact1 exact2 reg1 reg2 = do
   -- a side owning zero fields contributes nothing: its only possible
   -- emission is the informationless {}, which fills no participant, so it
   -- neither opens the gate nor re-fires it — `identity @{}`, a silent
@@ -1147,9 +1076,9 @@ gatedRecordOutputs rg exact1 exact2 reg1 reg2 prop = do
   leg1 <- reg1 \partial -> contributed rg (fieldsOf rg.labels1 (exact1 partial))
   leg2 <- reg2 \partial -> contributed rg (fieldsOf rg.labels2 (exact2 partial))
   pure $ Tuple leg1 leg2
-  where
-  assembled :: Array (Tuple String Field) -> { | r }
-  assembled = unsafeCoerce <<< foldl (\r (Tuple l v) -> unsafeSet l v r) {}
+
+assembledRow :: forall r. Array (Tuple String Field) -> { | r }
+assembledRow = unsafeCoerce <<< foldl (\r (Tuple l v) -> unsafeSet l v r) {}
 
 fieldsOf :: forall r. Array String -> { | r } -> Array (Tuple String Field)
 fieldsOf labels r = labels <#> \l -> Tuple l (unsafeGet l r)
@@ -1488,30 +1417,28 @@ ticks
   => Cons l { | r } () v
   => { ms :: Number }
   -> PUI m { | r } [ | v ]
-ticks interval = fromLegs do
+ticks interval = PUI do
   sc <- scope
   lastRef <- liftEffect $ Ref.new Nothing
-  pure
-    { toUser: \r -> Ref.write (Just r) lastRef $> pure unit
-    , fromUser: \prop -> do
-        Milliseconds started <- unInstant <$> now
-        let
-          -- beat `n` is due `n` intervals after the start, whatever the
-          -- beats before it took: a late beat does not delay the next, and
-          -- beats the page slept through are skipped, not made up for
-          loop beat = do
-            Milliseconds woken <- liftEffect $ unInstant <$> now
-            let next = max (beat + 1) (floor ((woken - started) / interval.ms) + 1)
-            delay (Milliseconds (started + toNumber next * interval.ms - woken))
-            cancelled <- liftEffect $ scopeCancelled sc
-            unless cancelled do
-              liftEffect do
-                active <- scopeActive sc
-                fed <- Ref.read lastRef
-                when active $ for_ fed \r -> void $ prop (inj (Proxy @l) r)
-              loop next
-        launchAff_ (loop 0)
-    }
+  pure \prop -> do
+    Milliseconds started <- unInstant <$> now
+    let
+      -- beat `n` is due `n` intervals after the start, whatever the
+      -- beats before it took: a late beat does not delay the next, and
+      -- beats the page slept through are skipped, not made up for
+      loop beat = do
+        Milliseconds woken <- liftEffect $ unInstant <$> now
+        let next = max (beat + 1) (floor ((woken - started) / interval.ms) + 1)
+        delay (Milliseconds (started + toNumber next * interval.ms - woken))
+        cancelled <- liftEffect $ scopeCancelled sc
+        unless cancelled do
+          liftEffect do
+            active <- scopeActive sc
+            fed <- Ref.read lastRef
+            when active $ for_ fed \r -> void $ prop (inj (Proxy @l) r)
+          loop next
+    launchAff_ (loop 0)
+    pure \r -> Ref.write (Just r) lastRef $> pure unit
 
 
 -- | A **source**: a value the user gives through the platform rather than
@@ -1542,25 +1469,19 @@ source
   => Effect a
   -> ((a -> Effect Unit) -> Effect (Effect Unit))
   -> PUI m {} { | r }
-source now watch = fromLegs do
+source now watch = PUI do
   sc <- scope
   first <- liftEffect now
   lastRef <- liftEffect $ Ref.new first
-  propRef <- liftEffect $ Ref.new Nothing
   let row a = Record.insert (Proxy @l) a {}
-  pure
-    { toUser: \_ -> do
-        a <- Ref.read lastRef
-        Ref.read propRef >>= foldMap (_ $ row a)
-    , fromUser: \prop -> do
-        Ref.write (Just prop) propRef
-        void $ Ref.read lastRef >>= prop <<< row
-        stop <- watch \a -> do
-          Ref.write a lastRef
-          active <- scopeActive sc
-          when active $ void $ prop (row a)
-        onCancel sc stop
-    }
+  pure \prop -> do
+    void $ Ref.read lastRef >>= prop <<< row
+    stop <- watch \a -> do
+      Ref.write a lastRef
+      active <- scopeActive sc
+      when active $ void $ prop (row a)
+    onCancel sc stop
+    pure \_ -> Ref.read lastRef >>= prop <<< row
 
 -- | A field **derived** from the row: the `×→×` producer that reads the
 -- | row and owns one field, `f` of what it is fed, answering every feed —
@@ -1609,16 +1530,14 @@ derived block inner = rmap (forgetFields (Proxy @dl)) (onFields block >>> inner)
 -- | registration and ended with the scope; a cue in a suspended scope is
 -- | not passed on. Plumbing.
 cue :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
-cue watch = fromLegs do
+cue watch = PUI do
   sc <- scope
-  pure
-    { toUser: case_
-    , fromUser: \prop -> do
-        stop <- watch do
-          active <- scopeActive sc
-          when active $ void $ prop {}
-        onCancel sc stop
-    }
+  pure \prop -> do
+    stop <- watch do
+      active <- scopeActive sc
+      when active $ void $ prop {}
+    onCancel sc stop
+    pure case_
 
 -- | The cue of **having begun**: one `{}` at registration and none
 -- | after — the point of the terminal record entered from the empty
@@ -1787,14 +1706,14 @@ instance Interacting Effect where
 -- | on it dropped, for 300 ms and for as long as what its emission
 -- | started is still running (an `action`). Plumbing.
 occurrencesOn :: forall m a b. Interacting m => Gesture -> PUI m a b -> PUI m a [ occurred :: {} ]
-occurrencesOn gesture w = PUI do
-  w' <- legs w
+occurrencesOn gesture (PUI content) = PUI do
+  reg <- content
   occurred <- gestures gesture
   pure \prop -> do
-    -- content is display-only: give its wiring a sink so echoes flow
-    w'.fromUser \_ -> pure (pure unit)
+    -- content is display-only: give it a sink so echoes flow
+    leg <- reg \_ -> pure (pure unit)
     occurred (prop (inj (Proxy @"occurred") {}))
-    pure w'.toUser
+    pure leg
 
 -- | The gestures of the element last built, as an emitter hears them:
 -- | each runs `emit` and withholds the element as `gesturing` says. For a
@@ -1841,12 +1760,11 @@ doubleClickQuantum = Milliseconds 300.0
 -- | `span $ input @k "text" >>> replayed @l identity departures`
 -- | (`PUI.Web.HTML.inPlaceInput`). Plumbing.
 departures :: forall m a. Interacting m => PUI m a [ occurred :: {} ]
-departures = fromLegs do
+departures = PUI do
   container <- focused
-  pure
-    { toUser: \_ -> container.focusInside $> pure unit
-    , fromUser: \prop -> container.onDeparture (void $ prop (inj (Proxy @"occurred") {}))
-    }
+  pure \prop -> do
+    container.onDeparture (void $ prop (inj (Proxy @"occurred") {}))
+    pure \_ -> container.focusInside $> pure unit
 
 -- | The click-emitter protocol over any `{}`-output element chrome: replay
 -- | the row last fed on click, as case `l` (a click before any value
@@ -1872,7 +1790,7 @@ statusOver
 statusOver face f = face (reflectSymbol (Proxy @l)) # atCase @l # folding @l f
 
 -- | A vocabulary's modal, which the dialog leaves are built over:
--- | `variantToVariantWiring` over the catalogue's dialog, an optional
+-- | `variantToVariantLeaf` over the catalogue's dialog, an optional
 -- | title, the content stage, an optional cancel button and the deciding
 -- | button, releasing the content's row once on the decision and nothing
 -- | on a cancel.
@@ -2329,20 +2247,20 @@ class MonadEffect m <= Hosting m node | m -> node where
   attachable :: forall r. m r -> m { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
 
 type Hooks a b node =
-  { instantiate :: Effect { feed :: a -> Effect (Aff Unit), subscribe :: (b -> Effect (Aff Unit)) -> Effect Unit, node :: node, cancel :: Effect Unit }
+  { instantiate :: Effect { register :: (b -> Effect (Aff Unit)) -> Effect (a -> Effect (Aff Unit)), node :: node, cancel :: Effect Unit }
   , detach :: node -> Effect Unit
   , restack :: Array node -> Effect Unit
   }
 
--- | Placement-free: an element instance is just its channel legs, built in
+-- | Placement-free: an element instance is just its registration, built in
 -- | a scope of its own under the ambient one, cancelled when it leaves.
 instance Hosting Effect Unit where
-  hosting w = pure
+  hosting (PUI w) = pure
     { instantiate: do
         outer <- scope
         child <- newScope (Just outer) Active
-        inst <- inScope child (legs w)
-        pure { feed: inst.toUser, subscribe: inst.fromUser, node: unit, cancel: cancelScope child }
+        register <- inScope child w
+        pure { register, node: unit, cancel: cancelScope child }
     , detach: \_ -> pure unit
     , restack: \_ -> pure unit
     }
@@ -2356,33 +2274,33 @@ instance Hosting Effect Unit where
 -- | Keyed, retaining collection on any hosting carrier (laws in
 -- | `Data.Profunctor.Keyed.Acting`'s header; the vocabulary form is `acted @l`).
 instance Hosting m node => Acting (PUI m) where
-  acting w = fromLegs do
+  acting w = PUI do
     hooks <- hosting w
-    liftEffect $ actedWith hooks
+    pure $ actedWith hooks
 
 -- | One instance per key on any hosting carrier (laws in
 -- | `Data.Profunctor.Keyed.Dispatching`'s header; the vocabulary forms are
 -- | `dispatched @l`, `dispatchedOf @l proj`, `dispatchedOn @l @c`).
 instance Hosting m node => Dispatching (PUI m) where
-  dispatching w = fromLegs do
+  dispatching w = PUI do
     hooks <- hosting w
-    liftEffect $ dispatchedWith hooks
+    pure $ dispatchedWith hooks
 
 -- | The emitting collection on any hosting carrier (laws in
 -- | `Data.Profunctor.Keyed.Gathering`'s header; the vocabulary forms are
 -- | `gathered @l`, `gatheredOf @l proj`, `gatheredAt @l @t`).
 instance Hosting m node => Gathering (PUI m) where
-  gathering w = fromLegs do
+  gathering w = PUI do
     hooks <- hosting w
-    liftEffect $ collapsedWith hooks
+    pure $ collapsedWith hooks
 
 -- | The keyed Mealy on any hosting carrier (laws in
 -- | `Data.Profunctor.Keyed.Accumulating`'s header; the vocabulary forms are
 -- | `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c`).
 instance Hosting m node => Accumulating (PUI m) where
-  accumulating w = fromLegs do
+  accumulating w = PUI do
     hooks <- hosting w
-    liftEffect $ accumulatedWith hooks
+    pure $ accumulatedWith hooks
 
 -- | The **pane**: a whole-row citizen — a display, an editor, or a pipeline
 -- | of them — that *exists* only while the classifier yields case `l`:
@@ -2403,23 +2321,16 @@ inCase
   :: forall @l m node v r a b
    . Hosting m node => IsSymbol l => Cons l a b v
   => ({ | r } -> [ | v ]) -> PUI m { | r } { | r } -> PUI m { | r } { | r }
-inCase f w = fromLegs do
-  { result: editor, ensureAttached, ensureDetached } <- attachable $ legs w
-  propRef <- liftEffect $ Ref.new Nothing
-  pure
-    { toUser: \row -> do
-        case prj (Proxy @l) (f row) of
-          Nothing -> do
-            ensureDetached
-            -- the wire speaks only for the absent editor: attached, the
-            -- editor's own echo is the release (one feed, one release)
-            Ref.read propRef >>= foldMap \prop -> prop row
-          -- attach before feeding, as `provided` does
-          Just _ -> ensureAttached *> editor.toUser row
-    , fromUser: \prop -> do
-        Ref.write (Just prop) propRef
-        editor.fromUser prop
-    }
+inCase f (PUI content) = PUI do
+  { result: reg, ensureAttached, ensureDetached } <- attachable content
+  pure \prop -> do
+    editor <- reg prop
+    pure \row -> case prj (Proxy @l) (f row) of
+      -- the wire speaks only for the absent editor: attached, the
+      -- editor's own echo is the release (one feed, one release)
+      Nothing -> ensureDetached *> prop row
+      -- attach before feeding, as `provided` does
+      Just _ -> ensureAttached *> editor row
 
 -- | Content **awaited**: built parked and attached at its first feed, for
 -- | good — the pane with no case to name, for what has nothing to show
@@ -2429,9 +2340,9 @@ inCase f w = fromLegs do
 -- | it emits leaves. Until then nothing of it is on screen and its scope
 -- | is suspended, so it is silent as a detached pane is.
 awaited :: forall m node a b. Hosting m node => PUI m a b -> PUI m a b
-awaited w = fromLegs do
-  { result: content, ensureAttached } <- attachable $ legs w
-  pure content { toUser = \a -> ensureAttached *> content.toUser a }
+awaited (PUI content) = PUI do
+  { result: reg, ensureAttached } <- attachable content
+  pure \prop -> reg prop <#> \leg a -> ensureAttached *> leg a
 
 -- | `inCase` over a variant the model stores: the editor exists in case `c`
 -- | of field `l`, both named by label (`# inCaseAt @"return flight" @"Flight type"`).
@@ -2476,19 +2387,15 @@ providedAt = provided @c (Record.get (Proxy @l))
 -- detached pane's silence is `×→+`'s Answer (`inCase` answers for a
 -- detached content itself).
 attachedOn :: forall @l @v m node r a b c. Hosting m node => IsSymbol l => Cons l a b v => ({ | r } -> [ | v ]) -> PUI m { | r } c -> PUI m { | r } c
-attachedOn f w = fromLegs do
-  {result: { toUser, fromUser}, ensureAttached, ensureDetached} <- attachable $ legs w
-  pure
-    { toUser: \fed -> case prj (Proxy @l) (f fed) of
-      Nothing -> ensureDetached $> pure unit
-      Just _ -> do
-        -- attach before feeding: a UI component that measures itself on toUser (the
-        -- MDC slider positions its thumb from the track width) needs to be in
-        -- the document first, or it lays out against a zero-width detached node
-        ensureAttached
-        toUser fed
-    , fromUser
-    }
+attachedOn f (PUI content) = PUI do
+  { result: reg, ensureAttached, ensureDetached } <- attachable content
+  pure \prop -> reg prop <#> \leg fed -> case prj (Proxy @l) (f fed) of
+    Nothing -> ensureDetached $> pure unit
+    -- attach before feeding: a component that measures itself on a feed
+    -- (the MDC slider positions its thumb from the track width) needs to
+    -- be in the document first, or it lays out against a zero-width
+    -- detached node
+    Just _ -> ensureAttached *> leg fed
 
 -- | The **editing list** — `gatheredOf` over editors: the same keyed and
 -- | retaining reconciliation over elements that are `×→×` citizens (a row
@@ -2525,8 +2432,8 @@ editsOf f editor = Adopters.gatheredOf @k f (rmap (inj (Proxy @l)) (unanswering 
 -- | the user's edits and of nothing else (`editsOf` is `gatheredOf` over
 -- | it). An answer is told from an
 -- | edit by **when** it comes, so the laws hold for a stage that answers
--- | within its feed, as the leaf protocol does (`recordToRecordWiring`
--- | echoes inside `toUser`): **silence** — a feed is answered by no
+-- | within its feed, as the leaf protocol does (`recordToRecordLeaf`
+-- | echoes inside its feed): **silence** — a feed is answered by no
 -- | emission; **passage** — an emission outside a feed leaves unchanged;
 -- | **idempotence** — `unanswering <<< unanswering ≈ unanswering`. A
 -- | stage that answers later (one under `debounced`, whose every emission
@@ -2548,19 +2455,15 @@ unanswering (PUI p) = PUI $ p <#> \reg prop -> do
 
 -- The dispatch mode: one instance per key, fed on its key, its emissions
 -- forwarded as they come; nothing is ever detached.
-dispatchedWith :: forall k a b node. Ord k => Hooks a b node -> Effect (Legs (Tuple k a) (Tuple k b))
-dispatchedWith hooks = do
-  propRef <- Ref.new Nothing
+dispatchedWith :: forall k a b node. Ord k => Hooks a b node -> ((Tuple k b) -> Effect (Aff Unit)) -> Effect ((Tuple k a) -> Effect (Aff Unit))
+dispatchedWith hooks prop = do
   indexRef <- Ref.new Map.empty
   orderRef <- Ref.new []
   let
-    onEmit k _ b = Ref.read propRef >>= foldMap \prop -> prop (Tuple k b)
-  pure
-    { toUser: \(Tuple k a) -> do
-        e <- ensureInstance hooks onEmit indexRef orderRef k
-        e.feed a
-    , fromUser: \prop -> Ref.write (Just prop) propRef
-    }
+    onEmit k _ b = prop (Tuple k b)
+  pure \(Tuple k a) -> do
+    e <- ensureInstance hooks onEmit indexRef orderRef k
+    e.feed a
 
 -- The accumulate mode: the gather gate over the keys seen so far
 -- (`PUI.Gate`, run by `driveGate` as `actedWith` runs it), enrolled in
@@ -2570,9 +2473,9 @@ dispatchedWith hooks = do
 -- emission contributes its slot and the gate re-releases the whole,
 -- retain-last. The key is enrolled before its instance is built, so an
 -- element speaking at registration finds its participant.
-accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> Effect (Legs (Tuple k a) (Array (Tuple k b)))
-accumulatedWith hooks = do
-  gate <- newGate []
+accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> ((Array (Tuple k b)) -> Effect (Aff Unit)) -> Effect ((Tuple k a) -> Effect (Aff Unit))
+accumulatedWith hooks prop = do
+  gate <- newGate [] prop
   indexRef <- Ref.new Map.empty
   orderRef <- Ref.new []
   let
@@ -2580,17 +2483,14 @@ accumulatedWith hooks = do
       Withheld missing -> tr "accumulated: vector withheld (elements not heard from yet)" missing
       _ -> pure unit
     onEmit k _ b = driveGate gate (Contributed [ Tuple k b ]) >>= \(Tuple out left) -> traced out $> left
-  pure
-    { toUser: \(Tuple k a) -> do
-        Tuple out left <- steppedFeed Shared gate do
-          index <- Ref.read indexRef
-          keys <- map _.key <$> Ref.read orderRef
-          _ <- driveGate gate (Rekeyed (if Map.member k index then keys else keys <> [ k ]))
-          e <- ensureInstance hooks onEmit indexRef orderRef k
-          e.feed a
-        traced out $> left
-    , fromUser: \prop -> Ref.write (Just prop) gate.prop
-    }
+  pure \(Tuple k a) -> do
+    Tuple out left <- steppedFeed Shared gate do
+      index <- Ref.read indexRef
+      keys <- map _.key <$> Ref.read orderRef
+      _ <- driveGate gate (Rekeyed (if Map.member k index then keys else keys <> [ k ]))
+      e <- ensureInstance hooks onEmit indexRef orderRef k
+      e.feed a
+    traced out $> left
 
 -- Look up the instance for a runtime case, instantiating it on first
 -- appearance and wiring its emissions through `onEmit` over its own key and
@@ -2613,8 +2513,8 @@ ensureInstance hooks onEmit indexRef orderRef k = do
     Nothing -> do
       slot <- Ref.new Nothing
       inst <- hooks.instantiate
-      inst.subscribe \b -> onEmit k slot b
-      let e = { key: k, feed: inst.feed, slot, node: inst.node, cancel: inst.cancel }
+      feed <- inst.register \b -> onEmit k slot b
+      let e = { key: k, feed, slot, node: inst.node, cancel: inst.cancel }
       Ref.write (Map.insert k e index) indexRef
       Ref.modify_ (_ <> [ e ]) orderRef
       pure e
@@ -2679,8 +2579,8 @@ enteringKeyed
 enteringKeyed hooks onEmit k a = do
   slot <- Ref.new Nothing
   inst <- hooks.instantiate
-  inst.subscribe \b -> onEmit k slot b
-  Tuple { key: k, feed: inst.feed, slot, node: inst.node, cancel: inst.cancel } <$> inst.feed a
+  feed <- inst.register \b -> onEmit k slot b
+  Tuple { key: k, feed, slot, node: inst.node, cancel: inst.cancel } <$> feed a
 
 -- Skip a feed that arrives while a reconcile is in flight: the whole step,
 -- rekeying included, so a mid-reconcile re-feed can neither enrol keys the
@@ -2703,9 +2603,9 @@ actingGuarded busyRef act = do
 -- feeds each element emission contributes its one slot and the gate
 -- re-releases the whole, retain-last. Rekeying precedes the reconcile so
 -- that an entrant's echo finds its participant enrolled.
-actedWith :: forall k a b node. Ord k => Hooks a b node -> Effect (Legs (Array (Tuple k a)) (Array (Tuple k b)))
-actedWith hooks = do
-  gate <- newGate []
+actedWith :: forall k a b node. Ord k => Hooks a b node -> ((Array (Tuple k b)) -> Effect (Aff Unit)) -> Effect ((Array (Tuple k a)) -> Effect (Aff Unit))
+actedWith hooks prop = do
+  gate <- newGate [] prop
   entriesRef <- Ref.new []
   busyRef <- Ref.new false
   let
@@ -2713,28 +2613,19 @@ actedWith hooks = do
       Withheld missing -> tr "acted: vector withheld (elements not heard from yet)" missing
       _ -> pure unit
     onEmit k _ b = driveGate gate (Contributed [ Tuple k b ]) >>= \(Tuple out left) -> traced out $> left
-  pure
-    { toUser: \items -> actingGuarded busyRef do
-        Tuple out left <- steppedFeed Shared gate do
-          _ <- driveGate gate (Rekeyed (map fst items))
-          reconcileKeyed hooks onEmit busyRef entriesRef items
-        traced out $> left
-    , fromUser: \prop -> Ref.write (Just prop) gate.prop
-    }
+  pure \items -> actingGuarded busyRef do
+    Tuple out left <- steppedFeed Shared gate do
+      _ <- driveGate gate (Rekeyed (map fst items))
+      reconcileKeyed hooks onEmit busyRef entriesRef items
+    traced out $> left
 
 -- The forward (collapsed) mode: element emissions exit onto the shared
 -- channel as they happen; the slot is kept written so a later gather-mode
 -- reading of the same core stays possible, but nothing gates.
-collapsedWith :: forall k a b node. Ord k => Hooks a b node -> Effect (Legs (Array (Tuple k a)) (Tuple k b))
-collapsedWith hooks = do
-  propRef <- Ref.new Nothing
+collapsedWith :: forall k a b node. Ord k => Hooks a b node -> ((Tuple k b) -> Effect (Aff Unit)) -> Effect ((Array (Tuple k a)) -> Effect (Aff Unit))
+collapsedWith hooks prop = do
   entriesRef <- Ref.new []
   busyRef <- Ref.new false
   let
-    onEmit k slot o = do
-      Ref.write (Just o) slot
-      Ref.read propRef >>= foldMap \prop -> prop (Tuple k o)
-  pure
-    { toUser: \items -> reconcileKeyed hooks onEmit busyRef entriesRef items
-    , fromUser: \prop -> Ref.write (Just prop) propRef
-    }
+    onEmit k slot o = Ref.write (Just o) slot *> prop (Tuple k o)
+  pure \items -> reconcileKeyed hooks onEmit busyRef entriesRef items

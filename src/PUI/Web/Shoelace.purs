@@ -46,15 +46,16 @@ module PUI.Web.Shoelace
 import Prelude hiding (div)
 
 import Control.Monad.State (gets)
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Traversable (for)
+import Data.Maybe (Maybe, fromMaybe, isNothing)
 import Data.Variant (inj, match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import Data.Profunctor.Row.VariantToVariant (focusCase)
-import Effect.Ref as Ref
 import Data.Foldable (for_)
-import PUI (Gesture(..), gestures, legs, fromLegs, Ocular, PUI, optionWiring, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import Data.Newtype (un)
+import PUI (Gesture(..), gestures, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -95,14 +96,14 @@ textField' :: forall @l r b. IsSymbol l => Cons l String b r => { hint :: String
 textField' { hint } = fieldLeaf @l $ inputLeaf (reflectSymbol (Proxy @l)) hint
 
 inputLeaf :: String -> String -> PUI Web String String
-inputLeaf lbl hint = fromLegs do
+inputLeaf lbl hint = PUI do
   -- the shadow input keeps the host as `activeElement`, so the focus guard
   -- reads the host
   element "sl-input" (pure unit)
   attribute "label" lbl
   when (hint /= "") $ attribute "help-text" hint
   node <- gets _.sibling
-  liftEffect $ recordToRecordWiring
+  pure $ recordToRecordLeaf
     { show: setValue node
     , held: isFocused node
     , reports: listenNode node "sl-input"
@@ -112,12 +113,12 @@ inputLeaf lbl hint = fromLegs do
 -- | The **multi-line text field** (`<sl-textarea>`), `rows` lines tall
 -- | — a note, a review, a message. Otherwise `textField`.
 textArea :: forall @l r b provided. IsSymbol l => Cons l String b r => ConvertOptionsWithDefaults OptCaption { label :: String } { | provided } { label :: String, rows :: Int } => { | provided } -> PUI Web { | r } { | r }
-textArea provided = let config = convertOptionsWithDefaults OptCaption { label: reflectSymbol (Proxy @l) } provided in fieldLeaf @l $ fromLegs do
+textArea provided = let config = convertOptionsWithDefaults OptCaption { label: reflectSymbol (Proxy @l) } provided in fieldLeaf @l $ PUI do
   element "sl-textarea" (pure unit)
   attribute "label" config.label
   attribute "rows" (show config.rows)
   node <- gets _.sibling
-  liftEffect $ recordToRecordWiring
+  pure $ recordToRecordLeaf
     { show: setValue node
     , held: isFocused node
     , reports: listenNode node "sl-input"
@@ -131,12 +132,12 @@ textArea provided = let config = convertOptionsWithDefaults OptCaption { label: 
 -- | contexts. The label is drawn above the stars.
 rating :: forall @l r b. IsSymbol l => Cons l { current :: Number, max :: Int } b r => PUI Web { | r } { | r }
 rating = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $
-  div >>> "style" := "display: inline-flex; flex-direction: column; gap: var(--sl-spacing-3x-small);" $ fromLegs do
+  div >>> "style" := "display: inline-flex; flex-direction: column; gap: var(--sl-spacing-3x-small);" $ PUI do
     chrome (span >>> "style" := "font-size: var(--sl-input-label-font-size-medium); color: var(--sl-input-label-color);" $ staticText config.label)
     element "sl-rating" (pure unit)
     attribute "label" config.label
     node <- gets _.sibling
-    liftEffect $ recordToRecordWiring
+    pure $ recordToRecordLeaf
       { show: \q -> do
           setAttribute node "max" (show q.max)
           setNumberProp "value" node q.current
@@ -162,13 +163,13 @@ sliderLive' :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: N
 sliderLive' config = fieldLeaf @l $ rangeLeaf (reflectSymbol (Proxy @l)) config.unit
 
 rangeLeaf :: String -> String -> PUI Web { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] }
-rangeLeaf lbl measure = fromLegs do
+rangeLeaf lbl measure = PUI do
   element "sl-range" (pure unit)
   attribute "label" lbl
   attribute "style" "width: 100%; min-width: 240px;"
   node <- gets _.sibling
   liftEffect $ when (measure /= "") $ setTooltipUnit node measure
-  liftEffect $ recordToRecordWiring
+  pure $ recordToRecordLeaf
     { show: \q -> do
         setAttribute node "min" (show q.min)
         setAttribute node "max" (show q.max)
@@ -183,10 +184,10 @@ rangeLeaf lbl measure = fromLegs do
 -- | the moment it is flipped. The label sits beside it and is part of the
 -- | target, so clicking the words toggles it too.
 toggleSwitch :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Web { | r } { | r }
-toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ fromLegs do
+toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ PUI do
   element "sl-switch" (chrome (staticText config.label))
   node <- gets _.sibling
-  liftEffect $ recordToRecordWiring
+  pure $ recordToRecordLeaf
     { show: setChecked node
     , held: pure false
     , reports: listenNode node "sl-change"
@@ -223,13 +224,10 @@ selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsS
 selectOptional options = fieldLeaf @l $ selectGroupOf @l true (clearEmits @n (focusCase @c options))
 
 selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
-selectGroupOf clearable options = el "sl-select" >>> "label" := reflectSymbol (Proxy @l) >>> clearing >>> "style" := "min-width: 240px;" $ fromLegs do
+selectGroupOf clearable options = el "sl-select" >>> "label" := reflectSymbol (Proxy @l) >>> clearing >>> "style" := "min-width: 240px;" $ PUI do
   selectNode <- gets _.parent
-  inner <- legs options
-  pure
-    { toUser: \a -> setValue selectNode "" *> inner.toUser a
-    , fromUser: inner.fromUser
-    }
+  reg <- un PUI options
+  pure \prop -> reg prop <#> \leg a -> setValue selectNode "" *> leg a
   where
   clearing :: Ocular (PUI Web)
   clearing = if clearable then "clearable" := "" else identity
@@ -237,27 +235,25 @@ selectGroupOf clearable options = el "sl-select" >>> "label" := reflectSymbol (P
 -- The clearing of an optional select: its clear button empties the value,
 -- which emits `n`.
 clearEmits :: forall @n b v. IsSymbol n => Cons n {} b v => PUI Web [ | v ] [ | v ] -> PUI Web [ | v ] [ | v ]
-clearEmits options = fromLegs do
+clearEmits options = PUI do
   selectNode <- gets _.parent
-  inner <- legs options
-  pure
-    { toUser: inner.toUser
-    , fromUser: \prop -> do
-        inner.fromUser prop
-        listenNode selectNode "sl-change" do
-          value <- getValue selectNode
-          when (value == "") $ void $ prop (Variant.inj (Proxy @n) {})
-    }
+  reg <- un PUI options
+  pure \prop -> do
+    leg <- reg prop
+    listenNode selectNode "sl-change" do
+      value <- getValue selectNode
+      when (value == "") $ void $ prop (Variant.inj (Proxy @n) {})
+    pure leg
 
 -- | One option of a `select`: an `<sl-option>` captioned by its case. A
 -- | Shoelace option value holds no space (values are space-separated for
 -- | multiple selection), so the case rides it URI-encoded.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-option = fromLegs do
+option = PUI do
   selectNode <- gets _.parent
   element "sl-option" (chrome (staticText (reflectSymbol (Proxy @c))))
   attribute "value" value
-  liftEffect $ optionWiring @c
+  pure $ optionLeaf @c
     { show: setValue selectNode value
     , reports: listenNode selectNode "sl-change"
     , picked: (_ == value) <$> getValue selectNode
@@ -272,12 +268,12 @@ option = fromLegs do
 progressBar
   :: forall r
    . ({ | r } -> Number) -> PUI Web { | r } { | r }
-progressBar f = fromLegs do
+progressBar f = PUI do
   element "sl-progress-bar" (pure unit)
   attribute "style" "width: 100%; min-width: 200px;"
   node <- gets _.sibling
   -- sl-progress-bar runs 0–100
-  liftEffect $ recordToRecordWiring { show: \r -> setNumberProp "value" node (f r * 100.0), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ recordToRecordLeaf { show: \r -> setNumberProp "value" node (f r * 100.0), held: pure false, reports: \_ -> pure unit, read: pure }
 
 -- | The **toast** (`<sl-alert>`, fixed at the bottom, dismissing itself
 -- | through its own `duration`): a brief message that never interrupts.
@@ -293,17 +289,13 @@ toast
 toast = statusOver @l toastFace
 
 toastFace :: forall a r. String -> PUI Web a { | r }
-toastFace caseLabel = fromLegs do
-  w <- legs $ el "sl-alert" >>> "variant" := "primary" >>> "duration" := "5000" >>> "closable" := ""
-    >>> "style" := "position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; min-width: 300px;" $ fromLegs do
+toastFace caseLabel = PUI do
+  reg <- un PUI $ el "sl-alert" >>> "variant" := "primary" >>> "duration" := "5000" >>> "closable" := ""
+    >>> "style" := "position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; min-width: 300px;" $ PUI do
     chrome (el "sl-icon" >>> "slot" := "icon" >>> "name" := "check2-circle" $ staticText "")
-    legs (statusText caseLabel)
+    un PUI (statusText caseLabel)
   node <- gets _.sibling
-  pure
-    { toUser: \i -> do
-        w.toUser i <* showAlert node
-    , fromUser: w.fromUser
-    }
+  pure \prop -> reg prop <#> \leg i -> leg i <* showAlert node
 
 -- UIOculars
 
@@ -337,7 +329,7 @@ modal
   -> PUI Web [ | v ] [ | v ]
 modal = modalOver @l modalFace
 
--- the modal the dialog leaves are built over: `variantToVariantWiring`
+-- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over `<sl-dialog>`, its title the `label` (its header hidden when there
 -- is none, the label naming it still), the content stage, an optional
 -- cancel button and the deciding button in the footer; Escape and the
@@ -347,27 +339,21 @@ modalFace
    . { title :: Maybe String, decide :: String, cancel :: Maybe String }
   -> PUI Web { | r } { | r }
   -> PUI Web { | r } { | r }
-modalFace { title, decide, cancel } content = fromLegs do
-  decideRef <- liftEffect $ Ref.new Nothing
-  cancelRef <- liftEffect $ Ref.new Nothing
-  shown <- legs $ el "sl-dialog" >>> "label" := fromMaybe decide title >>> maybe ("no-header" := "") (const identity) title $ fromLegs do
-    w <- legs (div $ content)
-    for_ cancel \c -> do
-      chrome (el "sl-button" >>> "slot" := "footer" $ staticText c)
-      node <- gets _.sibling
-      liftEffect $ Ref.write (Just node) cancelRef
+modalFace { title, decide, cancel } content = PUI do
+  { shown, cancelNode, decided } <- element "sl-dialog" do
+    shown <- un PUI (div $ content)
+    cancelNode <- for cancel \c -> chrome (el "sl-button" >>> "slot" := "footer" $ staticText c) *> gets _.sibling
     chrome (el "sl-button" >>> "slot" := "footer" >>> "variant" := "primary" $ staticText decide)
     decided <- gestures Click
-    liftEffect $ Ref.write (Just decided) decideRef
-    pure w
+    pure { shown, cancelNode, decided }
+  attribute "label" (fromMaybe decide title)
+  when (isNothing title) $ attribute "no-header" ""
   dialogNode <- gets _.sibling
-  decided <- liftEffect $ Ref.read decideRef
-  cancelNode <- liftEffect $ Ref.read cancelRef
-  liftEffect $ variantToVariantWiring
+  pure $ variantToVariantLeaf
     { open: invokeMethod "show" dialogNode
     , close: invokeMethod "hide" dialogNode
     , content: shown
-    , reports: \decision -> for_ decided (_ $ decision)
+    , reports: decided
     , cancels: \cancelled -> for_ cancelNode \node -> listenNode node "click" cancelled
     , dismissed: onClosed "sl-after-hide" dialogNode
     }
@@ -394,9 +380,9 @@ group
   => Cons l f' b t
   => PUI Web f f'
   -> PUI Web { | s } { | t }
-group w = fromLegs do
+group w = PUI do
   headingId <- liftEffect uniqueId
-  legs $ "role" := "group" $ "aria-labelledby" := headingId $ el "sl-card" $
+  un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ el "sl-card" $
     (div >>> "slot" := "header" >>> "id" := headingId $ staticText (reflectSymbol (Proxy @l)))
       >>> (div >>> "style" := cardBodyStyle $ focusField @l w)
 
@@ -443,12 +429,12 @@ foreign import adoptIconBasePath :: Effect Unit
 -- | (`indeterminateLinearProgress # action @l f`). No label: it names no
 -- | field and no case.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
-indeterminateLinearProgress = fromLegs do
+indeterminateLinearProgress = PUI do
   element "sl-progress-bar" (pure unit)
   attribute "indeterminate" ""
   attribute "style" hiddenStyle
   node <- gets _.sibling
-  pure $ variantToRecordWiring $ Variant.match
+  pure \_ -> pure $ (_ $> pure unit) <<< Variant.match
     { started: \_ -> setAttribute node "style" visibleStyle
     , ended: \_ -> setAttribute node "style" hiddenStyle }
   where

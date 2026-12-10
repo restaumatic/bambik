@@ -89,8 +89,7 @@ curl -s -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
 ### Core Type
 
 ```purescript
-newtype PUI m i o = PUI (m (Registration i o))
-type Registration i o = (o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))
+newtype PUI m i o = PUI (m ((o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))))
 ```
 
 A `PUI m i o` is a **wire with a face**: `i` the values pushed at it (the model to show), `o` the values it emits (what the user changed or did). Registering it hands over the callback for its `o` and returns the leg that pushes `i` at it, so nothing is pushed before it is listened to, and whatever the component remembers is allocated there, once per use. Each leg answers with what its step left running: the step itself is synchronous, and the `Aff` it returns completes when the runs it started (an `action`) are over, which is how a clicked button knows to stay unavailable. `m` builds its face (for the DOM, `Web = StateT DOM Effect`). Everything is structure *on* this type, not machinery beside it.
@@ -131,7 +130,7 @@ The vocabulary falls out of the core type taken seriously, operator by operator;
 
 ### Source map
 
-- **src/PUI.purs** — the carrier `PUI` and its instances, the knot `looped`, the point `announce`, every host-neutral word of the application vocabulary (`with`, `closed`, `stepped`, `landed`, `settled`, the folds, `action`/`load`, `joined`, the panes, the trailing words `introduced`/`supplied`/`continued`/`acknowledged`, `ticks`, `source`, `derivation`/`derived`, `editsOf`), the keyed square's `PUI` instances, and the **plumbing** the vocabularies build on (the scope, `Hosting`/`Interacting`, the four leaf wirings, `eventLeaf`, `statusOver`, `confirmedOver`/`modalOver`, the diagnostics switches). Its export list keeps the two apart; no demo writes a plumbing word. The algebra carries no JavaScript.
+- **src/PUI.purs** — the carrier `PUI` and its instances, the knot `looped`, the point `announce`, every host-neutral word of the application vocabulary (`with`, `closed`, `stepped`, `landed`, `settled`, the folds, `action`/`load`, `joined`, the panes, the trailing words `introduced`/`supplied`/`continued`/`acknowledged`, `ticks`, `source`, `derivation`/`derived`, `editsOf`), the keyed square's `PUI` instances, and the **plumbing** the vocabularies build on (the scope, `Hosting`/`Interacting`, the three leaf protocols, `eventLeaf`, `statusOver`, `confirmedOver`/`modalOver`, the diagnostics switches). Its export list keeps the two apart; no demo writes a plumbing word. The algebra carries no JavaScript.
 - **src/PUI/Gate.purs** — the knowledge gate as one pure Mealy machine (`gateStep`), shared by the `×→×` merge and the container action's gather; data-independent with finite control, which makes test/Exhaustive.purs complete.
 - **src/PUI/Web.purs** (+ Web.js) — the DOM carrier (`Web = StateT DOM Effect`, `Hosting Web`) and the element-neutral web vocabulary: decorators (`attr`/`:=`, `attrWith`/`attrAt`, `cl`, `clWhen`), text leaves, the canvas sources, `separating`, the facts of the host beside the model (lines that read one — `timestamped`, `timed`, `geolocated`, `online`, `colorScheme`, `viewport`, … — and emitters whose event carries one — `timestamping`, `timing`, `geolocating` — over `PUI`'s `reading`/`stamping`), the cues (`pageReady`, `pageShown`, `windowFocused`, `sentinel` over `PUI`'s `cue`), `dynamic`/`each`/`el`, and the helpers every vocabulary builds its leaves from (`fieldLeaf`, `chrome`, `grouping`/`member`, `ensureStyle`). No element lives here.
 - **src/PUI/Web/HTML.purs**, **SVG.purs** — the plain-HTML floor (element oculars, native controls, `body`, `filePicked`) and the SVG oculars.
