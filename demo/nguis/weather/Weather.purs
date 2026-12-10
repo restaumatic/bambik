@@ -1,9 +1,9 @@
-module Weather (Bulletin, CityChoice, ForecastRequest, Report, aboutLine, asForecast, cityLine, conditionLine, fetchReport, forecastRequests, humidityWindLine, isCurrent, rememberReport, servedLine, temperatureLine, warningLine, warsawBulletin) where
+module Weather (Bulletin, CityChoice, ForecastRequest, Report, asForecast, cityLine, conditionLine, fetchReport, forecastRequests, humidityWindLine, isCurrent, rememberReport, servedLine, temperatureLine, warningLine, warsawBulletin) where
 
 import Prelude (discard, mod, pure, show, (*), (+), (-), (<#>), (<>), (==))
 
 import Data.Array (find)
-import Data.Int (round, toNumber)
+import Data.Int (toNumber)
 import Data.Maybe (fromMaybe)
 import Data.Number.Format (fixed, toStringWith)
 import Data.Variant (match)
@@ -37,9 +37,6 @@ humidityWindLine { report } = "Humidity " <> show report.humidity <> "% · Wind 
 
 servedLine :: Bulletin -> String
 servedLine { servedReports } = "Simulated service · " <> if servedReports == 1 then "1 report served" else show servedReports <> " reports served"
-
-aboutLine :: Bulletin -> String
-aboutLine { servedReports } = "A simulated weather service: canned per-city climate with slight variation per reading, served with a " <> show (round serviceDelay.ms) <> " ms delay. Reports served so far: " <> show servedReports <> "."
 
 serviceDelay :: { ms :: Number }
 serviceDelay = { ms: 800.0 }

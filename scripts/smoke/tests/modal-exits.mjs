@@ -1,12 +1,15 @@
-// What becomes of a modal's case, on the real DOM (weather): under
-// `acknowledged` the case ends with the dialog and nothing goes on; under
-// `continued` the dialog's "OK" lets the case go on as the one its exit
+// What becomes of a modal's case, on the real DOM: under `acknowledged`
+// (flight-booker) the case ends with the dialog; under `continued`
+// (weather) the dialog's "OK" lets the case go on as the one its exit
 // names — the storm warning, once read, is folded as the forecast — and a
 // dialog closed any other way lets nothing go on.
 import { byName } from '../../demos.mjs'
 
-export const demos = ['weather-mdc3']
-export const pages = [{ url: `/${byName('weather-mdc3').page}`, label: 'weather' }]
+export const demos = ['flight-booker-mdc3', 'weather-mdc3']
+export const pages = [
+  { url: `/${byName('flight-booker-mdc3').page}`, label: 'flight-booker' },
+  { url: `/${byName('weather-mdc3').page}`, label: 'weather' },
+]
 
 const column = `document.querySelector('#demo-column')`
 const dialogs = `[...${column}.querySelectorAll('md-dialog')]`
@@ -24,8 +27,8 @@ const city = name => `(() => {
   i.click()
   return true
 })()`
-const about = `(() => {
-  const b = [...${column}.querySelectorAll('md-icon-button')].find(b => b.getAttribute('aria-label') === 'About this dashboard')
+const book = `(() => {
+  const b = [...${column}.querySelectorAll('md-filled-button')].find(b => b.textContent.includes('Book'))
   if (!b) return false
   b.click()
   return true
@@ -34,16 +37,18 @@ const text = `${column}.innerText`
 
 export const run = async ({ ev, session, assertEq, sleep, page }) => {
   await sleep(600)
+  if (page === 'flight-booker') {
+    for (let i = 0; i < 25 && !(await ev(`!!${column}?.querySelector('md-filled-button')`)); i++) await sleep(200)
+    assertEq(await ev(book), true, `[${page}] the Book button is on screen`)
+    await sleep(400)
+    assertEq(await ev(openTitled), ['Book'], `[${page}] acknowledged: its case opens the modal it titles`)
+    assertEq(await ev(ok), true, `[${page}] acknowledged: the modal has its OK`)
+    await sleep(400)
+    assertEq(await ev(openTitled), [], `[${page}] acknowledged: the OK closes it`)
+    return
+  }
   for (let i = 0; i < 25 && !(await ev(`!!${column}?.querySelector('md-list-item')`)); i++) await sleep(200)
   const has = async s => (await ev(text)).includes(s)
-
-  assertEq(await ev(about), true, `[${page}] the About button is on screen`)
-  await sleep(400)
-  assertEq(await ev(openTitled), ['About this dashboard'], `[${page}] acknowledged: its case opens the modal it titles`)
-  assertEq(await ev(ok), true, `[${page}] acknowledged: the modal has its OK`)
-  await sleep(400)
-  assertEq(await ev(openTitled), [], `[${page}] acknowledged: the OK closes it`)
-  assertEq(await has('1 report served'), true, `[${page}] acknowledged: the case ends there, nothing is folded`)
 
   assertEq(await ev(city('Lisbon')), true, `[${page}] Lisbon is listed`)
   await sleep(1300)

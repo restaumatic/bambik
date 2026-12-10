@@ -2480,8 +2480,11 @@ main = do
     leg <- reg \_ -> pure (pure unit)
     click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 0.0, n: 1 }))
     click
+    -- two waits: timers set while the tests above still run fire late and
+    -- in no order across durations, the second is set once they have
     launchAff_ do
-      delay (Milliseconds 40.0)
+      delay (Milliseconds 20.0)
+      delay (Milliseconds 20.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion: a run that fails lets its source go" [ true, false ]
 
   do

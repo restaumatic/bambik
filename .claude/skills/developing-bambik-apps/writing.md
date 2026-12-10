@@ -204,7 +204,7 @@ index from the line you need to the word and a demo that writes it.
 | a line that shows the time, or time passed: the time is not a model field | `( titleMedium $ text clockLine ) # timestamped @"time" clockPeriod`, `clockLine` typed at the line's row with `time` added; on a row of a list, the element's row | punch-clock, incident-report, here-and-now; diner |
 | an event stamped with the time it happened | `button @"Punch in" # timestamping @"time"`, folded by `foldInto @"Punch in" punchIn`, the time a field of the event; a beat stamped is `ticks @"Clock ticked" clockPeriod # timestamping @"time"` | punch-clock, incident-report, departures; diner |
 | content that waits for the user to confirm | `confirmed @"Refund a customer" $ …`, between the emitters and the folds, its fold among the folds; `confirmed' @l { cancel: "…" }` to caption its Cancel | cashbox, inbox; diner |
-| a message the user must close | `( modal @"Total missing" $ … ) # acknowledged` | weather, order-form, incident-report |
+| a message the user must close | `( modal @"Total missing" $ … ) # acknowledged` | order-form, incident-report |
 | a notice, then the flow goes on | `( modal @"Weather warning" $ … text warningLine ) # continued asForecast`, `asForecast :: Report -> [ "Forecast fetched" :: Report ]` | weather |
 | the event path, one line of the body | `( Semigroupoid.do { button @"Count"; fold @"Count" increment } ) # stepped`; several emitters and folds are a `RecordToVariant.do` and a `VariantToRecord.do` inside it, the dialogs between | counter; crud, cashbox |
 | an event folded into the model it lands on | `fold @"Add" addTodo`, `addTodo :: Todos -> Todos` | todo-list, counter |

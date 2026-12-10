@@ -106,6 +106,7 @@ module PUI.Web
   , setValue
   , uniqueId
   , revealing
+  , captioned
   , separating
   , geolocated
   , geolocating
@@ -151,7 +152,7 @@ import Control.Monad.State (class MonadState, StateT, gets, modify_, runStateT)
 import ConvertableOptions (class ConvertOption)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Profunctor.Row.RecordToRecord (focusField)
-import Data.Variant (inj)
+import Data.Variant (inj, match)
 import Type.Proxy (Proxy(..))
 import Data.Foldable (fold, foldMap, for_, traverse_)
 import Data.Traversable (for)
@@ -620,6 +621,29 @@ revealing w = fromLegs do
   disconnect <- liftEffect $ revealRule node
   liftEffect $ onCancel sc disconnect
   pure w'
+
+-- | A run's slot **with its caption**: the slot under a line saying what
+-- | is under way, the two shown between the run's `started` and `ended`
+-- | and hidden, their room kept, otherwise — `bodySmall $ captioned
+-- | "Fetching the forecast…" indeterminateLinearProgress # action
+-- | @"Forecast requested" fetchReport` (weather). The caption is static
+-- | copy: it names no field and no case, and the slot is fed as before.
+captioned :: String -> PUI Web [ started :: {}, ended :: {} ] {} -> PUI Web [ started :: {}, ended :: {} ] {}
+captioned caption slot = fromLegs do
+  inner <- element "div" do
+    chrome $ el "div" $ staticTextExact caption
+    legs slot
+  node <- gets _.sibling
+  attribute "style" hiddenStyle
+  pure inner
+    { toUser = \run -> do
+        match
+          { started: \_ -> setAttribute node "style" ""
+          , ended: \_ -> setAttribute node "style" hiddenStyle } run
+        inner.toUser run
+    }
+  where
+  hiddenStyle = "visibility: hidden;"
 
 -- | Show a string that changes — a readout, a total, a sentence, a name in
 -- | a list row (`text countLine`, counter); wording that doesn't change is
