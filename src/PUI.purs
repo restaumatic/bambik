@@ -2336,20 +2336,7 @@ inCaseAt = inCase @c (Record.get (Proxy @l))
 -- | L18); a variant the model stores is named by its label instead,
 -- | `providedAt`.
 provided :: forall @l m node v r a b o. Hosting m node => IsSymbol l => Cons l a b v => ({ | r } -> [ | v ]) -> PUI m { | r } o -> PUI m { | r } o
-provided = attachedOn @l
-
--- | `provided` over a variant the model stores: the emitter exists in case
--- | `c` of field `l`, both named by label (`# providedAt @"halted" @"phase"`).
-providedAt :: forall @c @l m node r a v o b1 b2. Hosting m node => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r => PUI m { | r } o -> PUI m { | r } o
-providedAt = provided @c (Record.get (Proxy @l))
-
--- The pane mechanism every pane shares, at any content output: attach and
--- feed the row on case `l`, detach on every other case. Public only
--- through its lawful restrictions — `provided` at emitter content, where a
--- detached pane's silence is `×→+`'s Answer (`inCase` answers for a
--- detached content itself).
-attachedOn :: forall @l @v m node r a b c. Hosting m node => IsSymbol l => Cons l a b v => ({ | r } -> [ | v ]) -> PUI m { | r } c -> PUI m { | r } c
-attachedOn f (PUI content) = PUI do
+provided f (PUI content) = PUI do
   { result: reg, ensureAttached, ensureDetached } <- attachable content
   pure \prop -> reg prop <#> \leg fed -> case prj (Proxy @l) (f fed) of
     Nothing -> ensureDetached $> pure unit
@@ -2358,6 +2345,11 @@ attachedOn f (PUI content) = PUI do
     -- be in the document first, or it lays out against a zero-width
     -- detached node
     Just _ -> ensureAttached *> leg fed
+
+-- | `provided` over a variant the model stores: the emitter exists in case
+-- | `c` of field `l`, both named by label (`# providedAt @"halted" @"phase"`).
+providedAt :: forall @c @l m node r a v o b1 b2. Hosting m node => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r => PUI m { | r } o -> PUI m { | r } o
+providedAt = provided @c (Record.get (Proxy @l))
 
 -- | The **editing list** — `gatheredOf` over editors: the same keyed and
 -- | retaining reconciliation over elements that are `×→×` citizens (a row

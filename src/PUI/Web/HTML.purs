@@ -76,7 +76,7 @@ module PUI.Web.HTML
 
 import Prelude
 
-import Control.Monad.State (gets, modify_)
+import Control.Monad.State (gets)
 import Data.Foldable (for_)
 import Data.Traversable (for)
 import Data.Maybe (Maybe(..), fromMaybe, isNothing)
@@ -91,7 +91,7 @@ import Data.Profunctor.Row.RecordToRecord (focusField)
 import Data.Profunctor.Row.VariantToVariant (focusCase)
 import Data.Newtype (un)
 import PUI (Gesture(..), gestures, begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
-import PUI.Web (onClosed, chrome, fieldLeaf, Node, Web, adoptHostDiagnostics, onFilePicked, appendChild, attribute, createElementNS, documentBody, el, element, getValue, htmlNS, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
+import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Node, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
 
@@ -350,18 +350,8 @@ button = eventLeaf @l $ el "button" >>> "disabled" :=> (\x -> if isNothing x the
 -- | A horizontal rule separating sections — fixed decoration, and the one
 -- | element with nothing inside it, so it is written as a leaf rather than
 -- | wrapped around content.
-hrExact :: PUI Web {} {}
-hrExact = PUI do
-  parent <- gets _.parent
-  newNode <- liftEffect $ do
-    node <- createElementNS htmlNS "hr"
-    appendChild node parent
-    pure node
-  modify_ _ { sibling = newNode }
-  pure \prop -> prop {} $> mempty
-
 hr :: Ocular (PUI Web)
-hr = separating hrExact
+hr = separating (staticHTML "<hr>")
 
 -- UIOculars
 

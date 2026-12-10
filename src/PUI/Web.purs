@@ -431,15 +431,11 @@ instance Hosting Web (Array Node) where
 -- | attribute (`:=`) on an element built with `el`. Internal chrome
 -- | plumbing (guardrails L10): the design-system modules reach it,
 -- | application code does not.
-staticHTMLExact :: String -> PUI Web {} {}
-staticHTMLExact html = PUI do
+staticHTML :: forall r. String -> PUI Web { | r } { | r }
+staticHTML html = built do
   parent <- gets _.parent
   newNode <- liftEffect $ appendRawHtml html parent
-  modify_ _ { sibling = newNode}
-  pure \prop -> prop {} $> mempty
-
-staticHTML :: forall r. String -> PUI Web { | r } { | r }
-staticHTML = built <<< chrome <<< staticHTMLExact
+  modify_ _ { sibling = newNode }
 
 slotCounter :: Ref.Ref Int
 slotCounter = unsafePerformEffect $ Ref.new 0
@@ -625,7 +621,7 @@ revealing (PUI w) = PUI do
 captioned :: String -> PUI Web [ started :: {}, ended :: {} ] {} -> PUI Web [ started :: {}, ended :: {} ] {}
 captioned caption (PUI slot) = PUI do
   reg <- element "div" do
-    chrome $ el "div" $ staticTextExact caption
+    chrome $ el "div" $ staticText caption
     slot
   node <- gets _.sibling
   attribute "style" hiddenStyle
@@ -696,24 +692,14 @@ textLeaf f = PUI do
 -- | (`staticText "Error" # inCaseAt @"faulty" @"condition"`, calculator).
 -- | Which copy is static and which a constant in a copy function is
 -- | writing.md's *Fixed copy is static or constant*.
-
--- | Fixed text given as a runtime string — for vocabulary code captioning
--- | from its configuration, and for closure-known text that is data (a
--- | parsed markdown run).
-staticTextExact :: String -> PUI Web {} {}
-staticTextExact content = PUI do
-  -- the `{}` it announces at registration is the point's answer to the
-  -- terminal record: at `{}` chrome is complete as built
+staticText :: forall r. String -> PUI Web { | r } { | r }
+staticText content = built do
   parentNode <- gets _.parent
   newNode <- liftEffect $ do
     node <- createTextNode content
     appendChild node parentNode
     pure node
-  modify_ _ { sibling = newNode}
-  pure \prop -> prop {} $> mempty
-
-staticText :: forall r. String -> PUI Web { | r } { | r }
-staticText = built <<< chrome <<< staticTextExact
+  modify_ _ { sibling = newNode }
 
 -- | Set a fixed attribute on the element being decorated, written infix as
 -- | `:=`: `"placeholder" := "you@example.com" $ input "email" $ …`. For an
