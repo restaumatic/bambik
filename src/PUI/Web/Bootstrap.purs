@@ -52,7 +52,7 @@ import Data.Number.Format (toString)
 import Data.Variant (match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
-import PUI (fromHandles, handles, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, statusOver, eventLeaf)
+import PUI (legs, fromLegs, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, statusOver, eventLeaf)
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import PUI.Web.HTML (div, h5, label, span)
 import PUI.Web.HTML (body, mounted, option) as HTML
@@ -93,7 +93,7 @@ textField' :: forall @l r b. IsSymbol l => Cons l String b r => { hint :: String
 textField' { hint } = fieldLeaf @l $ inputLeaf (reflectSymbol (Proxy @l)) hint
 
 inputLeaf :: String -> String -> PUI Web String String
-inputLeaf lbl hint = div >>> "style" := "width: 100%;" $ fromHandles do
+inputLeaf lbl hint = div >>> "style" := "width: 100%;" $ fromLegs do
   hintId <- liftEffect uniqueId
   chrome ((label $ staticText lbl) # cl "form-label")
   element "input" (pure unit)
@@ -128,13 +128,13 @@ sliderLive' :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: N
 sliderLive' config = fieldLeaf @l $ rangeLeaf (reflectSymbol (Proxy @l)) config.unit
 
 rangeLeaf :: String -> String -> PUI Web { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] }
-rangeLeaf lbl measure = div >>> "style" := "width: 100%;" $ fromHandles do
-  readout <- handles $ (label $ fromHandles do
+rangeLeaf lbl measure = div >>> "style" := "width: 100%;" $ fromLegs do
+  readout <- legs $ (label $ fromLegs do
       chrome (span $ staticText lbl)
-      handles ((span $ text _.readout) # cl "text-body-secondary")
+      legs ((span $ text _.readout) # cl "text-body-secondary")
     ) # cl "form-label" # cl "d-flex" # cl "justify-content-between"
   -- the readout is written, never listened to; text's echo needs a listener
-  liftEffect $ readout.fromUser \_ -> pure unit
+  liftEffect $ readout.fromUser \_ -> pure (pure unit)
   element "input" (pure unit)
   attribute "type" "range"
   attribute "class" "form-range"
@@ -145,7 +145,7 @@ rangeLeaf lbl measure = div >>> "style" := "width: 100%;" $ fromHandles do
         setAttribute node "max" (show q.max)
         setAttribute node "step" (Variant.match { discrete: show, continuous: \_ -> "any" } q.step)
         setValue node (show q.current)
-        readout.toUser { readout: measured q.current }
+        void $ readout.toUser { readout: measured q.current }
     , held: pure false
     , reports: listenNode node "input"
     , read: \q -> getValue node <#> \value -> q { current = fromMaybe q.current (Number.fromString value) }
@@ -181,15 +181,15 @@ selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (fo
 -- feed so a case no option owns shows nothing picked; `blank` leads with an
 -- empty option, the one a cleared optional select shows.
 selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
-selectGroupOf blank options = div >>> "style" := "width: 100%;" $ fromHandles do
+selectGroupOf blank options = div >>> "style" := "width: 100%;" $ fromLegs do
   chrome ((label $ staticText (reflectSymbol (Proxy @l))) # cl "form-label")
-  handles $ el "select" >>> "class" := "form-select" $ fromHandles do
+  legs $ el "select" >>> "class" := "form-select" $ fromLegs do
     selectNode <- gets _.parent
     when blank do
       element "option" (pure unit)
       noneNode <- gets _.sibling
       liftEffect $ setAttribute noneNode "value" ""
-    inner <- handles options
+    inner <- legs options
     pure
       { toUser: \fed -> setValue selectNode "" *> inner.toUser fed
       , fromUser: inner.fromUser
@@ -201,23 +201,23 @@ option = HTML.option @c
 
 -- The clearing of an optional select: picking the empty option emits `n`.
 blankEmits :: forall @n b v. IsSymbol n => Cons n {} b v => PUI Web [ | v ] [ | v ] -> PUI Web [ | v ] [ | v ]
-blankEmits options = fromHandles do
+blankEmits options = fromLegs do
   selectNode <- gets _.parent
-  inner <- handles options
+  inner <- legs options
   pure
     { toUser: inner.toUser
     , fromUser: \prop -> do
         inner.fromUser prop
         listenNode selectNode "change" do
           value <- getValue selectNode
-          when (value == "") $ prop (inj (Proxy @n) {})
+          when (value == "") $ void $ prop (inj (Proxy @n) {})
     }
 
 -- | The **switch** (`.form-check.form-switch`): a Boolean setting that
 -- | takes effect the moment it is flipped. The label is part of the
 -- | target, so clicking the words toggles it too.
 toggleSwitch :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Web { | r } { | r }
-toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (div $ fromHandles do
+toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (div $ fromLegs do
   inputId <- liftEffect uniqueId
   element "input" (pure unit)
   node <- gets _.sibling
@@ -241,7 +241,7 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 progress
   :: forall r
    . ({ | r } -> Number) -> PUI Web { | r } { | r }
-progress f = fromHandles do
+progress f = fromLegs do
   barNode <- element "div" do
     element "div" (pure unit)
     bar <- gets _.sibling
@@ -269,16 +269,14 @@ toast
 toast = statusOver @l toastFace
 
 toastFace :: forall a r. String -> PUI Web a { | r }
-toastFace caseLabel = fromHandles do
-  w <- handles $ (el "div" >>> "role" := "status"
+toastFace caseLabel = fromLegs do
+  w <- legs $ (el "div" >>> "role" := "status"
     >>> "style" := "position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000;" $
       (div $ statusText caseLabel) # cl "toast-body")
     # cl "toast" # cl "text-bg-primary" # cl "border-0"
   node <- gets _.sibling
   pure
-    { toUser: \i -> do
-        w.toUser i
-        autoDismiss node "show" 5000
+    { toUser: \i -> w.toUser i <* autoDismiss node "show" 5000
     , fromUser: w.fromUser
     }
 
@@ -307,9 +305,9 @@ group
   => Cons l f' b t
   => PUI Web f f'
   -> PUI Web { | s } { | t }
-group w = fromHandles do
+group w = fromLegs do
   headingId <- liftEffect uniqueId
-  handles $ "role" := "group" $ "aria-labelledby" := headingId $ card $
+  legs $ "role" := "group" $ "aria-labelledby" := headingId $ card $
     ("id" := headingId $ h5 >>> cl "card-title" $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
 
 -- | A **list group** (`.list-group`): rows of `listGroupItem`s sharing
@@ -347,7 +345,7 @@ mounted = HTML.mounted
 -- | and shown between them (`indeterminateLinearProgress # action @l
 -- | f`). No label: it names no field and no case.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
-indeterminateLinearProgress = fromHandles do
+indeterminateLinearProgress = fromLegs do
   _ <- element "div" do
     element "div" (pure unit)
     bar <- gets _.sibling

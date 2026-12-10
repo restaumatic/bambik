@@ -169,10 +169,10 @@ import Data.Variant.Case (caseText)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
-import PUI (fromLegs, legs, integral, static, fromHandles, handles, PUI(..), gatheredOf, numeral, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), optionWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (gestures, fromLegs, legs, integral, static, PUI(..), gatheredOf, numeral, Ocular, PUI, recordToRecordWiring, variantToRecordWiring, variantToVariantWiring, replayed, occurrencesOn, Gesture(..), optionWiring, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (aside, div, h1, h2, h3, img, label, p, span, table, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
+import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
 import Data.Structural (withStructuralOrd)
@@ -432,7 +432,7 @@ debouncedTextField settleTime = let config = { floatingLabel: reflectSymbol (Pro
 -- sits at the DOM boundary (`Web.onInputDebounced`), in front of the wire
 -- rather than on it, so the field stays loop-safe.
 textFieldLeaf :: String -> Maybe Number -> String -> String -> PUI Web String String
-textFieldLeaf tag mDebounce floatingLabel hint = fromHandles do
+textFieldLeaf tag mDebounce floatingLabel hint = fromLegs do
   element tag (pure unit)
   attribute "label" floatingLabel
   when (hint /= "") $ attribute "supporting-text" hint
@@ -451,7 +451,7 @@ textFieldLeaf tag mDebounce floatingLabel hint = fromHandles do
 -- | floats (`floatingLabel` overrides it for real copy), shows a string,
 -- | reports each edit, never interrupts typing.
 filledTextArea :: forall @l r b provided. IsSymbol l => Cons l String b r => ConvertOptionsWithDefaults OptCaption { floatingLabel :: String, columns :: Int, rows :: Int } { | provided } { floatingLabel :: String, columns :: Int, rows :: Int } => { | provided } -> PUI Web { | r } { | r }
-filledTextArea provided = let config = convertOptionsWithDefaults OptCaption { floatingLabel: reflectSymbol (Proxy @l), columns: 40, rows: 4 } provided in fieldLeaf @l $ fromHandles do
+filledTextArea provided = let config = convertOptionsWithDefaults OptCaption { floatingLabel: reflectSymbol (Proxy @l), columns: 40, rows: 4 } provided in fieldLeaf @l $ fromLegs do
   element "md-filled-text-field" (pure unit)
   attribute "type" "textarea"
   attribute "label" config.floatingLabel
@@ -479,17 +479,17 @@ filledTextArea provided = let config = convertOptionsWithDefaults OptCaption { f
 -- | once.
 checkbox :: forall @l @c @n r b v cr nr. IsSymbol l => IsSymbol c => IsSymbol n => Cons l [ | v ] b r => Cons c {} cr v => Cons n {} nr v => PUI Web { | r } { | r }
 checkbox = fieldLeaf @l $
-  label >>> "style" := "display: inline-flex; align-items: center; gap: 12px;" $ fromHandles do
+  label >>> "style" := "display: inline-flex; align-items: center; gap: 12px;" $ fromLegs do
     aRef <- liftEffect $ Ref.new {}
     element "md-checkbox" (pure unit)
     node <- gets _.sibling
-    lbl <- handles (staticText (reflectSymbol (Proxy @l)))
+    lbl <- legs (staticText (reflectSymbol (Proxy @l)))
     -- the wrapping <label> names the host but not the input inside its shadow
     -- root, so the caption is stamped as the box's accessible name
     liftEffect $ setAttribute node "aria-label" (reflectSymbol (Proxy @l))
     liftEffect $ recordToRecordWiring
       { show: \ma -> do
-          lbl.toUser {}
+          void $ lbl.toUser {}
           case Variant.prj (Proxy @c) ma of
             Nothing -> setChecked node false
             Just newa -> do
@@ -534,8 +534,8 @@ radioButtonOptional options = fieldLeaf @l $ radioGroupOf (clearedByRepress @n r
 
 radioGroupOf :: forall a. PUI Web a a -> PUI Web a a
 radioGroupOf options =
-  div >>> "style" := "display: flex; flex-direction: column; align-items: flex-start; gap: 8px;" >>> "role" := "radiogroup" $ fromHandles do
-    { result: inner, members } <- grouping (handles options)
+  div >>> "style" := "display: flex; flex-direction: column; align-items: flex-start; gap: 8px;" >>> "role" := "radiogroup" $ fromLegs do
+    { result: inner, members } <- grouping (legs options)
     liftEffect do
       groupName <- uniqueId
       members >>= traverse_ \m -> setAttribute m.node "name" groupName
@@ -551,7 +551,7 @@ radioBeforeClick container snapshot = do
 
 -- | One option of a `radioButton` group: an `md-radio` captioned by its case.
 radio :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-radio = fromHandles do
+radio = fromLegs do
   node <- element "label" do
     element "md-radio" (pure unit)
     radioNode <- gets _.sibling
@@ -585,7 +585,7 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 
 switchLeaf :: String -> PUI Web Boolean Boolean
 switchLeaf lbl =
-  label >>> "style" := "display: inline-flex; align-items: center; gap: 12px;" $ fromHandles do
+  label >>> "style" := "display: inline-flex; align-items: center; gap: 12px;" $ fromLegs do
     element "md-switch" (pure unit)
     node <- gets _.sibling
     liftEffect $ setAttribute node "aria-label" lbl
@@ -635,12 +635,12 @@ sliderLeaf :: Boolean -> String -> String -> PUI Web { current :: Number, min ::
 sliderLeaf live label measure
   | label == "" = bareSliderLeaf live label measure
   | otherwise =
-      div >>> "style" := "display: inline-flex; flex-direction: column; align-items: flex-start;" $ fromHandles do
+      div >>> "style" := "display: inline-flex; flex-direction: column; align-items: flex-start;" $ fromLegs do
         chrome (span >>> cl "md-typescale-label-medium" >>> "style" := "color: var(--md-sys-color-on-surface-variant, #49454f); margin-left: 8px;" $ staticText label)
-        handles (bareSliderLeaf live label measure)
+        legs (bareSliderLeaf live label measure)
 
 bareSliderLeaf :: Boolean -> String -> String -> PUI Web { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] }
-bareSliderLeaf live label measure = fromHandles do
+bareSliderLeaf live label measure = fromLegs do
   element "md-slider" (pure unit)
   attribute "labeled" ""
   attribute "aria-label" label
@@ -693,14 +693,14 @@ rangeSliderLeaf :: Boolean -> String -> String -> PUI Web { start :: Number, end
 rangeSliderLeaf live label measure
   | label == "" = bareRangeSliderLeaf live label measure
   | otherwise =
-      div >>> "style" := "display: inline-flex; flex-direction: column; align-items: flex-start;" $ fromHandles do
+      div >>> "style" := "display: inline-flex; flex-direction: column; align-items: flex-start;" $ fromLegs do
         chrome (span >>> cl "md-typescale-label-medium" >>> "style" := "color: var(--md-sys-color-on-surface-variant, #49454f); margin-left: 8px;" $ staticText label)
-        handles (bareRangeSliderLeaf live label measure)
+        legs (bareRangeSliderLeaf live label measure)
 
 -- `<md-slider range>`: `valueStart`/`valueEnd` are its two thumbs, each
 -- with its own value label and accessible name
 bareRangeSliderLeaf :: Boolean -> String -> String -> PUI Web { start :: Number, end :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } { start :: Number, end :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] }
-bareRangeSliderLeaf live label measure = fromHandles do
+bareRangeSliderLeaf live label measure = fromLegs do
   element "md-slider" (pure unit)
   attribute "range" ""
   attribute "labeled" ""
@@ -740,7 +740,7 @@ bareRangeSliderLeaf live label measure = fromHandles do
 -- | `segmentedButton`. Its options are `option` leaves.
 -- | One option of a `select`: an `md-select-option` headed by its case.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-option = fromHandles do
+option = fromLegs do
   selectNode <- gets _.parent
   element "md-select-option" do
     chrome (div >>> "slot" := "headline" $ staticText (reflectSymbol (Proxy @c)))
@@ -763,8 +763,8 @@ select options = fieldLeaf @l $ selectGroupOf @l false options
 -- | [] } ≈ select`; a disabled case already stored stays shown, the
 -- | model's to change.
 select' :: forall @l w b r. IsSymbol l => Cons l [ | w ] b r => { unavailable :: { | r } -> Array [ | w ] } -> PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-select' { unavailable } options = fromHandles do
-  inner <- handles (select @l options)
+select' { unavailable } options = fromLegs do
+  inner <- legs (select @l options)
   node <- gets _.sibling
   pure
     { toUser: \row -> do
@@ -782,10 +782,10 @@ selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsS
 selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (focusCase @c options))
 
 selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
-selectGroupOf blank options = el "md-filled-select" >>> "label" := reflectSymbol (Proxy @l) >>> "style" := "min-width: 200px;" $ fromHandles do
+selectGroupOf blank options = el "md-filled-select" >>> "label" := reflectSymbol (Proxy @l) >>> "style" := "min-width: 200px;" $ fromLegs do
   selectNode <- gets _.parent
   when blank $ chrome (staticHTML "<md-select-option value=\"\"></md-select-option>")
-  inner <- handles options
+  inner <- legs options
   pure
     { toUser: \a -> setStringProp "value" selectNode "" *> inner.toUser a
     , fromUser: inner.fromUser
@@ -793,16 +793,16 @@ selectGroupOf blank options = el "md-filled-select" >>> "label" := reflectSymbol
 
 -- The clearing of an optional select: picking the empty option emits `n`.
 blankEmits :: forall @n b v. IsSymbol n => Cons n {} b v => PUI Web [ | v ] [ | v ] -> PUI Web [ | v ] [ | v ]
-blankEmits options = fromHandles do
+blankEmits options = fromLegs do
   selectNode <- gets _.parent
-  inner <- handles options
+  inner <- legs options
   pure
     { toUser: inner.toUser
     , fromUser: \prop -> do
         inner.fromUser prop
         listenNode selectNode "change" do
           value <- getStringProp "value" selectNode
-          when (value == "") $ prop (Variant.inj (Proxy @n) {})
+          when (value == "") $ void $ prop (Variant.inj (Proxy @n) {})
     }
 
 -- | The Material **segmented button**: two to five options joined in one
@@ -812,7 +812,7 @@ blankEmits options = fromHandles do
 -- | One segment of a `segmentedButton`, captioned by its case. Pressing
 -- | the segment already selected picks nothing new.
 segment :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-segment = fromHandles do
+segment = fromLegs do
   chrome $ el "button" >>> cl "md3-segmented-button__segment" >>> cl "md-typescale-label-large" >>> "role" := "radio" >>> "aria-checked" := "false" $ Semigroupoid.do
     static (span >>> cl "md3-segmented-button__check" >>> "aria-hidden" := "true")
     span $ staticText (reflectSymbol (Proxy @c))
@@ -855,9 +855,9 @@ segmentedButtonOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol
 segmentedButtonOptional options = fieldLeaf @l $ segmentGroupOf (clearedByRepress @n segmentBeforeClick (focusCase @c options))
 
 segmentGroupOf :: forall a. PUI Web a a -> PUI Web a a
-segmentGroupOf options = div >>> cl "md3-segmented-button" >>> "role" := "radiogroup" $ fromHandles do
+segmentGroupOf options = div >>> cl "md3-segmented-button" >>> "role" := "radiogroup" $ fromLegs do
   liftEffect $ ensureStyle "md3-segmented-button" segmentedButtonCss
-  { result: inner, members } <- grouping (handles options)
+  { result: inner, members } <- grouping (legs options)
   pure
     { toUser: \a -> unpickAll members *> inner.toUser a
     , fromUser: inner.fromUser
@@ -880,7 +880,7 @@ filterChip :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Web { | r }
 filterChip = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (chipLeaf config.label)
 
 chipLeaf :: String -> PUI Web Boolean Boolean
-chipLeaf lbl = fromHandles do
+chipLeaf lbl = fromLegs do
   element "md-filter-chip" (pure unit)
   attribute "label" lbl
   node <- gets _.sibling
@@ -902,7 +902,7 @@ iconToggle :: forall @l r b provided. IsSymbol l => Cons l Boolean b r => Conver
 iconToggle provided = let config = convertOptionsWithDefaults OptCaption { label: reflectSymbol (Proxy @l) } provided in fieldLeaf @l $ (iconToggleLeaf config)
 
 iconToggleLeaf :: { onIcon :: String, offIcon :: String, label :: String } -> PUI Web Boolean Boolean
-iconToggleLeaf config = fromHandles do
+iconToggleLeaf config = fromLegs do
   -- the selected icon renders filled (the MD3 selected-state convention),
   -- so a same-glyph pair still reads as off/on
   chrome $ el "md-icon-button" >>> "toggle" := "" >>> "aria-label" := config.label $ Semigroupoid.do
@@ -934,7 +934,7 @@ tab' :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => { icon
 tab' { icon: glyph } = tabWith @c (Just glyph)
 
 tabWith :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => Maybe String -> PUI Web [ | v ] [ | o ]
-tabWith glyph = fromHandles do
+tabWith glyph = fromLegs do
   tabs <- gets _.parent
   chrome $ el "md-primary-tab" $ Semigroupoid.do
     maybe identity (\i -> el "md-icon" >>> "slot" := "icon" $ staticText i) glyph
@@ -950,7 +950,7 @@ tabWith glyph = fromHandles do
     }
 
 tabBar :: forall @l w b r. IsSymbol l => Cons l [ | w ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-tabBar options = fieldLeaf @l $ el "md-tabs" >>> "style" := "align-self: stretch;" $ fromHandles (_.result <$> grouping (handles options))
+tabBar options = fieldLeaf @l $ el "md-tabs" >>> "style" := "align-self: stretch;" $ fromLegs (_.result <$> grouping (legs options))
 
 -- | The **indeterminate progress bar** — see
 -- | `PUI.Web.MDC2.indeterminateLinearProgress`: a status fed the run's
@@ -958,7 +958,7 @@ tabBar options = fieldLeaf @l $ el "md-tabs" >>> "style" := "align-self: stretch
 -- | (`indeterminateLinearProgress # action submit`); no label, `{}` out.
 -- | Over `md-linear-progress`, hidden rather than removed between runs.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
-indeterminateLinearProgress = fromHandles do
+indeterminateLinearProgress = fromLegs do
   element "md-linear-progress" (pure unit)
   attribute "indeterminate" ""
   attribute "style" hiddenStyle
@@ -978,7 +978,7 @@ indeterminateLinearProgress = fromHandles do
 linearProgress
   :: forall r
    . ({ | r } -> Number) -> PUI Web { | r } { | r }
-linearProgress f = fromHandles do
+linearProgress f = fromLegs do
   element "md-linear-progress" (pure unit)
   attribute "style" "min-width: 200px;"
   node <- gets _.sibling
@@ -988,7 +988,7 @@ linearProgress f = fromHandles do
 -- | inline and compact places (a button, a card corner) where a bar across
 -- | the width would be too much.
 indeterminateCircularProgress :: PUI Web [ started :: {}, ended :: {} ] {}
-indeterminateCircularProgress = fromHandles do
+indeterminateCircularProgress = fromLegs do
   element "md-circular-progress" (pure unit)
   attribute "indeterminate" ""
   attribute "style" hiddenStyle
@@ -1141,9 +1141,9 @@ group
   => Cons l f' b t
   => PUI Web f f'
   -> PUI Web { | s } { | t }
-group w = fromHandles do
+group w = fromLegs do
   headingId <- liftEffect uniqueId
-  handles $ "role" := "group" $ "aria-labelledby" := headingId $ card $
+  legs $ "role" := "group" $ "aria-labelledby" := headingId $ card $
     ("id" := headingId $ titleMedium $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
 
 -- | A **modal dialog** — dimmed backdrop, trapped focus, Esc to leave — for
@@ -1157,9 +1157,9 @@ group w = fromHandles do
 -- | without the user deciding would dismiss the dialog as it opens.
 dialog :: String -> Ocular (PUI Web)
 dialog title content =
-  el "md-dialog" >>> init pure showDialog closeDialog $ fromHandles do
+  el "md-dialog" >>> init pure showDialog closeDialog $ fromLegs do
     chrome (div >>> "slot" := "headline" $ staticText title)
-    handles (div >>> "slot" := "content" $ content)
+    legs (div >>> "slot" := "content" $ content)
 
 -- | The witness rung — see `PUI.Web.MDC2.confirmed`: `focusCase @l` over
 -- | the modal, the `+→+` stage of case `l`, its confirm button captioned
@@ -1206,31 +1206,32 @@ modalFace
    . { title :: Maybe String, decide :: String, cancel :: Maybe String }
   -> PUI Web { | r } { | r }
   -> PUI Web { | r } { | r }
-modalFace { title, decide, cancel } content = fromHandles do
+modalFace { title, decide, cancel } content = fromLegs do
   decideRef <- liftEffect $ Ref.new Nothing
   cancelRef <- liftEffect $ Ref.new Nothing
-  shown <- handles $ el "md-dialog" >>> "aria-label" := fromMaybe decide title $ fromHandles do
-    for_ title \t -> handles (div >>> "slot" := "headline" $ staticText t)
-    w <- handles (div >>> "slot" := "content" $ content)
-    chrome $ div >>> "slot" := "actions" $ fromHandles do
+  shown <- legs $ el "md-dialog" >>> "aria-label" := fromMaybe decide title $ fromLegs do
+    for_ title \t -> legs (div >>> "slot" := "headline" $ staticText t)
+    w <- legs (div >>> "slot" := "content" $ content)
+    chrome $ div >>> "slot" := "actions" $ fromLegs do
       for_ cancel \c -> do
         chrome (el "md-text-button" $ staticText c)
         node <- gets _.sibling
         liftEffect $ Ref.write (Just node) cancelRef
-      decision <- handles (el "md-text-button" $ staticText decide)
-      node <- gets _.sibling
-      liftEffect $ Ref.write (Just node) decideRef
+      decision <- legs (el "md-text-button" $ staticText decide)
+      decided <- gestures Click
+      liftEffect $ Ref.write (Just decided) decideRef
       pure decision
     pure w
   dialogNode <- gets _.sibling
-  decideNode <- liftEffect $ Ref.read decideRef
+  decided <- liftEffect $ Ref.read decideRef
   cancelNode <- liftEffect $ Ref.read cancelRef
   liftEffect $ variantToVariantWiring
     { open: showDialog dialogNode
     , close: closeDialog dialogNode
     , content: shown
-    , reports: \decided -> for_ decideNode \node -> listenNode node "click" decided
+    , reports: \decision -> for_ decided (_ $ decision)
     , cancels: \cancelled -> for_ cancelNode \node -> listenNode node "click" cancelled
+    , dismissed: onClosed "closed" dialogNode
     }
 
 -- | The **snackbar**: a brief message at the bottom of the screen that
@@ -1251,15 +1252,13 @@ snackbar
 snackbar = statusOver @l snackbarFace
 
 snackbarFace :: forall a r. String -> PUI Web a { | r }
-snackbarFace caseLabel = fromHandles do
+snackbarFace caseLabel = fromLegs do
   liftEffect $ ensureStyle "md3-snackbar" snackbarCss
-  w <- handles $ div >>> cl "md3-snackbar" >>> cl "md-typescale-body-medium" >>> "role" := "status" $
+  w <- legs $ div >>> cl "md3-snackbar" >>> cl "md-typescale-body-medium" >>> "role" := "status" $
     statusText caseLabel
   node <- gets _.sibling
   pure
-    { toUser: \i -> do
-        w.toUser i
-        autoDismiss node "md3-snackbar--open" 5000
+    { toUser: \i -> w.toUser i <* autoDismiss node "md3-snackbar--open" 5000
     , fromUser: w.fromUser
     }
 
@@ -1274,12 +1273,12 @@ snackbarCss = """
 -- | a value the model keeps, use `select`.
 menu :: String -> Ocular (PUI Web)
 menu anchorCaption content =
-  span >>> "style" := "position: relative; display: inline-block;" $ fromHandles do
+  span >>> "style" := "position: relative; display: inline-block;" $ fromLegs do
     chrome $ el "md-outlined-button" >>> "trailing-icon" := "" $ Semigroupoid.do
       staticText anchorCaption
       el "md-icon" >>> "slot" := "icon" $ staticText "arrow_drop_down"
     anchorNode <- gets _.sibling
-    w <- handles (el "md-menu" $ content)
+    w <- legs (el "md-menu" $ content)
     menuNode <- gets _.sibling
     liftEffect $ listenNode anchorNode "click" (openMenuAnchoredTo menuNode anchorNode)
     pure w
@@ -1454,9 +1453,9 @@ dataTable' :: String -> { fullWidth :: Boolean } -> PUI Web {} {} -> Ocular (PUI
 dataTable' tableName { fullWidth } headerCells content = fromLegs do
   liftEffect $ ensureStyle "md3-data-table" dataTableCss
   legs $ div >>> cl "md3-data-table" >>> (if fullWidth then cl "md3-data-table--full" else identity) $
-    table >>> "aria-label" := tableName $ fromHandles do
+    table >>> "aria-label" := tableName $ fromLegs do
       chrome (thead $ tr $ headerCells)
-      handles (tbody $ content)
+      legs (tbody $ content)
 
 -- | One **column header** of a `dataTable` — static copy naming the column,
 -- | its text a value like every static: `columnHeader "Qty"`.
@@ -1533,10 +1532,10 @@ layoutGridCss = """
 -- | The **top app bar**: the band carrying the screen's title, with the
 -- | content laid out beneath it.
 topAppBar :: String -> Ocular (PUI Web)
-topAppBar title content = fromHandles do
+topAppBar title content = fromLegs do
   liftEffect $ ensureStyle "md3-top-app-bar" topAppBarCss
   chrome $ el "header" >>> cl "md3-top-app-bar" >>> cl "md-typescale-title-large" $ span >>> cl "md3-top-app-bar__title" $ staticText title
-  handles (div >>> cl "md3-top-app-bar-content" $ content)
+  legs (div >>> cl "md3-top-app-bar-content" $ content)
 
 topAppBarCss :: String
 topAppBarCss = """
@@ -1552,17 +1551,17 @@ topAppBarCss = """
 -- | again, and the content shows that model beside it
 -- | (photo-gallery).
 drawer :: forall r o. { title :: String, subtitle :: String } -> PUI Web { | r } o -> PUI Web { | r } { | r } -> PUI Web { | r } o
-drawer config nav content = div >>> "style" := "display: flex;" $ fromHandles do
+drawer config nav content = div >>> "style" := "display: flex;" $ fromLegs do
   liftEffect $ ensureStyle "md3-drawer" drawerCss
-  nav' <- handles $ aside >>> cl "md3-drawer" $ fromHandles do
+  nav' <- legs $ aside >>> cl "md3-drawer" $ fromLegs do
     chrome $ div >>> cl "md3-drawer__header" $ Semigroupoid.do
       h3 >>> cl "md3-drawer__title" >>> cl "md-typescale-title-medium" $ staticText config.title
       el "h6" >>> cl "md3-drawer__subtitle" >>> cl "md-typescale-body-medium" $ staticText config.subtitle
-    handles (div $ nav)
-  content' <- handles (div >>> "style" := "flex: 1; padding: 16px;" $ content)
+    legs (div $ nav)
+  content' <- legs (div >>> "style" := "flex: 1; padding: 16px;" $ content)
   -- the content is a display: its echoes are the row the nav already has
-  liftEffect $ content'.fromUser \_ -> pure unit
-  pure { toUser: \r -> nav'.toUser r *> content'.toUser r, fromUser: nav'.fromUser }
+  liftEffect $ content'.fromUser \_ -> pure (pure unit)
+  pure { toUser: \r -> (<>) <$> nav'.toUser r <*> content'.toUser r, fromUser: nav'.fromUser }
 
 drawerCss :: String
 drawerCss = """
@@ -1581,10 +1580,10 @@ drawerCss = """
 -- | `checkbox @"Loyalty member" @"member" @"guest" # tooltip "Members get 10% off"`.
 tooltip :: String -> Ocular (PUI Web)
 tooltip tipText content =
-  span >>> cl "md3-tooltip-anchor" $ fromHandles do
+  span >>> cl "md3-tooltip-anchor" $ fromLegs do
     liftEffect $ ensureStyle "md3-tooltip" tooltipCss
     tipId <- liftEffect uniqueId
-    w <- handles ("aria-describedby" := tipId $ content)
+    w <- legs ("aria-describedby" := tipId $ content)
     chrome $ div >>> "id" := tipId >>> cl "md3-tooltip" >>> cl "md-typescale-body-small" >>> "role" := "tooltip" $ staticText tipText
     pure w
 

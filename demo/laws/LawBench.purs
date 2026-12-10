@@ -10,7 +10,7 @@ import Prelude
 import Data.Foldable (for_)
 import Effect (Effect)
 import Effect.Class (liftEffect)
-import PUI (PUI, handles)
+import PUI (PUI, legs)
 import PUI.Web (Node, Web, runDomInNode)
 import Unsafe.Coerce (unsafeCoerce)
 
@@ -33,10 +33,10 @@ benchWith landed name shape samples ui = Bench { name, mount }
   where
   mount node = runDomInNode node (wire :: Web Unit)
   wire = do
-    { toUser, fromUser } <- handles ui
+    { toUser, fromUser } <- legs ui
     liftEffect do
-      emit <- register name shape (map unsafeCoerce samples) (map toUser samples)
-      fromUser \o -> emit (unsafeCoerce (landed o))
+      emit <- register name shape (map unsafeCoerce samples) (map (void <<< toUser) samples)
+      fromUser \o -> emit (unsafeCoerce (landed o)) $> pure unit
 
 runBench :: Array Bench -> Effect Unit
 runBench benches = for_ benches \(Bench { name, mount }) -> section name >>= mount

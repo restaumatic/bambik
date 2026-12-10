@@ -40,7 +40,8 @@ import Effect.Aff (Aff, delay, launchAff_)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (fromHandles, handles, PUI(..), action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
+import Test.Observing (fromHandles, handles)
+import PUI (PUI(..), recordToRecordWiring, variantToVariantWiring, action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -2515,6 +2516,95 @@ main = do
       liftEffect $ Ref.read withheld >>= assertEqual "completion/keyed: a row's source is withheld while the run after the list is out" [ true ]
       delay (Milliseconds 80.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion/keyed: and let go when it is over" [ true, false ]
+
+  -- the answer crosses the gate: a step that releases answers with what the
+  -- released row left running, a step that withholds answers complete, and
+  -- a contribution held inside a feed leaves its answer to the feed
+  do
+    laterA <- Ref.new Nothing
+    held <- Ref.new ([] :: Array Boolean)
+    let
+      complete :: Aff Unit -> Effect Boolean
+      complete aff = do
+        over' <- Ref.new false
+        launchAff_ (aff *> liftEffect (Ref.write true over'))
+        Ref.read over'
+      a = PUI (pure \prop -> Ref.write (Just prop) laterA $> \i -> (prop { a: i.a } >>= complete >>= \c -> Ref.modify_ (_ <> [ c ]) held) $> pure unit)
+        :: PUI Effect { a :: Int, b :: Int } { a :: Int }
+      b = PUI (pure \prop -> pure \i -> prop { b: i.b }) :: PUI Effect { a :: Int, b :: Int } { b :: Int }
+      slow = PUI (pure \_ -> pure \_ -> pure (delay (Milliseconds 40.0))) :: PUI Effect { a :: Int, b :: Int } {}
+      PUI built = recordToRecord a b >>> slow
+    reg <- built
+    leg <- reg \_ -> pure (pure unit)
+    (Ref.read laterA >>= foldMap (_ $ { a: 1 }) >>= complete) >>= assertEqual "completion/gate: a contribution the gate withholds leaves nothing running" true
+    fedOver <- Ref.new false
+    leg { a: 1, b: 2 } >>= \fed -> launchAff_ (fed *> liftEffect (Ref.write true fedOver))
+    Ref.read fedOver >>= assertEqual "completion/gate: a feed answers with what the row it released left running" false
+    Ref.read held >>= assertEqual "completion/gate: a contribution held inside the feed leaves its answer to the feed" [ true ]
+    (Ref.read laterA >>= foldMap (_ $ { a: 5 }) >>= complete) >>= assertEqual "completion/gate: a contribution that releases answers with what its row left running" false
+    launchAff_ do
+      delay (Milliseconds 80.0)
+      liftEffect $ Ref.read fedOver >>= assertEqual "completion/gate: and the answer is over when the run is" true
+
+  -- the same gate under a collection: the gathered vector's release
+  do
+    laterRow <- Ref.new Nothing
+    let
+      complete :: Aff Unit -> Effect Boolean
+      complete aff = do
+        over' <- Ref.new false
+        launchAff_ (aff *> liftEffect (Ref.write true over'))
+        Ref.read over'
+      row = PUI (pure \prop -> Ref.write (Just prop) laterRow $> \i -> prop i) :: PUI Effect { k :: String, v :: Int } { k :: String, v :: Int }
+      slow = PUI (pure \_ -> pure \_ -> pure (delay (Milliseconds 40.0))) :: PUI Effect (Array { k :: String, v :: Int }) {}
+      PUI built = acted @"k" row >>> slow
+    reg <- built
+    leg <- reg \_ -> pure (pure unit)
+    (leg [ { k: "a", v: 1 } ] >>= complete) >>= assertEqual "completion/acted: a feed answers with what the vector it gathered left running" false
+    (Ref.read laterRow >>= foldMap (_ $ { k: "a", v: 2 }) >>= complete) >>= assertEqual "completion/acted: and so does an element's edit" false
+
+  -- a dialog's answer is the whole of the dialog: over when it has been
+  -- decided, cancelled or dismissed and what its release started is over
+  do
+    let
+      dialog = do
+        decideRef <- Ref.new (pure (pure unit))
+        cancelRef <- Ref.new (pure unit)
+        dismissRef <- Ref.new (pure unit)
+        closes <- Ref.new 0
+        wiring <- variantToVariantWiring
+          { open: pure unit
+          , close: Ref.modify_ (_ + 1) closes
+          , content: { toUser: \_ -> pure (pure unit), fromUser: \prop -> void $ prop 7 }
+          , reports: \decided -> Ref.write decided decideRef
+          , cancels: \cancelled -> Ref.write cancelled cancelRef
+          , dismissed: \dismissed -> Ref.write dismissed dismissRef
+          }
+        over' <- Ref.new false
+        wiring.fromUser \_ -> pure (delay (Milliseconds 30.0))
+        wiring.toUser 7 >>= \answer -> launchAff_ (answer *> liftEffect (Ref.write true over'))
+        pure { decide: join (Ref.read decideRef), cancel: join (Ref.read cancelRef), dismiss: join (Ref.read dismissRef), over: Ref.read over' }
+    decided <- dialog
+    decided.over >>= assertEqual "completion/dialog: an open dialog is not over" false
+    _ <- decided.decide
+    decided.over >>= assertEqual "completion/dialog: decided, it is not over while what its release started runs" false
+    cancelled <- dialog
+    cancelled.cancel
+    cancelled.over >>= assertEqual "completion/dialog: cancelled, it is over" true
+    dismissed <- dialog
+    dismissed.dismiss
+    dismissed.over >>= assertEqual "completion/dialog: dismissed by the platform, it is over" true
+    launchAff_ do
+      delay (Milliseconds 60.0)
+      liftEffect $ decided.over >>= assertEqual "completion/dialog: decided, it is over when what its release started is" true
+
+  -- a leaf answers its feed with what its echo left running
+  do
+    leaf <- recordToRecordWiring { show: \(_ :: Int) -> pure unit, held: pure false, reports: \_ -> pure unit, read: pure }
+    over' <- Ref.new false
+    leaf.fromUser \_ -> pure (delay (Milliseconds 30.0))
+    leaf.toUser 1 >>= \answer -> launchAff_ (answer *> liftEffect (Ref.write true over'))
+    Ref.read over' >>= assertEqual "completion/leaf: a display's echo carries back what follows it" false
 
   -- == A row re-presented beside itself (`derivation`, `derived`): the ==
   -- == block's fields computed at each feed, in one row, inside only.  ==

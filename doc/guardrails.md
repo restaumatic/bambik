@@ -41,11 +41,19 @@ where it started none.
   An emitter is withheld until its emission's answer completes and for
   300 ms at least, so neither a second click during an `action` nor the
   second click of an accidental double click is an event.
-- A stage that passes a feed or an emission on SHOULD pass the answer
-  back — an ocular, a decorator and a collection over its rows do
-  (`legs`/`fromLegs`); one that cannot (a leaf written as handles, the
-  `×→×` gate) answers complete, which lets an emitter go early and never
-  strands it.
+- A stage that passes a feed or an emission on MUST pass the answer
+  back. There is one leg type, `Legs`, and it carries the answer
+  (`legs`/`fromLegs`), so a leaf, an ocular, a decorator, a pane and a
+  collection cannot drop it unsaid: the places that answer complete are
+  written `void`, and are an edit (an editor is not withheld), a timer or
+  a cue (no gesture waits on them) and chrome a leaf feeds. At the
+  knowledge gate a step that releases answers with what the released row
+  left running, a step that withholds answers complete, and a
+  contribution held inside a feed leaves its answer to the feed. A
+  dialog's answer is the whole of the dialog: over when it has been
+  decided, cancelled or dismissed and what its release started has
+  finished, so the emitter that opened it is withheld until then, and
+  its deciding button is withheld like any emitter (`gestures`).
 
 - Every feature MUST be an instance of a class on `PUI m`, a plain
   combinator over such instances, or a law relating them. There MUST NOT
@@ -559,7 +567,7 @@ Three floors, each greppable:
   `Data.Profunctor` for the few reshapings it writes bare.
 - **Vocabulary layer** (the design-system modules, `PUI.Web.HTML`,
   `PUI.Web.SVG`, packaged controls) — builds from the carrier
-  (`fromHandles`/`handles`, `PUI.Web`, FFI) plus the row vocabulary, and
+  (`fromLegs`/`legs`, `PUI.Web`, FFI) plus the row vocabulary, and
   never imports the ecosystem algebra: a design-system module proves the
   vocabulary complete by being its first customer. Checkable form: `grep
   "import Data.Profunctor (" src/PUI/Web/ demo/` is empty. **The floor is

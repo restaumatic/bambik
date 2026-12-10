@@ -208,6 +208,22 @@ export function invokeMethod(name) {
   };
 }
 
+// onClosed :: String -> Node -> Effect Unit -> Effect Unit — the node's own
+// event `name` (none bubbling from inside it), a toggle only when it closed
+export function onClosed(name) {
+  return function (node) {
+    return function (handler) {
+      return function () {
+        node.addEventListener(name, function (e) {
+          if (e.target !== node) return;
+          if ((e.newState ?? e.detail?.newState) === "open") return;
+          handler();
+        });
+      };
+    };
+  };
+}
+
 // showModalOnce :: Node -> Effect Unit — the native <dialog>'s showModal,
 // which throws on a dialog already open
 export function showModalOnce(node) {

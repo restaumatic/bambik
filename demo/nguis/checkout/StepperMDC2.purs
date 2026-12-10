@@ -1,6 +1,6 @@
 module Checkout.StepperMDC2 (stepper, step) where
 
-import Prelude (Unit, bind, discard, identity, negate, pure, show, unless, ($), (*>), (+), (-), (<), (<#>), (<>), (>=), (>>=), (>>>))
+import Prelude (Unit, bind, discard, identity, negate, pure, show, unless, ($), (*>), (<*), (+), (-), (<), (<#>), (<>), (>=), (>>=), (>>>))
 
 import Control.Monad.State (gets)
 import Data.Array (findIndex, index, length)
@@ -11,7 +11,7 @@ import Data.Traversable (traverse)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Prim.Row (class Cons)
-import PUI (static, PUI, fromHandles, handles, optionWiring)
+import PUI (static, PUI, fromLegs, legs, optionWiring)
 import PUI.Web (Node, Web, addClass, appendChild, clazz, createTextNode, grouping, member, unpickAll, element, ensureStyle, chrome, el, cl, staticText, fieldLeaf, getValue, hasClass, invokeMethod, listenNode, removeAttribute, removeClass, setAttribute, setTextNodeValue, (:=))
 import PUI.Web.HTML (div, span)
 import Type.Proxy (Proxy(..))
@@ -25,7 +25,7 @@ stepper steps = fieldLeaf @l $ "aria-label" := reflectSymbol (Proxy @l) $ steppe
 
 -- | One step of a `stepper`: a dot, current while the field holds case `c`.
 step :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-step = fromHandles do
+step = fromLegs do
   chrome (static (el "data" >>> cl "mdc2-stepper__dot" >>> "aria-hidden" := "true" >>> "value" := reflectSymbol (Proxy @c)))
   dot <- lastBuilt
   steps <- member
@@ -47,11 +47,11 @@ step = fromHandles do
 
 stepperGroup :: forall a. PUI Web a a -> PUI Web a a
 stepperGroup steps =
-  div >>> cl "mdc2-stepper" >>> "role" := "group" $ fromHandles do
+  div >>> cl "mdc2-stepper" >>> "role" := "group" $ fromLegs do
     liftEffect $ ensureStyle "mdc2-stepper" stepperCss
     back <- navButton "chevron_left" "Back"
     { dots, inner, caption } <- element "div" do
-      { result: inner, members: dots } <- element "div" (grouping (handles steps))
+      { result: inner, members: dots } <- element "div" (grouping (legs steps))
       clazz "mdc2-stepper__dots"
       caption <- liftEffect $ createTextNode ""
       chrome (static (span >>> cl "mdc2-stepper__caption" >>> "aria-live" := "polite"))
@@ -86,8 +86,8 @@ stepperGroup steps =
       listenNode back "click" (moveBy (-1))
       listenNode next "click" (moveBy 1)
     pure
-      { toUser: \a -> inner.toUser a *> refresh
-      , fromUser: \k -> inner.fromUser \a -> k a *> refresh
+      { toUser: \a -> inner.toUser a <* refresh
+      , fromUser: \k -> inner.fromUser \a -> k a <* refresh
       }
 
 navButton :: String -> String -> Web Node

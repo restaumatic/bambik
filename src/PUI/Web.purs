@@ -58,6 +58,7 @@ module PUI.Web
   , OptSelected(..)
   , invokeMethod
   , showModalOnce
+  , onClosed
   , fieldLeaf
   , chrome
   , listenNode
@@ -152,7 +153,8 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Profunctor.Row.RecordToRecord (focusField)
 import Data.Variant (inj)
 import Type.Proxy (Proxy(..))
-import Data.Foldable (for_, traverse_)
+import Data.Foldable (fold, foldMap, for_, traverse_)
+import Data.Traversable (for)
 import Data.Maybe (Maybe(..), isNothing, maybe)
 import Data.Tuple (fst)
 import Effect (Effect)
@@ -160,7 +162,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Interacting, Gesture(..), cue, fromHandles, fromLegs, handles, legs, reading, recordToRecordWiring, stamping, stampingEdits, class Hosting, class Scoped, Ocular, PUI, Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (class Interacting, Gesture(..), cue, fromLegs, legs, reading, recordToRecordWiring, stamping, stampingEdits, class Hosting, class Scoped, Ocular, PUI, Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -327,6 +329,7 @@ foreign import ensureStyle :: String -> String -> Effect Unit
 foreign import autoDismiss :: Node -> String -> Int -> Effect Unit
 foreign import invokeMethod :: String -> Node -> Effect Unit
 foreign import showModalOnce :: Node -> Effect Unit
+foreign import onClosed :: String -> Node -> Effect Unit -> Effect Unit
 foreign import setAttribute :: Node -> String -> String -> Effect Unit
 foreign import removeAttribute :: Node -> String -> Effect Unit
 foreign import withholdNode :: Node -> Boolean -> Effect Unit
@@ -428,17 +431,17 @@ instance Hosting Web (Array Node) where
 -- | plumbing (guardrails L10): the design-system modules reach it,
 -- | application code does not.
 staticHTMLExact :: String -> PUI Web {} {}
-staticHTMLExact html = fromHandles do
+staticHTMLExact html = fromLegs do
   parent <- gets _.parent
   newNode <- liftEffect $ appendRawHtml html parent
   modify_ _ { sibling = newNode}
   pure
     { toUser: mempty
-    , fromUser: \prop -> prop {}
+    , fromUser: \prop -> void $ prop {}
     }
 
 staticHTML :: forall r. String -> PUI Web { | r } { | r }
-staticHTML = built <<< handles <<< staticHTMLExact
+staticHTML = built <<< legs <<< staticHTMLExact
 
 slotCounter :: Ref.Ref Int
 slotCounter = unsafePerformEffect $ Ref.new 0
@@ -506,9 +509,9 @@ fieldLeaf leaf = focusField @l $ "name" := reflectSymbol (Proxy @l) $ leaf
 -- | the builder stands and never fed or listened to — a caption, a ripple,
 -- | a static's markup beside the element the leaf wires. The one way a
 -- | vocabulary places a component it does not wire, so placing chrome
--- | needs no `handles`.
+-- | needs no `legs`.
 chrome :: forall a b. PUI Web a b -> Web Unit
-chrome = void <<< handles
+chrome = void <<< legs
 
 -- | Listen for an event on a node, the remover discarded: a leaf's node is
 -- | detached whole with its listeners, never unwired.
@@ -551,10 +554,10 @@ unpickAll members = members >>= traverse_ _.unpick
 -- arrow-key move never clears; the clear runs after the element's own
 -- click handling, which re-checks a radio.
 clearedByRepress :: forall @n b v. IsSymbol n => Cons n {} b v => (Node -> Effect Unit -> Effect Unit) -> PUI Web [ | v ] [ | v ] -> PUI Web [ | v ] [ | v ]
-clearedByRepress beforeClick options = fromHandles do
+clearedByRepress beforeClick options = fromLegs do
   container <- gets _.parent
   members <- gets _.group <#> maybe (pure []) Ref.read
-  inner <- handles options
+  inner <- legs options
   propRef <- liftEffect $ Ref.new Nothing
   liftEffect $ members >>= traverse_ \m -> do
     pressedRef <- Ref.new false
@@ -564,7 +567,7 @@ clearedByRepress beforeClick options = fromHandles do
       Ref.write false pressedRef
       when pressed $ afterTask do
         unpickAll members
-        Ref.read propRef >>= traverse_ (_ $ inj (Proxy @n) {})
+        Ref.read propRef >>= traverse_ \prop -> void $ prop (inj (Proxy @n) {})
   pure
     { toUser: inner.toUser
     , fromUser: \prop -> Ref.write (Just prop) propRef *> inner.fromUser prop
@@ -591,7 +594,7 @@ separating rule w = fromLegs do
   sc <- gets _.scope
   start <- liftEffect $ createCommentNode "separator"
   liftEffect $ appendChild start parentNode
-  _ <- handles rule
+  _ <- legs rule
   ruleEnd <- liftEffect $ lastChild parentNode
   w' <- legs w
   end <- liftEffect $ createCommentNode "/separator"
@@ -644,12 +647,12 @@ textAt = text (Record.get (Proxy @l))
 -- | whole shared row, so the leaf's echo is swallowed here and the output
 -- | is typed at every row, as the silent component's is.
 statusText :: forall a r. String -> PUI Web a { | r }
-statusText caption = fromHandles do
-  leaf <- handles (textLeaf (const caption))
-  pure { toUser: leaf.toUser, fromUser: \_ -> leaf.fromUser \_ -> pure unit }
+statusText caption = fromLegs do
+  leaf <- legs (textLeaf (const caption))
+  pure { toUser: leaf.toUser, fromUser: \_ -> leaf.fromUser \_ -> pure (pure unit) }
 
 textLeaf :: forall a. (a -> String) -> PUI Web a a
-textLeaf f = fromHandles do
+textLeaf f = fromLegs do
   parentNode <- gets _.parent
   newNode <- liftEffect $ do
     -- a text node carries no attributes, so under host diagnostics a bare
@@ -681,7 +684,7 @@ textLeaf f = fromHandles do
 -- | from its configuration, and for closure-known text that is data (a
 -- | parsed markdown run).
 staticTextExact :: String -> PUI Web {} {}
-staticTextExact content = fromHandles do
+staticTextExact content = fromLegs do
   -- the `{}` it announces at registration is the point's answer to the
   -- terminal record: at `{}` chrome is complete as built
   parentNode <- gets _.parent
@@ -692,11 +695,11 @@ staticTextExact content = fromHandles do
   modify_ _ { sibling = newNode}
   pure
     { toUser: mempty
-    , fromUser: \prop -> prop {}
+    , fromUser: \prop -> void $ prop {}
     }
 
 staticText :: forall r. String -> PUI Web { | r } { | r }
-staticText = built <<< handles <<< staticTextExact
+staticText = built <<< legs <<< staticTextExact
 
 -- | Set a fixed attribute on the element being decorated, written infix as
 -- | `:=`: `"placeholder" := "you@example.com" $ input "email" $ …`. For an
@@ -836,14 +839,14 @@ onContextMenuXY :: forall @l r a v. IsSymbol l => Cons l { x :: Number, y :: Num
 onContextMenuXY = pointedAt @l "contextmenu"
 
 pointedAt :: forall @l r a v. IsSymbol l => Cons l { x :: Number, y :: Number } () v => String -> PUI Web { | r } a -> PUI Web { | r } [ | v ]
-pointedAt eventType content = fromHandles do
-  w' <- handles content
+pointedAt eventType content = fromLegs do
+  w' <- legs content
   node <- gets _.parent
   pure
     { toUser: w'.toUser
     , fromUser: \prop -> do
-        w'.fromUser \_ -> pure unit
-        onPointerXY eventType node \x y -> prop (inj (Proxy @l) { x, y })
+        w'.fromUser \_ -> pure (pure unit)
+        onPointerXY eventType node \x y -> void $ prop (inj (Proxy @l) { x, y })
     }
 
 -- | Build a UI component per element from a function — for a list whose elements
@@ -857,7 +860,7 @@ pointedAt eventType content = fromHandles do
 -- | place instead — no flicker, nothing losing focus. It owns the element it
 -- | sits in, so give it its own container rather than a shared one.
 foreachWith :: forall a b. (a -> PUI Web {} b) -> PUI Web (Array a) b
-foreachWith build = fromHandles do
+foreachWith build = fromLegs do
   parent <- gets _.parent
   outer <- gets _.scope
   propRef <- liftEffect $ Ref.new Nothing
@@ -870,11 +873,11 @@ foreachWith build = fromHandles do
         child <- newScope (Just outer) Active
         Ref.write (Just child) builtRef
         removeAllChildren parent
-        for_ items \item -> do
-          w' <- runDomInScope child parent (handles (build item))
+        fold <$> for items \item -> do
+          w' <- runDomInScope child parent (legs (build item))
           mProp <- Ref.read propRef
           for_ mProp \prop -> w'.fromUser prop
-          void $ w'.toUser {}
+          w'.toUser {}
     , fromUser: \prop -> Ref.write (Just prop) propRef
     }
 
@@ -883,10 +886,14 @@ foreachWith build = fromHandles do
 -- | depends on the data. `div $ dynamic renderSwatch`. Owns the element it
 -- | sits in.
 dynamic :: forall r. ({ | r } -> PUI Web {} {}) -> PUI Web { | r } { | r }
-dynamic build = fromHandles do
-  w <- handles (foreachWith build)
-  liftEffect $ w.fromUser \_ -> pure unit
-  liftEffect $ recordToRecordWiring { show: \value -> w.toUser [ value ], held: pure false, reports: \_ -> pure unit, read: pure }
+dynamic build = fromLegs do
+  w <- legs (foreachWith build)
+  propRef <- liftEffect $ Ref.new Nothing
+  liftEffect $ w.fromUser \_ -> pure (pure unit)
+  pure
+    { toUser: \value -> (<>) <$> w.toUser [ value ] <*> (Ref.read propRef >>= foldMap (_ $ value))
+    , fromUser: \prop -> Ref.write (Just prop) propRef
+    }
 
 -- | Lay out a list that is known up front and never changes — the courses
 -- | on a menu, a row of preset swatches: `ul $ each courses renderCourse`.
@@ -895,15 +902,15 @@ dynamic build = fromHandles do
 -- | the row passes.
 each :: forall a r. Array a -> (a -> PUI Web {} {}) -> PUI Web { | r } { | r }
 each items build = built do
-  w <- handles (foreachWith build)
+  w <- legs (foreachWith build)
   liftEffect do
-    w.fromUser \_ -> pure unit
-    w.toUser items
+    w.fromUser \_ -> pure (pure unit)
+    void $ w.toUser items
 
 -- A static is the wire with something built at registration: what `built`
 -- builds is on screen before any feed, and every feed passes through it.
 built :: forall a r. Web a -> PUI Web { | r } { | r }
-built build = fromHandles (build *> handles (identity :: PUI Web { | r } { | r }))
+built build = fromLegs (build *> legs (identity :: PUI Web { | r } { | r }))
 
 -- Facts beside the model
 
@@ -1179,9 +1186,9 @@ windowFocused = cue windowFocusWatch
 -- | — the element stands where the word does, which is the head of its
 -- | chain, since nothing can be fed to it.
 sentinel :: Ocular (PUI Web) -> PUI Web [] {}
-sentinel ocular = ocular $ fromHandles do
+sentinel ocular = ocular $ fromLegs do
   node <- gets _.parent
-  handles (cue (sentinelWatch node))
+  legs (cue (sentinelWatch node))
 
 foreign import pageReadyWatch :: Effect Unit -> Effect (Effect Unit)
 foreign import pageShownWatch :: Effect Unit -> Effect (Effect Unit)
