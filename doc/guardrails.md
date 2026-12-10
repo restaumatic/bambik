@@ -329,7 +329,7 @@ where it started none.
   has none; it is the copairing), so a gating rule proved on the step
   holds for both. A merge whose operands own no field enrols no
   participant, so each step that broadcast a shared record input MUST
-  release it once (`StepEnded Shared`): a `{}`-output merge answers every
+  release it once (`StepEnded`): a `{}`-output merge answers every
   feed, and a dispatched `+→×` step, owed nothing, stays quiet (before
   this clause `imagePane`'s merge of two displays never answered; the
   leaf-law bench found it).

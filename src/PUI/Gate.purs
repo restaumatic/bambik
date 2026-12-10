@@ -17,12 +17,10 @@
 -- | nor starve a sibling. Fed `[]`, the collection has no participant left
 -- | unknown and releases `[]`. A gate with **no participants at all** — a
 -- | record merge whose operands own no field — has its whole row, the empty
--- | one, always known, so a step that broadcast a shared record input
--- | releases it once whether or not an operand spoke: a `{}`-output merge
--- | answers each feed with `{}` exactly as each of its operands does
--- | (Answer, preserved), and `identity @{} ⊗ identity @{}` is
--- | `identity @{}` on the nose. A dispatched step owes nothing and stays
--- | quiet (`StepKind`).
+-- | one, always known, so a step releases it once whether or not an
+-- | operand spoke: a `{}`-output merge answers each feed with `{}` exactly
+-- | as each of its operands does (Answer, preserved), and
+-- | `identity @{} ⊗ identity @{}` is `identity @{}` on the nose.
 -- |
 -- | The machine is **data-independent with finite control**. Its control is
 -- | the participant sequence, which participants are known, how deep inside
@@ -61,7 +59,6 @@ module PUI.Gate
   ( GateState
   , GateInput(..)
   , GateOutput(..)
-  , StepKind(..)
   , initialGate
   , gateStep
   ) where
@@ -94,16 +91,7 @@ data GateInput k v
   = Contributed (Array (Tuple k v))
   | Rekeyed (Array k)
   | StepBegun
-  | StepEnded StepKind
-
--- | What the step just ended broadcast: a **shared** record input, which
--- | owes the boundary an answer (Answer, Data.Profunctor.Row), or a
--- | **dispatched** variant input, which owes nothing. The two differ only
--- | where the gate has no participants: the empty row is always known, so a
--- | shared step answers with it and a dispatched one stays quiet.
-data StepKind = Shared | Dispatched
-
-derive instance Eq StepKind
+  | StepEnded
 
 data GateOutput k v
   = Released (Array (Tuple k v))
@@ -141,9 +129,9 @@ gateStep s = case _ of
     let members = Set.fromFoldable order
     in landed s { order = order, members = members, known = Map.filterKeys (_ `Set.member` members) s.known }
   StepBegun -> Tuple s { depth = s.depth + 1 } Quiet
-  StepEnded kind
+  StepEnded
     | s.depth > 1 -> Tuple s { depth = s.depth - 1 } Quiet
-    | s.pending || kind == Shared && Array.null s.order -> release s { depth = 0, pending = false }
+    | s.pending || Array.null s.order -> release s { depth = 0, pending = false }
     | otherwise -> Tuple s { depth = 0 } Quiet
   where
   participant k = Set.member k s.members

@@ -40,7 +40,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (PUI, acted)
 import Test.Observing (fromHandles, handles)
-import PUI.Gate (GateInput(..), GateOutput(..), GateState, StepKind(..), gateStep, initialGate)
+import PUI.Gate (GateInput(..), GateOutput(..), GateState, gateStep, initialGate)
 import Unsafe.Coerce (unsafeCoerce)
 
 data Event = Feed | FeedAgain | FeedOnly1 | FeedNone | Fire1 | Fire2 | Fire3
@@ -370,7 +370,7 @@ pureGateRR :: Effect Rig
 pureGateRR = do
   g <- pureRecordGate
   pure
-    { feed: \_ n -> g.step StepBegun *> g.step (Contributed [ Tuple "a" n ]) *> g.step (Contributed [ Tuple "b" n ]) *> g.step (StepEnded Shared)
+    { feed: \_ n -> g.step StepBegun *> g.step (Contributed [ Tuple "a" n ]) *> g.step (Contributed [ Tuple "b" n ]) *> g.step (StepEnded)
     , fires: [ \n -> g.step (Contributed [ Tuple "a" n ]), \n -> g.step (Contributed [ Tuple "b" n ]) ]
     , outs: g.outs
     }
@@ -531,7 +531,7 @@ pureGather = do
         step StepBegun
         step (Rekeyed (map _.k items))
         for_ items \r -> step (Contributed [ Tuple r.k r.s ])
-        step (StepEnded Shared)
+        step (StepEnded)
     , fires: [ \n -> step (Contributed [ Tuple 1 n ]), \n -> step (Contributed [ Tuple 2 n ]) ]
     , outs
     }

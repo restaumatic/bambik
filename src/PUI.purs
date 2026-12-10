@@ -193,7 +193,7 @@ import Effect.Aff (Aff, attempt, delay, error, finally, forkAff, joinFiber, kill
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
-import PUI.Gate (GateInput(..), GateOutput(..), GateState, StepKind(..), gateStep, initialGate)
+import PUI.Gate (GateInput(..), GateOutput(..), GateState, gateStep, initialGate)
 import Record (get, insert, set) as Record
 import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
 
@@ -918,12 +918,21 @@ instance Apply m => RecordToRecord (PUI m) where
     reg1 <- q1
     reg2 <- q2
     in \prop -> do
-      gate <- newRecordGate "×→×" labels1 labels2 (prop <<< assembledRow)
+      -- the gate over the two operands' owned labels, a starvation guard
+      -- per side. A side owning no field enrols no participant: its only
+      -- possible emission is the informationless {}, so it is born
+      -- satisfied, never starves its sibling and neither opens the gate
+      -- nor re-fires it — `identity @{}`, a silent display and an
+      -- announcing one are indistinguishable as operands
+      guard1 <- gateGuard
+      guard2 <- gateGuard
+      gate <- newGate (labels1 <> labels2) (prop <<< assembledRow) (mergeReported labels1 labels2 guard1 guard2)
+      leg1 <- reg1 (driveGate gate <<< Contributed <<< fieldsOf labels1 <<< exactRow)
+      leg2 <- reg2 (driveGate gate <<< Contributed <<< fieldsOf labels2 <<< exactRow)
       -- broadcast in, gate out, one feed one step — the shape's projection
       -- and preservation laws; the carrier's part is `steppedFeed`, the
       -- batched broadcast
-      Tuple leg1 leg2 <- gatedRecordOutputs gate exactRow exactRow reg1 reg2
-      pure \new -> steppedRecordFeed Shared gate $ (<>) <$> leg1 new <*> leg2 new
+      pure \new -> steppedFeed gate ((<>) <$> leg1 new <*> leg2 new)
     where
     labels1 = labelsOf p1
     labels2 = labelsOf p2
@@ -985,34 +994,35 @@ instance Applicative m => VariantToRecord (PUI m) where
 labelsOf :: forall m a r rl. RowToList r rl => RowLabels rl => PUI m a { | r } -> Array String
 labelsOf _ = rowLabels (Proxy @rl)
 
--- | The gate as run: the pure machine's state in one `Ref` and the
--- | downstream continuation a release goes to, allocated at the
+-- | The gate as run: the pure machine's state in one `Ref`, the
+-- | downstream continuation a release goes to, and `told`, shown every
+-- | output for diagnostics (a record merge arms its starvation guards on
+-- | `Withheld` and traces it; the collection traces it). Allocated at the
 -- | registration of whatever it gates. `k` is the participant key — a
 -- | field label, an element key — and `v` the slot, never inspected.
 type Gate k v =
   { state :: Ref.Ref (GateState k v)
   , release :: Array (Tuple k v) -> Effect (Aff Unit)
+  , told :: GateOutput k v -> Effect Unit
   }
 
-newGate :: forall k v. Ord k => Array k -> (Array (Tuple k v) -> Effect (Aff Unit)) -> Effect (Gate k v)
-newGate order release = { state: _, release } <$> Ref.new (initialGate order)
+newGate :: forall k v. Ord k => Array k -> (Array (Tuple k v) -> Effect (Aff Unit)) -> (GateOutput k v -> Effect Unit) -> Effect (Gate k v)
+newGate order release told = { state: _, release, told } <$> Ref.new (initialGate order)
 
 -- | One transition of the gate machine (`PUI.Gate.gateStep`), run: read the
 -- | state, step, write the new state **before** acting on the output — so a
 -- | re-entrant feed provoked by the release sees the post-release state —
 -- | then act: a `Released` vector goes to the downstream continuation, and
 -- | what it left running comes back as the step's answer — complete when
--- | the step released nothing. The
--- | output comes back for the caller's own diagnostics (a record merge arms
--- | its starvation guards on `Withheld` and traces it; the collection
--- | traces it). This is the whole of the effectful part of the gate:
--- | everything decided is decided in the pure step.
-driveGate :: forall k v. Ord k => Gate k v -> GateInput k v -> Effect (Tuple (GateOutput k v) (Aff Unit))
+-- | the step released nothing. This is the whole of the effectful part of
+-- | the gate: everything decided is decided in the pure step.
+driveGate :: forall k v. Ord k => Gate k v -> GateInput k v -> Effect (Aff Unit)
 driveGate gate input = do
   s <- Ref.read gate.state
   let Tuple s' out = gateStep s input
   Ref.write s' gate.state
-  Tuple out <$> case out of
+  gate.told out
+  case out of
     Released kvs -> gate.release kvs
     _ -> pure (pure unit)
 
@@ -1021,61 +1031,16 @@ driveGate gate input = do
 -- | the end, so a feed changing several fields emits one whole row and a
 -- | reconcile whose elements echo gathers one whole vector (closure, at
 -- | every gated shape). Steps nest: a re-entrant feed provoked by a release
--- | only feeds, and the outermost `StepEnded` releases — its output is what
--- | comes back.
-steppedFeed :: forall k v. Ord k => StepKind -> Gate k v -> Effect (Aff Unit) -> Effect (Tuple (GateOutput k v) (Aff Unit))
-steppedFeed kind gate feed = do
+-- | only feeds, and the outermost `StepEnded` releases.
+steppedFeed :: forall k v. Ord k => Gate k v -> Effect (Aff Unit) -> Effect (Aff Unit)
+steppedFeed gate feed = do
   _ <- driveGate gate StepBegun
   fed <- feed
-  map (fed <> _) <$> driveGate gate (StepEnded kind)
-
--- | A record merge's enrolment: the gate over the two operands' owned
--- | labels, a starvation guard per side, and the copy naming the merge
--- | ("×→×", "+→×") in the trace and the warning. A side owning no field
--- | enrols no participant, so it is born satisfied and can never starve its
--- | sibling — the unit axis's zero-field clause, a consequence of the
--- | enrolment rather than a configuration of the machine.
-type RecordGate =
-  { gate :: Gate String Field
-  , shape :: String
-  , labels1 :: Array String
-  , labels2 :: Array String
-  , guard1 :: { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
-  , guard2 :: { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
-  }
+  (fed <> _) <$> driveGate gate StepEnded
 
 -- | A field's value on its way through the gate: stored under its label and
 -- | re-attached at release, never inspected — the machine's `v` here.
 data Field
-
-newRecordGate :: String -> Array String -> Array String -> (Array (Tuple String Field) -> Effect (Aff Unit)) -> Effect RecordGate
-newRecordGate shape labels1 labels2 release = do
-  gate <- newGate (labels1 <> labels2) release
-  guard1 <- gateGuard
-  guard2 <- gateGuard
-  pure { gate, shape, labels1, labels2, guard1, guard2 }
-
--- | The registration of a record merge's operands at its gate. Each operand
--- | emission, trimmed to its declared row by `exact1`/`exact2` (the type
--- | says exactly what the machine may see), contributes its fields under
--- | their labels; a release is assembled back into the merged row, `Union
--- | o1 o2 o` witnessing that the assembled fields are exactly `o`'s.
-gatedRecordOutputs
-  :: forall i1 i2 e1 e2 r1 r2
-   . RecordGate
-  -> (e1 -> { | r1 })
-  -> (e2 -> { | r2 })
-  -> ((e1 -> Effect (Aff Unit)) -> Effect (i1 -> Effect (Aff Unit)))
-  -> ((e2 -> Effect (Aff Unit)) -> Effect (i2 -> Effect (Aff Unit)))
-  -> Effect (Tuple (i1 -> Effect (Aff Unit)) (i2 -> Effect (Aff Unit)))
-gatedRecordOutputs rg exact1 exact2 reg1 reg2 = do
-  -- a side owning zero fields contributes nothing: its only possible
-  -- emission is the informationless {}, which fills no participant, so it
-  -- neither opens the gate nor re-fires it — `identity @{}`, a silent
-  -- display and an announcing one are indistinguishable as operands
-  leg1 <- reg1 \partial -> contributed rg (fieldsOf rg.labels1 (exact1 partial))
-  leg2 <- reg2 \partial -> contributed rg (fieldsOf rg.labels2 (exact2 partial))
-  pure $ Tuple leg1 leg2
 
 assembledRow :: forall r. Array (Tuple String Field) -> { | r }
 assembledRow = unsafeCoerce <<< foldl (\r (Tuple l v) -> unsafeSet l v r) {}
@@ -1083,34 +1048,31 @@ assembledRow = unsafeCoerce <<< foldl (\r (Tuple l v) -> unsafeSet l v r) {}
 fieldsOf :: forall r. Array String -> { | r } -> Array (Tuple String Field)
 fieldsOf labels r = labels <#> \l -> Tuple l (unsafeGet l r)
 
-contributed :: RecordGate -> Array (Tuple String Field) -> Effect (Aff Unit)
-contributed rg fields = driveGate rg.gate (Contributed fields) >>= reportedRunning rg
-
-steppedRecordFeed :: StepKind -> RecordGate -> Effect (Aff Unit) -> Effect (Aff Unit)
-steppedRecordFeed kind rg feed = steppedFeed kind rg.gate feed >>= reportedRunning rg
-
-reportedRunning :: RecordGate -> Tuple (GateOutput String Field) (Aff Unit) -> Effect (Aff Unit)
-reportedRunning rg (Tuple out left) = reported rg out $> left
-
 -- | What a record merge does with its gate's output beyond the release
 -- | itself: a release marks both starvation guards fed; a withheld
 -- | contribution is traced and arms the guard of the side that has spoken,
 -- | naming the fields the gate still waits for (handed to the sink as data,
 -- | so the browser can point at their stamped host elements).
-reported :: RecordGate -> GateOutput String Field -> Effect Unit
-reported rg = case _ of
-  Released _ -> rg.guard1.fed *> rg.guard2.fed
+mergeReported
+  :: Array String
+  -> Array String
+  -> { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
+  -> { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
+  -> GateOutput String Field
+  -> Effect Unit
+mergeReported labels1 labels2 guard1 guard2 = case _ of
+  Released _ -> guard1.fed *> guard2.fed
   Withheld missing -> do
-    tr ("merge " <> rg.shape <> ": contribution withheld (fields " <> renderFieldNames missing <> " not heard from yet)") missing
-    armSpoken missing rg.labels1 rg.guard1
-    armSpoken missing rg.labels2 rg.guard2
+    tr ("merge ×→×: contribution withheld (fields " <> renderFieldNames missing <> " not heard from yet)") missing
+    armSpoken missing labels1 guard1
+    armSpoken missing labels2 guard2
   Quiet -> pure unit
   where
   -- the side that spoke owns fields and none of them is missing
   armSpoken missing labels guard =
     when (not (Array.null labels) && not (Array.any (_ `elem` missing) labels)) $
       guard.blocked (starving (renderFieldNames labels) (renderFieldNames missing)) missing
-  starving mine sibling = rg.shape <> " merge: emissions dropped for 3s — the operand producing " <> mine
+  starving mine sibling = "×→× merge: emissions dropped for 3s — the operand producing " <> mine
     <> " keeps emitting, but the sibling fields " <> sibling
     <> " have never been heard from, so the merged record cannot complete. Prime the silent operand (`seeded`/`announce`) or check that it renders at all."
 
@@ -2459,8 +2421,7 @@ dispatchedWith :: forall k a b node. Ord k => Hooks a b node -> ((Tuple k b) -> 
 dispatchedWith hooks prop = do
   indexRef <- Ref.new Map.empty
   orderRef <- Ref.new []
-  let
-    onEmit k _ b = prop (Tuple k b)
+  let onEmit k b = prop (Tuple k b)
   pure \(Tuple k a) -> do
     e <- ensureInstance hooks onEmit indexRef orderRef k
     e.feed a
@@ -2475,76 +2436,67 @@ dispatchedWith hooks prop = do
 -- element speaking at registration finds its participant.
 accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> ((Array (Tuple k b)) -> Effect (Aff Unit)) -> Effect ((Tuple k a) -> Effect (Aff Unit))
 accumulatedWith hooks prop = do
-  gate <- newGate [] prop
+  gate <- newGate [] prop case _ of
+    Withheld missing -> tr "accumulated: vector withheld (elements not heard from yet)" missing
+    _ -> pure unit
   indexRef <- Ref.new Map.empty
   orderRef <- Ref.new []
-  let
-    traced = case _ of
-      Withheld missing -> tr "accumulated: vector withheld (elements not heard from yet)" missing
-      _ -> pure unit
-    onEmit k _ b = driveGate gate (Contributed [ Tuple k b ]) >>= \(Tuple out left) -> traced out $> left
-  pure \(Tuple k a) -> do
-    Tuple out left <- steppedFeed Shared gate do
-      index <- Ref.read indexRef
-      keys <- map _.key <$> Ref.read orderRef
-      _ <- driveGate gate (Rekeyed (if Map.member k index then keys else keys <> [ k ]))
-      e <- ensureInstance hooks onEmit indexRef orderRef k
-      e.feed a
-    traced out $> left
+  let onEmit k b = driveGate gate (Contributed [ Tuple k b ])
+  pure \(Tuple k a) -> steppedFeed gate do
+    index <- Ref.read indexRef
+    keys <- map _.key <$> Ref.read orderRef
+    _ <- driveGate gate (Rekeyed (if Map.member k index then keys else keys <> [ k ]))
+    e <- ensureInstance hooks onEmit indexRef orderRef k
+    e.feed a
 
 -- Look up the instance for a runtime case, instantiating it on first
--- appearance and wiring its emissions through `onEmit` over its own key and
--- slot. The +-input members never detach or restack: the absence of a key is
+-- appearance and wiring its emissions through `onEmit` over its own key.
+-- The +-input members never detach or restack: the absence of a key is
 -- no signal, and node order is first-appearance order (kept in the order
 -- array; the Map is the O(log n) index for the per-case feed path).
 ensureInstance
   :: forall k a b node
    . Ord k
   => Hooks a b node
-  -> (k -> Ref.Ref (Maybe b) -> b -> Effect (Aff Unit))
-  -> Ref.Ref (Map.Map k (ActingEntry k a b node))
-  -> Ref.Ref (Array (ActingEntry k a b node))
+  -> (k -> b -> Effect (Aff Unit))
+  -> Ref.Ref (Map.Map k (ActingEntry k a node))
+  -> Ref.Ref (Array (ActingEntry k a node))
   -> k
-  -> Effect (ActingEntry k a b node)
+  -> Effect (ActingEntry k a node)
 ensureInstance hooks onEmit indexRef orderRef k = do
   index <- Ref.read indexRef
   case Map.lookup k index of
     Just e -> pure e
     Nothing -> do
-      slot <- Ref.new Nothing
-      inst <- hooks.instantiate
-      feed <- inst.register \b -> onEmit k slot b
-      let e = { key: k, feed, slot, node: inst.node, cancel: inst.cancel }
+      e <- instantiated hooks onEmit k
       Ref.write (Map.insert k e index) indexRef
       Ref.modify_ (_ <> [ e ]) orderRef
       pure e
 
 -- The shared keyed reconciler: one entry per key, holding the element
--- instance's feed leg, its retained last output (the gather slot), and its
--- carrier node. Both emission modes are wired through `onEmit` at build time.
+-- instance's feed leg and its carrier node. Both emission modes are wired through `onEmit` at build time.
 -- `Ord k` is an indexing requirement (the reconciler keeps a `Map` for
 -- O(log n) lookups); identity semantics remain equality — keys must be
 -- unique, and identity is never read back from what an element shows.
-type ActingEntry k a b node =
+type ActingEntry k a node =
   { key :: k
   , feed :: a -> Effect (Aff Unit)
-  , slot :: Ref.Ref (Maybe b)
   , node :: node
   , cancel :: Effect Unit
   }
 
 -- Reconcile the entry vector against a fed array: survivors re-fed in place,
 -- entrants instantiated (their emissions wired to `onEmit` over their own
--- slot), leavers detached and their scopes cancelled, nodes restacked only
+-- key), leavers detached and their scopes cancelled, nodes restacked only
 -- when the key sequence changed. The busy guard stops an element echo from double-building
 -- mid-reconcile.
 reconcileKeyed
   :: forall k a b node
    . Ord k
   => Hooks a b node
-  -> (k -> Ref.Ref (Maybe b) -> b -> Effect (Aff Unit))
+  -> (k -> b -> Effect (Aff Unit))
   -> Ref.Ref Boolean
-  -> Ref.Ref (Array (ActingEntry k a b node))
+  -> Ref.Ref (Array (ActingEntry k a node))
   -> Array (Tuple k a)
   -> Effect (Aff Unit)
 reconcileKeyed hooks onEmit busyRef entriesRef items =
@@ -2555,7 +2507,7 @@ reconcileKeyed hooks onEmit busyRef entriesRef items =
     fed <- for items \(Tuple k a) ->
       case Map.lookup k oldByKey of
         Just e -> Tuple e <$> e.feed a
-        Nothing -> enteringKeyed hooks onEmit k a
+        Nothing -> instantiated hooks onEmit k >>= \e -> Tuple e <$> e.feed a
     let entries = map fst fed
     let keep = Set.fromFoldable (map _.key entries)
     for_ old \e -> unless (Set.member e.key keep) (hooks.detach e.node *> e.cancel)
@@ -2564,23 +2516,21 @@ reconcileKeyed hooks onEmit busyRef entriesRef items =
     Ref.write false busyRef
     pure $ foldMap snd fed
 
--- An entrant, instantiated and fed. It is built here, apart from the
--- reconcile, so that the subscription an element keeps for life closes over
--- its own key and slot only: written inside `reconcileKeyed` it would hold
+-- An element instantiated and listened to. It is built here, apart from
+-- the reconcile, so that the subscription an element keeps for life closes
+-- over its own key only: written inside `reconcileKeyed` it would hold
 -- that reconcile's previous entries, and through them every generation of
 -- elements the list ever showed.
-enteringKeyed
+instantiated
   :: forall k a b node
    . Hooks a b node
-  -> (k -> Ref.Ref (Maybe b) -> b -> Effect (Aff Unit))
+  -> (k -> b -> Effect (Aff Unit))
   -> k
-  -> a
-  -> Effect (Tuple (ActingEntry k a b node) (Aff Unit))
-enteringKeyed hooks onEmit k a = do
-  slot <- Ref.new Nothing
+  -> Effect (ActingEntry k a node)
+instantiated hooks onEmit k = do
   inst <- hooks.instantiate
-  feed <- inst.register \b -> onEmit k slot b
-  Tuple { key: k, feed, slot, node: inst.node, cancel: inst.cancel } <$> feed a
+  feed <- inst.register (onEmit k)
+  pure { key: k, feed, node: inst.node, cancel: inst.cancel }
 
 -- Skip a feed that arrives while a reconcile is in flight: the whole step,
 -- rekeying included, so a mid-reconcile re-feed can neither enrol keys the
@@ -2605,27 +2555,21 @@ actingGuarded busyRef act = do
 -- that an entrant's echo finds its participant enrolled.
 actedWith :: forall k a b node. Ord k => Hooks a b node -> ((Array (Tuple k b)) -> Effect (Aff Unit)) -> Effect ((Array (Tuple k a)) -> Effect (Aff Unit))
 actedWith hooks prop = do
-  gate <- newGate [] prop
+  gate <- newGate [] prop case _ of
+    Withheld missing -> tr "acted: vector withheld (elements not heard from yet)" missing
+    _ -> pure unit
   entriesRef <- Ref.new []
   busyRef <- Ref.new false
-  let
-    traced = case _ of
-      Withheld missing -> tr "acted: vector withheld (elements not heard from yet)" missing
-      _ -> pure unit
-    onEmit k _ b = driveGate gate (Contributed [ Tuple k b ]) >>= \(Tuple out left) -> traced out $> left
-  pure \items -> actingGuarded busyRef do
-    Tuple out left <- steppedFeed Shared gate do
-      _ <- driveGate gate (Rekeyed (map fst items))
-      reconcileKeyed hooks onEmit busyRef entriesRef items
-    traced out $> left
+  let onEmit k b = driveGate gate (Contributed [ Tuple k b ])
+  pure \items -> actingGuarded busyRef $ steppedFeed gate do
+    _ <- driveGate gate (Rekeyed (map fst items))
+    reconcileKeyed hooks onEmit busyRef entriesRef items
 
 -- The forward (collapsed) mode: element emissions exit onto the shared
--- channel as they happen; the slot is kept written so a later gather-mode
--- reading of the same core stays possible, but nothing gates.
+-- channel as they happen; nothing gates.
 collapsedWith :: forall k a b node. Ord k => Hooks a b node -> ((Tuple k b) -> Effect (Aff Unit)) -> Effect ((Array (Tuple k a)) -> Effect (Aff Unit))
 collapsedWith hooks prop = do
   entriesRef <- Ref.new []
   busyRef <- Ref.new false
-  let
-    onEmit k slot o = Ref.write (Just o) slot *> prop (Tuple k o)
+  let onEmit k o = prop (Tuple k o)
   pure \items -> reconcileKeyed hooks onEmit busyRef entriesRef items
