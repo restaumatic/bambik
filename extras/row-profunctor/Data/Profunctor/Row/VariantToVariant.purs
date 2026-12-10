@@ -10,9 +10,11 @@
 -- |   * **free functions** — over the strength: `focusCase` (one case, the
 -- |     value-level prism, the background passing — the lift every
 -- |     vocabulary dialog is built with, as every editor is `focusField
--- |     @l`-lifted) and `onCase` (one case handed to a handler that
+-- |     @l`-lifted), `onCase` (one case handed to a handler that
 -- |     answers nothing on it, the background passing: the row less that
--- |     case). The one-sided halves `atCase`/`toCase` live on the floor,
+-- |     case) and `onCases` (the cases a block handles, the others
+-- |     passing: the merge under the codiagonal, the mirror of
+-- |     `RecordToRecord.onFields`). The one-sided halves `atCase`/`toCase` live on the floor,
 -- |     and take only their case, since there the case is the caller's to
 -- |     name (a status is its face over its label, adopted as its case:
 -- |     `snackbar f = snackbarFace (reflectSymbol (Proxy @l)) # atCase @l
@@ -88,19 +90,21 @@ module Data.Profunctor.Row.VariantToVariant
   , discard
   , focusCase
   , onCase
+  , onCases
   )
   where
-import Data.Either (Either(..))
+import Data.Either (Either(..), either)
 import Control.Category (identity)
 import Control.Semigroupoid ((<<<))
 import Data.Lens.Prism (prism)
-import Data.Profunctor (class Profunctor)
-import Data.Profunctor.Choice (class Choice)
+import Data.Maybe (maybe)
+import Data.Profunctor (class Profunctor, dimap)
+import Data.Profunctor.Choice (class Choice, left)
 import Data.Profunctor.Row (class OwnedVariantInputs)
 import Data.Symbol (class IsSymbol)
 import Data.Unit (Unit, unit)
-import Data.Variant (Variant, inj, on)
-import Prim.Row (class Cons)
+import Data.Variant (class Contractable, Variant, contract, inj, on)
+import Prim.Row (class Cons, class Union)
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
 
@@ -176,3 +180,30 @@ onCase
   => p a [ | b ]
   -> p [ | v ] [ | b ]
 onCase = prism identity (on (Proxy @l) Right Left)
+
+-- | The cases a **block** handles, every other case passing through: the
+-- | row **less the block's cases** leaves. The block is a `+→+` stage
+-- | over the cases it owns, typed `[ | d ] → [ | r ]`, answering in the
+-- | row of the cases it does not own; this is the copairing **under the
+-- | codiagonal**, `Choice`'s `left` with the other cases as the
+-- | background, both sides leaving as the one row — the mirror of
+-- | `RecordToRecord.onFields`, the pairing under the diagonal. `onCase
+-- | @l` is it over one handler fed the bare payload rather than a
+-- | one-case variant, and at `PUI` it is the merge beside the wire,
+-- | `variantToVariant block identity`, which needs the carrier's merge
+-- | where this needs only the strength. A label in both `d` and `r` is
+-- | the block's, as `Record.union` is left-biased in `onFields`. Laws: at
+-- | `(->)`, `onCases f` is `f` on a case of the block's and `identity`
+-- | on any other; `onCases (atCase @l h) = onCase @l h`.
+onCases
+  :: forall p d r v
+   . Union d r v
+  => Contractable v d
+  => Choice p
+  => p [ | d ] [ | r ]
+  -> p [ | v ] [ | r ]
+onCases block = dimap split (either identity identity) (left block)
+  where
+  -- a case not among `d`'s is one of `r`'s, which `Union d r v` states
+  split :: [ | v ] -> Either [ | d ] [ | r ]
+  split v = maybe (Right (unsafeCoerce v)) Left (contract v)

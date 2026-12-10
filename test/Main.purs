@@ -21,7 +21,7 @@ import Data.Profunctor.Coretaining (coretain)
 import Data.Profunctor.Row.RecordToRecord (focusField, recordToRecord, onField)
 import Data.Profunctor.Row.VariantToRecord (variantToRecord)
 import Data.Profunctor.Row.RecordToVariant (joined, recordToVariant)
-import Data.Profunctor.Row.VariantToVariant (focusCase, onCase, variantToVariant)
+import Data.Profunctor.Row.VariantToVariant (focusCase, onCase, onCases, variantToVariant)
 import Data.Tuple (Tuple(..), fst)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
@@ -875,6 +875,22 @@ main = do
   assertEqual "onCase/pass-through"
     (.err "e" :: [ err :: String ])
     (onCase @"ok" (\n -> .err (show n)) (.err "e" :: [ ok :: Int, err :: String ]))
+
+  -- == onCases (onFields' mirror) on (->): the block's cases handed to it,  ==
+  -- == the other cases passing — the row less the block's cases.            ==
+
+  let
+    settledBy :: [ ok :: Int, warn :: Int ] -> [ err :: String, note :: String ]
+    settledBy = match { ok: \n -> .err (show n), warn: \n -> .note (show n) }
+  assertEqual "onCases/handled"
+    ([ .err "5", .note "6" ] :: Array [ err :: String, note :: String ])
+    (onCases settledBy <$> ([ .ok 5, .warn 6 ] :: Array [ ok :: Int, warn :: Int, err :: String, note :: String ]))
+  assertEqual "onCases/pass-through"
+    ([ .err "e", .note "n" ] :: Array [ err :: String, note :: String ])
+    (onCases settledBy <$> ([ .err "e", .note "n" ] :: Array [ ok :: Int, warn :: Int, err :: String, note :: String ]))
+  assertEqual "onCases over one case is onCase"
+    (onCase @"ok" (\n -> .err (show n)) <$> ([ .ok 5, .err "e" ] :: Array [ ok :: Int, err :: String ]))
+    (onCases (atCase @"ok" (\n -> .err (show n))) <$> ([ .ok 5, .err "e" ] :: Array [ ok :: Int, err :: String ]))
 
   -- == Registration protocol: the announcing leaves and the compose order ==
   -- == that lets their announcements be heard. ==

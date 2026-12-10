@@ -149,7 +149,7 @@ where it started none.
   | | pass | refine | replace |
   | --- | --- | --- | --- |
   | `×→×` | editors, displays, `group @l`, `inCase`, `actedOf`, `keepingEdits`, `stepped` | `introduced @l`, `supplied`, `onField @l`, `derived` over a block | sources (`filePicked`), derivations (`derivation @l f`), `with`, `landed` on the `{}` a load fills |
-  | `+→+` | `confirmed @l`, the option leaves, `modal @l` under a trailing word | `acknowledged @l`, `onCase @l` | `action @l`, `continued @l`, `joined @l`, `expanded` |
+  | `+→+` | `confirmed @l`, the option leaves, `modal @l` under a trailing word | `acknowledged @l`, `onCase @l`, `onCases` over a block | `action @l`, `continued @l`, `joined @l`, `expanded` |
 
   Refine at `×→×` is replace **under the diagonal**: a record-input
   merge yields only what its operands own, so its fed row leaves a bare
@@ -157,8 +157,11 @@ where it started none.
   rides beside the block through a lens whose getter is identity
   (`Strong`'s `first`): `supplied` over a source, `onField` over one
   producer, `stepped` over an emitter block (through `landed`). The
-  variant-input merges share their output, one row from every arm, and
-  need no such word. A new diagonal word MUST name its cell. The `×→×`
+  variant-input merges share their output, one row from every arm, so
+  a block already stands beside the wire there (`variantToVariant block
+  identity`); `onCases` is that stage over the strength alone, the
+  mirror of `onFields` under the codiagonal, kept for the symmetry of
+  the grid and reached by its law test only. A new diagonal word MUST name its cell. The `×→×`
   replace cell has two operand kinds: the **source**, fed `{}` and
   owning what the platform gives, and the **derivation** (`derivation @l
   f`, `{ | model } → { l :: a }`, a read function owning a field). A

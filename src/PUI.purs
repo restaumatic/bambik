@@ -164,7 +164,7 @@ import Data.Profunctor.Keyed.Gathering (gathered, gatheredAt, gatheredOf) as Ado
 import Data.Profunctor.Coresolving (class Coresolving, coresolve)
 import Data.Profunctor.Resolving (class Resolving)
 import Data.Profunctor.Row.RecordToVariant (class RecordToVariant, recordToVariant)
-import Data.Profunctor.Row (class RowLabels, atCase, exactRow, rowLabels)
+import Data.Profunctor.Row (class RowLabels, atCase, exactRow, rowLabels, toCase, toField)
 import Data.String (joinWith, trim)
 import Data.String.CodeUnits (toCharArray)
 import Data.Int (fromString) as Int
@@ -1461,7 +1461,7 @@ derivation
   => Cons l a () s
   => ({ | r } -> a)
   -> PUI m { | r } { | s }
-derivation f = dimap f (\a -> Record.insert (Proxy @l) a {}) identity
+derivation f = toField @l (lcmap f identity)
 
 -- | A view **over the row plus fields derived from it**: the block's
 -- | fields are computed at each feed and put beside the row for the
@@ -2034,8 +2034,8 @@ running overlap run (PUI slot) = PUI do
 -- | feed leaves as the step of the row last fed.
 stepped :: forall m r. Applicative m => PUI m { | r } ({ | r } -> { | r }) -> PUI m { | r } { | r }
 stepped path = landed $ rmap (on (Proxy @"fed") (const identity) (on (Proxy @"step") identity case_)) $ recordToVariant
-  (rmap (\_ -> inj (Proxy @"fed") {}) identity :: PUI m { | r } [ fed :: {} ])
-  (rmap (inj (Proxy @"step")) path :: PUI m { | r } [ step :: { | r } -> { | r } ])
+  (toCase @"fed" (rmap (const {}) identity) :: PUI m { | r } [ fed :: {} ])
+  (toCase @"step" path :: PUI m { | r } [ step :: { | r } -> { | r } ])
 
 -- | A step **landed** on the row its path was fed — the lens whose getter
 -- | is `identity` and whose setter applies what the path releases, a
@@ -2377,7 +2377,7 @@ editsOf
   => (a -> Array { | r })
   -> PUI m { | r } { | r }
   -> PUI m a [ | v ]
-editsOf f editor = Adopters.gatheredOf @k f (rmap (inj (Proxy @l)) (unanswering editor))
+editsOf f editor = Adopters.gatheredOf @k f (toCase @l (unanswering editor))
 
 -- | A stage with **its answers dropped**: what it emits inside its own
 -- | feed is withheld, what it emits outside one passes. It is the bridge

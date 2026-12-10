@@ -79,7 +79,7 @@
 -- | ```
 -- |
 -- | This is **every function the four shape modules export** beside their
--- | merge, its `do` sugar and the diagonal introducers `onField`/`onFields`/`onCase`,
+-- | merge, its `do` sugar and the diagonal introducers `onField`/`onFields`/`onCase`/`onCases`,
 -- | and each empty cell is a fact:
 -- |
 -- |   * **focus** — the pure shapes' strength optic at one label (`Lens`,
@@ -165,10 +165,13 @@
 -- | symmetric in form and asymmetric in reach: a label-indexed leaf
 -- | already emits its labelled row and reads its input through its own
 -- | read function, so applications meet no bare record side to adopt and
--- | the record words other than `focusField` are law-tested only, while
--- | the mixed shapes hand bare values to and from cases all the time
--- | (`atCase` opening an action's fold block, `toCase` naming a dialog's
--- | outcome). The entry outside the grid is `splitVariant`, a plain
+-- | `atField` is law-tested only, while the carrier's own words stand on
+-- | the other three halves: a bare value leaves as a field or a case
+-- | (`toField` under `PUI.derivation`, `toCase` naming the step of
+-- | `stepped` and the edit of `editsOf`) and a case's bare payload is
+-- | handed to a component (`atCase` placing a status face at its case
+-- | and an action at the case that starts it). The entry outside the
+-- | grid is `splitVariant`, a plain
 -- | function rather than a placement: the dispatch the `+→+` merge splits
 -- | with.
 -- |

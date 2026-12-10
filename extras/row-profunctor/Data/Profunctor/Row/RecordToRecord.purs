@@ -224,7 +224,8 @@ onField = lens identity (\b a -> Record.insert (Proxy @l) a b)
 -- | output is owned, never the fed row; this is the pairing **under the
 -- | diagonal**, `Strong`'s `first` with the fed row as the background,
 -- | united with what the block produced. `onField @l` is it over one
--- | producer whose field is inserted rather than united. Law: at `(->)`,
+-- | producer whose field is inserted rather than united; its mirror is
+-- | `VariantToVariant.onCases`, the copairing under the codiagonal. Law: at `(->)`,
 -- | `onFields f r = Record.union (f r) r`.
 onFields
   :: forall p d r v
