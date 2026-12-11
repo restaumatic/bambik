@@ -272,24 +272,79 @@ where it started none.
 
 ### L4. The merge law: sharing is open, responsibility is exclusive.
 
-- A shared record input is **one row**: every operand is fed the merge's
+- **One form.** Every merge MUST have the signature `p i1 o1 -> p i2 o2
+  -> p i o`, each operand at its own input and output, and MUST relate
+  the three on each side by that side's class and by nothing else:
+  **owned** (`OwnedVariantInputs`, `OwnedRecordOutputs`: disjoint parts,
+  the whole their union) or **shared** (`SharedRecordInputs`,
+  `SharedVariantOutputs`: the three are one row, memberless classes
+  whose functional dependencies carry a view's type inference). A merge
+  typed at one repeated row variable in place of a side's class MUST
+  NOT be written.
+- **A side's kind is its position and its tensor, never its shape.** A
+  record input MUST be shared and a record output owned; a variant input
+  MUST be owned and a variant output shared:
+
+  | | input | output |
+  | --- | --- | --- |
+  | `recordToRecord` (`×→×`) | shared | owned |
+  | `recordToVariant` (`×→+`) | shared | shared |
+  | `variantToVariant` (`+→+`) | owned | shared |
+  | `variantToRecord` (`+→×`) | owned | owned |
+
+  A shared record input is **one row**: every operand is fed the merge's
   whole row (an equality) and its business functions are typed at it
-  (L18). A shared variant output at `+→+` is one row every operand is
-  typed at (an inclusive union could not be split back out under a
-  typed hole). At `×→+` the variant output is **owned**: an emitter is
-  closed to the case its label names, a `joined` source to the cases its
-  label list names (`joined @l`, `joined @(l1 + l2)`), the block's row is
-  exactly the union of its operands' cases — so an emitter block lists
-  the events that can occur, and a case emitted twice, a handler for a
-  case nothing emits and a case with no handler are all compile errors.
-  The sharing is each merge's universal property (`Data.Profunctor.Row`):
-  the pairing at `×→×` and `×→+`, the copairing at `+→+` and `+→×`.
+  (L18). A shared variant output is one row every operand is typed at
+  (an inclusive union could not be split back out under a typed hole).
+- **A block may ask for more than its merge**, and two do.
+  `RecordToVariant.do` is `ownedCases`, the `×→+` merge with its cases
+  **owned** (`OwnedVariantOutputs`): an emitter is closed to the case
+  its label names, a `joined` source to the cases its label list names
+  (`joined @l`, `joined @(l1 + l2)`), the block's row is exactly the
+  union of its operands' cases — so an emitter block lists the events
+  that can occur, and a case emitted twice, a handler for a case nothing
+  emits and a case with no handler are all compile errors.
+  `VariantToRecord.do` is `copaired`, `+→+`'s merge at a one-case
+  variant: a loop's folds are one per event, each releasing the step to
+  the whole next model, so they share their output, which `+→×`'s own
+  merge does not allow. A block MUST be its shape's merge or that merge
+  under free maps (an injection, a one-case wrapping) with a constraint
+  added; it MUST NOT be a second carrier primitive.
   Variant handling MUST be disjoint, and so MUST production where the
-  outputs are owned (a field at `×→×`, a case at `×→+`). Runtime evidence
+  outputs are owned (a field at `×→×` and `+→×`, a case in an emitter
+  block). Runtime evidence
   appears exactly where a merge's action is driven by labels (splitting
-  a variant input, assembling owned fields) and nowhere else: the owned
-  cases at `×→+` are only forwarded, so `OwnedVariantOutputs` carries no
+  a variant input, assembling owned fields) and nowhere else: an emitter
+  block's owned cases are only forwarded, so `OwnedVariantOutputs` carries no
   evidence, its disjointness checked at compile time (`DisjointLabels`).
+- **The tensor law** (2026-12-11; stated in `Data.Profunctor.Row`, *The
+  tensor law*). Each shape has a strength, and its merge has that
+  strength's type with a second component in the bystander's place —
+  the **tensor**, both sides owned — up to free maps and nothing else.
+  The strength fixes the merge's type and what it may share; it does
+  not build it: composing two strengths is the merge only at `+→+`, and
+  a merge that touches a record is a carrier primitive, which MUST NOT
+  be replaced by that composition. The free maps are two: a record is
+  copied, a variant of equal sides collapses. So a merge MAY share a
+  **record input** and a **variant output**, and MUST own a **variant
+  input** and a **record output**; ownership is allowed on any side. A
+  new merge, or a change to one, MUST be stated as its shape's tensor
+  with those maps, name the side it shares and the free map that pays
+  for it, and, where the tensor needs what plain functions lack, name
+  what the carrier supplies: time at `×→+`, memory at `+→×`. A merge
+  whose instance on a carrier is another shape's instance is that other
+  shape's merge at a different payload, and MUST NOT be admitted as its
+  own.
+- **Strength and merge.** Where a merge has an identity of its own, the
+  shape's strength is the merge of a component with it: `Category`'s
+  `identity` at `+→+`, a **bystander** (known to the merge, never
+  heard from) wherever the output is a record, none at `×→+`. The wire
+  MUST NOT be taken for the identity of a record-output merge: it
+  speaks on every feed, and the merge would release a row.
+- The `+→×` merge, `variantToRecord`, keeps each field's last value and
+  withholds until every field has been heard from. It is the shape's
+  tensor and it is not for folds: a fold that has not fired has released
+  nothing. Fold blocks MUST stay on `copaired`.
 - Merge operands' emissions MUST be runtime-exact: trimmed to their
   declared row before the gates combine them, so no stale sibling field
   can shadow a fresh value. Exactness is enforced by the merges, never
@@ -326,11 +381,14 @@ where it started none.
   neither open nor re-fire the gate), so a wire, a silent display and an
   announcing one are one operand and the `{}` wire is the unit exactly —
   which is what makes a display-side operand unable to starve its
-  siblings. There is **one gate**: the `×→×` merge and the container
-  action's gather run the same pure machine (`PUI.Gate`), the merge
-  enrolling its owned labels and `acted` the fed keys (the `+→×` merge
-  has none; it is the copairing), so a gating rule proved on the step
-  holds for both. A merge whose operands own no field enrols no
+  siblings. There is **one gating rule**, written out where it runs: the
+  `×→×` merge over its owned labels and the container action's gather
+  over the fed keys each keep their knowledge in refs on the core type
+  (the `+→×` merge keeps its fields the same way, without the step: a
+  dispatched input feeds one operand), with no machine between them and
+  `PUI`. Both MUST conform to the one pure step the
+  tests hold (`Test.Gate`), checked over every script
+  (test/Exhaustive.purs), so a rule proved on the step holds for both. A merge whose operands own no field enrols no
   participant, so each step that broadcast a shared record input MUST
   release it once (`StepEnded`): a `{}`-output merge answers every
   feed, and a dispatched `+→×` step, owed nothing, stays quiet (before

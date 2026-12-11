@@ -33,9 +33,8 @@
 -- | ## The carrier
 -- |
 -- | The instance is the carrier's: `PUI` holds a generic `Hosting m node
--- | =>` instance, never detached or restacked, its output the one pure
--- | machine `PUI.Gate.gateStep` that `Acting` gathers with, the keys
--- | enrolled in first-appearance order.
+-- | =>` instance, never detached or restacked, its output gathered as
+-- | `Acting` gathers, the keys enrolled in first-appearance order.
 module Data.Profunctor.Keyed.Accumulating
   ( class Accumulating
   , accumulating

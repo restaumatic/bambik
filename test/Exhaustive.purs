@@ -1,7 +1,7 @@
 -- | Bounded exhaustive checking of the merge laws — every script up to a
 -- | stated length, with a fresh token per event — on the `PUI Effect`
 -- | carrier, and conformance of every effectful gate to the one pure step
--- | (`PUI.Gate`): the `×→×` merge over its labels, the
+-- | (`Test.Gate`): the `×→×` merge over its labels, the
 -- | container action's gather over its keys. Why a bound is a proof here
 -- | and not a sample: doc/observational-semantics.md, "The gate as a Mealy
 -- | machine".
@@ -29,8 +29,8 @@ import Data.Foldable (foldl, for_)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), maybe)
 import Data.Profunctor.Row.RecordToRecord (recordToRecord)
-import Data.Profunctor.Row.RecordToVariant (joined, recordToVariant)
-import Data.Profunctor.Row.VariantToRecord (variantToRecord)
+import Data.Profunctor.Row.RecordToVariant (joined, ownedCases)
+import Data.Profunctor.Row.VariantToRecord (copaired)
 import Data.Profunctor.Row.VariantToVariant (variantToVariant)
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
@@ -40,7 +40,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (PUI, acted)
 import Test.Observing (fromHandles, handles)
-import PUI.Gate (GateInput(..), GateOutput(..), GateState, gateStep, initialGate)
+import Test.Gate (GateInput(..), GateOutput(..), GateState, gateStep, initialGate)
 import Unsafe.Coerce (unsafeCoerce)
 
 data Event = Feed | FeedAgain | FeedOnly1 | FeedNone | Fire1 | Fire2 | Fire3
@@ -430,7 +430,7 @@ rjTwo :: Effect Rig
 rjTwo = do
   a <- rjA
   b <- rjB
-  rig recordFeed (recordToVariant a.p b.p) [ a.fire, b.fire ]
+  rig recordFeed (ownedCases a.p b.p) [ a.fire, b.fire ]
 
 rvThree :: (PUI Effect { s :: Int } (Variant (x :: Int)) -> PUI Effect { s :: Int } (Variant (y :: Int)) -> PUI Effect { s :: Int } (Variant (z :: Int)) -> PUI Effect { s :: Int } (Variant (x :: Int, y :: Int, z :: Int))) -> Effect Rig
 rvThree merge = do
@@ -590,32 +590,32 @@ laws =
         b <- rrB
         rig recordFeed (recordToRecord a.p b.p) [ a.fire, b.fire ]
     , right: rrTwo recordToRecord }
-  , { name: "×→× conformance to PUI.Gate", alphabet: rrAlphabet, len: two, rel: Equal
+  , { name: "×→× conformance to the pure gate", alphabet: rrAlphabet, len: two, rel: Equal
     , left: rrTwo recordToRecord, right: pureGateRR }
   -- +→×
   , { name: "+→× symmetry", alphabet: evAlphabet, len: two, rel: Equal
-    , left: vrTwo variantToRecord, right: vrTwo \a b -> variantToRecord b a }
+    , left: vrTwo copaired, right: vrTwo \a b -> copaired b a }
   , { name: "+→× associativity", alphabet: evAlphabet3, len: three, rel: Equal
-    , left: vrThree \a b c -> variantToRecord (variantToRecord a b) c
-    , right: vrThree \a b c -> variantToRecord a (variantToRecord b c) }
+    , left: vrThree \a b c -> copaired (copaired a b) c
+    , right: vrThree \a b c -> copaired a (copaired b c) }
   , { name: "+→× monotonicity", alphabet: evAlphabet, len: two, rel: Refines
     , left: do
         a <- vrA >>= quieter
         b <- vrB
-        rig case2 (variantToRecord a.p b.p) [ a.fire, b.fire ]
-    , right: vrTwo variantToRecord }
+        rig case2 (copaired a.p b.p) [ a.fire, b.fire ]
+    , right: vrTwo copaired }
   -- ×→+
   , { name: "×→+ symmetry", alphabet: evAlphabet, len: two, rel: Equal
-    , left: rvTwo recordToVariant, right: rvTwo \a b -> recordToVariant b a }
+    , left: rvTwo ownedCases, right: rvTwo \a b -> ownedCases b a }
   , { name: "×→+ associativity", alphabet: evAlphabet3, len: three, rel: Equal
-    , left: rvThree \a b c -> recordToVariant (recordToVariant a b) c
-    , right: rvThree \a b c -> recordToVariant a (recordToVariant b c) }
+    , left: rvThree \a b c -> ownedCases (ownedCases a b) c
+    , right: rvThree \a b c -> ownedCases a (ownedCases b c) }
   , { name: "×→+ monotonicity", alphabet: evAlphabet, len: two, rel: Refines
     , left: do
         a <- rvA >>= quieter
         b <- rvB
-        rig recordFeed (recordToVariant a.p b.p) [ a.fire, b.fire ]
-    , right: rvTwo recordToVariant }
+        rig recordFeed (ownedCases a.p b.p) [ a.fire, b.fire ]
+    , right: rvTwo ownedCases }
 
   -- +→+
   , { name: "+→+ symmetry", alphabet: evAlphabet, len: two, rel: Equal
@@ -630,7 +630,7 @@ laws =
         rig case2 (variantToVariant a.p b.p) [ a.fire, b.fire ]
     , right: vvTwo variantToVariant }
   -- the container action: the same gate, its labels the fed keys
-  , { name: "acted conformance to PUI.Gate (rekeyed per feed)", alphabet: gatherAlphabet, len: two, rel: Equal
+  , { name: "acted conformance to the pure gate (rekeyed per feed)", alphabet: gatherAlphabet, len: two, rel: Equal
     , left: actedRig identity, right: pureGather }
   , { name: "acted monotonicity", alphabet: gatherAlphabet, len: two, rel: Refines
     , left: actedRig quieterP, right: actedRig identity }
@@ -653,7 +653,7 @@ projections =
     , build: do
         a <- rvA >>= traced _.s
         b <- rvB >>= traced _.s
-        r <- rig recordFeed (recordToVariant a.p b.p) [ a.fire, b.fire ]
+        r <- rig recordFeed (ownedCases a.p b.p) [ a.fire, b.fire ]
         pure { rig: r, ins: [ a.ins, b.ins ], owns: [ const true, const true ] } }
   , { name: "+→+ projection (each operand fed its own cases only)", alphabet: evAlphabet, len: two
     , build: do
@@ -665,7 +665,7 @@ projections =
     , build: do
         a <- vrA >>= traced (match { x: identity })
         b <- vrB >>= traced (match { y: identity })
-        r <- rig case2 (variantToRecord a.p b.p) [ a.fire, b.fire ]
+        r <- rig case2 (copaired a.p b.p) [ a.fire, b.fire ]
         pure { rig: r, ins: [ a.ins, b.ins ], owns: [ even, not <<< even ] } }
   ]
 
@@ -676,7 +676,7 @@ run = do
   for_ laws \law -> checkLaw law >>= count
   checkRepetition "×→× repetition (feed-idempotence of the merge)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkAnswer "×→× answer (one untorn release per feed)" rrAlphabet two (rrTwo recordToRecord) >>= count
-  checkArming "×→+ arming (no feed answered within its step)" evAlphabet two (rvTwo recordToVariant) >>= count
+  checkArming "×→+ arming (no feed answered within its step)" evAlphabet two (rvTwo ownedCases) >>= count
   checkArming "×→+ arming over joined emitters" evAlphabet two rjTwo >>= count
   checkRepetition "×→+ repetition (feed-idempotence of the merge, over joined emitters)" rrAlphabet two rjTwo >>= count
   checkRepetition "acted repetition (feed-idempotence of the collection)" [ Feed, FeedAgain, FeedOnly1, Fire1, Fire2 ] two (actedRig identity) >>= count

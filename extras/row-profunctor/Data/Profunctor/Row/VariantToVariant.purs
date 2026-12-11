@@ -37,7 +37,7 @@
 -- | the merge is `m = variantToVariant w1 w2`, inputs owned
 -- | (`OwnedVariantInputs`: exactly one handler per case), outputs **one
 -- | row** every operand is typed at — the **copairing** `[f, g] : A + B ->
--- | C` of the coproduct, as at `+→×`; the shared row is an equality, as
+-- | C` of the coproduct, as at `+→×`; the shared row is an equality (`SharedVariantOutputs`), as
 -- | the `×→×` merge's inputs are (an inclusive union until 2026-10-07).
 -- |
 -- |   1–2. **Repetition, Answer** — not owed. A variant input is
@@ -100,7 +100,7 @@ import Data.Lens.Prism (prism)
 import Data.Maybe (maybe)
 import Data.Profunctor (class Profunctor, dimap)
 import Data.Profunctor.Choice (class Choice, left)
-import Data.Profunctor.Row (class OwnedVariantInputs)
+import Data.Profunctor.Row (class OwnedVariantInputs, class SharedVariantOutputs)
 import Data.Symbol (class IsSymbol)
 import Data.Unit (Unit, unit)
 import Data.Variant (class Contractable, Variant, contract, inj, on)
@@ -110,27 +110,30 @@ import Unsafe.Coerce (unsafeCoerce)
 
 class Profunctor p <= VariantToVariant p where
   variantToVariant
-    :: forall i1 i2 i o i1l i2l
+    :: forall i1 i2 i o1 o2 o i1l i2l
      . OwnedVariantInputs i1 i2 i i1l i2l
-    => p [ | i1 ] [ | o ]
-    -> p [ | i2 ] [ | o ]
+    => SharedVariantOutputs o1 o2 o
+    => p [ | i1 ] [ | o1 ]
+    -> p [ | i2 ] [ | o2 ]
     -> p [ | i ] [ | o ]
 
 bind
-  :: forall p i1 i2 i o i1l i2l
+  :: forall p i1 i2 i o1 o2 o i1l i2l
    . VariantToVariant p
   => OwnedVariantInputs i1 i2 i i1l i2l
-  => p [ | i1 ] [ | o ]
-  -> (p [ | i1 ] [ | o ] -> p [ | i2 ] [ | o ])
+  => SharedVariantOutputs o1 o2 o
+  => p [ | i1 ] [ | o1 ]
+  -> (p [ | i1 ] [ | o1 ] -> p [ | i2 ] [ | o2 ])
   -> p [ | i ] [ | o ]
 bind first cont = variantToVariant first (cont first)
 
 discard
-  :: forall p i1 i2 i o i1l i2l
+  :: forall p i1 i2 i o1 o2 o i1l i2l
    . VariantToVariant p
   => OwnedVariantInputs i1 i2 i i1l i2l
-  => p [ | i1 ] [ | o ]
-  -> (Unit -> p [ | i2 ] [ | o ])
+  => SharedVariantOutputs o1 o2 o
+  => p [ | i1 ] [ | o1 ]
+  -> (Unit -> p [ | i2 ] [ | o2 ])
   -> p [ | i ] [ | o ]
 discard first cont = bind first (\_ -> cont unit)
 

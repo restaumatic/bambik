@@ -170,57 +170,135 @@
 -- | (`toField` under `PUI.derivation`, `toCase` naming the step of
 -- | `stepped` and the edit of `editsOf`) and a case's bare payload is
 -- | handed to a component (`atCase` placing a status face at its case
--- | and an action at the case that starts it). The entry outside the
--- | grid is `splitVariant`, a plain
--- | function rather than a placement: the dispatch the `+→+` merge splits
--- | with.
+-- | and an action at the case that starts it).
 -- |
--- | The merges are the **universal properties of the two tensors**, read
--- | at labelled rows, and that is where each one's sharing comes from:
+-- | **Every merge has one form**, `p i1 o1 -> p i2 o2 -> p i o`: each
+-- | operand at its own input and output, the merge at the whole. What
+-- | relates the three on a side is that side's class, and there are two
+-- | kinds — **owned** (`OwnedVariantInputs`, `OwnedRecordOutputs`: the
+-- | parts are disjoint and the whole is their union) and **shared**
+-- | (`SharedRecordInputs`, `SharedVariantOutputs`: the three are one
+-- | row). A side's kind is decided by its position and its tensor alone,
+-- | never by the shape — a record is shared going in and owned coming
+-- | out, a variant owned going in and shared coming out — so a merge's
+-- | signature is its two sides:
 -- |
 -- | ```
--- | shape  merge                       input    output
--- | -----  --------------------------  -------  ------
--- | ×→×    pairing    ⟨f, g⟩ : C → A×B  shared   owned
--- | ×→+    pairing    ⟨f, g⟩ : C → A×B  shared   owned
--- | +→+    copairing  [f, g] : A+B → C  owned    shared
--- | +→×    copairing  [f, g] : A+B → C  owned    shared
+-- | shape  merge             input    output
+-- | -----  ----------------  -------  ------
+-- | ×→×    recordToRecord    shared   owned
+-- | ×→+    recordToVariant   shared   shared
+-- | +→+    variantToVariant  owned    shared
+-- | +→×    variantToRecord   owned    owned
 -- | ```
 -- |
--- | The **pairing** is the product's: a record can be copied, so every
--- | operand is fed the whole row, and a field has no way to merge two
--- | values, so each has exactly one producer. The **copairing** is the
--- | coproduct's: a case cannot be copied, so each has exactly one handler,
--- | and the target is whatever the handlers agree on, so the output is one
--- | row every operand is typed at — at `+→+` any operand may emit any
--- | case, at `+→×` each operand releases the whole row. `×→+` is the
--- | pairing read at **occurrences**: an emitter's output is not a value
--- | of its variant but the occurrences of its cases over time, and a
--- | record of occurrence sources is one stream of tagged occurrences
--- | (tag each going one way, filter by tag coming back), so the product
--- | of the operands' outputs is the variant of their cases, each case
--- | with exactly one emitter. So a `×` input is shared and a `+` input
--- | owned, always, and the **input decides** the output: every merge has
--- | one shared side and one owned side. `+→×` is the one shape where both
--- | readings type — owned fields completed from retention, or the
--- | copairing — and the library takes the copairing: with owned inputs
--- | one operand runs per occurrence, so owned outputs would need the
--- | sibling's fields retained and a gate to wait on them (it was that
--- | until 2026-10-04).
+-- | A **record input is shared**: a record can be copied, so every
+-- | operand is fed the whole row. A **record output is owned**: a field
+-- | has no way to merge two values, so each has exactly one producer. A
+-- | **variant input is owned**: a case cannot be copied, so each has
+-- | exactly one handler. A **variant output is shared**: the operands
+-- | agree on one row and any of them may emit any of its cases. These
+-- | are also the two positions where an operand may leave the rest of
+-- | its row open — "I read these fields", "I emit these cases" — which
+-- | is how operands overlap without naming each other, the merge's
+-- | equality fixing the tail.
+-- |
+-- | **A block may ask for more than its merge.** Two of the four
+-- | qualified-do blocks are not their shape's merge taken bare:
+-- |
+-- |   * `RecordToVariant.do` is `ownedCases`, the `×→+` merge with its
+-- |     **cases owned** (`OwnedVariantOutputs`): each emitter closed to
+-- |     the cases it emits and injected into their union, a free map. The
+-- |     merge would let two emitters share a case; the block does not, so
+-- |     it lists exactly the events that can occur.
+-- |   * `VariantToRecord.do` is `copaired`, **`+→+`'s merge at a one-case
+-- |     variant**: each fold's release is wrapped as one case, merged
+-- |     over that shared row and unwrapped. A loop's folds are one per
+-- |     event and each releases the step to the whole next model, so they
+-- |     share their output, which `+→×`'s own merge does not allow.
+-- |
+-- | ### The tensor law
+-- |
+-- | The table above is what the four classes carry; this is what a merge
+-- | of a shape **is**. The four shapes have a strength each, the two
+-- | tensors chosen once per side, and a strength puts a component beside
+-- | a bystander `c`. A shape's **tensor** has its strength's type with a
+-- | second component where the bystander stood, **both sides owned**:
+-- |
+-- | ```
+-- | shape  strength   p a b ->              tensor of p a b and p c d
+-- | -----  ---------  --------------------  -------------------------
+-- | ×→×    Strong     p (a × c) (b × c)     p (a × c) (b × d)
+-- | ×→+    Resolving  p (a × c) (b + c)     p (a × c) (b + d)
+-- | +→+    Choice     p (a + c) (b + c)     p (a + c) (b + d)
+-- | +→×    Retaining  p (a + c) (b × c)     p (a + c) (b × d)
+-- | ```
+-- |
+-- | **A shape's merge has its tensor's type, up to free maps and nothing
+-- | else.** The strength says what the merge's type is and which sides it
+-- | may share; it does not build the merge. Two strengths composed
+-- | (`first f >>> second g`) feed one operand what the other lets
+-- | through, which is the merge only on a carrier where the two orders
+-- | agree: on an event carrier that is `+→+` alone, where routing keeps
+-- | no state, and wherever the shape touches a record the merge is the
+-- | carrier's own primitive. There are two free maps: a record is copied (`a → a ×
+-- | a`), and a variant of two equal sides collapses (`a + a → a`). So a
+-- | **record input may be shared** (every operand fed the whole row) and
+-- | a **variant output may be shared** (every operand typed at the one
+-- | row). Nothing is free the other way — two records do not make one,
+-- | and a value does not choose its own case — so a **variant input is
+-- | owned and a record output is owned, always**. Owning is allowed on
+-- | every side; sharing on those two only.
+-- |
+-- | Where sharing is free the shared form and the owned form are one
+-- | merge, each written from the other with `lcmap`/`rmap` alone: the
+-- | pairing is the tensor under the copy, and the tensor is the pairing
+-- | of operands that each read their own part; the copairing is the
+-- | tensor followed by the collapse, and the tensor is the copairing of
+-- | operands that each emit into their own part. An operand typed at an
+-- | open row already does both, which is why the row forms never write
+-- | the projection or the injection.
+-- |
+-- | Read at each shape:
+-- |
+-- |   * `×→×` — the tensor under the copy: input shared, fields owned.
+-- |   * `×→+` — the tensor under the copy, then the collapse: **both
+-- |     sides free**, input and output shared.
+-- |   * `+→+` — the tensor then the collapse: cases owned, output shared.
+-- |   * `+→×` — **no free side**: cases owned in, fields owned out. Its
+-- |     merge is the tensor itself.
+-- |
+-- | The mixed shapes are where the tensor asks the carrier for what plain
+-- | functions lack. At `×→+` something must decide which side answers:
+-- | no map `a × c → b + d` is fair to both operands, and on an event
+-- | carrier **time** decides — whichever source fires. At `+→×` a fed
+-- | case produces only its operand's fields: no map `a + c → b × d`
+-- | exists at all, and **memory** supplies the rest — the merge keeps
+-- | each field's last value and releases the row once every field has
+-- | been heard from, which is what makes `Retaining` a Mealy step.
+-- |
+-- | **Strength and merge.** Each merge has an identity of its own, and
+-- | where it has one the shape's strength is the merge of a component
+-- | with it. At `+→+` it is `Category`'s `identity`, and the two are
+-- | interchangeable: the merge is `left f >>> right g`, and `left f` is
+-- | the merge of `f` and the wire. Wherever the output is a record it is
+-- | a **bystander** — a value the merge knows and never hears from — and
+-- | not the wire, which speaks on every feed and would release a row:
+-- | `first f` is the `×→×` merge of `f` and a bystander, `retain f` the
+-- | `+→×` merge of `f` and one. At `×→+` there is none: the merge
+-- | passes every event at once, and `Resolving` is derived from time.
 -- |
 -- | The constraint vocabulary below spells the two obligations out per
 -- | side — on an **input** side, where each label's value comes from; on
 -- | an **output** side, who may produce it. A shared side is **one row**,
--- | written as one row variable and no class (an operand's business
+-- | its three row variables made one by its class (an operand's business
 -- | functions are typed at that row, guardrails L18; the `+→+` output is
 -- | one row for the same reason, 2026-10-07); ownership is exclusive
--- | (`ExclusiveRows`), and at `×→+` the union `OwnedVariantOutputs`
--- | computes — an emitter is closed to its case, `Cons l a () v`, an
--- | action to its outcomes, so a case two operands emit and a handler for
--- | a case nothing emits are compile errors (the `×→+` output was one
--- | shared row from 2026-10-15 to 2026-11-15). Every shared side is open
--- | on the leaf and closed by the owning side, and a merge signature is
--- | its owned side's bundle and its shared side's one row.
+-- | (`ExclusiveRows`), and in an emitter block the union
+-- | `OwnedVariantOutputs` computes — an emitter is closed to its case,
+-- | `Cons l a () v`, an action to its outcomes, so a case two operands
+-- | emit and a handler for a case nothing emits are compile errors.
+-- | Every shared side is open on the leaf and closed by the owning side.
 -- |
 -- | `Data.Profunctor.Keyed` extends the family one step past rows: rows
 -- | are the finitary μ-free fragment of the container grammar, and `Array`
@@ -267,8 +345,6 @@
 -- |     (runtime tag evidence for variant dispatch), `MergeableRecords`
 -- |     (the **runtime-exactness** evidence the gated merge uses to trim
 -- |     operand emissions to their declared output rows, `exactRow`).
--- |   * **the split** — `splitVariant`, the plain row function the `+→+`
--- |     merge dispatches with (a case into the focus or the background).
 -- |   * **one-sided placements** — every word constraining a single side,
 -- |     so that no shape module needs another's: the closed-singleton
 -- |     halves `atField`/`toField` and `atCase`/`toCase`, and the
@@ -383,12 +459,14 @@
 -- |
 -- | **How `PUI` discharges them.** Input, law 4's first half: broadcast in
 -- | one step at `×`, dispatch to the one owner at `+`. Output: at `×→×`,
--- | where the operands own fields of one row, the gate `PUI.Gate.gateStep`
--- | over the owned field labels as participants — retain each field's
+-- | where the operands own fields of one row, the knowledge gate over
+-- | the owned field labels as participants — retain each field's
 -- | last value, release the row once every owned field is known, once per
--- | step; before that withhold, and **drop** rather than delay; at `+→×`,
--- | where each operand releases the whole shared row, the copairing —
--- | forward each release as it occurs; at `+` passage — each emission
+-- | step; before that withhold, and **drop** rather than delay; at `+→×`
+-- | the same knowledge without the step, a dispatched input feeding one
+-- | operand; in a fold block, where each operand releases the whole
+-- | shared step, the copairing — forward each release as it occurs; at
+-- | `+` passage — each emission
 -- | exits as it occurs, nothing retained. The gate is the one canonical
 -- | way to pair two streams into a stream of pairs, so it appears exactly
 -- | where a row is assembled from several operands — the broadcast merge,
@@ -419,11 +497,12 @@
 -- | `projection +→+`, `monotonicity at +→×`).
 module Data.Profunctor.Row
   ( class ExclusiveRows
-  , splitVariant
   , class DispatchableVariants
   , class MergeableRecords
   , class FieldNames
   , class OwnedVariantInputs
+  , class SharedRecordInputs
+  , class SharedVariantOutputs
   , class OwnedRecordOutputs
   , class OwnedVariantOutputs
   , class DisjointLabels
@@ -451,10 +530,7 @@ import Prelude (identity, (<<<), (<>))
 
 import Data.Profunctor (class Profunctor, lcmap, rmap)
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Either (Either(..))
-import Data.Maybe (Maybe(..))
-import Data.Variant (class Contractable, case_, contract, inj, on)
-import Effect.Exception.Unsafe (unsafeThrow)
+import Data.Variant (case_, inj, on)
 import Data.Variant.Internal (class VariantTags)
 import Prim.Ordering (Ordering, LT, EQ, GT)
 import Prim.Row (class Cons, class Lacks, class Nub, class Union) as Row
@@ -577,17 +653,16 @@ instance (IsSymbol l, RowLabels rest) => RowLabels (RL.Cons l a rest) where
 -- =====================================================================
 --
 -- The four merges' constraints factor exactly by side (guardrails L4;
--- the header above): a shared side is one row variable and no class,
--- runtime label evidence appears only where the merge's action is
--- label-driven (dispatch, union), and each merge signature is its owned
--- side's bundle and its shared side's row:
+-- the header above): runtime label evidence appears only where the
+-- merge's action is label-driven (dispatch, union), and each merge
+-- signature is its two sides' classes:
 --
---   recordToRecord   : one input row `i`  + OwnedRecordOutputs
---   recordToVariant  : one input row `i`  + OwnedVariantOutputs
---   variantToVariant : OwnedVariantInputs + one output row `o`
---   variantToRecord  : OwnedVariantInputs + one output row `o`
+--   recordToRecord   : SharedRecordInputs + OwnedRecordOutputs
+--   recordToVariant  : SharedRecordInputs + SharedVariantOutputs
+--   variantToVariant : OwnedVariantInputs + SharedVariantOutputs
+--   variantToRecord  : OwnedVariantInputs + OwnedRecordOutputs
 --
--- The one repeated variable carries the context's row down into every
+-- A shared side's equality carries the context's row down into every
 -- operand, so an operand's owned evidence (a whole-row editor, a
 -- collection item) never sees an open row.
 --
@@ -598,7 +673,7 @@ instance (IsSymbol l, RowLabels rest) => RowLabels (RL.Cons l a rest) where
 -- a whole one** — differentiated only by what the output side can carry:
 --
 --   * output `×` — one thing, whole: the gated merge batches the broadcast
---     and releases **once** (`steppedFeed` on the carrier), so a feed
+--     and releases **once** (the feed's depth counted on the carrier), so a feed
 --     changing several fields never emits a torn row.
 --   * output `+` — one thing: an operand must not turn a feed into an
 --     occurrence (no synchronous **event** echo), or the pass-through
@@ -609,9 +684,10 @@ instance (IsSymbol l, RowLabels rest) => RowLabels (RL.Cons l a rest) where
 -- broadcast, and exactly one operand answers — nothing to tear, nothing
 -- to duplicate. The input side says whether the obligation exists, the
 -- output side what discharges it; `variantToRecord` separates them:
--- dispatched input, so no broadcast to batch, and a record output each
--- operand releases whole, so nothing to assemble — it neither gates nor
--- retains.
+-- dispatched input, so no broadcast to batch, and owned fields out, so
+-- it keeps each field's last value and releases once every field is
+-- known — it retains and never steps. A fold block (`copaired`) has
+-- neither: each operand releases the whole, so nothing is assembled.
 
 -- =====================================================================
 -- Custom diagnostics
@@ -700,6 +776,23 @@ instance
 instance NoDuplicateLabels rest orig => NoDuplicateLabelsK LT l rest orig
 instance NoDuplicateLabels rest orig => NoDuplicateLabelsK GT l rest orig
 
+-- | A merge's **shared record-input side**: the three rows are one. Every
+-- | operand is fed the merge's whole row — the copy, which is free — and
+-- | the functional dependencies are what type an operand written at an
+-- | open row: knowing any one of the three fixes the others.
+class SharedRecordInputs :: Row Type -> Row Type -> Row Type -> Constraint
+class SharedRecordInputs i1 i2 i | i1 -> i2 i, i2 -> i1 i, i -> i1 i2
+
+instance SharedRecordInputs i i i
+
+-- | A merge's **shared variant-output side**: the three rows are one.
+-- | Every operand is typed at the merge's whole row and may emit any of
+-- | its cases — the collapse, which is free.
+class SharedVariantOutputs :: Row Type -> Row Type -> Row Type -> Constraint
+class SharedVariantOutputs o1 o2 o | o1 -> o2 o, o2 -> o1 o, o -> o1 o2
+
+instance SharedVariantOutputs o o o
+
 -- | A merge's **variant-input side**: every case has exactly one handler
 -- | (disjoint rows), and routing a value to its handler is label-driven —
 -- | `DispatchableVariants` supplies the runtime tags `contract` compares.
@@ -745,8 +838,9 @@ instance
   , MergeableRecords o1 o2 o1l o2l
   ) => OwnedRecordOutputs o1 o2 o o1l o2l
 
--- | A merge's **variant-output side** under the pairing (`×→+`): every
--- | case has exactly one emitter (disjoint rows), and the merged row is
+-- | An **emitter block's** variant-output side (`ownedCases`, the form
+-- | `RecordToVariant.do` is written in; the `×→+` merge itself shares
+-- | its output): every case has exactly one emitter (disjoint rows), and the merged row is
 -- | exactly the cases its operands emit — so a block of emitters lists
 -- | the events that can occur, a case written twice is the detector's
 -- | error, and a handler for a case nothing emits does not unify. No
@@ -778,22 +872,6 @@ instance
 -- =====================================================================
 -- One-sided placements: a word constraining one side lives here
 -- =====================================================================
-
--- | Dispatch a shot into the focused sub-variant or the background — a
--- | plain row function, no profunctor in sight, which is why it sits on the
--- | floor rather than in a shape module; the `+→+` merge splits with it.
-splitVariant
-  :: forall v1 b v
-   . ExclusiveRows v1 b v
-  => Contractable v v1
-  => Contractable v b
-  => [ | v ]
-  -> Either [ | v1 ] [ | b ]
-splitVariant v = case contract v of
-  Just f -> Left f
-  Nothing -> case contract v of
-    Just b -> Right b
-    Nothing -> unsafeThrow "splitVariant: case in neither focus nor background"
 
 -- | Adopt a bare-input component as the reader of input field `l`, the
 -- | rest of the row open: the field is read from whatever record holds it
@@ -866,3 +944,4 @@ else instance
   , Row.Cons l { event :: e, model :: { | r } } () v1
   ) =>
   JoinedCases l r v v1
+

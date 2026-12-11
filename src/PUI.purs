@@ -27,13 +27,15 @@
 -- | applications are written over this module is
 -- | `.claude/skills/developing-bambik-apps/writing.md`.
 -- |
--- | **The gate is a pure machine.** The knowledge gate every product-shaped
--- | output runs on — the `×→×` merge over its owned labels, the container
--- | action's gather over its element keys — is `PUI.Gate.gateStep`, one
--- | total step over a small state in a module with no `Effect`; `driveGate`
--- | below is its whole effectful part (read, step, write, act). That
--- | separation is what lets the merge laws be checked exhaustively rather
--- | than sampled (test/Exhaustive.purs).
+-- | **The knowledge gate is written out.** Every product-shaped output
+-- | — the `×→×` merge over its owned labels, the container action's
+-- | gather over its element keys — keeps what each participant last said
+-- | and releases once all have spoken, once per feed. Each is written in
+-- | place on the core type: the values known, the depth of the feed under
+-- | way and whether a release is due, in refs allocated at registration.
+-- | The pure machine they conform to is the tests' (`Test.Gate`), which
+-- | is what lets the merge laws be checked exhaustively rather than
+-- | sampled (test/Exhaustive.purs).
 module PUI
   ( Action
   , Ocular
@@ -163,7 +165,7 @@ import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn
 import Data.Profunctor.Keyed.Gathering (gathered, gatheredAt, gatheredOf) as Adopters
 import Data.Profunctor.Coresolving (class Coresolving, coresolve)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row.RecordToVariant (class RecordToVariant, recordToVariant)
+import Data.Profunctor.Row.RecordToVariant (class RecordToVariant, ownedCases, recordToVariant)
 import Data.Profunctor.Row (class RowLabels, atCase, exactRow, rowLabels, toCase, toField)
 import Data.String (joinWith, trim)
 import Data.String.CodeUnits (toCharArray)
@@ -179,7 +181,7 @@ import Data.Profunctor.Row.VariantToRecord (class VariantToRecord, unshown)
 import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, focusCase, onCase)
 import Data.Profunctor.Strong (class Strong)
 import Data.Time.Duration (Milliseconds(..))
-import Data.Traversable (for, sequence_, traverse_)
+import Data.Traversable (for, sequence_, traverse, traverse_)
 import Data.Tuple (Tuple(..), fst, snd)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (class Contractable, Variant, case_, contract, inj, on, prj)
@@ -193,7 +195,6 @@ import Effect.Aff (Aff, attempt, delay, error, finally, forkAff, joinFiber, kill
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
-import PUI.Gate (GateInput(..), GateOutput(..), GateState, gateStep, initialGate)
 import Record (get, insert, set) as Record
 import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
 
@@ -909,52 +910,71 @@ looped (PUI p) = PUI $ p <#> \reg prop -> do
     pure leg
 
 -- The four row merges, one instance per shape, in the order of the grid in
--- Data.Profunctor.Row ("The laws"): ×→×, ×→+, +→+, +→×. Only the first
--- gates — the machinery that follows the block, shared with the container
--- action; the other three are routing (+→× the copairing).
+-- Data.Profunctor.Row ("The laws"): ×→×, ×→+, +→+, +→×. The two with a
+-- record output keep what their operands last released; the other two
+-- are routing.
 
 instance Apply m => RecordToRecord (PUI m) where
   recordToRecord p1@(PUI q1) p2@(PUI q2) = PUI ado
     reg1 <- q1
     reg2 <- q2
     in \prop -> do
-      -- the gate over the two operands' owned labels, a starvation guard
-      -- per side. A side owning no field enrols no participant: its only
-      -- possible emission is the informationless {}, so it is born
-      -- satisfied, never starves its sibling and neither opens the gate
-      -- nor re-fires it — `identity @{}`, a silent display and an
-      -- announcing one are indistinguishable as operands
+      -- what each owned label last held, how deep the feed under way is
+      -- nested, and whether a release is due at its end. A side owning no
+      -- field has no label here: its only possible emission is the
+      -- informationless {}, so it never starves its sibling and neither
+      -- opens the merge nor re-fires it — `identity @{}`, a silent display
+      -- and an announcing one are indistinguishable as operands
+      knownRef <- Ref.new Map.empty
+      depthRef <- Ref.new 0
+      dueRef <- Ref.new false
       guard1 <- gateGuard
       guard2 <- gateGuard
-      gate <- newGate (labels1 <> labels2) (prop <<< assembledRow) (mergeReported labels1 labels2 guard1 guard2)
-      leg1 <- reg1 (driveGate gate <<< Contributed <<< fieldsOf labels1 <<< exactRow)
-      leg2 <- reg2 (driveGate gate <<< Contributed <<< fieldsOf labels2 <<< exactRow)
-      -- broadcast in, gate out, one feed one step — the shape's projection
-      -- and preservation laws; the carrier's part is `steppedFeed`, the
-      -- batched broadcast
-      pure \new -> steppedFeed gate ((<>) <$> leg1 new <*> leg2 new)
+      let
+        -- the whole row once every label has been heard from, never torn
+        release = do
+          known <- Ref.read knownRef
+          case traverse (\l -> Tuple l <$> Map.lookup l known) labels of
+            Just fields -> guard1.fed *> guard2.fed *> prop (assembledRow fields)
+            Nothing -> mergeWithheld labels1 labels2 guard1 guard2 (Array.filter (not <<< (_ `Map.member` known)) labels) $> pure unit
+        -- an operand's emission: inside a feed it waits for the feed's
+        -- end, between feeds it releases at once, retain-last
+        contributed fields
+          | Array.null fields = pure (pure unit)
+          | otherwise = do
+              Ref.modify_ (\known -> foldl (\m (Tuple l v) -> Map.insert l v m) known fields) knownRef
+              depth <- Ref.read depthRef
+              if depth > 0 then Ref.write true dueRef $> pure unit else release
+      leg1 <- reg1 (contributed <<< fieldsOf labels1 <<< exactRow)
+      leg2 <- reg2 (contributed <<< fieldsOf labels2 <<< exactRow)
+      -- broadcast in, one release out per feed — the shape's projection
+      -- and preservation laws. A feed provoked by a release only feeds:
+      -- the outermost feed releases
+      pure \new -> do
+        Ref.modify_ (_ + 1) depthRef
+        fed <- (<>) <$> leg1 (same new) <*> leg2 (same new)
+        depth <- Ref.modify (_ - 1) depthRef
+        due <- Ref.read dueRef
+        if depth > 0 || not (due || Array.null labels) then pure fed
+        else Ref.write false dueRef *> ((fed <> _) <$> release)
     where
     labels1 = labelsOf p1
     labels2 = labelsOf p2
+    labels = labels1 <> labels2
 
 instance Applicative m => RecordToVariant (PUI m) where
   -- broadcast in, passage out — the shape's projection law. A variant
-  -- output has nothing to gate, and each operand owns its cases, so an
-  -- emission enters the merged row as it is: the merge is a bare pass-through and
+  -- output has nothing to gate and every operand is typed at the one
+  -- row, so an emission leaves as it is: the merge is a bare pass-through and
   -- the one-thing-per-feed obligation falls on the operands (the answer
   -- law at ×→+, arming); hence `Applicative m`: no state here.
   recordToVariant (PUI p1) (PUI p2) = PUI ado
     reg1 <- p1
     reg2 <- p2
     in \prop -> do
-      leg1 <- reg1 (prop <<< widened)
-      leg2 <- reg2 (prop <<< widened)
-      pure \new -> leg1 new <> leg2 new
-    where
-    -- an operand's case in the merged row: a variant carries its one tag,
-    -- and `OwnedVariantOutputs` makes the merged row the operands' union
-    widened :: forall v1 v. [ | v1 ] -> [ | v ]
-    widened = unsafeCoerce
+      leg1 <- reg1 (prop <<< same)
+      leg2 <- reg2 (prop <<< same)
+      pure \new -> leg1 (same new) <> leg2 (same new)
 
 -- dispatch in, passage out — the shape's projection law: no
 -- broadcast, so nothing to step; a variant out, so nothing to gate. Hence
@@ -964,82 +984,48 @@ instance Applicative m => VariantToVariant (PUI m) where
     reg1 <- p1
     reg2 <- p2
     in \prop -> do
-      leg1 <- reg1 prop
-      leg2 <- reg2 prop
+      leg1 <- reg1 (prop <<< same)
+      leg2 <- reg2 (prop <<< same)
       pure \v -> foldMap leg1 (contract v :: Maybe _) <> foldMap leg2 (contract v :: Maybe _)
 
 instance Applicative m => VariantToRecord (PUI m) where
-  -- the copairing: an occurrence is dispatched to the one operand owning
-  -- its case, and whatever either operand releases is the whole row, so it
-  -- is forwarded as it comes — no gate, nothing retained
-  variantToRecord (PUI p1) (PUI p2) = PUI ado
-    reg1 <- p1
-    reg2 <- p2
+  -- dispatch in, owned fields out: a case reaches the one operand owning
+  -- it, whose emission takes its fields' places; the whole row leaves once
+  -- every field has been heard from, retain-last
+  variantToRecord p1@(PUI q1) p2@(PUI q2) = PUI ado
+    reg1 <- q1
+    reg2 <- q2
     in \prop -> do
-      leg1 <- reg1 prop
-      leg2 <- reg2 prop
+      knownRef <- Ref.new Map.empty
+      let
+        release = do
+          known <- Ref.read knownRef
+          maybe (pure (pure unit)) (prop <<< assembledRow) (traverse (\l -> Tuple l <$> Map.lookup l known) labels)
+        contributed fields
+          | Array.null fields = pure (pure unit)
+          | otherwise = do
+              Ref.modify_ (\known -> foldl (\m (Tuple l v) -> Map.insert l v m) known fields) knownRef
+              release
+      leg1 <- reg1 (contributed <<< fieldsOf labels1 <<< exactRow)
+      leg2 <- reg2 (contributed <<< fieldsOf labels2 <<< exactRow)
       pure \v -> foldMap leg1 (contract v :: Maybe _) <> foldMap leg2 (contract v :: Maybe _)
+    where
+    labels1 = labelsOf p1
+    labels2 = labelsOf p2
+    labels = labels1 <> labels2
 
--- The gate the `×→×` merge and the container action share: the pure
--- machine is `PUI.Gate`; this is its runner, then the record merge's
--- enrolment of its owned labels as its participants (the
--- collection's enrolment of its keys is `actedWith`, with the reconciler).
+-- A shared side's three types are one (`SharedRecordInputs`,
+-- `SharedVariantOutputs`), which an instance body cannot
+-- read off the constraint: the value passes as it is.
+same :: forall a b. a -> b
+same = unsafeCoerce
 
--- | The rendered output labels of an operand, read off its type: a
--- | `RowToList` over its output row, resolved from the operand value rather
--- | than from a named `RowList` variable, which is what lets the two
--- | record-output merges be written directly as instance methods (an
--- | instance member cannot restate the class signature, so the method's
 -- | `RowList` variables are not in scope in its body).
 labelsOf :: forall m a r rl. RowToList r rl => RowLabels rl => PUI m a { | r } -> Array String
 labelsOf _ = rowLabels (Proxy @rl)
 
--- | The gate as run: the pure machine's state in one `Ref`, the
--- | downstream continuation a release goes to, and `told`, shown every
--- | output for diagnostics (a record merge arms its starvation guards on
--- | `Withheld` and traces it; the collection traces it). Allocated at the
--- | registration of whatever it gates. `k` is the participant key — a
--- | field label, an element key — and `v` the slot, never inspected.
-type Gate k v =
-  { state :: Ref.Ref (GateState k v)
-  , release :: Array (Tuple k v) -> Effect (Aff Unit)
-  , told :: GateOutput k v -> Effect Unit
-  }
-
-newGate :: forall k v. Ord k => Array k -> (Array (Tuple k v) -> Effect (Aff Unit)) -> (GateOutput k v -> Effect Unit) -> Effect (Gate k v)
-newGate order release told = { state: _, release, told } <$> Ref.new (initialGate order)
-
--- | One transition of the gate machine (`PUI.Gate.gateStep`), run: read the
--- | state, step, write the new state **before** acting on the output — so a
--- | re-entrant feed provoked by the release sees the post-release state —
--- | then act: a `Released` vector goes to the downstream continuation, and
--- | what it left running comes back as the step's answer — complete when
--- | the step released nothing. This is the whole of the effectful part of
--- | the gate: everything decided is decided in the pure step.
-driveGate :: forall k v. Ord k => Gate k v -> GateInput k v -> Effect (Aff Unit)
-driveGate gate input = do
-  s <- Ref.read gate.state
-  let Tuple s' out = gateStep s input
-  Ref.write s' gate.state
-  gate.told out
-  case out of
-    Released kvs -> gate.release kvs
-    _ -> pure (pure unit)
-
--- | Bracket a feed as one gate step: `StepBegun`, the feed, `StepEnded`.
--- | Contributions landing inside the brackets are held and released once at
--- | the end, so a feed changing several fields emits one whole row and a
--- | reconcile whose elements echo gathers one whole vector (closure, at
--- | every gated shape). Steps nest: a re-entrant feed provoked by a release
--- | only feeds, and the outermost `StepEnded` releases.
-steppedFeed :: forall k v. Ord k => Gate k v -> Effect (Aff Unit) -> Effect (Aff Unit)
-steppedFeed gate feed = do
-  _ <- driveGate gate StepBegun
-  fed <- feed
-  (fed <> _) <$> driveGate gate StepEnded
-
--- | A field's value on its way through the gate: stored under its label and
--- | re-attached at release, never inspected — the machine's `v` here.
+-- | A field's value held by the record merge: stored under its label and
+-- | re-attached at release, never inspected.
 data Field
 
 assembledRow :: forall r. Array (Tuple String Field) -> { | r }
@@ -1048,28 +1034,24 @@ assembledRow = unsafeCoerce <<< foldl (\r (Tuple l v) -> unsafeSet l v r) {}
 fieldsOf :: forall r. Array String -> { | r } -> Array (Tuple String Field)
 fieldsOf labels r = labels <#> \l -> Tuple l (unsafeGet l r)
 
--- | What a record merge does with its gate's output beyond the release
--- | itself: a release marks both starvation guards fed; a withheld
--- | contribution is traced and arms the guard of the side that has spoken,
--- | naming the fields the gate still waits for (handed to the sink as data,
--- | so the browser can point at their stamped host elements).
-mergeReported
+-- | A contribution the record merge withholds: traced, and the guard of
+-- | the side that has spoken armed, naming the fields still waited for
+-- | (handed to the sink as data, so the browser can point at their stamped
+-- | host elements).
+mergeWithheld
   :: Array String
   -> Array String
   -> { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
   -> { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
-  -> GateOutput String Field
+  -> Array String
   -> Effect Unit
-mergeReported labels1 labels2 guard1 guard2 = case _ of
-  Released _ -> guard1.fed *> guard2.fed
-  Withheld missing -> do
-    tr ("merge ×→×: contribution withheld (fields " <> renderFieldNames missing <> " not heard from yet)") missing
-    armSpoken missing labels1 guard1
-    armSpoken missing labels2 guard2
-  Quiet -> pure unit
+mergeWithheld labels1 labels2 guard1 guard2 missing = do
+  tr ("merge ×→×: contribution withheld (fields " <> renderFieldNames missing <> " not heard from yet)") missing
+  armSpoken labels1 guard1
+  armSpoken labels2 guard2
   where
   -- the side that spoke owns fields and none of them is missing
-  armSpoken missing labels guard =
+  armSpoken labels guard =
     when (not (Array.null labels) && not (Array.any (_ `elem` missing) labels)) $
       guard.blocked (starving (renderFieldNames labels) (renderFieldNames missing)) missing
   starving mine sibling = "×→× merge: emissions dropped for 3s — the operand producing " <> mine
@@ -2033,7 +2015,7 @@ running overlap run (PUI slot) = PUI do
 -- | (`stepped silent ≈ identity`); **landing** — a step released outside a
 -- | feed leaves as the step of the row last fed.
 stepped :: forall m r. Applicative m => PUI m { | r } ({ | r } -> { | r }) -> PUI m { | r } { | r }
-stepped path = landed $ rmap (on (Proxy @"fed") (const identity) (on (Proxy @"step") identity case_)) $ recordToVariant
+stepped path = landed $ rmap (on (Proxy @"fed") (const identity) (on (Proxy @"step") identity case_)) $ ownedCases
   (toCase @"fed" (rmap (const {}) identity) :: PUI m { | r } [ fed :: {} ])
   (toCase @"step" path :: PUI m { | r } [ step :: { | r } -> { | r } ])
 
@@ -2418,28 +2400,42 @@ dispatchedWith hooks prop = do
     e <- ensureInstance hooks onEmit indexRef orderRef k
     e.feed a
 
--- The accumulate mode: the gather gate over the keys seen so far
--- (`PUI.Gate`, run by `driveGate` as `actedWith` runs it), enrolled in
--- first-appearance order. A feed is one step: it enrols its key if new,
--- feeds the one instance, and the step's single release is the whole keyed
--- vector once every key's element has spoken; between feeds each element
--- emission contributes its slot and the gate re-releases the whole,
--- retain-last. The key is enrolled before its instance is built, so an
--- element speaking at registration finds its participant.
+-- The accumulate mode: the keyed vector over the keys seen so far, in
+-- first-appearance order, each element's last emission kept. A feed is
+-- one step: it enrols its key if new, feeds the one instance, and
+-- releases the whole vector at its end once every key's element has
+-- spoken; between feeds an element's emission takes its slot and the
+-- whole is released again, retain-last. The key is enrolled before its
+-- instance is built, so an element speaking at registration finds its
+-- slot.
 accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> ((Array (Tuple k b)) -> Effect (Aff Unit)) -> Effect ((Tuple k a) -> Effect (Aff Unit))
 accumulatedWith hooks prop = do
-  gate <- newGate [] prop case _ of
-    Withheld missing -> tr "accumulated: vector withheld (elements not heard from yet)" missing
-    _ -> pure unit
+  keysRef <- Ref.new []
+  knownRef <- Ref.new Map.empty
+  depthRef <- Ref.new 0
   indexRef <- Ref.new Map.empty
   orderRef <- Ref.new []
-  let onEmit k b = driveGate gate (Contributed [ Tuple k b ])
-  pure \(Tuple k a) -> steppedFeed gate do
-    index <- Ref.read indexRef
-    keys <- map _.key <$> Ref.read orderRef
-    _ <- driveGate gate (Rekeyed (if Map.member k index then keys else keys <> [ k ]))
+  let
+    release = do
+      keys <- Ref.read keysRef
+      known <- Ref.read knownRef
+      case traverse (\k -> Tuple k <$> Map.lookup k known) keys of
+        Just vector -> prop vector
+        Nothing -> tr "accumulated: vector withheld (elements not heard from yet)" (Array.filter (not <<< (_ `Map.member` known)) keys) $> pure unit
+    onEmit k b = do
+      keys <- Ref.read keysRef
+      if not (k `elem` keys) then pure (pure unit)
+      else do
+        Ref.modify_ (Map.insert k b) knownRef
+        depth <- Ref.read depthRef
+        if depth > 0 then pure (pure unit) else release
+  pure \(Tuple k a) -> do
+    Ref.modify_ (_ + 1) depthRef
+    Ref.modify_ (\keys -> if k `elem` keys then keys else keys <> [ k ]) keysRef
     e <- ensureInstance hooks onEmit indexRef orderRef k
-    e.feed a
+    fed <- e.feed a
+    depth <- Ref.modify (_ - 1) depthRef
+    if depth > 0 then pure fed else (fed <> _) <$> release
 
 -- Look up the instance for a runtime case, instantiating it on first
 -- appearance and wiring its emissions through `onEmit` over its own key.
@@ -2532,30 +2528,52 @@ actingGuarded busyRef act = do
   busy <- Ref.read busyRef
   if busy then pure (pure unit) else act
 
--- The gather mode: the record gate at runtime labels (`PUI.Gate`, run by
--- `driveGate` exactly as the merges run it). A feed is one step: it rekeys
--- the gate to the fed key sequence — survivors keep their retained slot,
--- entrants are unknown, leavers are forgotten — then reconciles, and the
--- step's single release gathers the whole vector once every element has
--- spoken: `[]` releases `[]`, survivors re-release from retained slots
--- without waiting, and an echo provoked *during* the reconcile (an element
--- answering its feed, per the record-echo protocol) lands but cannot gather
--- a half-updated vector (the wire-law test in test/Main.purs; conformance
--- to the pure step over every script in test/Exhaustive.purs). Between
--- feeds each element emission contributes its one slot and the gate
--- re-releases the whole, retain-last. Rekeying precedes the reconcile so
--- that an entrant's echo finds its participant enrolled.
+-- The gather mode: the record merge's knowledge at runtime keys, each
+-- element's last emission kept under its key. A feed is one step: the
+-- fed key sequence becomes the vector's — survivors keep their slot,
+-- entrants are unknown, leavers are forgotten — then the reconcile, and
+-- one release at the step's end gathers the whole vector once every
+-- element has spoken: `[]` releases `[]`, survivors re-release from kept
+-- slots without waiting, and an echo provoked *during* the reconcile (an
+-- element answering its feed, per the record-echo protocol) lands but
+-- cannot gather a half-updated vector (the wire-law test in
+-- test/Main.purs; conformance to the pure step over every script in
+-- test/Exhaustive.purs). Between feeds an element's emission takes its
+-- slot and the whole is released again, retain-last. The keys are set
+-- before the reconcile so that an entrant's echo finds its slot.
 actedWith :: forall k a b node. Ord k => Hooks a b node -> ((Array (Tuple k b)) -> Effect (Aff Unit)) -> Effect ((Array (Tuple k a)) -> Effect (Aff Unit))
 actedWith hooks prop = do
-  gate <- newGate [] prop case _ of
-    Withheld missing -> tr "acted: vector withheld (elements not heard from yet)" missing
-    _ -> pure unit
+  keysRef <- Ref.new []
+  membersRef <- Ref.new Set.empty
+  knownRef <- Ref.new Map.empty
+  depthRef <- Ref.new 0
   entriesRef <- Ref.new []
   busyRef <- Ref.new false
-  let onEmit k b = driveGate gate (Contributed [ Tuple k b ])
-  pure \items -> actingGuarded busyRef $ steppedFeed gate do
-    _ <- driveGate gate (Rekeyed (map fst items))
-    reconcileKeyed hooks onEmit busyRef entriesRef items
+  let
+    release = do
+      keys <- Ref.read keysRef
+      known <- Ref.read knownRef
+      case traverse (\k -> Tuple k <$> Map.lookup k known) keys of
+        Just vector -> prop vector
+        Nothing -> tr "acted: vector withheld (elements not heard from yet)" (Array.filter (not <<< (_ `Map.member` known)) keys) $> pure unit
+    onEmit k b = do
+      members <- Ref.read membersRef
+      if not (Set.member k members) then pure (pure unit)
+      else do
+        Ref.modify_ (Map.insert k b) knownRef
+        depth <- Ref.read depthRef
+        if depth > 0 then pure (pure unit) else release
+  pure \items -> actingGuarded busyRef do
+    let
+      keys = map fst items
+      members = Set.fromFoldable keys
+    Ref.modify_ (_ + 1) depthRef
+    Ref.write keys keysRef
+    Ref.write members membersRef
+    Ref.modify_ (Map.filterKeys (_ `Set.member` members)) knownRef
+    fed <- reconcileKeyed hooks onEmit busyRef entriesRef items
+    depth <- Ref.modify (_ - 1) depthRef
+    if depth > 0 then pure fed else (fed <> _) <$> release
 
 -- The forward (collapsed) mode: element emissions exit onto the shared
 -- channel as they happen; nothing gates.

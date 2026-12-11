@@ -5,8 +5,10 @@
 -- |     co-strength is `Data.Profunctor.Coretaining`, their optics
 -- |     `Data.Lens.Reel` and `Data.Lens.Coreel`; none mentions a row, so
 -- |     none lives here.
--- |   * **shape class** — `VariantToRecord`, the binary **merge**, with
--- |     its qualified-do sugar (`bind`/`discard`).
+-- |   * **shape class** — `VariantToRecord`, the binary **merge** (cases
+-- |     owned in, fields owned out). Its qualified-do sugar
+-- |     (`bind`/`discard`) is not it but `copaired`, the fold block's
+-- |     merge: `+→+`'s merge at a one-case variant.
 -- |   * **free functions** — over `Category`: `unshown @l` (the faceless
 -- |     leaf owning case `l`, the status a silent fold opens with). The
 -- |     fold itself is `PUI`'s, an optic over its status. No strength or
@@ -20,7 +22,7 @@
 -- | a component `w :: p [ | v ] o` is a **fold** of occurrences into
 -- | the record, or a **status** — a fold with a face, or one that releases
 -- | nothing and so is typed at every output like the silent component;
--- | the merge is `m = variantToRecord w1 w2`,
+-- | a block of them is merged by `m = copaired w1 w2`,
 -- | inputs owned (`OwnedVariantInputs`), the output **shared** — one type
 -- | every operand releases, a record row or, for an application's folds
 -- | on `PUI`, the **step** to the next row (`model -> model`, which
@@ -52,21 +54,34 @@
 -- |      one owner per occurrence and that owner releases a whole row, so
 -- |      nothing is ever assembled from two operands.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
--- |      `variantToRecord w1 w2 ⊑ variantToRecord w1' w2`.
+-- |      `copaired w1 w2 ⊑ copaired w1' w2`.
 -- |
 -- | On `PUI`: dispatch in, passage out — each operand's release exits as
 -- | it occurs, nothing retained, no gate, no step (`Applicative m`
--- | suffices, as at `+→+`). The outputs were once owned and the merge
--- | gated like `×→×` (2026-10-04); with a loop's folds one per case, each
--- | releasing its step to the next model, the shared output is the honest
--- | type and the copairing the honest mechanism. Releasing on every
+-- | suffices: it is the `+→+` instance). With a loop's folds one per
+-- | case, each releasing its step to the next model, the shared output is
+-- | the honest type and the copairing the honest mechanism. Releasing on every
 -- | occurrence is the fold's choice (no row needs `Eq`), not a law; a
 -- | merge silent on an occurrence has an operand that chose not to
 -- | release — a status. Probes carry law and shape in test/Main.purs; 3, 4
 -- | and 6 run over every script to a bound in test/Exhaustive.purs.
+-- |
+-- | ## The merge itself
+-- |
+-- | `variantToRecord w1 w2` is the shape's tensor, with **no shared
+-- | side**: an occurrence reaches the one operand owning its case, that
+-- | operand releases the fields it owns, and the merge completes the row
+-- | from what it remembers of the others. On `PUI` it keeps each field's
+-- | last value and releases the whole row once every field has been heard
+-- | from, withholding before; an operand owning no field contributes
+-- | nothing. `Retaining`'s `retain f` is this merge of `f` and a
+-- | bystander. It is not for a loop's folds — a fold that has not fired
+-- | has released nothing, and two folds commonly write one field — which
+-- | is why their block is `copaired`. Probes in test/Main.purs.
 module Data.Profunctor.Row.VariantToRecord
   ( class VariantToRecord
   , variantToRecord
+  , copaired
   , bind
   , discard
   , unshown
@@ -74,32 +89,55 @@ module Data.Profunctor.Row.VariantToRecord
   where
 
 import Control.Category (class Category, identity)
-import Data.Profunctor (class Profunctor, lcmap)
-import Data.Profunctor.Row (class OwnedVariantInputs)
+import Data.Profunctor (class Profunctor, lcmap, rmap)
+import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs)
+import Data.Variant (case_, inj, on)
+import Type.Proxy (Proxy(..))
+import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, variantToVariant)
 import Data.Function (const)
 import Data.Unit (Unit, unit)
 import Prim.Row (class Cons)
 
 class Profunctor p <= VariantToRecord p where
   variantToRecord
-    :: forall i1 i2 i o i1l i2l
+    :: forall i1 i2 i o1 o2 o i1l i2l o1l o2l
      . OwnedVariantInputs i1 i2 i i1l i2l
-    => p [ | i1 ] o
-    -> p [ | i2 ] o
-    -> p [ | i ] o
+    => OwnedRecordOutputs o1 o2 o o1l o2l
+    => p [ | i1 ] { | o1 }
+    -> p [ | i2 ] { | o2 }
+    -> p [ | i ] { | o }
+
+-- | The fold block's merge: `+→+`'s copairing at a **one-case variant**.
+-- | Each operand's release is wrapped as the case `released`, the
+-- | operands are merged over that shared one-case row, and the case is
+-- | unwrapped — a one-case variant is its payload, so both maps are free.
+copaired
+  :: forall p i1 i2 i o i1l i2l
+   . VariantToVariant p
+  => OwnedVariantInputs i1 i2 i i1l i2l
+  => p [ | i1 ] o
+  -> p [ | i2 ] o
+  -> p [ | i ] o
+copaired a b = rmap unwrapped (variantToVariant (rmap wrapped a) (rmap wrapped b))
+  where
+  wrapped :: o -> [ released :: o ]
+  wrapped = inj (Proxy @"released")
+
+  unwrapped :: [ released :: o ] -> o
+  unwrapped = on (Proxy @"released") identity case_
 
 bind
   :: forall p i1 i2 i o i1l i2l
-   . VariantToRecord p
+   . VariantToVariant p
   => OwnedVariantInputs i1 i2 i i1l i2l
   => p [ | i1 ] o
   -> (p [ | i1 ] o -> p [ | i2 ] o)
   -> p [ | i ] o
-bind first cont = variantToRecord first (cont first)
+bind first cont = copaired first (cont first)
 
 discard
   :: forall p i1 i2 i o i1l i2l
-   . VariantToRecord p
+   . VariantToVariant p
   => OwnedVariantInputs i1 i2 i i1l i2l
   => p [ | i1 ] o
   -> (Unit -> p [ | i2 ] o)

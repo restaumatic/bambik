@@ -19,8 +19,8 @@ import Data.Lens.Coshutter (coshutter)
 import Data.Profunctor.Coresolving (coresolve)
 import Data.Profunctor.Coretaining (coretain)
 import Data.Profunctor.Row.RecordToRecord (focusField, recordToRecord, onField)
-import Data.Profunctor.Row.VariantToRecord (variantToRecord)
-import Data.Profunctor.Row.RecordToVariant (joined, recordToVariant)
+import Data.Profunctor.Row.VariantToRecord (copaired, variantToRecord)
+import Data.Profunctor.Row.RecordToVariant (joined, ownedCases)
 import Data.Profunctor.Row.VariantToVariant (focusCase, onCase, onCases, variantToVariant)
 import Data.Tuple (Tuple(..), fst)
 import Data.Time.Duration (Milliseconds(..))
@@ -268,7 +268,7 @@ main = do
   -- latest contribution winning (the copairing of the coproduct)
   do
     outs <- Ref.new ([] :: Array { n :: Int })
-    m <- handles (rmap (_ $ { n: 5 }) (variantToRecord
+    m <- handles (rmap (_ $ { n: 5 }) (copaired
       (fold @"A" (\r -> r { n = r.n + 1 }) :: PUI Effect [ "A" :: {} ] ({ n :: Int } -> { n :: Int }))
       (fold @"B" (\r -> r { n = r.n * 2 }) :: PUI Effect [ "B" :: {} ] ({ n :: Int } -> { n :: Int }))))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -447,7 +447,7 @@ main = do
     p1 <- Ref.new Nothing
     p2 <- Ref.new Nothing
     outs <- Ref.new ([] :: Array {})
-    m <- handles (variantToRecord (probe p1 :: PUI Effect [ x :: Unit ] {}) (probe p2 :: PUI Effect [ y :: Unit ] {}))
+    m <- handles (copaired (probe p1 :: PUI Effect [ x :: Unit ] {}) (probe p2 :: PUI Effect [ y :: Unit ] {}))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.x unit)
     m.toUser (.y unit)
@@ -478,7 +478,7 @@ main = do
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-    m <- handles (variantToRecord
+    m <- handles (copaired
       (probe p1Prop :: PUI Effect [ x :: Unit ] { a :: Int, b :: String })
       (probe p2Prop :: PUI Effect [ y :: Unit ] { a :: Int, b :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -750,7 +750,7 @@ main = do
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ x :: Int, y :: String ])
-    m <- handles (recordToVariant
+    m <- handles (ownedCases
       (probeIO ins1 p1Prop :: PUI Effect { a :: Int } [ x :: Int ])
       (probeIO ins2 p2Prop :: PUI Effect { a :: Int } [ y :: String ]))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -1385,6 +1385,30 @@ main = do
     Ref.read outsR >>= \expected -> Ref.read outsL >>= assertEqual "seeded +→× retraction: boundary emits alike" expected
     Ref.read insL >>= assertEqual "seeded +→× retraction: the script reached g" [ 1, 2 ]
 
+  -- The +→× merge itself (`variantToRecord`): cases owned in, fields owned
+  -- out. An occurrence reaches the one operand owning its case; a release
+  -- takes its fields' places, and the whole row leaves once every field
+  -- has been heard from, retain-last.
+  do
+    insA <- Ref.new ([] :: Array Int)
+    insB <- Ref.new ([] :: Array String)
+    propA <- Ref.new Nothing
+    propB <- Ref.new Nothing
+    outs <- Ref.new ([] :: Array { x :: Int, y :: String })
+    m <- handles (variantToRecord (atCase @"a" (probeIO insA propA) :: PUI Effect [ a :: Int ] { x :: Int }) (atCase @"b" (probeIO insB propB) :: PUI Effect [ b :: String ] { y :: String }))
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser (inj (Proxy @"a") 1)
+    m.toUser (inj (Proxy @"b") "one")
+    Ref.read insA >>= assertEqual "variantToRecord/dispatch: the first operand is fed its case only" [ 1 ]
+    Ref.read insB >>= assertEqual "variantToRecord/dispatch: the second operand is fed its case only" [ "one" ]
+    Ref.read outs >>= assertEqual "variantToRecord: a feed releases nothing" []
+    fire propA { x: 10 }
+    Ref.read outs >>= assertEqual "variantToRecord: withheld before every field is heard from" []
+    fire propB { y: "p" }
+    Ref.read outs >>= assertEqual "variantToRecord: the whole row once every field is known" [ { x: 10, y: "p" } ]
+    fire propA { x: 11 }
+    Ref.read outs >>= assertEqual "variantToRecord: a release keeps the other operand's last fields" [ { x: 10, y: "p" }, { x: 11, y: "p" } ]
+
   -- Why seeded, the +→× raw half: coretain (retain g) passes feeds but
   -- retain's gate withholds every emission — the resume only emissions could
   -- trigger never arrives.
@@ -1574,8 +1598,8 @@ main = do
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
         fire p1Prop { a: 1, b: "s" } *> fire p2Prop { a: 1, b: "t" } *> fire p1Prop { a: 2, b: "t" }
         Ref.read outs
-    ab <- run variantToRecord
-    ba <- run \p1 p2 -> variantToRecord p2 p1
+    ab <- run copaired
+    ba <- run \p1 p2 -> copaired p2 p1
     assertEqual "+→× symmetry: boundary streams agree under either operand order" ab ba
     assertEqual "+→× symmetry: the script's stream" [ { a: 1, b: "s" }, { a: 1, b: "t" }, { a: 2, b: "t" } ] ab
 
@@ -1602,8 +1626,8 @@ main = do
         cs <- Ref.read cIns
         os <- Ref.read outs
         pure { as, bs, cs, os }
-    l <- run \a b c -> variantToRecord (variantToRecord a b) c
-    r <- run \a b c -> variantToRecord a (variantToRecord b c)
+    l <- run \a b c -> copaired (copaired a b) c
+    r <- run \a b c -> copaired a (copaired b c)
     assertEqual "+→× associativity: dispatch and forwarding agree" l r
     assertEqual "+→× associativity: the script's streams"
       { as: [ .x 1 ], bs: [ .y 2 ], cs: [ .z 3 ]
@@ -1625,8 +1649,8 @@ main = do
         m.toUser { s: 1 }
         fire p2Prop (.y 2) *> fire p1Prop (.x 1) *> fire p3Prop (.z 3)
         Ref.read outs
-    l <- run \a b c -> recordToVariant (recordToVariant a b) c
-    r <- run \a b c -> recordToVariant a (recordToVariant b c)
+    l <- run \a b c -> ownedCases (ownedCases a b) c
+    r <- run \a b c -> ownedCases a (ownedCases b c)
     assertEqual "×→+ associativity: broadcast and owned exits agree" l r
     assertEqual "×→+ associativity: the script's stream" [ .y 2, .x 1, .z 3 ] l
 
@@ -1845,7 +1869,7 @@ main = do
     bIns <- Ref.new ([] :: Array [ r :: Int ])
     bProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int })
-    m <- handles (variantToRecord
+    m <- handles (copaired
       (echoProbe (\v -> { a: match { l: identity } v }) aIns aProp)
       (echoProbe (\v -> { a: match { r: (_ * 100) } v }) bIns bProp))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -1922,7 +1946,7 @@ main = do
         gProp <- Ref.new Nothing
         rProp <- Ref.new Nothing
         outs <- Ref.new ([] :: Array [ x :: Int, y :: String ])
-        m <- handles (recordToVariant (q (probe gProp :: PUI Effect { a :: Int } [ x :: Int ])) (probe rProp :: PUI Effect { a :: Int } [ y :: String ]))
+        m <- handles (ownedCases (q (probe gProp :: PUI Effect { a :: Int } [ x :: Int ])) (probe rProp :: PUI Effect { a :: Int } [ y :: String ]))
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
         m.toUser { a: 0 }
         fire gProp (.x 1)
@@ -1963,7 +1987,7 @@ main = do
         bIns <- Ref.new ([] :: Array [ y :: String ])
         bProp <- Ref.new Nothing
         outs <- Ref.new ([] :: Array { a :: Int })
-        m <- handles (variantToRecord
+        m <- handles (copaired
           (q (echoProbe (match { x: \n -> { a: n } }) aIns aProp :: PUI Effect [ x :: Int ] { a :: Int }))
           (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -2052,7 +2076,7 @@ main = do
     bIns <- Ref.new ([] :: Array [ y :: String ])
     bProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int })
-    m <- handles (variantToRecord
+    m <- handles (copaired
       (echoProbe (match { x: \n -> { a: n } }) aIns aProp :: PUI Effect [ x :: Int ] { a :: Int })
       (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -2066,7 +2090,7 @@ main = do
     Ref.read aIns >>= assertEqual "repetition +→×: the owner was stepped twice" [ .x 1, .x 1 ]
     sProp <- Ref.new Nothing
     outsS <- Ref.new ([] :: Array { a :: Int })
-    mS <- handles (variantToRecord
+    mS <- handles (copaired
       (probe sProp :: PUI Effect [ z :: Unit ] { a :: Int })
       (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
     mS.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsS
@@ -2085,8 +2109,8 @@ main = do
         m.toUser { s: 1 }
         fire p1Prop (.x 1) *> fire p2Prop (.y "e") *> fire p1Prop (.x 2)
         Ref.read outs
-    ab <- run recordToVariant
-    ba <- run \p1 p2 -> recordToVariant p2 p1
+    ab <- run ownedCases
+    ba <- run \p1 p2 -> ownedCases p2 p1
     assertEqual "×→+ symmetry: boundary streams agree under either operand order" ab ba
     assertEqual "×→+ symmetry: the script's stream" [ .x 1, .y "e", .x 2 ] ab
 
@@ -2118,7 +2142,7 @@ main = do
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ x :: Int, y :: String ])
-    m <- handles (recordToVariant (probe p1Prop :: PUI Effect { s :: Int } [ x :: Int ]) (probe p2Prop :: PUI Effect { s :: Int } [ y :: String ]))
+    m <- handles (ownedCases (probe p1Prop :: PUI Effect { s :: Int } [ x :: Int ]) (probe p2Prop :: PUI Effect { s :: Int } [ y :: String ]))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { s: 0 }
     fire p1Prop (.x 1) *> fire p2Prop (.y "e") *> fire p1Prop (.x 2)
@@ -2152,7 +2176,7 @@ main = do
     ins2 <- Ref.new ([] :: Array { s :: Int })
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
-    m <- handles (recordToVariant (probeIO ins1 p1Prop :: PUI Effect { s :: Int } [ x :: Int ]) (probeIO ins2 p2Prop :: PUI Effect { s :: Int } [ y :: String ]))
+    m <- handles (ownedCases (probeIO ins1 p1Prop :: PUI Effect { s :: Int } [ x :: Int ]) (probeIO ins2 p2Prop :: PUI Effect { s :: Int } [ y :: String ]))
     m.fromUser \_ -> pure unit
     m.toUser { s: 1 }
     fire p1Prop (.x 1) *> fire p2Prop (.y "e")
@@ -2174,7 +2198,7 @@ main = do
     ins2 <- Ref.new ([] :: Array [ y :: String ])
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
-    m <- handles (variantToRecord (probeIO ins1 p1Prop :: PUI Effect [ x :: Int ] { a :: Int }) (probeIO ins2 p2Prop :: PUI Effect [ y :: String ] { a :: Int }))
+    m <- handles (copaired (probeIO ins1 p1Prop :: PUI Effect [ x :: Int ] { a :: Int }) (probeIO ins2 p2Prop :: PUI Effect [ y :: String ] { a :: Int }))
     m.fromUser \_ -> pure unit
     m.toUser (.x 1) *> m.toUser (.y "b")
     fire p1Prop { a: 1 } *> fire p2Prop { a: 3 } *> fire p1Prop { a: 2 }

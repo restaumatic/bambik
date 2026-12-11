@@ -54,9 +54,9 @@
 -- | The instance is the carrier's: `PUI` holds the shared keyed reconciler
 -- | and a generic `Hosting m node =>` instance. The gather gate is the
 -- | record merges' knowledge gate with the labels supplied at runtime —
--- | the one pure machine `PUI.Gate.gateStep`, enrolled with the fed keys
--- | and rekeyed per feed, the empty law its zero-participant release;
--- | conformance to the step over every script to a bound is
+-- | written out in `PUI`'s `actedWith` over the fed keys, rekeyed per
+-- | feed, the empty law its zero-participant release; conformance to the
+-- | pure step (the tests' `Test.Gate`) over every script to a bound is
 -- | test/Exhaustive.purs.
 module Data.Profunctor.Keyed.Acting
   ( class Acting

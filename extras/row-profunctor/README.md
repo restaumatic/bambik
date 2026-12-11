@@ -71,7 +71,7 @@ knowing before cutting a package:
    `extras/lenses` use no row sugar at all — positional `Tuple`/`Either`
    only — so they are fork-independent outright.)
 
-Meanwhile `src/` holds the carrier and its vocabularies — `PUI`, `PUI.Gate`,
+Meanwhile `src/` holds the carrier and its vocabularies — `PUI`,
 `PUI.Web`, `PUI.Web.*` — so the split already reads: **`src/` is the UI
 library, `extras/` is the general algebra it stands on.**
 

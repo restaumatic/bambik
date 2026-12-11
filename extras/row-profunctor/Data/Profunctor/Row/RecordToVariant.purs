@@ -4,8 +4,10 @@
 -- |     instances only, no `(->)`): a loop/iteration step. Its co-strength
 -- |     is `Data.Profunctor.Coresolving`, their optics `Data.Lens.Shutter`
 -- |     and `Data.Lens.Coshutter`; none mentions a row, so none lives here.
--- |   * **shape class** — `RecordToVariant`, the binary **merge**, with its
--- |     qualified-do sugar (`bind`/`discard`). It carries no unit, like the
+-- |   * **shape class** — `RecordToVariant`, the binary **merge**
+-- |     (input shared, output shared), and `ownedCases`, that merge with
+-- |     its cases owned, which the qualified-do sugar (`bind`/`discard`)
+-- |     is written in. It carries no unit, like the
 -- |     other merge classes; this one, which no wire reaches, is the
 -- |     carrier's silent component, named by no class.
 -- |   * **free functions** — over `Strong`: `joined` (a source's cases
@@ -19,11 +21,15 @@
 -- |
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
 -- | a component `w :: p { | i } [ | o ]` is an **emitter** fed a row;
--- | the merge is `m = recordToVariant w1 w2`, inputs shared (one row
--- | `i`: both operands fed the merge's whole row), outputs owned (each
--- | operand is closed to the cases it emits and the merged row is
--- | exactly their union, `OwnedVariantOutputs`: an emitter owns the case
--- | its label names, an action its outcomes). It is the **pairing**,
+-- | the merge is `recordToVariant w1 w2`, inputs shared
+-- | (`SharedRecordInputs`, one row `i`: both operands fed the merge's
+-- | whole row) and outputs shared (`SharedVariantOutputs`, one row every
+-- | operand is typed at). An emitter block is written in the stricter
+-- | `m = ownedCases w1 w2`, the merge with its **cases owned** (each
+-- | operand is closed to the cases it emits, injected into the merged
+-- | row, which is exactly their union, `OwnedVariantOutputs`: an emitter
+-- | owns the case its label names, an action its outcomes), and the laws
+-- | below are read at `m`. It is the **pairing**,
 -- | read at occurrences: an emitter's output is the occurrences of its
 -- | cases over time, and a record of occurrence sources is one stream
 -- | of tagged occurrences, so the product of the operands' outputs is
@@ -51,7 +57,7 @@
 -- |      feed changes neither; neither answers it, so neither does their
 -- |      passage.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
--- |      `recordToVariant w1 w2 ⊑ recordToVariant w1' w2`.
+-- |      `ownedCases w1 w2 ⊑ ownedCases w1' w2`.
 -- |
 -- | On `PUI`: broadcast in, passage out — each emission exits as it
 -- | occurs, nothing retained, no state (`Applicative m` suffices). Law 2
@@ -81,6 +87,7 @@
 module Data.Profunctor.Row.RecordToVariant
   ( class RecordToVariant
   , recordToVariant
+  , ownedCases
   , joined
   , bind
   , discard
@@ -89,8 +96,8 @@ module Data.Profunctor.Row.RecordToVariant
 
 import Control.Category (identity)
 import Data.Lens.Lens (lens)
-import Data.Profunctor (class Profunctor)
-import Data.Profunctor.Row (class JoinedCases, class OwnedVariantOutputs)
+import Data.Profunctor (class Profunctor, rmap)
+import Data.Profunctor.Row (class JoinedCases, class OwnedVariantOutputs, class SharedRecordInputs, class SharedVariantOutputs)
 import Data.Profunctor.Strong (class Strong)
 import Data.Unit (Unit, unit)
 import Data.Variant.Internal (VariantRep(..))
@@ -98,27 +105,46 @@ import Unsafe.Coerce (unsafeCoerce)
 
 class Profunctor p <= RecordToVariant p where
   recordToVariant
-    :: forall i o1 o2 o o1l o2l
-     . OwnedVariantOutputs o1 o2 o o1l o2l
-    => p { | i } [ | o1 ]
-    -> p { | i } [ | o2 ]
+    :: forall i1 i2 i o1 o2 o
+     . SharedRecordInputs i1 i2 i
+    => SharedVariantOutputs o1 o2 o
+    => p { | i1 } [ | o1 ]
+    -> p { | i2 } [ | o2 ]
     -> p { | i } [ | o ]
 
-bind
-  :: forall p i o1 o2 o o1l o2l
+-- | The merge with its **cases owned**: each operand closed to the cases
+-- | it emits, injected into the union — the form an emitter block is
+-- | written in, for what ownership checks.
+ownedCases
+  :: forall p i1 i2 i o1 o2 o o1l o2l
    . RecordToVariant p
   => OwnedVariantOutputs o1 o2 o o1l o2l
-  => p { | i } [ | o1 ]
-  -> (p { | i } [ | o1 ] -> p { | i } [ | o2 ])
+  => SharedRecordInputs i1 i2 i
+  => p { | i1 } [ | o1 ]
+  -> p { | i2 } [ | o2 ]
   -> p { | i } [ | o ]
-bind first cont = recordToVariant first (cont first)
+ownedCases a b = recordToVariant (rmap widened a) (rmap widened b)
+  where
+  widened :: forall v1. [ | v1 ] -> [ | o ]
+  widened = unsafeCoerce
+
+bind
+  :: forall p i1 i2 i o1 o2 o o1l o2l
+   . RecordToVariant p
+  => OwnedVariantOutputs o1 o2 o o1l o2l
+  => SharedRecordInputs i1 i2 i
+  => p { | i1 } [ | o1 ]
+  -> (p { | i1 } [ | o1 ] -> p { | i2 } [ | o2 ])
+  -> p { | i } [ | o ]
+bind first cont = ownedCases first (cont first)
 
 discard
-  :: forall p i o1 o2 o o1l o2l
+  :: forall p i1 i2 i o1 o2 o o1l o2l
    . RecordToVariant p
   => OwnedVariantOutputs o1 o2 o o1l o2l
-  => p { | i } [ | o1 ]
-  -> (Unit -> p { | i } [ | o2 ])
+  => SharedRecordInputs i1 i2 i
+  => p { | i1 } [ | o1 ]
+  -> (Unit -> p { | i2 } [ | o2 ])
   -> p { | i } [ | o ]
 discard first cont = bind first (\_ -> cont unit)
 

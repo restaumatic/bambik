@@ -97,7 +97,7 @@
 -- | ## The merge at `×→×`
 -- |
 -- | The four merge laws of Data.Profunctor.Row read here, for
--- | `m = recordToRecord w1 w2`, inputs shared (one row `i`: both
+-- | `m = recordToRecord w1 w2`, inputs shared (`SharedRecordInputs`, one row `i`: both
 -- | operands are fed the merge's whole row), outputs owned
 -- | (`OwnedRecordOutputs`) — the **pairing** `⟨f, g⟩ : C -> A × B` of the
 -- | product:
@@ -117,7 +117,8 @@
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `recordToRecord w1 w2 ⊑ recordToRecord w1' w2`.
 -- |
--- | On `PUI`: broadcast in one step, gate out (`PUI.Gate.gateStep`) — the
+-- | On `PUI`: broadcast in one step, gate out (written out in the
+-- | instance; the pure step it conforms to is the tests' `Test.Gate`) — the
 -- | participants are the owned field labels, each retaining its last
 -- | value; the merge releases once every owned field is known, withholds
 -- | and drops before. An operand owning no field enrols nothing, so it is
@@ -148,7 +149,7 @@ import Control.Category (identity)
 import Data.Lens.Lens (lens)
 import Data.Lens.Record (prop)
 import Data.Profunctor (class Profunctor, dimap)
-import Data.Profunctor.Row (class OwnedRecordOutputs)
+import Data.Profunctor.Row (class OwnedRecordOutputs, class SharedRecordInputs)
 import Data.Profunctor.Strong (class Strong, first)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Tuple (Tuple(..))
@@ -163,27 +164,30 @@ import Unsafe.Coerce (unsafeCoerce)
 
 class Profunctor p <= RecordToRecord p where
   recordToRecord
-    :: forall i o1 o2 o o1l o2l
+    :: forall i1 i2 i o1 o2 o o1l o2l
      . OwnedRecordOutputs o1 o2 o o1l o2l
-    => p { | i } { | o1 }
-    -> p { | i } { | o2 }
+    => SharedRecordInputs i1 i2 i
+    => p { | i1 } { | o1 }
+    -> p { | i2 } { | o2 }
     -> p { | i } { | o }
 
 bind
-  :: forall p i o1 o2 o o1l o2l
+  :: forall p i1 i2 i o1 o2 o o1l o2l
    . RecordToRecord p
   => OwnedRecordOutputs o1 o2 o o1l o2l
-  => p { | i } { | o1 }
-  -> (p { | i } { | o1 } -> p { | i } { | o2 })
+  => SharedRecordInputs i1 i2 i
+  => p { | i1 } { | o1 }
+  -> (p { | i1 } { | o1 } -> p { | i2 } { | o2 })
   -> p { | i } { | o }
 bind first cont = recordToRecord first (cont first)
 
 discard
-  :: forall p i o1 o2 o o1l o2l
+  :: forall p i1 i2 i o1 o2 o o1l o2l
    . RecordToRecord p
   => OwnedRecordOutputs o1 o2 o o1l o2l
-  => p { | i } { | o1 }
-  -> (Unit -> p { | i } { | o2 })
+  => SharedRecordInputs i1 i2 i
+  => p { | i1 } { | o1 }
+  -> (Unit -> p { | i2 } { | o2 })
   -> p { | i } { | o }
 discard first cont = bind first (\_ -> cont unit)
 

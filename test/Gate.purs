@@ -1,10 +1,11 @@
--- | The knowledge gate as a **pure Mealy machine** — the one piece of the
--- | carrier the record-output laws are really about, separated from the
--- | `Ref`s and callbacks that run it so that it can be reasoned about,
--- | enumerated and ported verbatim. This module imports no `Effect`:
--- | everything in it is a total function over a small state.
+-- | The knowledge gate as a **pure Mealy machine** — the specification
+-- | the carrier's product-shaped outputs conform to. `PUI` writes its gates
+-- | out on the core type, in refs (`recordToRecord`, `actedWith`); this is
+-- | what they are checked against, script by script, in
+-- | test/Exhaustive.purs. This module imports no `Effect`: everything in
+-- | it is a total function over a small state.
 -- |
--- | One machine serves every product-shaped output the carrier gates. Its
+-- | One machine describes every product-shaped output the carrier gates. Its
 -- | **participants** are keys — the owned *field labels* of the record
 -- | merge (`recordToRecord`), the element *keys* of the
 -- | container action (`acted`) — each holding one slot, and the gate
@@ -55,7 +56,7 @@
 -- | participants have never spoken: the emission is dropped, not delayed
 -- | (the named `Strong` deviation), and the missing keys are handed back so
 -- | the runner can name what the gate waits for. `Quiet` — nothing to say.
-module PUI.Gate
+module Test.Gate
   ( GateState
   , GateInput(..)
   , GateOutput(..)
