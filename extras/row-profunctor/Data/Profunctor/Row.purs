@@ -302,12 +302,17 @@
 -- | answered: a feed releases when **every** owning operand answered it,
 -- | so beside the wire, which always answers, the release is `f`'s to
 -- | give or withhold, as under `first`. The mixed shapes have no such
--- | operand: no part of a row is at once a record's and a variant's
--- | empty one, so there a unit and a residual are different things —
--- | `retain f` is the `+→×` merge of `f` and a **bystander**, a value
--- | the merge knows and never hears from, which no component is; at
--- | `×→+` the merge passes every event at once, and `Resolving` is
--- | derived from time.
+-- | unit: no row is at once a record's and a variant's empty one. Their
+-- | residual operand is the wire at a **one-label** row, where a variant
+-- | and a record are both their payload (`[ k :: c ] ≅ c ≅ { k :: c }`).
+-- | At `+→×` it is a lawful operand — a variant input owes nothing — and
+-- | `retain f` is the merge of `f` beside it, on `PUI` literally: a
+-- | release the merge's own release provoked (the wire echoing a resume
+-- | fed back from downstream) is only known, as at `×→×` a feed's answer
+-- | waits for the feed. At `×→+` that wire answers every feed with a
+-- | case, which the shape's answer law forbids, so no component is the
+-- | residual there; the merge passes every event at once, and
+-- | `Resolving` is derived from time.
 -- |
 -- | The constraint vocabulary below spells the two obligations out per
 -- | side — on an **input** side, where each label's value comes from; on

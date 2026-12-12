@@ -9,10 +9,10 @@
 -- |   * **The strength**, `Retaining` (`Data.Profunctor.Retaining`, `PUI`
 -- |     instances only): `p a b -> p (Either a c) (Tuple b c)`, a Mealy
 -- |     step receiving one case at a time and remembering the rest. It is
--- |     the merge of `f` and a **bystander**, an operand known to the
--- |     merge and never heard from — the nearest this shape has to a
--- |     residual operand, since no component can be one; what it needs
--- |     beyond plain functions is memory, which the merge supplies.
+-- |     the merge of `f` beside the **wire at a one-label row**, where a
+-- |     variant and a record are both their payload — the residual
+-- |     operand, as `identity` is the diagonals'; what it needs beyond
+-- |     plain functions is memory, which the merge supplies.
 -- |
 -- | A loop's folds share their output — each releases the step to the
 -- | whole next model — which this merge does not allow, so the fold
@@ -86,7 +86,9 @@
 -- | from what it remembers of the others. On `PUI` it keeps each field's
 -- | last value and releases the whole row once every field has been heard
 -- | from, withholding before; an operand owning no field contributes
--- | nothing; `retain f` is it with a bystander (above). It is not for a
+-- | nothing; a contribution provoked by its own release (a resume fed
+-- | back from downstream) is only known, never released again; `retain
+-- | f` is it beside the one-label wire (above). It is not for a
 -- | loop's folds — a fold that has not fired
 -- | has released nothing, and two folds commonly write one field — which
 -- | is why their block is `copaired`. Probes in test/Main.purs.

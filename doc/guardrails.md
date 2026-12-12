@@ -376,12 +376,15 @@ where it started none.
   Checkable form: `grep -rEn "^import Data\.Profunctor\.(Strong|Choice)\b"
   src/ demo/ extras/*/Data/Profunctor/` is empty. The ecosystem's optics
   belong to plain functions, outside the library.
-  The mixed shapes have no residual operand a component can be:
-  `retain f` is the `+→×` merge of `f` and a bystander (known to the
-  merge, never heard from), `×→+` has none, and the wire MUST NOT be
-  taken for either.
+  At the mixed shapes the residual operand is the wire at a
+  **one-label** row, where a variant and a record are both their
+  payload. At `+→×` it is lawful, and `PUI`'s `retain f` MUST be the
+  merge of `f` beside it, never a body of its own. At `×→+` that wire
+  answers every feed with a case, which the shape's answer law forbids,
+  so `×→+` has none and the wire MUST NOT be taken for one there.
 - The `+→×` merge, `variantToRecord`, keeps each field's last value and
-  withholds until every field has been heard from. It is the shape's
+  withholds until every field has been heard from; a contribution its
+  own release provoked is only known, never released again. It is the shape's
   tensor and it is not for folds: a fold that has not fired has released
   nothing. Fold blocks MUST stay on `copaired`.
 - Merge operands' emissions MUST be runtime-exact: trimmed to their

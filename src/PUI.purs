@@ -168,7 +168,7 @@ import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn
 import Data.Profunctor.Keyed.Gathering (gathered, gatheredAt, gatheredOf) as Adopters
 import Data.Profunctor.Coresolving (class Coresolving, coresolve)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, ownedCases, recordToRecord, rowLabels, toCase, toField, unshown, variantToVariant)
+import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, ownedCases, recordToRecord, rowLabels, toCase, toField, unshown, variantToRecord, variantToVariant)
 import Data.String (joinWith, trim)
 import Data.String.CodeUnits (toCharArray)
 import Data.Int (fromString) as Int
@@ -986,21 +986,31 @@ instance Applicative m => VariantToVariant (PUI m) where
 instance Applicative m => VariantToRecord (PUI m) where
   -- dispatch in, owned fields out: a case reaches the one operand owning
   -- it, whose emission takes its fields' places; the whole row leaves once
-  -- every field has been heard from, retain-last
+  -- every field has been heard from, retain-last. A contribution its own
+  -- release provoked (a resume fed back from downstream) is only known:
+  -- beside the wire, which echoes it, a component is its own `retain`
   variantToRecord p1@(PUI q1) p2@(PUI q2) = PUI ado
     reg1 <- q1
     reg2 <- q2
     in \prop -> do
       knownRef <- Ref.new Map.empty
+      releasingRef <- Ref.new false
       let
         release = do
           known <- Ref.read knownRef
-          maybe (pure (pure unit)) (prop <<< assembledRow) (traverse (\l -> Tuple l <$> Map.lookup l known) labels)
+          case traverse (\l -> Tuple l <$> Map.lookup l known) labels of
+            Nothing -> pure (pure unit)
+            Just fields -> do
+              Ref.write true releasingRef
+              released <- prop (assembledRow fields)
+              Ref.write false releasingRef
+              pure released
         contributed fields
           | Array.null fields = pure (pure unit)
           | otherwise = do
               Ref.modify_ (\known -> foldl (\m (Tuple l v) -> Map.insert l v m) known fields) knownRef
-              release
+              releasing <- Ref.read releasingRef
+              if releasing then pure (pure unit) else release
       leg1 <- reg1 (contributed <<< fieldsOf labels1 <<< exactRow)
       leg2 <- reg2 (contributed <<< fieldsOf labels2 <<< exactRow)
       pure \v -> foldMap leg1 (contract v :: Maybe _) <> foldMap leg2 (contract v :: Maybe _)
@@ -1098,25 +1108,22 @@ resolveFor millis (PUI p) = PUI $ p <#> \reg prop -> do
     Ref.write (Just c) cRef
     leg a
 
--- | The Mealy step: a fresh `Left a` feeds the inner UI component, a `Right c`
--- | (re)places the retained state. When the inner UI component emits `b`, the
--- | output pairs it with the retained `c` — and is **withheld until a `c`
--- | has arrived** (a `Tuple b c` with unknown `c` would be a fabrication),
--- | mirroring the knowledge-gated record merges.
-instance Functor m => Retaining (PUI m) where
-  retain (PUI p) = PUI $ p <#> \reg prop -> do
-    cRef <- Ref.new Nothing
-    guard <- gateGuard
-    leg <- reg \b -> Ref.read cRef >>= case _ of
-      Nothing -> do
-        guard.blocked "Retaining.retain: emissions dropped for 3s — the retained state was never fed (no state-case input arrived), so the gate cannot complete a Tuple. Prime the state channel: seed the state case (`seeded`); an application loop closes at its record junction instead (`looped`)." []
-        tr "Retaining.retain: emission withheld (state unprimed)" b $> pure unit
-      Just c -> prop $ Tuple b c
-    pure case _ of
-      Left a -> leg a
-      Right c -> do
-        guard.fed
-        Ref.write (Just c) cRef $> pure unit
+-- | The Mealy step, **the `+→×` merge beside the wire**: `f` owns the
+-- | case `fresh` and the field it releases, the wire at a one-label row —
+-- | where a variant and a record are both their payload — owns `resumed`,
+-- | the residual operand as `identity` is the diagonals'. A `Right c`
+-- | replaces the state and an emission `b` of `f` the output, and each
+-- | releases `Tuple b c` with the other half last known — withheld until
+-- | both have been heard from (a `Tuple` with an unknown half would be a
+-- | fabrication). A resume provoked by the release itself is only known,
+-- | which is what makes the seeded retraction exact.
+instance Applicative m => Retaining (PUI m) where
+  retain f = dimap cased paired $ variantToRecord
+    (dimap (on (Proxy @"fresh") identity case_) { fresh: _ } f)
+    (dimap (on (Proxy @"resumed") identity case_) { resumed: _ } identity)
+    where
+    cased = either (inj (Proxy @"fresh")) (inj (Proxy @"resumed"))
+    paired { fresh, resumed } = Tuple fresh resumed
 
 
 --------------------------------------------------------------------------------

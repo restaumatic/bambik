@@ -1295,6 +1295,27 @@ main = do
     Ref.read outsR >>= \expected -> Ref.read outsL >>= assertEqual "seeded +→× retraction: boundary emits alike" expected
     Ref.read insL >>= assertEqual "seeded +→× retraction: the script reached g" [ 1, 2 ]
 
+  -- Retaining is the +→× merge beside the wire: each half is withheld
+  -- until the other has been heard from, the first emission remembered;
+  -- a resume after an emission releases it with the new state, and an
+  -- emission releases with the state last resumed.
+  do
+    ins <- Ref.new ([] :: Array Int)
+    gProp <- Ref.new Nothing
+    outs <- Ref.new ([] :: Array (Tuple String Boolean))
+    m <- handles (retain (probeIO ins gProp :: PUI Effect Int String))
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser (Left 1)
+    fire gProp "early"
+    Ref.read outs >>= assertEqual "retain: an emission before any state is withheld" []
+    m.toUser (Right true)
+    Ref.read outs >>= assertEqual "retain: the first resume releases the remembered emission" [ Tuple "early" true ]
+    fire gProp "b"
+    Ref.read outs >>= assertEqual "retain: an emission releases with the state last resumed" [ Tuple "early" true, Tuple "b" true ]
+    m.toUser (Right false)
+    Ref.read outs >>= assertEqual "retain: a resume releases the last emission with the new state" [ Tuple "early" true, Tuple "b" true, Tuple "b" false ]
+    Ref.read ins >>= assertEqual "retain: only a fresh input reaches the component" [ 1 ]
+
   -- The +→× merge itself (`variantToRecord`): cases owned in, fields owned
   -- out. An occurrence reaches the one operand owning its case; a release
   -- takes its fields' places, and the whole row leaves once every field
