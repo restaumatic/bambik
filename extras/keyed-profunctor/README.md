@@ -34,7 +34,8 @@ read and write one field of a record. Its imports are:
 
 - [`extras/structural`](../structural), for the structural `Ord` the label
   forms supply for a key, so no instance is asked of its type;
-- [`extras/row-profunctor`](../row-profunctor)'s two diagonal merge classes,
+- [`extras/row-profunctor`](../row-profunctor)'s two diagonal merge classes
+  (`Data.Profunctor.Row`),
   for the stored forms that keep what they were fed: the strength is the merge
   beside the wire (`focusField` for `actedAt`, `focusCase` for `dispatchedOn`,
   the record merge for `actedOf` and `actedWithin`);

@@ -54,14 +54,13 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Data.Newtype (un)
 import PUI (Ocular, PUI(..), recordToRecordLeaf, statusOver, eventLeaf)
-import Data.Profunctor.Row.RecordToRecord (focusField)
+import Data.Profunctor.Row (focusCase, focusField)
 import PUI.Web.HTML (div, h5, label, span)
 import PUI.Web.HTML (body, mounted, option) as HTML
 import PUI.Web (chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=))
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
 import Data.Variant (inj)
-import Data.Profunctor.Row.VariantToVariant (focusCase)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 
 -- Implementation notes — the reference above is the contract.

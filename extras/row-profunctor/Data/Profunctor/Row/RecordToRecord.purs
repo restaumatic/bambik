@@ -19,15 +19,14 @@
 -- | fields the block computes from the row put beside it (a feed of `r`
 -- | the block answers with `d` releases `Record.union d r`; a field the
 -- | row already has is a compile error), under `PUI.introduced`,
--- | `supplied` and `derived`. The one word this module adds is that
--- | strength at one label, `focusField` (the field lens,
--- | `Data.Lens.Record.prop` at a carrier of the merge rather than of
--- | `Strong`, which `PUI` does not instantiate). The rest of the shape
--- | lives where it is not this shape's to coin: the co-strength `Costrong`
--- | ties the knot, which at this shape is the carrier's whole-row
--- | `looped`; the one-sided halves `atField`/`toField` and `settled` are
--- | on the floor (`Data.Profunctor.Row`), where `focusField @l ≈ toField
--- | @l <<< atField @l` at the closed singleton.
+-- | `supplied` and `derived`. The strength at one label is `focusField`
+-- | (the field lens, `Data.Lens.Record.prop` at a carrier of the merge
+-- | rather than of `Strong`, which `PUI` does not instantiate), and at
+-- | the closed singleton `focusField @l ≈ toField @l <<< atField @l`. The
+-- | class, the merge and the words are stated in `Data.Profunctor.Row`;
+-- | this module is the shape's reading and its block form,
+-- | `RecordToRecord.do`. The co-strength `Costrong` ties the knot, which
+-- | at this shape is the carrier's whole-row `looped`.
 -- |
 -- | ## What the shape models
 -- |
@@ -142,32 +141,13 @@
 -- | with 5's two clauses, run over every script to a bound in
 -- | test/Exhaustive.purs.
 module Data.Profunctor.Row.RecordToRecord
-  ( class RecordToRecord
-  , recordToRecord
-  , bind
+  ( bind
   , discard
-  , focusField
   )
   where
 
-import Control.Category (class Category, identity)
-import Data.Profunctor (class Profunctor, dimap, rmap)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class SharedRecordInputs)
-import Data.Symbol (class IsSymbol)
-import Data.Function (($))
+import Data.Profunctor.Row (class OwnedRecordOutputs, class RecordToRecord, class SharedRecordInputs, recordToRecord)
 import Data.Unit (Unit, unit)
-import Prim.Row (class Cons)
-import Record (get, set) as Record
-import Type.Proxy (Proxy(..))
-
-class (Profunctor p, Category p) <= RecordToRecord p where
-  recordToRecord
-    :: forall i1 i2 i o1 o2 o o1l o2l
-     . OwnedRecordOutputs o1 o2 o o1l o2l
-    => SharedRecordInputs i1 i2 i
-    => p { | i1 } { | o1 }
-    -> p { | i2 } { | o2 }
-    -> p { | i } { | o }
 
 bind
   :: forall p i1 i2 i o1 o2 o o1l o2l
@@ -188,22 +168,3 @@ discard
   -> (Unit -> p { | i2 } { | o2 })
   -> p { | i } { | o }
 discard first cont = bind first (\_ -> cont unit)
-
--- | The strength at one label: a component over field `l`'s value lifted
--- | to the whole row, every other field carried past it — the merge of
--- | the component, reading `l` and owning a field of its own, with the
--- | wire owning the fed row, the two re-joined by setting `l`. Its
--- | release is the merge's: a feed is answered when the component answers
--- | it, and an emission between feeds leaves with the row last fed. Law:
--- | at the closed singleton `focusField @l ≈ toField @l <<< atField @l`.
-focusField
-  :: forall @l p a a' b r r'
-   . RecordToRecord p
-  => IsSymbol l
-  => Cons l a b r
-  => Cons l a' b r'
-  => p a a'
-  -> p { | r } { | r' }
-focusField w = rmap (\o -> Record.set (Proxy @l) o.focus o.rest) $ recordToRecord
-  (dimap (Record.get (Proxy @l)) { focus: _ } w)
-  (rmap { rest: _ } identity)

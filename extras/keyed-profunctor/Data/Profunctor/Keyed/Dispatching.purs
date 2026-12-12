@@ -43,7 +43,7 @@ import Prelude
 
 import Data.Profunctor (class Profunctor, dimap, lcmap)
 import Data.Profunctor.Keyed (keyRestored, keyed)
-import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, focusCase)
+import Data.Profunctor.Row (class VariantToVariant, focusCase)
 import Data.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple)

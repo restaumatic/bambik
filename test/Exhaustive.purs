@@ -30,10 +30,7 @@ import Data.Array as Array
 import Data.Foldable (foldl, for_)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), maybe)
-import Data.Profunctor.Row.RecordToRecord (recordToRecord)
-import Data.Profunctor.Row.RecordToVariant (joined, ownedCases)
-import Data.Profunctor.Row.VariantToRecord (copaired)
-import Data.Profunctor.Row.VariantToVariant (variantToVariant)
+import Data.Profunctor.Row (copaired, joined, ownedCases, recordToRecord, variantToVariant)
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
 import Effect (Effect, foreachE)

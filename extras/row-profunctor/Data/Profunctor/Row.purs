@@ -57,31 +57,38 @@
 -- | classes.
 -- |
 -- | What makes such a profunctor a row profunctor is the structure its
--- | shape supports: for each shape, a **merge** combining two profunctors
+-- | shape supports: for each shape a **merge** combining two profunctors
 -- | over labelled rows into one over the combined row, symmetric and
 -- | associative (*The laws*) — every shape a commutative semigroup on
--- | labelled rows, written with qualified-do (`RecordToRecord.do`), the
--- | labels of the merged output exactly the labels the operands own.
+-- | labelled rows, the labels of the merged output exactly the labels the
+-- | operands own.
 -- |
--- | Around each merge sit the functions that place a profunctor **into** a
--- | row. A function lives where the sides it constrains do: one
--- | constraining both sides in its shape's module, one constraining a
--- | single side here on the floor, and a shape module imports another
--- | only where one shape's strength is another's merge (`joined`, the
--- | record merge at `×→+`). The four shape modules' functions, by role:
+-- | **This module is the algebra; the shape modules are its syntax.** The
+-- | four merge classes, the constraint vocabulary their sides are stated
+-- | in, and every word built on them are here. Each shape module,
+-- | `Data.Profunctor.Row.RecordToRecord` and its three siblings, holds
+-- | that shape's reading — what it models, the laws read at it — and its
+-- | block form, `bind`/`discard`, so that `RecordToRecord.do` writes the
+-- | merge as a block: a qualified `do` finds its `bind` by module, the
+-- | one reason a shape is a module.
+-- |
+-- | ## The words
+-- |
+-- | Beside the merges, by role and shape:
 -- |
 -- | ```
--- | shape        focus       unit     retention
--- | -----------  ----------  -------  -----------------
--- | p {|a} {|b}  focusField
--- | p [|a] [|b]  focusCase
--- | p {|a} [|b]                       joined
--- | p [|a] {|b}              unshown
+-- | shape        focus       unit     retention  block
+-- | -----------  ----------  -------  ---------  ----------------
+-- | p {|a} {|b}  focusField                      recordToRecord
+-- | p [|a] [|b]  focusCase                       variantToVariant
+-- | p {|a} [|b]                       joined     ownedCases
+-- | p [|a] {|b}              unshown             copaired
 -- | ```
 -- |
--- | This is **every function the four shape modules export** beside their
--- | merge, its `do` sugar and the one-label strength (`focusField`,
--- | `focusCase`), and each empty cell is a fact:
+-- | and, constraining one side only, the halves `atField`/`toField` and
+-- | `atCase`/`toCase` (*The single-label grid*) and `settled`, a
+-- | normalization of a stage's output row by a function of it. Each empty
+-- | cell is a fact:
 -- |
 -- |   * **focus** — the pure shapes' strength at one label, written over
 -- |     the merge: `focusField @l`, the component merged with the wire
@@ -106,45 +113,46 @@
 -- |     named by no class. None of these is a law: the merge laws are
 -- |     symmetry and associativity (*The laws*).
 -- |   * **retention** — one shape only: `×→×`'s strength at `×→+`, the
--- |     record merge of an occurrence source with the wire, its state channel carrying the fed
--- |     row out with each occurrence (`joined`, `{ event, model }`), the
--- |     case the source's own and never renamed. A click, whose occurrence
--- |     carries nothing, is `joined` with the `{}` event dropped and the
--- |     case renamed (`PUI.replayed` writes that derivation itself). `+→×`
--- |     has no `Choice` mirror, because `left` would release an `Either`,
--- |     never a record — an event riding beside a record output needs
--- |     `Retaining`'s memory.
+-- |     record merge of an occurrence source with the wire, carrying the
+-- |     fed row out with each occurrence (`joined`, `{ event, model }`),
+-- |     the case the source's own and never renamed. A click, whose
+-- |     occurrence carries nothing, is `joined` with the `{}` event dropped
+-- |     and the case renamed (`PUI.replayed` writes that derivation
+-- |     itself). `+→×` has no `Choice` mirror, because `left` would release
+-- |     an `Either`, never a record — an event riding beside a record
+-- |     output needs `Retaining`'s memory.
+-- |   * **block** — what a shape module's `do` is written in: the merge
+-- |     itself on the diagonals, and on the mixed shapes a form that asks
+-- |     for more than the merge (*A block may ask for more*, below).
 -- |   * **no rename column** — a `dimap`-only word relabelling a closed
 -- |     singleton on both sides has no reach: its one use is re-labelling
 -- |     a component built at a fixed label, which guardrails L3 forbids,
 -- |     and a two-sided record↔variant conversion is a classifier, a
 -- |     business function.
 -- |
--- | What is deliberately *not* here: the one-sided words
--- | (`atField`/`toField`, `atCase`/`toCase`, `settled`), which are the
--- | floor's (*The shared floor*); the seed `with` (no variant-input shape
--- | could mirror it, there being no point at a variant input) and the knot
--- | `looped`, both `PUI`'s; and, on grounds of the row discipline rather
--- | than reach, **every row form of a mixed strength or a co-strength**. A
--- | sub-row focus (a sub-record focused with the rest escaping as a case,
--- | or a sub-variant with the other cases retained as a field) **narrows**
--- | a stage's input and **widens** its output, and a stage is typed at one
--- | row, the row its business function is typed at (guardrails L18): a
--- | sub-record a stage should see is the model's own nesting under `group
--- | @l`, a sub-variant a case a pane adopts. The library names no coercion
--- | at all — the one reshape it needs is bare `lcmap (const {})` where a
--- | vocabulary places `{}`-input chrome. A per-shape knot (a hidden seeded
--- | field, a re-entering case, a fold's accumulator, an unfold's resume
--- | case) is **subsumed** by a model field under `looped` (guardrails L14).
--- | The optics they would encode are stated in extras/lenses at arbitrary
--- | `s t a b`, as business optics (extras/lenses/test/BusinessOptics.purs).
--- | A reshape *drops* the complement — chrome placed with `lcmap (const
--- | {})` reads none of the row — while a focus *threads* it
--- | (`focusField`/`focusCase`); neither reshape is a word of the floor.
+-- | What is deliberately *not* here: the seed `with` (no variant-input
+-- | shape could mirror it, there being no point at a variant input) and
+-- | the knot `looped`, both `PUI`'s; and, on grounds of the row discipline
+-- | rather than reach, **every row form of a mixed strength or a
+-- | co-strength**. A sub-row focus (a sub-record focused with the rest
+-- | escaping as a case, or a sub-variant with the other cases retained as
+-- | a field) **narrows** a stage's input and **widens** its output, and a
+-- | stage is typed at one row, the row its business function is typed at
+-- | (guardrails L18): a sub-record a stage should see is the model's own
+-- | nesting under `group @l`, a sub-variant a case a pane adopts. A
+-- | per-shape knot (a hidden seeded field, a re-entering case, a fold's
+-- | accumulator, an unfold's resume case) is **subsumed** by a model field
+-- | under `looped` (guardrails L14). The optics they would encode are
+-- | stated in extras/lenses at arbitrary `s t a b`, as business optics
+-- | (extras/lenses/test/BusinessOptics.purs). Nor is any coercion a word:
+-- | the one reshape the library needs is bare `lcmap (const {})` where
+-- | chrome is placed at a row, which *drops* the complement, where a focus
+-- | *threads* it.
 -- |
--- | The pure shapes' two-sided words and the floor's one-sided halves form
--- | one **single-label grid**, the same three words over records and
--- | variants. A closed singleton is its payload (`{ l :: a } ≅ a ≅ [ l ::
+-- | ### The single-label grid
+-- |
+-- | The two focuses and the four halves form one **single-label grid**,
+-- | the same three words over records and variants. A closed singleton is its payload (`{ l :: a } ≅ a ≅ [ l ::
 -- | a ]`), and the three are the three ways to use that:
 -- |
 -- | ```
@@ -175,6 +183,8 @@
 -- | `stepped` and the edit of `editsOf`) and a case's bare payload is
 -- | handed to a component (`atCase` placing a status face at its case
 -- | and an action at the case that starts it).
+-- |
+-- | ## The merges
 -- |
 -- | **Every merge has one form**, `p i1 o1 -> p i2 o2 -> p i o`: each
 -- | operand at its own input and output, the merge at the whole. What
@@ -207,7 +217,7 @@
 -- | is how operands overlap without naming each other, the merge's
 -- | equality fixing the tail.
 -- |
--- | **A block may ask for more than its merge.** Two of the four
+-- | **A block may ask for more.** Two of the four
 -- | qualified-do blocks are not their shape's merge taken bare:
 -- |
 -- |   * `RecordToVariant.do` is `ownedCases`, the `×→+` merge with its
@@ -323,8 +333,8 @@
 -- | `Data.Profunctor.Keyed` extends the family one step past rows: rows
 -- | are the finitary μ-free fragment of the container grammar, and `Array`
 -- | is one `μ` later — the keyed square, one class per shape, in a root
--- | of its own (`extras/keyed-profunctor`) that imports only the two
--- | diagonal merges' modules, where its lens-shaped forms (`actedOf`,
+-- | of its own (`extras/keyed-profunctor`) that imports only this module,
+-- | where its lens-shaped forms (`actedOf`,
 -- | `actedAt`, `actedWithin`, `dispatchedOn`) find their strength.
 -- |
 -- | ## Two operations on a diagonal
@@ -358,22 +368,21 @@
 -- | neither operation has a reading: an arrow between the row forms is a
 -- | replacement by kind.
 -- |
--- | ## The shared floor
+-- | ## The constraint vocabulary
 -- |
--- | What every shape's module (`Data.Profunctor.Row.*`) stands on:
--- |
--- |   * **row-constraint vocabulary** — `ExclusiveRows` (disjoint
--- |     partition: variant inputs, record outputs), `DispatchableVariants`
--- |     (runtime tag evidence for variant dispatch), `MergeableRecords`
--- |     (the **runtime-exactness** evidence the gated merge uses to trim
--- |     operand emissions to their declared output rows, `exactRow`).
--- |   * **one-sided placements** — every word constraining a single side,
--- |     so that no shape module needs another's: the closed-singleton
--- |     halves `atField`/`toField` and `atCase`/`toCase`, and the
--- |     normalization `settled`.
--- |
--- | Everything needs only `Profunctor`; the strengths
--- | (`Strong`/`Choice`/`Resolving`/`Retaining`) and the merges build above.
+-- | A merge's signature is its two sides' classes: `SharedRecordInputs`
+-- | and `SharedVariantOutputs` (the three rows one), `OwnedRecordOutputs`
+-- | and `OwnedVariantInputs` (disjoint parts, the whole their union), and
+-- | `OwnedVariantOutputs` for an emitter block. Beneath them:
+-- | `ExclusiveRows` (the disjoint partition), `DispatchableVariants`
+-- | (runtime tag evidence for variant dispatch), `MergeableRecords` (the
+-- | **runtime-exactness** evidence the gated merge uses to trim operand
+-- | emissions to their declared rows, `exactRow`), `RowLabels` (the field
+-- | names a starving gate reports) and the duplicate-label detectors,
+-- | whose errors name the label written twice and both operands' labels.
+-- | The one-sided words need only `Profunctor`, the diagonal merges
+-- | `Category` above it; the strengths (`Strong`/`Choice`/`Resolving`/
+-- | `Retaining`) are no classes of this module.
 -- |
 -- | ## The laws
 -- |
@@ -538,10 +547,24 @@ module Data.Profunctor.Row
   , exactRow
   , fieldNames
   , rowLabels
+  , class RecordToRecord
+  , recordToRecord
+  , class RecordToVariant
+  , recordToVariant
+  , ownedCases
+  , class VariantToVariant
+  , variantToVariant
+  , class VariantToRecord
+  , variantToRecord
+  , copaired
   , atField
   , toField
   , atCase
   , toCase
+  , focusField
+  , focusCase
+  , joined
+  , unshown
   , settled
   , class JoinedCases
   , Or
@@ -549,22 +572,23 @@ module Data.Profunctor.Row
   )
   where
 
-import Prelude (identity, (<<<), (<>))
+import Prelude (class Category, const, identity, ($), (<<<), (<>))
 
-import Data.Profunctor (class Profunctor, lcmap, rmap)
+import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Variant (case_, inj, on)
-import Data.Variant.Internal (class VariantTags)
+import Data.Variant (case_, inj, match, on)
+import Data.Variant.Internal (class VariantTags, VariantRep(..))
 import Prim.Ordering (Ordering, LT, EQ, GT)
 import Prim.Row (class Cons, class Lacks, class Nub, class Union) as Row
 import Prim.RowList (class RowToList, RowList)
 import Prim.RowList (Cons, Nil) as RL
 import Prim.Symbol (class Append, class Compare) as Symbol
 import Prim.TypeError (class Fail, Above, Beside, Text)
-import Record (get, insert) as Record
+import Record (get, insert, set) as Record
 import Record.Builder (Builder)
 import Record.Builder (buildFromScratch, insert) as Builder
 import Type.Proxy (Proxy(..))
+import Unsafe.Coerce (unsafeCoerce)
 
 -- =====================================================================
 -- Row-constraint vocabulary
@@ -758,6 +782,10 @@ instance
 instance NoDuplicateLabels rest orig => NoDuplicateLabelsK LT l rest orig
 instance NoDuplicateLabels rest orig => NoDuplicateLabelsK GT l rest orig
 
+-- =====================================================================
+-- The merge sides: one class per side
+-- =====================================================================
+
 -- | A merge's **shared record-input side**: the three rows are one. Every
 -- | operand is fed the merge's whole row — the copy, which is free — and
 -- | the functional dependencies are what type an operand written at an
@@ -852,7 +880,88 @@ instance
   ) => OwnedVariantOutputs o1 o2 o o1l o2l
 
 -- =====================================================================
--- One-sided placements: a word constraining one side lives here
+-- The four merges, and the two blocks that ask for more
+-- =====================================================================
+
+
+-- | The `×→×` merge: the pairing, input shared, fields owned.
+class (Profunctor p, Category p) <= RecordToRecord p where
+  recordToRecord
+    :: forall i1 i2 i o1 o2 o o1l o2l
+     . OwnedRecordOutputs o1 o2 o o1l o2l
+    => SharedRecordInputs i1 i2 i
+    => p { | i1 } { | o1 }
+    -> p { | i2 } { | o2 }
+    -> p { | i } { | o }
+
+-- | The `×→+` merge: input shared, output shared.
+class Profunctor p <= RecordToVariant p where
+  recordToVariant
+    :: forall i1 i2 i o1 o2 o
+     . SharedRecordInputs i1 i2 i
+    => SharedVariantOutputs o1 o2 o
+    => p { | i1 } [ | o1 ]
+    -> p { | i2 } [ | o2 ]
+    -> p { | i } [ | o ]
+
+-- | The `+→+` merge: the copairing, cases owned, output shared.
+class (Profunctor p, Category p) <= VariantToVariant p where
+  variantToVariant
+    :: forall i1 i2 i o1 o2 o i1l i2l
+     . OwnedVariantInputs i1 i2 i i1l i2l
+    => SharedVariantOutputs o1 o2 o
+    => p [ | i1 ] [ | o1 ]
+    -> p [ | i2 ] [ | o2 ]
+    -> p [ | i ] [ | o ]
+
+-- | The `+→×` merge: cases owned, fields owned — the tensor itself.
+class Profunctor p <= VariantToRecord p where
+  variantToRecord
+    :: forall i1 i2 i o1 o2 o i1l i2l o1l o2l
+     . OwnedVariantInputs i1 i2 i i1l i2l
+    => OwnedRecordOutputs o1 o2 o o1l o2l
+    => p [ | i1 ] { | o1 }
+    -> p [ | i2 ] { | o2 }
+    -> p [ | i ] { | o }
+
+-- | The `×→+` merge with its **cases owned**: each operand closed to the
+-- | cases it emits, injected into the union — the form an emitter block
+-- | is written in, for what ownership checks.
+ownedCases
+  :: forall p i1 i2 i o1 o2 o o1l o2l
+   . RecordToVariant p
+  => OwnedVariantOutputs o1 o2 o o1l o2l
+  => SharedRecordInputs i1 i2 i
+  => p { | i1 } [ | o1 ]
+  -> p { | i2 } [ | o2 ]
+  -> p { | i } [ | o ]
+ownedCases a b = recordToVariant (rmap widened a) (rmap widened b)
+  where
+  widened :: forall v1. [ | v1 ] -> [ | o ]
+  widened = unsafeCoerce
+
+-- | The fold block's merge: `+→+`'s copairing at a **one-case variant**.
+-- | Each operand's release is wrapped as the case `released`, the
+-- | operands are merged over that shared one-case row, and the case is
+-- | unwrapped — a one-case variant is its payload, so both maps are free.
+copaired
+  :: forall p i1 i2 i o i1l i2l
+   . VariantToVariant p
+  => OwnedVariantInputs i1 i2 i i1l i2l
+  => p [ | i1 ] o
+  -> p [ | i2 ] o
+  -> p [ | i ] o
+copaired a b = rmap unwrapped (variantToVariant (rmap wrapped a) (rmap wrapped b))
+  where
+  wrapped :: o -> [ released :: o ]
+  wrapped = inj (Proxy @"released")
+
+  unwrapped :: [ released :: o ] -> o
+  unwrapped = on (Proxy @"released") identity case_
+
+
+-- =====================================================================
+-- One-sided words
 -- =====================================================================
 
 -- | Adopt a bare-input component as the reader of input field `l`, the
@@ -898,6 +1007,47 @@ settled
   -> p a { | r }
 settled f = rmap f
 
+-- =====================================================================
+-- Two-sided words: the strength at one label, the retention, the unit
+-- =====================================================================
+
+-- | The strength at one label: a component over field `l`'s value lifted
+-- | to the whole row, every other field carried past it — the merge of
+-- | the component, reading `l` and owning a field of its own, with the
+-- | wire owning the fed row, the two re-joined by setting `l`. Its
+-- | release is the merge's: a feed is answered when the component answers
+-- | it, and an emission between feeds leaves with the row last fed. Law:
+-- | at the closed singleton `focusField @l ≈ toField @l <<< atField @l`.
+focusField
+  :: forall @l p a a' b r r'
+   . RecordToRecord p
+  => IsSymbol l
+  => Row.Cons l a b r
+  => Row.Cons l a' b r'
+  => p a a'
+  -> p { | r } { | r' }
+focusField w = rmap (\o -> Record.set (Proxy @l) o.focus o.rest) $ recordToRecord
+  (dimap (Record.get (Proxy @l)) { focus: _ } w)
+  (rmap { rest: _ } identity)
+
+-- | The strength at one case: a handler of case `l`'s payload lifted to
+-- | the whole row, every other case passed by — the merge of the
+-- | handler, owning `l` and answering as `l`, with the wire owning every
+-- | other case, coerced into the output row (`Cons l a' b v'` places `b`
+-- | there; `expand` would need the `Union` the two `Cons` imply). Law: at
+-- | the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
+focusCase
+  :: forall @l p a a' b v v'
+   . VariantToVariant p
+  => IsSymbol l
+  => Row.Cons l a b v
+  => Row.Cons l a' b v'
+  => p a a'
+  -> p [ | v ] [ | v' ]
+focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <<< unsafeCoerce)) $ variantToVariant
+  (dimap (match { focus: identity }) (inj (Proxy @l)) w)
+  (lcmap (match { rest: identity }) identity)
+
 -- | **The cases a source is joined at**, one label or several: a source
 -- | of two outcomes names both, `joined @(l1 + l2)`, since only
 -- | every label at once says the source has these cases and no others —
@@ -927,3 +1077,49 @@ else instance
   ) =>
   JoinedCases l r v v1
 
+
+-- | **Case `l` joined with the row its emitter was fed** (`×→+`): the
+-- | lens whose getter is `identity` — the record merge with the wire,
+-- | the fed row riding beside the source as a field — and whose setter
+-- | distributes that row into the occurrence's case, so it leaves beside
+-- | the payload as one record, `{ event,
+-- | model }`, under the same case. It is how an event carries the row
+-- | of the **element it happened in**: an emitter inside a list element,
+-- | joined there, leaves with that element's row — `( listOfAt' @"Line
+-- | plated" @"dish" @"lines" … ) # joined @"Line plated"` under `#
+-- | gatheredOf @"number" ticketsPage` (diner), the plated dish with its
+-- | order. At an application's top level nothing is joined: the model
+-- | meets the event at its fold (`PUI`'s `foldInto`, `kept`). The label
+-- | **closes the source** to case `l`, and the joined case leaves closed
+-- | to it too, so the source stands in an emitter block as the one
+-- | emitter of `l`; a source of several
+-- | outcomes names them all, `joined @(l1 + l2)`. A click is the
+-- | degenerate case where the occurrence carries nothing of its own:
+-- | `PUI.replayed` is this with the `{}` event dropped and the case
+-- | renamed — a derivation, so no word of its own (*retention*, above).
+joined
+  :: forall @ls p r v v1
+   . JoinedCases ls r v v1
+  => RecordToRecord p
+  => p { | r } [ | v ]
+  -> p { | r } [ | v1 ]
+joined = joinedEvery
+
+joinedEvery :: forall p r v v1. RecordToRecord p => p { | r } [ | v ] -> p { | r } [ | v1 ]
+joinedEvery source = rmap (\o -> withModel o.model o.event) $ recordToRecord
+  (toField @"event" source)
+  (toField @"model" identity)
+  where
+  withModel :: { | r } -> [ | v ] -> [ | v1 ]
+  withModel r e = case (unsafeCoerce e :: VariantRep _) of
+    VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { event: rep.value, model: r } })
+
+-- | Case `l`, **unshown**: the faceless `+→×` leaf owning case `l` and
+-- | showing nothing of it — `blank` with a name — wherever the case came
+-- | from, an emitter or a `+→+` block. It is the status `PUI`'s `fold @l f`
+-- | opens with (`fold @l f = unshown @l # folding @l f`), and it declares an
+-- | outcome case of an action that is only merged, never folded, where
+-- | the merge needs the case named and there is no face to name it
+-- | (`unshown @l # action f`). `lcmap (const {}) identity`, like `blank`.
+unshown :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
+unshown = lcmap (const {}) identity

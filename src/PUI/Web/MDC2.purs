@@ -142,8 +142,7 @@ import ConvertableOptions (class ConvertOptionsWithDefaults, convertOptionsWithD
 import Data.Foldable (for_, traverse_)
 import Data.Traversable (for)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
-import Data.Profunctor.Row.RecordToRecord (focusField)
-import Data.Profunctor.Row.VariantToVariant (focusCase)
+import Data.Profunctor.Row (focusCase, focusField)
 import Data.Variant (inj, match, prj) as Variant
 import Data.Variant.Case (caseText)
 import Effect (Effect)

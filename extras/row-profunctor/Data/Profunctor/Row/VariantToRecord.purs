@@ -18,10 +18,12 @@
 -- | whole next model — which this merge does not allow, so the fold
 -- | block is `copaired`, `+→+`'s merge at a one-case variant, and
 -- | `VariantToRecord.do` (`bind`/`discard`) is written in it. Its unit is
--- | the wire entered from the empty variant. The one word this module
--- | adds is the leaf `unshown @l`, the faceless status owning case `l`,
--- | built from the carrier's own `identity`; the fold itself is `PUI`'s,
--- | an optic over its status. The co-strength `Coretaining` and the
+-- | the wire entered from the empty variant. The shape's one word is the
+-- | leaf `unshown @l`, the faceless status owning case `l`, built from
+-- | the carrier's own `identity`; the fold itself is `PUI`'s, an optic
+-- | over its status. The class, the merge, `copaired` and `unshown` are
+-- | stated in `Data.Profunctor.Row`; this module is the shape's reading
+-- | and its block form, `VariantToRecord.do`. The co-strength `Coretaining` and the
 -- | optics `Data.Lens.Reel`/`Coreel` mention no row and live outside; a
 -- | row form of either is deliberately absent (`Data.Profunctor.Row`,
 -- | *What is deliberately not here*).
@@ -89,33 +91,13 @@
 -- | has released nothing, and two folds commonly write one field — which
 -- | is why their block is `copaired`. Probes in test/Main.purs.
 module Data.Profunctor.Row.VariantToRecord
-  ( class VariantToRecord
-  , variantToRecord
-  , copaired
-  , bind
+  ( bind
   , discard
-  , unshown
   )
   where
 
-import Control.Category (class Category, identity)
-import Data.Profunctor (class Profunctor, lcmap, rmap)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs)
-import Data.Variant (case_, inj, on)
-import Type.Proxy (Proxy(..))
-import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, variantToVariant)
-import Data.Function (const)
+import Data.Profunctor.Row (class OwnedVariantInputs, class VariantToVariant, copaired)
 import Data.Unit (Unit, unit)
-import Prim.Row (class Cons)
-
-class Profunctor p <= VariantToRecord p where
-  variantToRecord
-    :: forall i1 i2 i o1 o2 o i1l i2l o1l o2l
-     . OwnedVariantInputs i1 i2 i i1l i2l
-    => OwnedRecordOutputs o1 o2 o o1l o2l
-    => p [ | i1 ] { | o1 }
-    -> p [ | i2 ] { | o2 }
-    -> p [ | i ] { | o }
 
 bind
   :: forall p i1 i2 i o i1l i2l
@@ -134,33 +116,3 @@ discard
   -> (Unit -> p [ | i2 ] o)
   -> p [ | i ] o
 discard first cont = bind first (\_ -> cont unit)
-
--- | The fold block's merge: `+→+`'s copairing at a **one-case variant**.
--- | Each operand's release is wrapped as the case `released`, the
--- | operands are merged over that shared one-case row, and the case is
--- | unwrapped — a one-case variant is its payload, so both maps are free.
-copaired
-  :: forall p i1 i2 i o i1l i2l
-   . VariantToVariant p
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => p [ | i1 ] o
-  -> p [ | i2 ] o
-  -> p [ | i ] o
-copaired a b = rmap unwrapped (variantToVariant (rmap wrapped a) (rmap wrapped b))
-  where
-  wrapped :: o -> [ released :: o ]
-  wrapped = inj (Proxy @"released")
-
-  unwrapped :: [ released :: o ] -> o
-  unwrapped = on (Proxy @"released") identity case_
-
-
--- | Case `l`, **unshown**: the faceless `+→×` leaf owning case `l` and
--- | showing nothing of it — `blank` with a name — wherever the case came
--- | from, an emitter or a `+→+` block. It is the status `PUI`'s `fold @l f`
--- | opens with (`fold @l f = unshown @l # folding @l f`), and it declares an
--- | outcome case of an action that is only merged, never folded, where
--- | the merge needs the case named and there is no face to name it
--- | (`unshown @l # action f`). `lcmap (const {}) identity`, like `blank`.
-unshown :: forall @l p a v. Cons l a () v => Category p => Profunctor p => p [ | v ] {}
-unshown = lcmap (const {}) identity

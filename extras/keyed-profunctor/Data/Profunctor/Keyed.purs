@@ -36,8 +36,9 @@
 -- |
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
 -- | beside the row shapes, not under them: its own source root,
--- | `extras/keyed-profunctor`, imports from the row root only the two
--- | diagonal merges, for the stored forms (below).
+-- | `extras/keyed-profunctor`, imports from the row root only
+-- | `Data.Profunctor.Row`'s two diagonal merges, for the stored forms
+-- | (below).
 -- |
 -- | ## The key
 -- |
@@ -77,8 +78,8 @@
 -- | instances are the carrier's. A stored form that keeps the rest of what
 -- | it was fed is its strength over the bare form, and the strength is
 -- | the diagonal merge beside the wire, so those forms ask for the merge
--- | class (`actedAt` is `RecordToRecord.focusField`, `dispatchedOn`
--- | `VariantToVariant.focusCase`, `actedOf` and `actedWithin` the record
+-- | class (`actedAt` is `focusField`, `dispatchedOn` `focusCase`,
+-- | `actedOf` and `actedWithin` the record
 -- | merge with the fed value as its residual operand); every other one is
 -- | a plain `lcmap`, and no keyed module asks for `Strong` or `Choice`.
 module Data.Profunctor.Keyed

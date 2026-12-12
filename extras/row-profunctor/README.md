@@ -16,29 +16,43 @@ bambik as merely its first client.
 
 Nothing in this root mentions `PUI`, a carrier, the DOM, or a user — verified
 by `grep`: no module here imports `PUI`, `PUI.Web`, `Effect`, or any carrier
-type. What this root defines is a general algebra:
+type. What this root defines is a general algebra, all of it stated for an
+arbitrary profunctor `p`:
 
 - **Four merge classes**, one per shape, each the label-strictified
   `(M, N)`-monoidal structure for `M, N ∈ {×, +}`, symmetric and
   associative, so every shape is a commutative semigroup on labelled rows;
   the two diagonal ones have `Category` above them, whose `identity` is
-  their residual operand and so their unit.
+  their residual operand and so their unit. Their sides are classes of
+  row constraints — owned sides disjoint at compile time
+  (`DisjointLabels`), with runtime evidence only where the merge reads
+  labels.
+- **Two blocks that ask for more than their merge**: `ownedCases`, the
+  `× → +` merge with its cases owned, and `copaired`, the `+ → +` merge at
+  a one-case variant, which `+ → ×` blocks use since a loop's folds share
+  their output.
+- **The words at one label**: the strengths `focusField` and `focusCase`
+  (the field lens and the case prism, written over the diagonal merges, so
+  a carrier needs neither `Strong` nor `Choice`), their halves
+  `atField`/`toField`/`atCase`/`toCase`, the retention `joined` and the unit
+  `unshown` of the two mixed shapes, and `settled`.
 
 The same four shapes over a runtime key — the keyed square, one `μ` past the
 rows — are a sibling root, [`extras/keyed-profunctor`](../keyed-profunctor/README.md),
-which imports from this one only the two diagonal merges.
+which imports from this one only `Data.Profunctor.Row`.
 
-Every one of those is stated for an arbitrary profunctor `p`. The laws are in
-the module headers and are **value-testable on `PUI Effect` probes**, which is
-how the `spago test` suite exercises them without a DOM.
+The laws are stated in `Data.Profunctor.Row`'s header. They need a carrier
+to be observed, so this root has no `test/` of its own: the repo's
+`test/Main.purs` checks them on `PUI Effect` probes and `test/Exhaustive.purs`
+checks the merge laws over every event script to a bound, without a DOM.
 
 | Module | Holds |
 |---|---|
-| `Data.Profunctor.Row` | the shared floor: the row-constraint vocabulary (`JoinedCases` and its label list `+` among it), `exactRow`, and every one-sided word — `atField`/`toField`, `atCase`/`toCase`, `settled` |
-| `Data.Profunctor.Row.RecordToRecord` | the `× → ×` merge, `focusField`; beside the wire (`recordToRecord block identity`) it is the strength at row granularity |
-| `Data.Profunctor.Row.VariantToVariant` | the `+ → +` merge, `focusCase`; beside the wire (`variantToVariant block identity`), likewise |
-| `Data.Profunctor.Row.RecordToVariant` | the `× → +` merge, `joined` (over the `× → ×` merge) |
-| `Data.Profunctor.Row.VariantToRecord` | the `+ → ×` merge, `unshown` |
+| `Data.Profunctor.Row` | the algebra: the four merge classes, the constraint vocabulary of their sides (`JoinedCases` and its label list `+` among it, `exactRow`), and every word — `focusField`/`focusCase`, the halves `atField`/`toField`/`atCase`/`toCase`, `ownedCases`, `copaired`, `joined`, `unshown`, `settled` |
+| `Data.Profunctor.Row.RecordToRecord` | the `× → ×` shape's reading and its block form, `RecordToRecord.do` |
+| `Data.Profunctor.Row.VariantToVariant` | the `+ → +` shape's reading and its block form |
+| `Data.Profunctor.Row.RecordToVariant` | the `× → +` shape's reading and its block form, over `ownedCases` |
+| `Data.Profunctor.Row.VariantToRecord` | the `+ → ×` shape's reading and its block form, over `copaired` |
 
 ## What extraction would take
 
@@ -55,8 +69,9 @@ knowing before cutting a package:
    the coined strengths, co-strengths or their optics. (Each root here is
    named after the upstream package it belongs to or would become.)
 3. **The toolchain pins come along, shallowly.** These modules import only
-   the *standard* `Data.Variant` API (`inj`/`on`/`case_`/`expand`/`Contractable`)
-   and no `Prim.Variant`, but their signatures write variant rows in the
+   the *standard* `variant` API (`inj`/`on`/`case_`/`match`, and
+   `Data.Variant.Internal`'s `VariantTags` for the owned sides' runtime
+   tags) and no `Prim.Variant`, but their signatures write variant rows in the
    fork's sugar (`p [ | v ] b`), which needs the pinned PureScript fork and
    the `Prim.Variant`-patched `variant`. Spelled `Variant v`, they would
    compile on stock PureScript, while the surface consumers write — the

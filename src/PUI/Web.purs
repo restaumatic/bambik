@@ -151,7 +151,7 @@ import Prelude
 import Control.Monad.State (class MonadState, StateT, gets, modify_, runStateT)
 import ConvertableOptions (class ConvertOption)
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Profunctor.Row.RecordToRecord (focusField)
+import Data.Profunctor.Row (focusField)
 import Data.Variant (inj, match)
 import Type.Proxy (Proxy(..))
 import Data.Foldable (fold, for_, traverse_)

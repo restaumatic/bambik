@@ -147,23 +147,20 @@ import Data.Profunctor.Keyed.Dispatching (class Dispatching)
 import Data.Profunctor.Keyed.Gathering (class Gathering)
 import Data.Profunctor.Cochoice (class Cochoice)
 import Data.Profunctor.Costrong (class Costrong)
-import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, recordToRecord)
 -- the words a view writes beside the leaves, re-exported so demos need the
 -- row modules only for the `.do` merges. The one-label strengths `focusField`/`focusCase` and the adopters
 -- (`atField`/`atCase`, `toField`) are deliberately absent: every vocabulary
 -- editor is `focusField @l`-lifted inside, `group @l` carries sub-model
 -- nesting, and every leaf narrows its input and output itself, so a view
 -- places nothing at a row (guardrails L3).
-import Data.Profunctor.Row (class OwnedRecordOutputs, settled, type (+)) as Adopters
-import Data.Profunctor.Row.RecordToVariant (joined) as Adopters
+import Data.Profunctor.Row (class OwnedRecordOutputs, joined, settled, type (+)) as Adopters
 import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Adopters
 import Data.Profunctor.Keyed.Accumulating (accumulated, accumulatedOf, accumulatedOn) as Adopters
 import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn) as Adopters
 import Data.Profunctor.Keyed.Gathering (gathered, gatheredAt, gatheredOf) as Adopters
 import Data.Profunctor.Coresolving (class Coresolving, coresolve)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row.RecordToVariant (class RecordToVariant, ownedCases)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RowLabels, atCase, exactRow, rowLabels, toCase, toField)
+import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, ownedCases, recordToRecord, rowLabels, toCase, toField, unshown, variantToVariant)
 import Data.String (joinWith, trim)
 import Data.String.CodeUnits (toCharArray)
 import Data.Int (fromString) as Int
@@ -174,8 +171,6 @@ import Data.Number (fromString) as Number
 import Data.Number.Format (toString)
 import Data.Profunctor.Coretaining (class Coretaining)
 import Data.Profunctor.Retaining (class Retaining)
-import Data.Profunctor.Row.VariantToRecord (class VariantToRecord, unshown)
-import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, focusCase, variantToVariant)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Traversable (for, sequence_, traverse, traverse_)
 import Data.Tuple (Tuple(..), fst, snd)

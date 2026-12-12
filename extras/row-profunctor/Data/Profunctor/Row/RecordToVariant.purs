@@ -19,11 +19,13 @@
 -- |
 -- | Without a wire the merge has no unit a component can be — nothing
 -- | maps `{}` into `[]` — so its unit is the carrier's silent component
--- | (below), named by no class. The one word this module adds is
--- | `joined`, the record strength at this shape: the `×→×` merge of the
--- | emitter with the wire, `recordToRecord f identity`, the fed row
--- | riding beside the emitter into its case — so it asks for
--- | `RecordToRecord`, the one class this module takes from another shape. The co-strength `Coresolving` and
+-- | (below), named by no class. The shape's one word is `joined`, the
+-- | record strength at this shape: the `×→×` merge of the emitter with
+-- | the wire, `recordToRecord f identity`, the fed row riding beside the
+-- | emitter into its case. The class, the merge, `ownedCases` and
+-- | `joined` are stated in `Data.Profunctor.Row`; this module is the
+-- | shape's reading and its block form, `RecordToVariant.do`. The
+-- | co-strength `Coresolving` and
 -- | the optics `Data.Lens.Shutter`/`Coshutter` mention no row and live
 -- | outside; a row form of either is deliberately absent
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
@@ -95,32 +97,13 @@
 -- | stays a carrier primitive, and the silent component is the *value* of
 -- | what it removes, not an operand it is built from.
 module Data.Profunctor.Row.RecordToVariant
-  ( class RecordToVariant
-  , recordToVariant
-  , ownedCases
-  , joined
-  , bind
+  ( bind
   , discard
   )
   where
 
-import Control.Category (identity)
-import Data.Profunctor (class Profunctor, rmap)
-import Data.Profunctor.Row (class JoinedCases, class OwnedVariantOutputs, class SharedRecordInputs, class SharedVariantOutputs, toField)
-import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, recordToRecord)
-import Data.Function (($))
+import Data.Profunctor.Row (class OwnedVariantOutputs, class RecordToVariant, class SharedRecordInputs, ownedCases)
 import Data.Unit (Unit, unit)
-import Data.Variant.Internal (VariantRep(..))
-import Unsafe.Coerce (unsafeCoerce)
-
-class Profunctor p <= RecordToVariant p where
-  recordToVariant
-    :: forall i1 i2 i o1 o2 o
-     . SharedRecordInputs i1 i2 i
-    => SharedVariantOutputs o1 o2 o
-    => p { | i1 } [ | o1 ]
-    -> p { | i2 } [ | o2 ]
-    -> p { | i } [ | o ]
 
 bind
   :: forall p i1 i2 i o1 o2 o o1l o2l
@@ -141,56 +124,3 @@ discard
   -> (Unit -> p { | i2 } [ | o2 ])
   -> p { | i } [ | o ]
 discard first cont = bind first (\_ -> cont unit)
-
--- | The merge with its **cases owned**: each operand closed to the cases
--- | it emits, injected into the union — the form an emitter block is
--- | written in, for what ownership checks.
-ownedCases
-  :: forall p i1 i2 i o1 o2 o o1l o2l
-   . RecordToVariant p
-  => OwnedVariantOutputs o1 o2 o o1l o2l
-  => SharedRecordInputs i1 i2 i
-  => p { | i1 } [ | o1 ]
-  -> p { | i2 } [ | o2 ]
-  -> p { | i } [ | o ]
-ownedCases a b = recordToVariant (rmap widened a) (rmap widened b)
-  where
-  widened :: forall v1. [ | v1 ] -> [ | o ]
-  widened = unsafeCoerce
-
--- | **Case `l` joined with the row its emitter was fed** (`×→+`): the
--- | lens whose getter is `identity` — the record merge with the wire,
--- | the fed row riding beside the source as a field — and whose setter
--- | distributes that row into the occurrence's case, so it leaves beside
--- | the payload as one record, `{ event,
--- | model }`, under the same case. It is how an event carries the row
--- | of the **element it happened in**: an emitter inside a list element,
--- | joined there, leaves with that element's row — `( listOfAt' @"Line
--- | plated" @"dish" @"lines" … ) # joined @"Line plated"` under `#
--- | gatheredOf @"number" ticketsPage` (diner), the plated dish with its
--- | order. At an application's top level nothing is joined: the model
--- | meets the event at its fold (`PUI`'s `foldInto`, `kept`). The label
--- | **closes the source** to case `l`, and the joined case leaves closed
--- | to it too, so the source stands in an emitter block as the one
--- | emitter of `l`; a source of several
--- | outcomes names them all, `joined @(l1 + l2)`. A click is the
--- | degenerate case where the occurrence carries nothing of its own:
--- | `PUI.replayed` is this with the `{}` event dropped and the case
--- | renamed — a derivation, so no word of its own (`Data.Profunctor.Row`,
--- | *retention*).
-joined
-  :: forall @ls p r v v1
-   . JoinedCases ls r v v1
-  => RecordToRecord p
-  => p { | r } [ | v ]
-  -> p { | r } [ | v1 ]
-joined = joinedEvery
-
-joinedEvery :: forall p r v v1. RecordToRecord p => p { | r } [ | v ] -> p { | r } [ | v1 ]
-joinedEvery source = rmap (\o -> withModel o.model o.event) $ recordToRecord
-  (toField @"event" source)
-  (toField @"model" identity)
-  where
-  withModel :: { | r } -> [ | v ] -> [ | v1 ]
-  withModel r e = case (unsafeCoerce e :: VariantRep _) of
-    VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { event: rep.value, model: r } })

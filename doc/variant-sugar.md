@@ -131,8 +131,8 @@ the `Prim.Variant.Variant` type constructor, and the value sugar desugars to the
 same runtime representation. None of the runtime machinery the library code
 relies on — `inj`, `on`, `case_`, `expand`, `contract`, `class Contractable`,
 `class VariantTags` — has any sugar equivalent, so `Data.Variant` stays a
-dependency (imported by `Data.Profunctor.Row`, the shape modules that
-dispatch or widen, `PUI.Web` and the vocabularies).
+dependency (imported by `Data.Profunctor.Row`, `PUI.Web` and the
+vocabularies).
 
 The value sugar can replace `inj`/`on`/`case_` **only where the label is a
 syntactic literal**, which rules out every site in the row-profunctor library

@@ -17,15 +17,15 @@
 -- | `×→×`: it is the merge written with the wire, `variantToVariant block
 -- | identity`, the block handed its cases and every other case released
 -- | unchanged (a case in both is a compile error), under `PUI.acknowledged`
--- | and `PUI.continued` over a modal or a block of modals. The one word
--- | this module adds is that strength at one label, `focusCase`, the case
--- | prism (`Data.Lens.Variant._case` at a carrier of the merge rather than
--- | of `Choice`, which `PUI` does not instantiate): the dialog's lift, as
--- | `focusField` is the editor's. The rest of the shape lives where it is
--- | not this shape's to coin: the co-strength `Cochoice` holds raw here
--- | and needs no row form; the one-sided halves `atCase`/`toCase` are on
--- | the floor (`Data.Profunctor.Row`), where `focusCase @l ≈ toCase @l <<<
--- | atCase @l` at the closed singleton.
+-- | and `PUI.continued` over a modal or a block of modals. The strength
+-- | at one label is `focusCase`, the case prism (`Data.Lens.Variant._case`
+-- | at a carrier of the merge rather than of `Choice`, which `PUI` does
+-- | not instantiate): the dialog's lift, as `focusField` is the editor's,
+-- | and at the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
+-- | The class, the merge and the words are stated in
+-- | `Data.Profunctor.Row`; this module is the shape's reading and its
+-- | block form, `VariantToVariant.do`. The co-strength `Cochoice` holds
+-- | raw here and needs no row form.
 -- |
 -- | ## Laws at `+→+`
 -- |
@@ -75,33 +75,13 @@
 -- | names. Either way a dialog among events names only its own cases, and
 -- | the fold block stays typed at exactly the model-changing ones.
 module Data.Profunctor.Row.VariantToVariant
-  ( class VariantToVariant
-  , variantToVariant
-  , bind
+  ( bind
   , discard
-  , focusCase
   )
   where
-import Control.Category (class Category, identity)
-import Control.Semigroupoid ((<<<))
-import Data.Profunctor (class Profunctor, dimap, lcmap)
-import Data.Profunctor.Row (class OwnedVariantInputs, class SharedVariantOutputs)
-import Data.Symbol (class IsSymbol)
-import Data.Function (($))
-import Data.Unit (Unit, unit)
-import Data.Variant (inj, match, on)
-import Prim.Row (class Cons)
-import Type.Proxy (Proxy(..))
-import Unsafe.Coerce (unsafeCoerce)
 
-class (Profunctor p, Category p) <= VariantToVariant p where
-  variantToVariant
-    :: forall i1 i2 i o1 o2 o i1l i2l
-     . OwnedVariantInputs i1 i2 i i1l i2l
-    => SharedVariantOutputs o1 o2 o
-    => p [ | i1 ] [ | o1 ]
-    -> p [ | i2 ] [ | o2 ]
-    -> p [ | i ] [ | o ]
+import Data.Profunctor.Row (class OwnedVariantInputs, class SharedVariantOutputs, class VariantToVariant, variantToVariant)
+import Data.Unit (Unit, unit)
 
 bind
   :: forall p i1 i2 i o1 o2 o i1l i2l
@@ -122,21 +102,3 @@ discard
   -> (Unit -> p [ | i2 ] [ | o2 ])
   -> p [ | i ] [ | o ]
 discard first cont = bind first (\_ -> cont unit)
-
--- | The strength at one case: a handler of case `l`'s payload lifted to
--- | the whole row, every other case passed by — the merge of the
--- | handler, owning `l` and answering as `l`, with the wire owning every
--- | other case, coerced into the output row (`Cons l a' b v'` places `b`
--- | there; `expand` would need the `Union` the two `Cons` imply). Law: at
--- | the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
-focusCase
-  :: forall @l p a a' b v v'
-   . VariantToVariant p
-  => IsSymbol l
-  => Cons l a b v
-  => Cons l a' b v'
-  => p a a'
-  -> p [ | v ] [ | v' ]
-focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <<< unsafeCoerce)) $ variantToVariant
-  (dimap (match { focus: identity }) (inj (Proxy @l)) w)
-  (lcmap (match { rest: identity }) identity)

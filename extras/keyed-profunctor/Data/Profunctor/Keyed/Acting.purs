@@ -73,7 +73,7 @@ import Data.Map (fromFoldable, lookup) as Map
 import Data.Maybe (fromMaybe)
 import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
 import Data.Profunctor.Keyed (keyRestored, keyed)
-import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, focusField, recordToRecord)
+import Data.Profunctor.Row (class RecordToRecord, focusField, recordToRecord)
 import Data.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple)
