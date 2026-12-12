@@ -218,7 +218,7 @@ dropdownOptional options = fieldLeaf @l $ dropdownOf @l true (blankEmits @n (foc
 -- fed case shows itself, so a case no option owns (an unpicked one) shows
 -- nothing. Both writes wait for the dropdown to bind (`whenBoundDo`), in
 -- the order they were made.
-dropdownOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
+dropdownOf :: forall @l w. IsSymbol l => Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 dropdownOf blank options = fieldWith "above" (reflectSymbol (Proxy @l)) $ PUI do
   reg <- element "fluent-dropdown" do
     element "fluent-listbox" do
@@ -275,7 +275,7 @@ radioGroupOptional options = fieldLeaf @l $ radioGroupOf @l (clearedByRepress @n
 -- The group's value setter is the sanctioned selection path, and it needs
 -- the group bound (its bind-time sync would clear earlier per-radio
 -- writes), so the clearing and an option's showing both go through it.
-radioGroupOf :: forall @l a. IsSymbol l => PUI Web a a -> PUI Web a a
+radioGroupOf :: forall @l w. IsSymbol l => PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 radioGroupOf options = fieldWith "above" (reflectSymbol (Proxy @l)) $ PUI do
   reg <- element "fluent-radio-group" (_.result <$> grouping (un PUI options))
   groupNode <- gets _.sibling

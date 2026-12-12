@@ -163,7 +163,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Interacting, Gesture(..), cue, reading, recordToRecordLeaf, stamping, stampingEdits, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (class Interacting, Gesture(..), cue, reading, recordToRecordLeaf, stamping, stampingEdits, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -705,7 +705,7 @@ staticText content = built do
 -- | `:=`: `"placeholder" := "you@example.com" $ input "email" $ …`. For an
 -- | attribute that follows the data (a colour, a coordinate, a width), use
 -- | `attrWith`.
-attr :: String -> String -> Ocular (PUI Web)
+attr :: String -> String -> Decoration (PUI Web)
 attr name value (PUI w) = PUI (w <* attribute name value)
 
 -- | `attr` written infix: `"src" := url $ img $ …`.
@@ -714,7 +714,7 @@ infixr 10 attr as :=
 -- | Add a fixed class to the element being decorated — how a design
 -- | system's stylesheet is applied. For a class that comes and goes with the
 -- | data, use `clWhen`.
-cl :: String -> Ocular (PUI Web)
+cl :: String -> Decoration (PUI Web)
 cl name (PUI w) = PUI (w <* clazz name)
 
 -- | Hand the element just built to a third-party component library and run
@@ -723,7 +723,7 @@ cl name (PUI w) = PUI (w <* clazz name)
 -- | before every value is shown, the third after every report. This is how a
 -- | design-system vocabulary attaches an off-the-shelf component — a
 -- | dialog's show and close, a ripple. Application code has no use for it.
-init :: forall a. (Node -> Effect a) -> (a -> Effect Unit) -> (a -> Effect Unit) -> Ocular (PUI Web)
+init :: forall a. (Node -> Effect a) -> (a -> Effect Unit) -> (a -> Effect Unit) -> Decoration (PUI Web)
 init nodeInitializer pre post (PUI w) = PUI do
   reg <- w
   node <- gets _.sibling
@@ -737,7 +737,7 @@ init nodeInitializer pre post (PUI w) = PUI do
 -- | sets the attribute or removes it — this is how a control stays disabled
 -- | until its data arrives. Written infix as `:=>`. For an attribute
 -- | computed from the data itself, use `attrWith`.
-attrDyn :: String -> (Maybe {} -> Maybe String) -> Ocular (PUI Web)
+attrDyn :: String -> (Maybe {} -> Maybe String) -> Decoration (PUI Web)
 attrDyn name valueFunction (PUI w) = PUI do
   reg <- w
   node <- gets _.sibling
@@ -1168,5 +1168,5 @@ foreign import sentinelWatch :: Node -> Effect Unit -> Effect (Effect Unit)
 -- | Any element by name — for a tag this vocabulary has no name for, and
 -- | for a tag computed at runtime (`el ("h" <> show level)`). The named
 -- | oculars above are all `el` at a fixed tag.
-el :: String -> Ocular (PUI Web)
+el :: String -> Decoration (PUI Web)
 el tagName (PUI w) = PUI (element tagName w)

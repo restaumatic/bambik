@@ -171,7 +171,7 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
 import PUI (gestures, integral, static, PUI(..), gatheredOf, numeral, Ocular, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
-import PUI.Web.HTML (aside, div, h1, h2, h3, img, label, p, span, table, tbody, td, th, thead, tr)
+import PUI.Web.HTML (div, h1, h2, h3, img, p, span, table, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -480,7 +480,7 @@ filledTextArea provided = let config = convertOptionsWithDefaults OptCaption { f
 -- | once.
 checkbox :: forall @l @c @n r b v cr nr. IsSymbol l => IsSymbol c => IsSymbol n => Cons l [ | v ] b r => Cons c {} cr v => Cons n {} nr v => PUI Web { | r } { | r }
 checkbox = fieldLeaf @l $
-  label >>> "style" := "display: inline-flex; align-items: center; gap: 12px;" $ PUI do
+  el "label" >>> "style" := "display: inline-flex; align-items: center; gap: 12px;" $ PUI do
     aRef <- liftEffect $ Ref.new {}
     element "md-checkbox" (pure unit)
     node <- gets _.sibling
@@ -532,7 +532,7 @@ radioButtonUnpicked options = fieldLeaf @l $ radioGroupOf (focusCase @c options)
 radioButtonOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 radioButtonOptional options = fieldLeaf @l $ radioGroupOf (clearedByRepress @n radioBeforeClick (focusCase @c options))
 
-radioGroupOf :: forall a. PUI Web a a -> PUI Web a a
+radioGroupOf :: forall w. PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 radioGroupOf options =
   div >>> "style" := "display: flex; flex-direction: column; align-items: flex-start; gap: 8px;" >>> "role" := "radiogroup" $ PUI do
     { result: inner, members } <- grouping (un PUI options)
@@ -582,7 +582,7 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 
 switchLeaf :: String -> PUI Web Boolean Boolean
 switchLeaf lbl =
-  label >>> "style" := "display: inline-flex; align-items: center; gap: 12px;" $ PUI do
+  el "label" >>> "style" := "display: inline-flex; align-items: center; gap: 12px;" $ PUI do
     element "md-switch" (pure unit)
     node <- gets _.sibling
     liftEffect $ setAttribute node "aria-label" lbl
@@ -775,7 +775,7 @@ selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (focusCase @c opt
 selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (focusCase @c options))
 
-selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
+selectGroupOf :: forall @l w. IsSymbol l => Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 selectGroupOf blank options = el "md-filled-select" >>> "label" := reflectSymbol (Proxy @l) >>> "style" := "min-width: 200px;" $ PUI do
   selectNode <- gets _.parent
   when blank $ chrome (staticHTML "<md-select-option value=\"\"></md-select-option>")
@@ -843,7 +843,7 @@ segmentedButtonUnpicked options = fieldLeaf @l $ segmentGroupOf (focusCase @c op
 segmentedButtonOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 segmentedButtonOptional options = fieldLeaf @l $ segmentGroupOf (clearedByRepress @n segmentBeforeClick (focusCase @c options))
 
-segmentGroupOf :: forall a. PUI Web a a -> PUI Web a a
+segmentGroupOf :: forall w. PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 segmentGroupOf options = div >>> cl "md3-segmented-button" >>> "role" := "radiogroup" $ PUI do
   liftEffect $ ensureStyle "md3-segmented-button" segmentedButtonCss
   { result: inner, members } <- grouping (un PUI options)
@@ -1235,7 +1235,7 @@ snackbar = statusOver @l snackbarFace
 snackbarFace :: forall a r. String -> PUI Web a { | r }
 snackbarFace caseLabel = PUI do
   liftEffect $ ensureStyle "md3-snackbar" snackbarCss
-  w <- un PUI $ div >>> cl "md3-snackbar" >>> cl "md-typescale-body-medium" >>> "role" := "status" $
+  w <- un PUI $ el "div" >>> cl "md3-snackbar" >>> cl "md-typescale-body-medium" >>> "role" := "status" $
     statusText caseLabel
   node <- gets _.sibling
   pure \prop -> w prop <#> \leg i -> leg i <* autoDismiss node "md3-snackbar--open" 5000
@@ -1529,13 +1529,13 @@ topAppBarCss = """
 -- | again, and the content shows that model beside it
 -- | (photo-gallery).
 drawer :: forall r o. { title :: String, subtitle :: String } -> PUI Web { | r } o -> PUI Web { | r } { | r } -> PUI Web { | r } o
-drawer config nav content = div >>> "style" := "display: flex;" $ PUI do
+drawer config nav content = el "div" >>> "style" := "display: flex;" $ PUI do
   liftEffect $ ensureStyle "md3-drawer" drawerCss
-  nav' <- un PUI $ aside >>> cl "md3-drawer" $ PUI do
+  nav' <- un PUI $ el "aside" >>> cl "md3-drawer" $ PUI do
     chrome $ div >>> cl "md3-drawer__header" $ Semigroupoid.do
       h3 >>> cl "md3-drawer__title" >>> cl "md-typescale-title-medium" $ staticText config.title
       el "h6" >>> cl "md3-drawer__subtitle" >>> cl "md-typescale-body-medium" $ staticText config.subtitle
-    un PUI (div $ nav)
+    un PUI (el "div" $ nav)
   content' <- un PUI (div >>> "style" := "flex: 1; padding: 16px;" $ content)
   pure \prop -> do
     navLeg <- nav' prop

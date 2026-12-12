@@ -5,22 +5,24 @@ import Prelude ((#), ($), Unit)
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import Potluck (guestCountLine, invitation, menuLine, menuState, waitingLine)
-import PUI (acted, closed, with)
-import PUI.Web (inCase, text, textAt)
-import PUI.Web.MDC3 (body, bodyMedium, group, headlineSmall, list, listItem, segment, segmentedButtonUnpicked, titleMedium)
+import PUI (actedAt, closed, with)
+import PUI.Web (inCase, staticText, text, textAt)
+import PUI.Web.MDC3 (body, bodyMedium, card, headlineSmall, list, listItem, segment, segmentedButtonUnpicked, titleMedium)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 potluck :: Effect Unit
 potluck =
   body $ Semigroupoid.do
     bodyMedium $ text guestCountLine
-    group @"Guests" $ list $
-      ( listItem $ Semigroupoid.do
-        titleMedium $ textAt @"name"
-        segmentedButtonUnpicked @"Dish" @"chosen" $ VariantToVariant.do
-          segment @"Salad"
-          segment @"Lasagna"
-          segment @"Pavlova" ) # acted @"name"
+    card $ Semigroupoid.do
+      titleMedium $ staticText "Guests"
+      list $
+        ( listItem $ Semigroupoid.do
+          titleMedium $ textAt @"name"
+          segmentedButtonUnpicked @"Dish" @"chosen" $ VariantToVariant.do
+            segment @"Salad"
+            segment @"Lasagna"
+            segment @"Pavlova" ) # actedAt @"name" @"Guests"
     ( headlineSmall $ text menuLine ) # inCase @"complete" menuState
     ( bodyMedium $ text waitingLine ) # inCase @"waiting" menuState
   # with invitation # closed

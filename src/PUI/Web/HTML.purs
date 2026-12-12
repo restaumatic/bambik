@@ -196,7 +196,7 @@ option = PUI do
 -- The native `<select>` around the options, cleared before every feed so
 -- a case no option owns shows nothing picked; `blank` leads with an empty
 -- option, the one a cleared optional select shows.
-selectGroupOf :: forall a. Boolean -> PUI Web a a -> PUI Web a a
+selectGroupOf :: forall w. Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 selectGroupOf blank options = el "select" $ PUI do
   selectNode <- gets _.parent
   when blank do

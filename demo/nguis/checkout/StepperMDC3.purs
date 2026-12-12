@@ -46,7 +46,7 @@ step = PUI do
     , picked: pure true
     }
 
-stepperGroup :: forall a. PUI Web a a -> PUI Web a a
+stepperGroup :: forall w. PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 stepperGroup steps =
   div >>> cl "md3-stepper" >>> "role" := "group" $ PUI do
     liftEffect $ ensureStyle "md3-stepper" stepperCss

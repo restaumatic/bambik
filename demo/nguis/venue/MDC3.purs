@@ -4,9 +4,9 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import PUI (acted, actedAt, actedOf, closed, looped, with)
-import PUI.Web (inCaseAt, text, textAt)
-import PUI.Web.MDC3 (body, bodyMedium, card, columnHeader, dataCell, dataRow, dataTable, filledTextField, group, labelLarge, list, listItem, option, segment, segmentedButton, select, sliderLive', titleLarge)
+import PUI (actedAt, actedOf, closed, looped, with)
+import PUI.Web (inCaseAt, staticText, text, textAt)
+import PUI.Web.MDC3 (body, bodyMedium, card, columnHeader, dataCell, dataRow, dataTable, filledTextField, group, labelLarge, list, listItem, option, segment, segmentedButton, select, sliderLive', titleLarge, titleMedium)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Venue (addressLine, dayLine, deliveryLine, signLine, tradingDays, trattoria, zoneLine)
 
@@ -21,19 +21,21 @@ venue =
     group @"Address" $ Semigroupoid.do
       filledTextField @"Street"
       filledTextField @"City"
-    group @"Opening hours" $ dataTable "Opening hours"
-      ( Semigroupoid.do
-        columnHeader "Day"
-        columnHeader "Trading"
-        columnHeader "Opens"
-        columnHeader "Closes" )
-      ( ( dataRow $ Semigroupoid.do
-        dataCell $ textAt @"day"
-        dataCell $ segmentedButton @"Trading" $ VariantToVariant.do
-          segment @"Open"
-          segment @"Closed"
-        dataCell $ filledTextField @"Opens" # inCaseAt @"Open" @"Trading"
-        dataCell $ filledTextField @"Closes" # inCaseAt @"Open" @"Trading" ) # acted @"day" )
+    card $ Semigroupoid.do
+      titleMedium $ staticText "Opening hours"
+      dataTable "Opening hours"
+        ( Semigroupoid.do
+          columnHeader "Day"
+          columnHeader "Trading"
+          columnHeader "Opens"
+          columnHeader "Closes" )
+        ( ( dataRow $ Semigroupoid.do
+          dataCell $ textAt @"day"
+          dataCell $ segmentedButton @"Trading" $ VariantToVariant.do
+            segment @"Open"
+            segment @"Closed"
+          dataCell $ filledTextField @"Opens" # inCaseAt @"Open" @"Trading"
+          dataCell $ filledTextField @"Closes" # inCaseAt @"Open" @"Trading" ) # actedAt @"day" @"Opening hours" )
     group @"Delivery" $ Semigroupoid.do
       segmentedButton @"Service" $ VariantToVariant.do
         segment @"None"

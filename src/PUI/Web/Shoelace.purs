@@ -54,7 +54,7 @@ import Effect.Class (liftEffect)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Foldable (for_)
 import Data.Newtype (un)
-import PUI (Gesture(..), gestures, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (Gesture(..), gestures, Decoration, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -222,13 +222,13 @@ selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (focusCase @c opt
 selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 selectOptional options = fieldLeaf @l $ selectGroupOf @l true (clearEmits @n (focusCase @c options))
 
-selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
+selectGroupOf :: forall @l w. IsSymbol l => Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 selectGroupOf clearable options = el "sl-select" >>> "label" := reflectSymbol (Proxy @l) >>> clearing >>> "style" := "min-width: 240px;" $ PUI do
   selectNode <- gets _.parent
   reg <- un PUI options
   pure \prop -> reg prop <#> \leg a -> setValue selectNode "" *> leg a
   where
-  clearing :: Ocular (PUI Web)
+  clearing :: Decoration (PUI Web)
   clearing = if clearable then "clearable" := "" else identity
 
 -- The clearing of an optional select: its clear button empties the value,

@@ -150,8 +150,8 @@ import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (gestures, integral, numeral, PUI(..), gatheredOf, Ocular, static, optionLeaf, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
-import PUI.Web.HTML (aside, div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, table, tbody, td, th, thead, tr, ul)
+import PUI (gestures, integral, numeral, Decoration, PUI(..), gatheredOf, Ocular, static, optionLeaf, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, table, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, removeAttribute, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -416,7 +416,7 @@ outlinedIntegerField = fieldLeaf @l $ integral @n @i (textFieldLeaf "outlined" N
 
 -- the field and its helper line are siblings in MD2's markup, so a hinted
 -- field is wrapped to stay one element under the label's stamp
-hinted :: Ocular (PUI Web)
+hinted :: Decoration (PUI Web)
 hinted = el "div" >>> "style" := "display: inline-flex; flex-direction: column;"
 
 -- | `filledTextField` that waits `ms` after the last keystroke before
@@ -591,7 +591,7 @@ radioButtonUnpicked options = fieldLeaf @l $ radioGroupOf (focusCase @c options)
 radioButtonOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 radioButtonOptional options = fieldLeaf @l $ radioGroupOf (clearedByRepress @n radioBeforeClick (focusCase @c options))
 
-radioGroupOf :: forall a. PUI Web a a -> PUI Web a a
+radioGroupOf :: forall w. PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 radioGroupOf options =
   div >>> "style" := "display: flex; flex-direction: column; align-items: flex-start;" >>> "role" := "radiogroup" $ PUI do
     { result: inner, members } <- grouping (un PUI options)
@@ -643,7 +643,7 @@ toggleSwitch :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Web { | r
 toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (switchLeaf config.label)
 
 switchLeaf :: String -> PUI Web Boolean Boolean
-switchLeaf lbl = div >>> "style" := "display: flex; align-items: center; gap: 8px;" $ PUI do
+switchLeaf lbl = el "div" >>> "style" := "display: flex; align-items: center; gap: 8px;" $ PUI do
   switchId <- liftEffect uniqueId
   chrome (staticHTML (switchMarkup switchId))
   node <- gets _.sibling
@@ -878,7 +878,7 @@ selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (fo
 -- foundation over it, stashed on the root for the options to reach. Every
 -- programmatic pick is quiet (no MDCSelect:change), so the change event
 -- is the user's alone.
-selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
+selectGroupOf :: forall @l w. IsSymbol l => Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 selectGroupOf blank options = div >>> cl "mdc-select" >>> cl "mdc-select--filled" >>> "style" := "min-width: 200px;" $ PUI do
   root <- gets _.parent
   labelId <- liftEffect uniqueId
@@ -961,7 +961,7 @@ segmentedButtonUnpicked options = fieldLeaf @l $ segmentGroupOf (focusCase @c op
 segmentedButtonOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 segmentedButtonOptional options = fieldLeaf @l $ segmentGroupOf (clearedByRepress @n segmentBeforeClick (focusCase @c options))
 
-segmentGroupOf :: forall a. PUI Web a a -> PUI Web a a
+segmentGroupOf :: forall w. PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 segmentGroupOf options = div >>> cl "mdc-segmented-button" >>> cl "mdc-segmented-button--single-select" >>> "role" := "radiogroup" $ PUI do
   { result: inner, members } <- grouping (un PUI options)
   pure \prop -> inner prop <#> \leg a -> unpickAll members *> leg a
@@ -1490,11 +1490,11 @@ snackbarFace caseLabel = snackbarContainer $ statusText caseLabel
 -- opens on every message and auto-dismisses on the foundation's timeout;
 -- closing on emission instead would race the open (the `text` leaf echoes
 -- synchronously inside every feed)
-snackbarContainer :: Ocular (PUI Web)
+snackbarContainer :: Decoration (PUI Web)
 snackbarContainer content =
-  aside >>> cl "mdc-snackbar" >>> init (newComponent material.snackbar."MDCSnackbar") open mempty $
-    div >>> cl "mdc-snackbar__surface" >>> "role" := "status" >>> "aria-relevant" := "additions" $
-      div >>> cl "mdc-snackbar__label" >>> "aria-atomic" := "false" $
+  el "aside" >>> cl "mdc-snackbar" >>> init (newComponent material.snackbar."MDCSnackbar") open mempty $
+    el "div" >>> cl "mdc-snackbar__surface" >>> "role" := "status" >>> "aria-relevant" := "additions" $
+      el "div" >>> cl "mdc-snackbar__label" >>> "aria-atomic" := "false" $
         content
 
 -- | The **banner**: a prominent message at the top of the content for
@@ -1598,7 +1598,7 @@ listOf'
 listOf' provided f item = withStructuralOrd @key $ PUI do
   w <- un PUI $ ul >>> cl "mdc-deprecated-list" >>> "style" := "overflow-y: auto;" $
     ( replayed @l (Record.get (Proxy @k)) $ occurrencesOn Click $ clWhen config.selected "mdc-deprecated-list-item--selected"
-        $ li >>> cl "mdc-deprecated-list-item" >>> "style" := "cursor: pointer;" $ item
+        $ el "li" >>> cl "mdc-deprecated-list-item" >>> "style" := "cursor: pointer;" $ item
     ) # gatheredOf @k f
   node <- gets _.sibling
   comp <- liftEffect $ newComponent material.list."MDCList" node
@@ -1719,12 +1719,12 @@ topAppBar title content = PUI do
 -- | again, and the content shows that model beside it
 -- | (photo-gallery).
 drawer :: forall r o. { title :: String, subtitle :: String } -> PUI Web { | r } o -> PUI Web { | r } { | r } -> PUI Web { | r } o
-drawer config nav content = div >>> "style" := "display: flex;" $ PUI do
-  nav' <- un PUI $ aside >>> cl "mdc-drawer" $ PUI do
+drawer config nav content = el "div" >>> "style" := "display: flex;" $ PUI do
+  nav' <- un PUI $ el "aside" >>> cl "mdc-drawer" $ PUI do
     chrome $ div >>> cl "mdc-drawer__header" $ Semigroupoid.do
       h3 >>> cl "mdc-drawer__title" $ staticText config.title
       h6 >>> cl "mdc-drawer__subtitle" $ staticText config.subtitle
-    un PUI (div >>> cl "mdc-drawer__content" $ nav)
+    un PUI (el "div" >>> cl "mdc-drawer__content" $ nav)
   content' <- un PUI (div >>> cl "mdc-drawer-app-content" >>> "style" := "flex: 1; padding: 16px;" $ content)
   pure \prop -> do
     navLeg <- nav' prop

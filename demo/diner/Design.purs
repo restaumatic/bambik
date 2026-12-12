@@ -95,7 +95,7 @@ surfaceTile
   => Cons k key b1 r
   => Cons l key () v
   => { disabled :: { | r } -> Boolean, marked :: { | r } -> Boolean }
-  -> PUI Web { | r } o
+  -> PUI Web { | r } { | o }
   -> PUI Web { | r } [ | v ]
 surfaceTile { disabled, marked } content = ( tile @l @k $ surface $ content ) # attrWith "aria-disabled" flag # attrWith "style" face
   where

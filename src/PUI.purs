@@ -39,6 +39,8 @@
 module PUI
   ( Action
   , Ocular
+  , class RowShaped
+  , Decoration
   , PUI(..)
   , Hooks
   , Logged
@@ -178,6 +180,7 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (class Contractable, Variant, case_, contract, inj, on, prj)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
+import Prim.TypeError (class Fail, Text)
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
 import Effect (Effect)
@@ -1849,7 +1852,11 @@ type Action s t a b = forall m. MonadEffect m => PUI m a b -> PUI m s t
 -- | access to the data; fix the carrier and quantify the *data* instead
 -- | and you gain access to the carrier — a shape-preserving decorator, a
 -- | design system's chrome, which by parametricity cannot read or produce
--- | a value flowing through it. It is the endomorphism monoid of `p`
+-- | a value flowing through it. The data is quantified over **rows**
+-- | only (`RowShaped`: a record or a variant), the types
+-- | every component of a vocabulary is typed at; a leaf built at a
+-- | `String` is decorated before it meets its label, with a `Decoration`
+-- | (`el`, `cl`, `attr`), which a design system never exports. It is the endomorphism monoid of `p`
 -- | (`identity` and `<<<`), so every ocular commutes with the `dimap`-only
 -- | adopters for free. Commuting with the *strengths* — on `PUI` the
 -- | diagonal merges beside the wire, `first w ≈ recordToRecord w
@@ -1868,7 +1875,24 @@ type Action s t a b = forall m. MonadEffect m => PUI m a b -> PUI m s t
 -- | protocol instead (a modal, say). Both halves are tested in
 -- | test/Main.purs.
 type Ocular :: (Type -> Type -> Type) -> Type
-type Ocular p = forall a b. p a b -> p a b
+type Ocular p = forall a b. RowShaped a => RowShaped b => p a b -> p a b
+
+-- | The two carriers of a row, a record (`×`) and a variant (`+`), and
+-- | nothing else, so an ocular is shape-preserving over rows only. A
+-- | keyed collection is wrapped once a container has made it a row again
+-- | (`list $ item # actedAt @k @t`), its elements one by one (`listItem`).
+class RowShaped :: Type -> Constraint
+class RowShaped a
+
+instance RowShaped (Record r)
+else instance RowShaped (Variant r)
+else instance Fail (Text "An ocular wraps a component typed at rows: a Record or a Variant on each side") => RowShaped a
+
+-- | What an ocular is built from: a shape-preserving decorator at any
+-- | types, a leaf's `String` included. A design system builds its leaves
+-- | with these (`el`, `cl`, `attr`) and exports only oculars.
+type Decoration :: (Type -> Type -> Type) -> Type
+type Decoration p = forall a b. p a b -> p a b
 
 -- | An element with **nothing in it**: an ocular applied to the wire — a
 -- | ripple, a focus ring, a decorative circle, an empty cell. Reads
@@ -2127,7 +2151,7 @@ folding f status = dimap (\v -> { event: v, model: on (Proxy @l) (\event model -
 -- | the rest loop. Not primitive: the `Coresolving` retraction law made
 -- | the body, `coresolve (resolve g >>> seeded (Right c0)) ≈ debounced g`
 -- | — the one place a seeded `×`-side trace survives.
-debounced :: forall m. Applicative m => { ms :: Number } -> Ocular (PUI m)
+debounced :: forall m. Applicative m => { ms :: Number } -> Decoration (PUI m)
 debounced millis w = coresolve (resolveFor millis w >>> seeded (Right unit))
 
 -- The keyed square on PUI (classes in Data.Profunctor.Keyed.{Acting,

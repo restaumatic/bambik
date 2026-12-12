@@ -93,7 +93,7 @@ textField' :: forall @l r b. IsSymbol l => Cons l String b r => { hint :: String
 textField' { hint } = fieldLeaf @l $ inputLeaf (reflectSymbol (Proxy @l)) hint
 
 inputLeaf :: String -> String -> PUI Web String String
-inputLeaf lbl hint = div >>> "style" := "width: 100%;" $ PUI do
+inputLeaf lbl hint = el "div" >>> "style" := "width: 100%;" $ PUI do
   hintId <- liftEffect uniqueId
   chrome ((label $ staticText lbl) # cl "form-label")
   element "input" (pure unit)
@@ -180,7 +180,7 @@ selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (fo
 -- The label and the `.form-select` around the options, cleared before every
 -- feed so a case no option owns shows nothing picked; `blank` leads with an
 -- empty option, the one a cleared optional select shows.
-selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
+selectGroupOf :: forall @l w. IsSymbol l => Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 selectGroupOf blank options = div >>> "style" := "width: 100%;" $ PUI do
   chrome ((label $ staticText (reflectSymbol (Proxy @l))) # cl "form-label")
   un PUI $ el "select" >>> "class" := "form-select" $ PUI do
@@ -212,7 +212,7 @@ blankEmits options = PUI do
 -- | takes effect the moment it is flipped. The label is part of the
 -- | target, so clicking the words toggles it too.
 toggleSwitch :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Web { | r } { | r }
-toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (div $ PUI do
+toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (el "div" $ PUI do
   inputId <- liftEffect uniqueId
   element "input" (pure unit)
   node <- gets _.sibling
@@ -267,7 +267,7 @@ toastFace :: forall a r. String -> PUI Web a { | r }
 toastFace caseLabel = PUI do
   reg <- un PUI $ (el "div" >>> "role" := "status"
     >>> "style" := "position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000;" $
-      (div $ statusText caseLabel) # cl "toast-body")
+      (el "div" $ statusText caseLabel) # cl "toast-body")
     # cl "toast" # cl "text-bg-primary" # cl "border-0"
   node <- gets _.sibling
   pure \prop -> reg prop <#> \leg i -> leg i <* autoDismiss node "show" 5000
