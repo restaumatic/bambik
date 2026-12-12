@@ -167,7 +167,7 @@ import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn
 import Data.Profunctor.Keyed.Gathering (gathered, gatheredAt, gatheredOf) as Adopters
 import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, ownedCases, recordToRecord, recordToVariant, rowLabels, toCase, toField, unshown, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, ownedCases, recordToRecord, recordToVariant, rowLabels, toCase, toField, unshown, recordToVariantResidual, recordToVariantUnit, variantToRecord, variantToRecordResidual, variantToVariant)
 import Data.String (joinWith, trim)
 import Data.String.CodeUnits (toCharArray)
 import Data.Int (fromString) as Int
@@ -182,7 +182,7 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Traversable (for, sequence_, traverse, traverse_)
 import Data.Tuple (Tuple(..), fst, snd)
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Variant (class Contractable, Variant, case_, contract, inj, on, prj)
+import Data.Variant (class Contractable, Variant, case_, contract, expand, inj, on, prj)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.TypeError (class Fail, Text)
@@ -799,7 +799,7 @@ with a w = lcmap (const a) w
 -- | `with`'s mirror, the last word of an application (`# looped # with
 -- | seed # closed`, the app shape; `# closed` under a knotless flow).
 -- | `with` enters from `{}` with a value, the point; this exits into `[]`
--- | with none, `silent` composed after the chain, and `body` demands both
+-- | with none, `×→+`'s unit composed after the chain, and `body` demands both
 -- | ends: `PUI Web {} []`, the application with nothing left to supply
 -- | and nothing left to hear. It takes a **record**: a model that leaves
 -- | is state with no reader, and letting it go loses nothing, while an
@@ -812,7 +812,7 @@ with a w = lcmap (const a) w
 -- | emitted; **transparency** — the chain is registered and fed exactly
 -- | as it is without the word.
 closed :: forall m a r. Applicative m => PUI m a { | r } -> PUI m a (Variant ())
-closed w = w >>> silent
+closed w = w >>> recordToVariantUnit
 
 -- | **The knot** — the point's sibling: the point says *a beginning
 -- | exists* (one registration moment), the knot says *feedback exists* (an
@@ -973,6 +973,8 @@ instance Applicative m => RecordToVariant (PUI m) where
       leg1 <- reg1 (prop <<< same)
       leg2 <- reg2 (prop <<< same)
       pure \new -> leg1 (same new) <> leg2 (same new)
+  recordToVariantUnit = rmap case_ silent
+  recordToVariantResidual = dimap _.rest (inj (Proxy @"rest")) changes
 
 -- dispatch in, passage out — the shape's projection law: no
 -- broadcast, so nothing to step; a variant out, so nothing to gate. Hence
@@ -1066,25 +1068,24 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
     <> " keeps emitting, but the sibling fields " <> sibling
     <> " have never been heard from, so the merged record cannot complete. Prime the silent operand (`seeded`/`announce`) or check that it renders at all."
 
--- | One step of a loop, **the `×→+` merge beside the wire**: `f` reads
--- | the field `fresh` and emits into the case `done`; the wire at a
--- | one-label row, where a record and a variant are both their payload,
--- | reads `state` and emits into `loop` — the residual operand, as
--- | `identity` is the diagonals'. Read at the shape the wire runs from
--- | knowledge to events, so it passes the state's **changes** (`changes`):
--- | a repeated feed is no input (law 1). Every `Right c` is a state as it
--- | is fed, every `Left b` an emission of `f`, each passed at once.
+-- | One step of a loop, **the `×→+` merge beside the residual operand**:
+-- | `f` reads the field `fresh` and emits into the case `done`, the wire
+-- | (`recordToVariantResidual`) reads and emits `rest`. Read at the shape
+-- | the wire runs from knowledge to events, so it passes the state's
+-- | **changes** (`changes`): a repeated feed is no input (law 1). Every
+-- | `Right c` is a state as it is fed, every `Left b` an emission of `f`,
+-- | each passed at once.
 instance Applicative m => Resolving (PUI m) where
   resolve f = dimap split resolved $ recordToVariant
     (dimap _.fresh (inj (Proxy @"done")) f)
-    (dimap _.state (inj (Proxy @"loop")) changes)
+    (dimap (\{ rest } -> { rest }) expand recordToVariantResidual)
     where
-    split (Tuple fresh state) = { fresh, state }
-    resolved = on (Proxy @"done") Left (on (Proxy @"loop") Right case_)
+    split (Tuple fresh rest) = { fresh, rest }
+    resolved = on (Proxy @"done") Left (on (Proxy @"rest") Right case_)
 
 -- | The wire read from knowledge to events: a value fed passes unless it
 -- | is the one fed before (structurally), which is no input at a record
--- | input. Plumbing of `resolve`.
+-- | input. Plumbing of `recordToVariantResidual`.
 changes :: forall m a. Applicative m => PUI m a a
 changes = PUI $ pure \prop -> do
   lastRef <- Ref.new Nothing
@@ -1093,10 +1094,9 @@ changes = PUI $ pure \prop -> do
     Ref.write (Just a) lastRef
     if withStructuralEq @a (last == Just a) then pure (pure unit) else prop a
 
--- | The Mealy step, **the `+→×` merge beside the wire**: `f` owns the
--- | case `fresh` and the field it releases, the wire at a one-label row —
--- | where a variant and a record are both their payload — owns `resumed`,
--- | the residual operand as `identity` is the diagonals'. A `Right c`
+-- | The Mealy step, **the `+→×` merge beside the residual operand**: `f`
+-- | owns the case `fresh` and the field it releases, the wire
+-- | (`variantToRecordResidual`) owns `rest`. A `Right c`
 -- | replaces the state and an emission `b` of `f` the output, and each
 -- | releases `Tuple b c` with the other half last known — withheld until
 -- | both have been heard from (a `Tuple` with an unknown half would be a
@@ -1105,10 +1105,10 @@ changes = PUI $ pure \prop -> do
 instance Applicative m => Retaining (PUI m) where
   retain f = dimap cased paired $ variantToRecord
     (dimap (on (Proxy @"fresh") identity case_) { fresh: _ } f)
-    (dimap (on (Proxy @"resumed") identity case_) { resumed: _ } identity)
+    variantToRecordResidual
     where
-    cased = either (inj (Proxy @"fresh")) (inj (Proxy @"resumed"))
-    paired { fresh, resumed } = Tuple fresh resumed
+    cased = either (inj (Proxy @"fresh")) (inj (Proxy @"rest"))
+    paired { fresh, rest } = Tuple fresh rest
 
 
 --------------------------------------------------------------------------------
@@ -1835,9 +1835,10 @@ continued exit leaf = variantToVariant (rmap exit leaf) identity
 -- | the one stage into `[]`, the variant with no case, and the point's
 -- | mirror (`announce a` leaves `{}` and needs a value; this enters `[]`
 -- | and needs none). `rmap case_` places it at any variant row
--- | (`acknowledged`'s exit); it is `×→+`'s unit (guardrails L5), and what
--- | `closed` composes after an application. Private: a view reaches `[]`
--- | by `closed` or `acknowledged`.
+-- | (`acknowledged`'s exit); placed at `[]` it is `×→+`'s unit,
+-- | `recordToVariantUnit` (guardrails L5), which `closed` composes after an
+-- | application. Private: a view reaches `[]` by `closed` or
+-- | `acknowledged`.
 silent :: forall m a. Applicative m => PUI m a (Variant ())
 silent = PUI $ pure \_ -> pure mempty
 

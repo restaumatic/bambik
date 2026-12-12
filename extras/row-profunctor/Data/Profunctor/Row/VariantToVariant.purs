@@ -11,7 +11,10 @@
 -- |     cases, every other case passed by. Here it is the merge with `identity` as its
 -- |     residual operand, the wire owning every case `f` does not:
 -- |     `variantToVariant f identity ≈ left f` under the codiagonal (both
--- |     sides leave as the one row), and with no other case `≈ f`.
+-- |     sides leave as the one row), and with no other case `≈ f`:
+-- |     `identity` is the merge's unit, named at the empty input
+-- |     `variantToVariantUnit` (and at one case,
+-- |     `variantToVariantResidual`).
 -- |
 -- | The strength at row granularity needs no word of its own, as at
 -- | `×→×`: it is the merge written with the wire, `variantToVariant block

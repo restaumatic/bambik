@@ -20,9 +20,13 @@ arbitrary profunctor `p`:
 
 - **Four merge classes**, one per shape, each the label-strictified
   `(M, N)`-monoidal structure for `M, N ∈ {×, +}`, symmetric and
-  associative, so every shape is a commutative semigroup on labelled rows;
-  the two diagonal ones have `Category` above them, whose `identity` is
-  their residual operand and so their unit. Their sides are classes of
+  associative, with a unit, so every shape is a commutative monoid on
+  labelled rows. Each has two wires named for it, its unit at zero labels
+  and its residual operand at one (`recordToRecordUnit`,
+  `recordToRecordResidual`, …): the two diagonal ones have `Category`
+  above them and their wires are its `identity` placed at the rows; the
+  `× → +` class supplies its own, as methods (the wire read from
+  knowledge to events). Their sides are classes of
   row constraints — owned sides disjoint at compile time
   (`DisjointLabels`), with runtime evidence only where the merge reads
   labels.

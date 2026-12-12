@@ -12,7 +12,8 @@
 -- |     its residual operand, the wire owning every field `f` does not:
 -- |     `recordToRecord f identity ≈ first f` under the diagonal `r ↦ (r,
 -- |     r)`, and with nothing left to carry `≈ f`, so `identity` is the
--- |     merge's unit without the class naming one.
+-- |     merge's unit, named at the empty output `recordToRecordUnit`
+-- |     (and at one field, `recordToRecordResidual`).
 -- |
 -- | The strength at row granularity needs no word of its own: it is the
 -- | merge written with the wire, `recordToRecord block identity`, the

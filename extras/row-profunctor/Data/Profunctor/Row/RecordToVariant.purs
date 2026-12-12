@@ -1,8 +1,11 @@
 -- | `Record → Variant` (× → +) row profunctors. Unlike the diagonals the
 -- | shape class has no `Category` above it: an emitter's output is not
--- | its input, so there is no wire of this shape but at one label, where
--- | a record and a variant are both their payload, and no `>>>` within it.
--- | Two structures meet here:
+-- | its input, so there is no `>>>` within the shape, and the class
+-- | supplies the shape's two wires itself, read from knowledge to events
+-- | — `recordToVariantUnit` at zero labels, knowledge of nothing, whose
+-- | changes are no event, and `recordToVariantResidual` at one label,
+-- | where a record and a variant are both their payload, passing the
+-- | changes of what it is fed. Two structures meet here:
 -- |
 -- |   * **The merge**, `RecordToVariant`: two emitters side by side over
 -- |     one shared input row, emitting into one shared output row —
@@ -18,9 +21,10 @@
 -- |     (law 1), so a fed state loops and an emission of `f` is done —
 -- |     the residual operand, as `identity` is the diagonals'.
 -- |
--- | Without a wire the merge has no unit a component can be — nothing
--- | maps `{}` into `[]` — so its unit is the carrier's silent component
--- | (below), named by no class. The shape's one word is `joined`, the
+-- | As a function nothing maps `{}` into `[]`, so no component of
+-- | `Category` is the merge's unit; read at the shape the wire is one,
+-- | `recordToVariant f recordToVariantUnit ≈ f`, and on `PUI` it is the
+-- | carrier's silent component (below). The shape's one word is `joined`, the
 -- | record strength at this shape: the `×→×` merge of the emitter with
 -- | the wire, `recordToRecord f identity`, the fed row riding beside the
 -- | emitter into its case. The class, the merge, `ownedCases` and
@@ -84,8 +88,8 @@
 -- | repetition and arming over `joined` emitters, run over every script
 -- | to a bound in test/Exhaustive.purs.
 -- |
--- | The carrier's silent component — fed nothing, emitting nothing — is
--- | what an **absent emitter is**: a `×→+` component that exists in one
+-- | The unit — fed anything, emitting nothing, on `PUI` the silent
+-- | component — is what an **absent emitter is**: a `×→+` component that exists in one
 -- | state and not in another (`button @"Start" # provided @"halted"
 -- | phaseOf`) is, where absent, observationally silent. That is why the
 -- | type is variant-output only — silent at an inhabited *record* output

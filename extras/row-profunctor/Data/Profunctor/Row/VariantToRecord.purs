@@ -12,14 +12,16 @@
 -- |     step receiving one case at a time and remembering the rest. It is
 -- |     the merge of `f` beside the **wire at a one-label row**, where a
 -- |     variant and a record are both their payload — the residual
--- |     operand, as `identity` is the diagonals'; what it needs beyond
+-- |     operand `variantToRecordResidual`, as `identity` is the
+-- |     diagonals'; what it needs beyond
 -- |     plain functions is memory, which the merge supplies.
 -- |
 -- | A loop's folds share their output — each releases the step to the
 -- | whole next model — which this merge does not allow, so the fold
 -- | block is `copaired`, `+→+`'s merge at a one-case variant, and
--- | `VariantToRecord.do` (`bind`/`discard`) is written in it. Its unit is
--- | the wire entered from the empty variant. The shape's one word is the
+-- | `VariantToRecord.do` (`bind`/`discard`) is written in it. The
+-- | merge's unit is the wire from the empty variant into the empty
+-- | record, `variantToRecordUnit`. The shape's one word is the
 -- | leaf `unshown @l`, the faceless status owning case `l`, built from
 -- | the carrier's own `identity`; the fold itself is `PUI`'s, an optic
 -- | over its status. The class, the merge, `copaired` and `unshown` are

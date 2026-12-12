@@ -380,8 +380,11 @@ where it started none.
   belong to plain functions, outside the library.
   At the mixed shapes the residual operand is the wire at a
   **one-label** row, where a variant and a record are both their
-  payload, read at the shape: at `+→×` the echo, at `×→+` the changes
-  of what it is fed (law 1: a repeated feed is no input). `PUI`'s
+  payload, read at the shape: at `+→×` the echo
+  (`variantToRecordResidual`), at `×→+` the changes of what it is fed
+  (law 1: a repeated feed is no input; `recordToVariantResidual`, a
+  method of the class). At every shape it is named at the label `rest`,
+  `focusField` and `focusCase` written over the diagonal ones. `PUI`'s
   `retain f` and `resolve f` MUST be the merges of `f` beside it, never
   bodies of their own, and `Coresolving` MUST keep a loop answered
   within its own feed rather than re-feed it, so the seeded retraction
@@ -398,19 +401,23 @@ where it started none.
 
 ### L5. Units are forced, not designed.
 
-- A merge MUST NOT carry a unit of its own where a wire fits. The merge
-  laws make a merge a commutative semigroup (`Data.Profunctor.Row`,
-  "The laws"; 2026-10-17), and on the diagonals, whose classes have
-  `Category` above them, the unit is the residual operand of L4 with
-  nothing to carry; where `p` is a `Category` the wire at the unit
-  object is the unit by construction — `lcmap (const {}) identity` at
-  `×→×`, `identity @(Variant ())` at `+→+`, `lcmap case_ identity` at
-  `+→×` — because a record gate MUST treat a contribution of zero fields
-  as no contribution (L6). The one unit no wire reaches is `×→+`'s
-  (nothing maps terminal → initial): it is the carrier's silent
-  component, `PUI`'s private `silent`, named by no class (a `Silencing`
-  class was tried and withdrawn, 2026-10-14); a view reaches `[]` only
-  through the two words built on it, `acknowledged` and `closed`. Silence is what an event
+- Every shape's unit MUST be the wire at zero labels, read at the
+  shape, and MUST be named beside the merge with its residual operand,
+  the wire at one label (L4): `recordToRecordUnit`/`…Residual` and
+  their three siblings in `Data.Profunctor.Row`, `merge f unit ≈ f`
+  checked at all four in test/Exhaustive.purs. A merge MUST NOT carry a
+  unit that is not that wire. Where `p` is a `Category` the unit is
+  `identity` at the empty rows by construction — into `{}` at `×→×`,
+  out of `[]` at `+→+`, both at `+→×` — because a record gate MUST
+  treat a contribution of zero fields as no contribution (L6). `×→+`
+  has no `Category`, so its class supplies both wires as methods:
+  `recordToVariantUnit`, knowledge of nothing, whose changes are no
+  event — on `PUI` the silent component, the private `silent` placed at
+  `[]` — and `recordToVariantResidual`, the changes of what it is fed.
+  As a function nothing maps terminal → initial, which once kept the
+  unit unnamed (a `Silencing` class withdrawn 2026-10-14); read at the
+  shape it is a wire (2026-12-12). A view reaches `[]` only through the
+  two words built on it, `acknowledged` and `closed`. Silence is what an event
   source removed by `provided` observationally *is*, but NOT an operand
   `provided` is built from: copairing with silence leaves the source's
   emission channel connected (verified on the probe carrier), so absence

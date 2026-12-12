@@ -30,7 +30,7 @@ import Data.Array as Array
 import Data.Foldable (foldl, for_)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), maybe)
-import Data.Profunctor.Row (copaired, joined, ownedCases, recordToRecord, variantToVariant)
+import Data.Profunctor.Row (copaired, joined, ownedCases, recordToRecord, recordToRecordUnit, recordToVariant, recordToVariantUnit, variantToRecord, variantToRecordUnit, variantToVariant, variantToVariantUnit)
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
 import Effect (Effect, foreachE)
@@ -521,6 +521,20 @@ gatherAlphabet = [ Feed, FeedOnly1, FeedNone, Fire1, Fire2 ]
 gatherFeeds :: Array Event
 gatherFeeds = [ Feed, FeedAgain, FeedOnly1, FeedNone ]
 
+-- one operand beside a unit, which has nothing to fire
+unitAlphabet :: Array Event
+unitAlphabet = [ Feed, FeedAgain, Fire1 ]
+
+-- the unit laws, `merge f unit ≈ f`: the merge's own wire at zero labels,
+-- one per shape
+unitRig :: forall i o. Show o => (Int -> i) -> Effect (Op i o) -> (PUI Effect i o -> PUI Effect i o) -> Effect Rig
+unitRig mkFeed op beside = do
+  a <- op
+  rig mkFeed (beside a.p) [ a.fire ]
+
+caseX :: Int -> Variant (x :: Int)
+caseX n = .x n
+
 laws :: Array Law
 laws =
   -- ×→×
@@ -578,6 +592,17 @@ laws =
         b <- vvB
         rig case2 (variantToVariant a.p b.p) [ a.fire, b.fire ]
     , right: vvTwo variantToVariant }
+  -- the units
+  , { name: "×→× unit (recordToRecord f recordToRecordUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rrA \f -> recordToRecord f recordToRecordUnit, right: unitRig recordFeed rrA identity }
+  , { name: "×→+ unit (recordToVariant f recordToVariantUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rvA \f -> recordToVariant f recordToVariantUnit, right: unitRig recordFeed rvA identity }
+  , { name: "×→+ unit, cases owned (ownedCases f recordToVariantUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rvA \f -> ownedCases f (recordToVariantUnit :: PUI Effect { s :: Int } (Variant ())), right: unitRig recordFeed rvA identity }
+  , { name: "+→+ unit (variantToVariant f variantToVariantUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vvA \f -> variantToVariant f variantToVariantUnit, right: unitRig caseX vvA identity }
+  , { name: "+→× unit (variantToRecord f variantToRecordUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vrA \f -> variantToRecord f variantToRecordUnit, right: unitRig caseX vrA identity }
   -- the container action
   , { name: "acted monotonicity", alphabet: gatherAlphabet, len: two, rel: Refines
     , left: actedRig quieterP, right: actedRig identity }
