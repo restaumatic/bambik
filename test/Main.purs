@@ -13,6 +13,8 @@ import Data.Lens.Colens (colens)
 import Data.Lens.Coprism (coprism)
 import Data.Lens.Coreel (coreel)
 import Data.Lens.Coshutter (coshutter)
+import Data.Lens.Reel (reel)
+import Data.Lens.Shutter (shutter)
 import Data.Profunctor.Coresolving (coresolve)
 import Data.Profunctor.Coretaining (coretain)
 import Data.Tuple (Tuple(..), fst)
@@ -526,6 +528,49 @@ main = do
       liftEffect do
         Ref.read outs >>= assertEqual "resolveFor: only the last burst value resolves, after quiescence"
           [ Right 7, Left "burst2" ]
+
+  -- == The coined optics: each coined strength induces its optic. ==
+
+  -- Reel (retain): the Right case installs the retained finisher, the Left
+  -- case feeds the focus, and each emission is finished against the last
+  -- finisher installed; withheld until one is.
+  do
+    ins <- Ref.new ([] :: Array Int)
+    gProp <- Ref.new Nothing
+    outs <- Ref.new ([] :: Array Int)
+    m <- handles (reel (map (+)) (probeIO ins gProp :: PUI Effect Int Int))
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser (Left 3)
+    Ref.read ins >>= assertEqual "reel: the focus case feeds the inner component" [ 3 ]
+    fire gProp 5
+    Ref.read outs >>= assertEqual "reel: withheld before a finisher is installed" []
+    m.toUser (Right 100)
+    Ref.read ins >>= assertEqual "reel: the state case feeds nothing" [ 3 ]
+    fire gProp 5
+    Ref.read outs >>= assertEqual "reel: emission finished against the retained state" [ 105 ]
+    m.toUser (Right 200)
+    fire gProp 1
+    Ref.read outs >>= assertEqual "reel: the latest state finishes" [ 105, 201 ]
+
+  -- Shutter (resolve): every emission escapes at once against the last
+  -- whole input, and the last of a burst is built once the component is
+  -- quiet.
+  do
+    ins <- Ref.new ([] :: Array Int)
+    gProp <- Ref.new Nothing
+    outs <- Ref.new ([] :: Array String)
+    m <- handles (shutter identity (\b -> "built " <> show b) (\s -> "escaped " <> show s) (probeIO ins gProp :: PUI Effect Int Int))
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser 7
+    Ref.read ins >>= assertEqual "shutter: the viewed focus feeds the inner component" [ 7 ]
+    fire gProp 1
+    fire gProp 2
+    Ref.read outs >>= assertEqual "shutter: each emission escapes at once" [ "escaped 7", "escaped 7" ]
+    launchAff_ do
+      delay (Milliseconds 400.0)
+      liftEffect do
+        Ref.read outs >>= assertEqual "shutter: the last of the burst is built at quiescence"
+          [ "escaped 7", "escaped 7", "built 2" ]
 
   -- == The co-optics: each co-strength induces the reversed optic. ==
 

@@ -136,7 +136,7 @@ The vocabulary falls out of the core type taken seriously, operator by operator;
 - **src/PUI/Web/HTML.purs**, **SVG.purs** — the plain-HTML floor (element oculars, native controls, `body`, `filePicked`) and the SVG oculars.
 - **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ `.js`) — the design-system vocabularies, below.
 - **extras/** — the algebra the carrier stands on, outside `src/` because claiming an ecosystem module name is a claim about what the module is; one glob `extras/**/*.purs` here, tests included (`extras/<package>/test/`), and `extras/*/Data/**/*.purs` for an application, which leaves them out. **row-profunctor** (`Data.Profunctor.Row`, the algebra: the four merges, their sides' constraints, the field lens and case prism written over them, the laws; and the four shape modules, each a shape's reading and its qualified-do block), **keyed-profunctor** (`Data.Profunctor.Keyed`: the keyed square), **structural** (structural `Eq`/`Ord` of plain values), **variant** (`Data.Variant.Case.caseText`), **profunctor**/**lenses** (the coined strengths and co-optics, law-tested, reached by no demo).
-- **test/** — Main.purs (value-level laws), Exhaustive.purs (the bounded exhaustive check), Observing.purs (the probes' handles), the two rendered optics examples. What needs no carrier is tested beside its modules, `extras/<package>/test/`.
+- **test/** — Main.purs (value-level laws), Exhaustive.purs (the bounded exhaustive check), Observing.purs (the probes' handles). What needs no carrier is tested beside its modules, `extras/<package>/test/`.
 
 ### The design-system vocabularies
 

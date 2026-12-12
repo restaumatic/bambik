@@ -147,6 +147,5 @@ caveats apply even in concrete code:
   (the handlers must cover the row). The pattern sugar can't reproduce that
   — it *requires* a `_` catch-all (§3), which adds a dead branch and silently
   swallows a forgotten case. So the demos eliminate closed rows with `match`
-  (and `caseText` where the label itself is the copy), and the `case_`/`on`
-  chain in `test/RestaurantReel.purs` is kept deliberately; the pattern form is used only where a catch-all is
-  the right answer anyway (cells' evaluator).
+  (and `caseText` where the label itself is the copy); the pattern form is
+  used only where a catch-all is the right answer anyway (cells' evaluator).
