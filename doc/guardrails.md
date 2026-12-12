@@ -402,28 +402,44 @@ where it started none.
 ### L5. Units are forced, not designed.
 
 - Every shape's unit MUST be the wire at zero labels, read at the
-  shape, and MUST be named beside the merge with its residual operand,
-  the wire at one label (L4): `recordToRecordUnit`/`…Residual` and
-  their three siblings in `Data.Profunctor.Row`, `merge f unit ≈ f`
-  checked at all four in test/Exhaustive.purs. A merge MUST NOT carry a
-  unit that is not that wire. Where `p` is a `Category` the unit is
-  `identity` at the empty rows by construction — into `{}` at `×→×`,
-  out of `[]` at `+→+`, both at `+→×` — because a record gate MUST
-  treat a contribution of zero fields as no contribution (L6). `×→+`
-  has no `Category`, so its class supplies both wires as methods:
-  `recordToVariantUnit`, knowledge of nothing, whose changes are no
-  event — on `PUI` the silent component, the private `silent` placed at
-  `[]` — and `recordToVariantResidual`, the changes of what it is fed.
-  As a function nothing maps terminal → initial, which once kept the
-  unit unnamed (a `Silencing` class withdrawn 2026-10-14); read at the
-  shape it is a wire (2026-12-12). A view reaches `[]` only through the
-  two words built on it, `acknowledged` and `closed`. Silence is what an event
-  source removed by `provided` observationally *is*, but NOT an operand
-  `provided` is built from: copairing with silence leaves the source's
-  emission channel connected (verified on the probe carrier), so absence
-  is `Hosting`'s and `provided` stays a carrier primitive (deleted and
-  restored on that argument, 2026-09-11). Pointing is `announce`, never
-  a unit's: units carry no information and add none. Every starvation bug
+  shape, named beside its residual operand, the wire at one label (L4):
+  `recordToRecordUnit`/`…Residual` and their three siblings in
+  `Data.Profunctor.Row`. `merge f unit ≈ f` MUST hold at every shape
+  (test/Exhaustive.purs checks all four), so every merge is a
+  commutative monoid; a merge MUST NOT carry a unit that is not that
+  wire.
+- A unit's type is read off its merge's sides (L4), never chosen: a
+  shared side is the partner's row, so the unit is polymorphic there,
+  and an owned side carries only what the operand owns, so the unit's
+  is empty — `{|r} → {}` at `×→×`, `{|r} → [|o]` at `×→+`, `[] → [|r]`
+  at `+→+`, `[] → {}` at `+→×`. An owned side MUST stay empty: a unit
+  owning a field would never release it, and both record-output merges
+  wait for every owned field. A record gate MUST treat a contribution
+  of zero fields as no contribution (L6), which makes the `×→×` unit
+  inert.
+- A wire is `identity` wherever reading it as a function and reading
+  it at the shape agree: both wires at `×→×`, `+→+` and `+→×`,
+  `identity` placed by `const {}`, `case_` or the one-label
+  isomorphism. At `×→+` they disagree on both, so `RecordToVariant`
+  MUST supply its wires as methods, and a `Category` superclass would
+  not derive them. No function maps `{}` (one value) to `[]` (none),
+  yet read at the shape the wire at zero labels is knowledge of
+  nothing, whose changes are no event: `recordToVariantUnit`, on `PUI`
+  the private `silent` placed at `[]`. At one label the function
+  exists, but its echo breaks Repetition (`Data.Profunctor.Row`, law
+  1: a repeated feed would emit a second event, and a variant output
+  is compared exactly), so the wire passes the changes of what it is
+  fed: `recordToVariantResidual`, on `PUI` `changes`. A view reaches
+  `[]` only through the two words built on the unit, `acknowledged`
+  and `closed`.
+- Silence is what an event source removed by `provided`
+  observationally *is*, but NOT an operand `provided` is built from:
+  copairing with silence leaves the source's emission channel connected
+  (verified on the probe carrier), so absence is `Hosting`'s and
+  `provided` stays a carrier primitive (deleted and restored on that
+  argument, 2026-09-11).
+- Pointing is `announce`, never a unit's: units carry no information
+  and add none. Every starvation bug
   in the library's history was a `+`-behaviour where a `×`-behaviour was
   required; the units and the point make that a diagnosable error.
 
