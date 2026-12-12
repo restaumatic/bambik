@@ -4,24 +4,21 @@ import Prelude
 
 import Data.Array (filter, last, length, nub, uncons, (!!))
 import Data.String as String
-import Data.Either (Either(..))
+import Data.Either (Either(..), either)
 import Data.Foldable (foldMap, foldl, for_, traverse_)
 import Data.Maybe (Maybe(..), isJust)
-import Data.Profunctor.Choice (left, right)
 import Data.Profunctor.Cochoice (unleft, unright)
 import Data.Profunctor.Costrong (unfirst)
-import Data.Profunctor.Strong (first)
 import Data.Lens.Colens (colens)
 import Data.Lens.Coprism (coprism)
 import Data.Lens.Coreel (coreel)
 import Data.Lens.Coshutter (coshutter)
 import Data.Profunctor.Coresolving (coresolve)
 import Data.Profunctor.Coretaining (coretain)
-import Data.Lens.Record (prop)
-import Data.Profunctor.Row.RecordToRecord (recordToRecord, onFields)
+import Data.Profunctor.Row.RecordToRecord (focusField, recordToRecord, onFields)
 import Data.Profunctor.Row.VariantToRecord (copaired, variantToRecord)
 import Data.Profunctor.Row.RecordToVariant (joined, ownedCases)
-import Data.Profunctor.Row.VariantToVariant (onCases, variantToVariant)
+import Data.Profunctor.Row.VariantToVariant (focusCase, onCases, variantToVariant)
 import Data.Tuple (Tuple(..), fst)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
@@ -29,7 +26,7 @@ import Data.Profunctor.Row (atCase, toCase)
 import Data.Profunctor.Keyed.Gathering (gathering)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Retaining (retain)
-import Data.Variant (expand, inj, match)
+import Data.Variant (Variant, case_, expand, inj, match, on)
 import Effect (Effect)
 import Effect.Aff (Aff, delay, launchAff_)
 import Effect.Class (liftEffect)
@@ -49,6 +46,22 @@ assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Effect Unit
 assertEqual msg expected actual =
   when (expected /= actual) $
     void $ throw (msg <> ": expected " <> show expected <> " but got " <> show actual)
+
+-- The diagonal strengths at `Tuple`/`Either`, which `PUI` has no instance
+-- for: each is its merge with the wire as the residual operand, the
+-- component boxed into one field (case) and the bystander into another.
+firstBeside :: forall a b c. PUI Effect a b -> PUI Effect (Tuple a c) (Tuple b c)
+firstBeside f = dimap (\(Tuple a c) -> { focus: a, rest: c }) (\r -> Tuple r.focus r.rest) $ recordToRecord
+  (dimap _.focus { focus: _ } f)
+  (dimap _.rest { rest: _ } identity)
+
+leftBeside :: forall a b c. PUI Effect a b -> PUI Effect (Either a c) (Either b c)
+leftBeside f = dimap (either (inj (Proxy @"focus")) (inj (Proxy @"rest"))) (on (Proxy @"focus") Left (on (Proxy @"rest") Right case_)) $ variantToVariant
+  (dimap (on (Proxy @"focus") identity case_ :: Variant (focus :: a) -> a) (inj (Proxy @"focus")) f)
+  (dimap (on (Proxy @"rest") identity case_ :: Variant (rest :: c) -> c) (inj (Proxy @"rest")) identity)
+
+rightBeside :: forall a b c. PUI Effect a b -> PUI Effect (Either c a) (Either c b)
+rightBeside f = dimap (either Right Left) (either Right Left) (leftBeside f)
 
 -- A PUI Effect operand whose user-output leg the test fires by hand: it ignores
 -- toUser and stores the callback the merge registers via fromUser.
@@ -268,7 +281,7 @@ main = do
   -- stepped: the event path as one line of the body. What a path releases
   -- is a step; the line passes every row it is fed (passage) and lands a
   -- step on the row it was last fed (landing) — the model as it is when
-  -- the event arrives. Before any feed nothing lands (`Strong`'s gate).
+  -- the event arrives. Before any feed nothing lands (the record merge's gate).
   do
     trigger <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { n :: Int })
@@ -584,23 +597,41 @@ main = do
     Ref.read ins >>= assertEqual "coreel: emission resumes as next input" [ 5, 8 ]
 
   -- field (the leaf lift): a scalar control lifted under a label is a
-  -- whole-row citizen — the background is retained by the Strong state
-  -- channel and re-attached to every emission, so the stage is
+  -- whole-row citizen — the background is retained by the merge's wire
+  -- operand and re-attached to every emission, so the stage is
   -- runtime-complete by construction and no output completion exists.
   do
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-    m <- handles (prop (Proxy @"a") (probe gProp :: PUI Effect Int Int))
+    m <- handles (focusField @"a" (probe gProp :: PUI Effect Int Int))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire gProp 1
-    Ref.read outs >>= assertEqual "prop: gated before input" []
+    Ref.read outs >>= assertEqual "focusField: gated before input" []
     m.toUser { a: 0, b: "kept" }
     fire gProp 9
-    Ref.read outs >>= assertEqual "prop: emission over carried background" [ { a: 9, b: "kept" } ]
+    Ref.read outs >>= assertEqual "focusField: emission over carried background" [ { a: 9, b: "kept" } ]
     m.toUser { a: 2, b: "fresh" }
     fire gProp 7
-    Ref.read outs >>= assertEqual "prop: background follows the latest feed"
+    Ref.read outs >>= assertEqual "focusField: background follows the latest feed"
       [ { a: 9, b: "kept" }, { a: 7, b: "fresh" } ]
+
+  -- focusField's variant mirror (the dialog's lift): case `a` is handed
+  -- to the handler and leaves as `a` again, every other case passes on,
+  -- and the handler's emissions leave as `a` — no gate, the + side keeps
+  -- no state.
+  do
+    ins <- Ref.new ([] :: Array Int)
+    gProp <- Ref.new Nothing
+    outs <- Ref.new ([] :: Array [ a :: String, b :: Boolean ])
+    m <- handles (focusCase @"a" (probeIO ins gProp :: PUI Effect Int String) :: PUI Effect [ a :: Int, b :: Boolean ] [ a :: String, b :: Boolean ])
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    fire gProp "early"
+    m.toUser (.a 1)
+    m.toUser (.b true)
+    fire gProp "late"
+    Ref.read ins >>= assertEqual "focusCase: its case reaches the handler, the others do not" [ 1 ]
+    Ref.read outs >>= assertEqual "focusCase: other cases pass, emissions leave as the case"
+      [ .a "early", .b true, .a "late" ]
 
   -- with (the discharge form, announce's composition closure): the wrapped
   -- stage receives its initial state at registration and the result is
@@ -712,46 +743,47 @@ main = do
     fire p2Prop (.err "e")
     Ref.read outs >>= assertEqual "+→+ dispatch: outputs may overlap, both exit" [ .ok 1, .err "e" ]
 
-  -- == The hand-written ecosystem instances, tested directly, and the ==
-  -- == retraction laws that hold outright (the ungated + channel). ==
+  -- == The diagonal strengths as merges beside the wire, tested directly, ==
+  -- == and the retraction laws that hold outright (the ungated + channel). ==
 
-  -- Strong.first: emissions are withheld until a first input pairs them
+  -- first (the record merge beside the wire): emissions are withheld
+  -- until a first input pairs them
   -- (the gating principle all stateful instances share); thereafter each
   -- emission is paired with the retained pair state.
   do
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array (Tuple String Boolean))
-    m <- handles (first (probe gProp :: PUI Effect Int String))
+    m <- handles (firstBeside (probe gProp :: PUI Effect Int String))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire gProp "early"
-    Ref.read outs >>= assertEqual "Strong.first: emission withheld before pair state" []
+    Ref.read outs >>= assertEqual "first: emission withheld before pair state" []
     m.toUser (Tuple 1 true)
     fire gProp "b"
-    Ref.read outs >>= assertEqual "Strong.first: emission paired with retained state" [ Tuple "b" true ]
+    Ref.read outs >>= assertEqual "first: emission paired with retained state" [ Tuple "b" true ]
 
-  -- Choice.left: Left feeds the UI component, Right passes through (after
+  -- left (the variant merge beside the wire): Left feeds the UI component, Right passes through (after
   -- registration), UI component emissions exit as Left.
   do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array (Either String Boolean))
-    m <- handles (left (probeIO ins gProp :: PUI Effect Int String))
+    m <- handles (leftBeside (probeIO ins gProp :: PUI Effect Int String))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (Left 1)
-    Ref.read ins >>= assertEqual "Choice.left: Left feeds the UI component" [ 1 ]
+    Ref.read ins >>= assertEqual "left: Left feeds the UI component" [ 1 ]
     m.toUser (Right true)
-    Ref.read outs >>= assertEqual "Choice.left: Right passes through" [ Right true ]
+    Ref.read outs >>= assertEqual "left: Right passes through" [ Right true ]
     fire gProp "b"
-    Ref.read outs >>= assertEqual "Choice.left: UI component emission exits as Left" [ Right true, Left "b" ]
+    Ref.read outs >>= assertEqual "left: UI component emission exits as Left" [ Right true, Left "b" ]
 
-  -- Retraction law, the + channel: unleft (left g) = g — Choice's channel
+  -- Retraction law, the + channel: unleft (left g) = g — the + channel
   -- tied back shut is the identity on g, and (unlike the gated × channel)
   -- it holds outright, no priming needed.
   do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (unleft (left (probeIO ins gProp :: PUI Effect Int String)))
+    m <- handles (unleft (leftBeside (probeIO ins gProp :: PUI Effect Int String)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 5
     Ref.read ins >>= assertEqual "unleft (left g) = g: input reaches g" [ 5 ]
@@ -763,7 +795,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (unright (right (probeIO ins gProp :: PUI Effect Int String)))
+    m <- handles (unright (rightBeside (probeIO ins gProp :: PUI Effect Int String)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 6
     Ref.read ins >>= assertEqual "unright (right g) = g: input reaches g" [ 6 ]
@@ -1059,7 +1091,7 @@ main = do
   -- releases stay inside, and the list releases the row it was fed once
   -- the elements answered — once per feed over displays, which answer
   -- every feed, the empty array included; an element emitting outside a
-  -- feed re-releases the fed row (Strong's retained channel), a repetition.
+  -- feed re-releases the fed row (the record merge's retained wire), a repetition.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
@@ -1206,7 +1238,7 @@ main = do
     insL <- Ref.new ([] :: Array Int)
     lProp <- Ref.new Nothing
     outsL <- Ref.new ([] :: Array String)
-    l <- handles (unfirst (seeded (Tuple 0 true) >>> first (echoProbe show insL lProp)))
+    l <- handles (unfirst (seeded (Tuple 0 true) >>> firstBeside (echoProbe show insL lProp)))
     l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
     insR <- Ref.new ([] :: Array Int)
     rProp <- Ref.new Nothing
@@ -1226,7 +1258,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (unfirst (first (probeIO ins gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
+    m <- handles (unfirst (firstBeside (probeIO ins gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
     fire gProp "x"
@@ -1386,7 +1418,7 @@ main = do
     l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
     rProp <- Ref.new Nothing
     outsR <- Ref.new ([] :: Array String)
-    r <- handles (rmap fst (first (probe rProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
+    r <- handles (rmap fst (firstBeside (probe rProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
     r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
     fire lProp "early" *> fire rProp "early"
     Ref.read outsL >>= assertEqual "Strong deviation: lmap fst passes the pre-feed emission" [ "early" ]
@@ -1660,7 +1692,7 @@ main = do
         m.toUser (Tuple 1 true)
         fire gProp "b"
         Ref.read qIns
-      gated gProp = rmap fst (first (probe gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean))
+      gated gProp = rmap fst (firstBeside (probe gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean))
       ungated gProp = lcmap (fst :: Tuple Int Boolean -> Int) (probe gProp :: PUI Effect Int String)
     lower <- run gated
     upper <- run ungated
@@ -1682,7 +1714,7 @@ main = do
       gProp <- Ref.new Nothing
       rProp <- Ref.new Nothing
       outs <- Ref.new ([] :: Array { a :: Int, b :: String, c :: Boolean })
-      m <- handles (recordToRecord (prop (Proxy @"a") (probe gProp :: PUI Effect Int Int)) (probe rProp :: PUI Effect { a :: Int, b :: String } { c :: Boolean }))
+      m <- handles (recordToRecord (focusField @"a" (probe gProp :: PUI Effect Int Int)) (probe rProp :: PUI Effect { a :: Int, b :: String } { c :: Boolean }))
       m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
       script m (\n _ -> fire gProp n) rProp
       Ref.read outs
@@ -1727,7 +1759,7 @@ main = do
 
   -- Repetition and answer at ×→+, and the emitter's replay contract, on
   -- `joined` around a click — the library's own emitter derivation: a click
-  -- before any feed does nothing (`Strong`'s gate), a feed emits nothing,
+  -- before any feed does nothing (the record merge's gate), a feed emits nothing,
   -- two feeds arm the same one row, and a click replays the whole row last
   -- fed beside its event.
   do
@@ -1871,7 +1903,7 @@ main = do
       builds <- Ref.new 0
       gProp <- Ref.new Nothing
       outs <- Ref.new ([] :: Array (Tuple String Boolean))
-      m <- handles (first (wrappingOcular builds (probe gProp :: PUI Effect Int String)) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean))
+      m <- handles (firstBeside (wrappingOcular builds (probe gProp :: PUI Effect Int String)) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean))
       m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
       script m gProp
       os <- Ref.read outs
@@ -1881,7 +1913,7 @@ main = do
       builds <- Ref.new 0
       gProp <- Ref.new Nothing
       outs <- Ref.new ([] :: Array (Tuple String Boolean))
-      m <- handles (wrappingOcular builds (first (probe gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
+      m <- handles (wrappingOcular builds (firstBeside (probe gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
       m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
       script m gProp
       os <- Ref.read outs
@@ -1898,14 +1930,14 @@ main = do
     inside <- do
       seen <- Ref.new 0
       gProp <- Ref.new Nothing
-      m <- handles (first (capturingDecorator seen (probe gProp :: PUI Effect Int String)) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean))
+      m <- handles (firstBeside (capturingDecorator seen (probe gProp :: PUI Effect Int String)) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean))
       m.fromUser \_ -> pure unit
       script m gProp
       Ref.read seen
     outside <- do
       seen <- Ref.new 0
       gProp <- Ref.new Nothing
-      m <- handles (capturingDecorator seen (first (probe gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
+      m <- handles (capturingDecorator seen (firstBeside (probe gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
       m.fromUser \_ -> pure unit
       script m gProp
       Ref.read seen
@@ -1931,7 +1963,7 @@ main = do
   do
     -- `disjointOperands` below is the merge the law is about. Two editors
     -- cannot form it — `OwnedRecordOutputs` (the ×→× merge's) wants disjoint
-    -- ownership, while `prop (Proxy @l)` makes every editor a whole-row citizen
+    -- ownership, while `focusField @l` makes every editor a whole-row citizen
     -- `p { l | rest } { l | rest }`, so two editors merged in parallel fail
     -- with `Prim.Row.Union` having no instance. Sources can: each owns one
     -- field and answers every feed with its last value, so a feed to
@@ -2342,7 +2374,7 @@ main = do
 
 -- The reachable parallel-merge shape: two operands owning disjoint labels —
 -- what a merge of sources is; an application
--- merging two `prop (Proxy @l)` editors cannot build it, since both would own the
+-- merging two `focusField @l` editors cannot build it, since both would own the
 -- whole row.
 disjointOperands :: PUI Effect { s :: Int } { a :: Int, b :: Int }
 disjointOperands = recordToRecord (rmap (\r -> { a: r.s }) idProbe) (rmap (\r -> { b: r.s + 100 }) idProbe)

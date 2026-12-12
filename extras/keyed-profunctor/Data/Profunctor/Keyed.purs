@@ -36,7 +36,8 @@
 -- |
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
 -- | beside the row shapes, not under them: its own source root,
--- | `extras/keyed-profunctor`, imports nothing from the row root.
+-- | `extras/keyed-profunctor`, imports from the row root only the two
+-- | diagonal merges, for the stored forms (below).
 -- |
 -- | ## The key
 -- |
@@ -62,8 +63,8 @@
 -- | over the element typed at its whole row (`acted @l`, `dispatched @l`,
 -- | `gathered @l`, `accumulated @l`); `…Of @l proj` over a projection of
 -- | the fed value — `lcmap proj` over the bare form, except `actedOf`,
--- | whose array has nowhere to be written back, which is the lens `lens
--- | proj const` and so passes the fed value on where `dispatchedOf`
+-- | whose array has nowhere to be written back, which is a lens (getter
+-- | `proj`, setter `const`) and so passes the fed value on where `dispatchedOf`
 -- | releases the entity and `accumulatedOf` the array; and the **stored**
 -- | form, `…At @l @t` over an array the model stores at field `t` for a
 -- | `×` input (`actedAt`, `gatheredAt`), `…On @l @c` over the case `c` an
@@ -73,11 +74,13 @@
 -- | stored.
 -- |
 -- | Each member's module carries its class, its laws and its forms; the
--- | instances are the carrier's. No keyed module imports a row shape's: a
--- | stored form that keeps the rest of what it was fed is its strength's
--- | ecosystem optic over the bare form (`actedAt` is `prop`,
--- | `dispatchedOn` is `prism`, `actedOf` and `actedWithin` are `lens`),
--- | every other one a plain `lcmap`.
+-- | instances are the carrier's. A stored form that keeps the rest of what
+-- | it was fed is its strength over the bare form, and the strength is
+-- | the diagonal merge beside the wire, so those forms ask for the merge
+-- | class (`actedAt` is `RecordToRecord.focusField`, `dispatchedOn`
+-- | `VariantToVariant.focusCase`, `actedOf` and `actedWithin` the record
+-- | merge with the fed value as its residual operand); every other one is
+-- | a plain `lcmap`, and no keyed module asks for `Strong` or `Choice`.
 module Data.Profunctor.Keyed
   ( keyed
   , keyRestored

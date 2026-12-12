@@ -136,8 +136,6 @@ import Prelude
 import Data.Array as Array
 import Data.Either (Either(..), either)
 import Data.Foldable (all, elem, foldMap, foldl, for_)
-import Data.Lens (Optic)
-import Data.Lens.Lens (lens)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Newtype (class Newtype)
 import Data.Map as Map
@@ -147,14 +145,13 @@ import Data.Profunctor.Keyed.Acting (class Acting)
 import Data.Profunctor.Keyed.Accumulating (class Accumulating)
 import Data.Profunctor.Keyed.Dispatching (class Dispatching)
 import Data.Profunctor.Keyed.Gathering (class Gathering)
-import Data.Profunctor.Choice (class Choice, left)
 import Data.Profunctor.Cochoice (class Cochoice)
 import Data.Profunctor.Costrong (class Costrong)
 import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, onFields, recordToRecord)
 -- the words a view writes beside the leaves, re-exported so demos need the
--- row modules only for the `.do` merges. The optics `prop`/`_case` and the adopters
+-- row modules only for the `.do` merges. The one-label strengths `focusField`/`focusCase` and the adopters
 -- (`atField`/`atCase`, `toField`) are deliberately absent: every vocabulary
--- editor is `prop (Proxy @l)`-lifted inside, `group @l` carries sub-model
+-- editor is `focusField @l`-lifted inside, `group @l` carries sub-model
 -- nesting, and every leaf narrows its input and output itself, so a view
 -- places nothing at a row (guardrails L3).
 import Data.Profunctor.Row (class OwnedRecordOutputs, settled, type (+)) as Adopters
@@ -178,9 +175,7 @@ import Data.Number.Format (toString)
 import Data.Profunctor.Coretaining (class Coretaining)
 import Data.Profunctor.Retaining (class Retaining)
 import Data.Profunctor.Row.VariantToRecord (class VariantToRecord, unshown)
-import Data.Lens.Variant (_case)
-import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, onCases, variantToVariant)
-import Data.Profunctor.Strong (class Strong)
+import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, focusCase, onCases, variantToVariant)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Traversable (for, sequence_, traverse, traverse_)
 import Data.Tuple (Tuple(..), fst, snd)
@@ -260,8 +255,8 @@ recordToRecordLeaf leaf prop = do
     prop a
 
 -- | The **`+→+` leaf**, a dialog: the leaf is `a → a`, a
--- | case's payload, lifted by `_case (Proxy @l)` into the event row as an
--- | editor's `a → a` is lifted by `prop (Proxy @l)` into the model row. On a
+-- | case's payload, lifted by `focusCase @l` into the event row as an
+-- | editor's `a → a` is lifted by `focusField @l` into the model row. On a
 -- | feed it `open`s and feeds the payload to its `content` — the stage the
 -- | dialog shows, a display or editors — and answers **nothing**: a `+→+`
 -- | leaf may wait, and a dialog waits for the user. When `reports` fires —
@@ -272,7 +267,7 @@ recordToRecordLeaf leaf prop = do
 -- | nothing, forgetting the row; `dismissed` fires when the platform
 -- | closes it by itself (Escape, the scrim), releasing nothing.
 -- | `acknowledged` drops the release (`onCases`, the case consumed) and
--- | has no cancel; `confirmed` re-emits it (`_case (Proxy @l)`). The feed's
+-- | has no cancel; `confirmed` re-emits it (`focusCase @l`). The feed's
 -- | **answer** is the whole of the dialog: over when it has been decided,
 -- | cancelled or dismissed and what its release started has finished, so
 -- | the emitter that opened it is withheld until then. `reports` takes
@@ -389,30 +384,21 @@ derive instance Newtype (PUI m i o) _
 instance Functor m => Profunctor (PUI m) where
   dimap pre post (PUI p) = PUI $ p <#> \reg prop -> (_ <<< pre) <$> reg (prop <<< post)
 
--- Stateful instances below share one gating principle (the record merges'
--- too): state a UI component hasn't received yet cannot be fabricated, so
--- emissions needing it are withheld until the state channel has been fed.
--- The price is named: the ecosystem Strong law `lmap fst = rmap fst <<< first`
--- holds only as primed equivalence — a pre-feed emission is dropped, not
--- delayed (a permanent prefix difference, tested as such in test/Main.purs).
---
--- Each diagonal strength is its merge beside the wire, the residual
--- operand (Data.Profunctor.Row, "Strength and merge"): the merge's refs
--- are allocated at registration, once per instantiation, which is what
--- keeps every `actedOf` row on its own, and an emission before any pair
--- arrived is the merge's to withhold.
-instance Applicative m => Strong (PUI m) where
-  first f = dimap (\(Tuple a c) -> { focus: a, rest: c }) (\r -> Tuple r.focus r.rest) (besideRest f)
-  second f = dimap (\(Tuple c a) -> { focus: a, rest: c }) (\r -> Tuple r.rest r.focus) (besideRest f)
-
+-- `PUI` has no `Strong` or `Choice` instance: what a strength does is
+-- the diagonal merge beside the wire, its residual operand
+-- (Data.Profunctor.Row, "Strength and merge"), written over the merge
+-- where it is needed — `focusField`/`focusCase` at one label, `onFields`
+-- /`onCases` at a block, and the two below for the carrier's own words.
+-- The merge's refs are allocated at registration, once per
+-- instantiation, which keeps every `actedOf` row on its own, and an
+-- emission before any feed arrived is the merge's to withhold, so the
+-- ecosystem law `lmap fst = rmap fst <<< first` would hold only as
+-- primed equivalence: a pre-feed emission is dropped, not delayed (a
+-- permanent prefix difference, tested as such in test/Main.purs).
 besideRest :: forall m a b c. Applicative m => PUI m a b -> PUI m { focus :: a, rest :: c } { focus :: b, rest :: c }
 besideRest f = recordToRecord
   (dimap _.focus { focus: _ } f)
   (dimap _.rest { rest: _ } identity)
-
-instance Applicative m => Choice (PUI m) where
-  left f = dimap (either inFocus atRest) (on (Proxy @"focus") Left (on (Proxy @"rest") Right case_)) (besideRestCase f)
-  right f = dimap (either atRest inFocus) (on (Proxy @"focus") Right (on (Proxy @"rest") Left case_)) (besideRestCase f)
 
 inFocus :: forall a c. a -> Variant (focus :: a, rest :: c)
 inFocus = inj (Proxy @"focus")
@@ -749,7 +735,7 @@ instance Applicative m => Category (PUI m) where
 -- | supplies that initial state: one emission of `a` at registration, then
 -- | nothing — the informationless `{}` it is fed is ignored. `seeded`, the
 -- | echo wire `debounced` primes its loop branch with, is derived from it
--- | through `Choice`. An application's seed is not a point: `with` answers
+-- | through the `+→+` merge. An application's seed is not a point: `with` answers
 -- | every feed, the law's right-hand side below.
 -- |
 -- | `{}` has exactly one value, so every feed of a `{}`-input component is
@@ -776,13 +762,13 @@ announce a = PUI $ pure \prop -> do
     pure mempty
 
 -- | The **seeded echo wire**: `identity`'s pass-through plus the point,
--- | derived through `Choice` — the point sits on the `Left` branch, the
--- | wire on the `Right`, and both branches rejoin — so the pointed wire
--- | needs no second primitive. It is the initial-state supply a seeded
+-- | derived through the `+→+` merge — the point owns one case, the wire
+-- | the other, and both rejoin — so the pointed wire needs no second
+-- | primitive. It is the initial-state supply a seeded
 -- | value-level trace builds on: `debounced` primes its loop branch by
 -- | composing one into the traced chain.
 seeded :: forall m a. Applicative m => a -> PUI m a a
-seeded a = dimap Right (either identity identity) (left (announce a))
+seeded a = dimap atRest (on (Proxy @"focus") identity (on (Proxy @"rest") identity case_)) (besideRestCase (announce a))
 
 -- | Discharge a chain's initial obligation with its starting value: every
 -- | feed is answered with the seed, `lcmap (const seed)`. Under `body`
@@ -870,7 +856,7 @@ closed w = w >>> silent
 -- | gated merge omits — every operand sees every emission re-broadcast,
 -- | each gate retaining its side's last contribution. For whole-row editor
 -- | stages the re-broadcast is what keeps exactness honest: each editor's
--- | `prop (Proxy @l)` lift re-attaches the background it retained at its
+-- | `focusField @l` lift re-attaches the background it retained at its
 -- | last feed, and the loop re-feeds every stage on every emission, so no
 -- | editor can emit a stale sibling for longer than the turn in flight —
 -- | which is why editors live inside the application's `looped`.
@@ -1351,8 +1337,8 @@ renderFieldNames ls = "{ " <> joinWith ", " ls <> " }"
 
 -- | The **tick source**: the `×→+` leaf owning case `l`
 -- | (`ticks @"Clock ticked" tickPeriod`, ticker) — every `interval`, the
--- | row it was last fed leaves as case `l`; replay is `Strong`'s
--- | retention. Feeds are retained, never answered; nothing ticks before
+-- | row it was last fed leaves as case `l`; replay is the `×→×`
+-- | strength's retention. Feeds are retained, never answered; nothing ticks before
 -- | the first feed. Beats are due at whole intervals from registration, so
 -- | the handling of one does not delay the next. A beat in a suspended
 -- | scope (a detached pane) is skipped, and a cancelled scope ends the loop. A tick that needs
@@ -1611,8 +1597,8 @@ followed follow = source @"change" (pure unit) \tell -> follow (tell unit)
 
 -- | `joined` at the empty payload: the click source's occurrence carries
 -- | nothing, so the event is dropped, `f` is read off the row last fed and
--- | the case is renamed from the source's to `l`. Replay is `Strong`'s
--- | retention and nothing else — the primed `Strong` law: an occurrence
+-- | the case is renamed from the source's to `l`. Replay is the `×→×`
+-- | strength's retention and nothing else — the primed strength law: an occurrence
 -- | before any feed is withheld, a feed never emits. With `occurrencesOn`
 -- | this is how a vocabulary builds a pick that carries a field of what
 -- | it showed (`listOf @l @k`, `tile @l @k`): `replayed @l (Record.get
@@ -1748,7 +1734,7 @@ type Modal m r
   -> PUI m { | r } { | r }
   -> PUI m { | r } { | r }
 
--- | The **witness rung** over a vocabulary's modal: `_case (Proxy @l)`, opened
+-- | The **witness rung** over a vocabulary's modal: `focusCase @l`, opened
 -- | by case `l`, untitled, its confirm button captioned by the case and
 -- | re-emitting it with the content's row, its Cancel consuming it, every
 -- | other case passing. Every vocabulary's `confirmed` is this over its
@@ -1774,7 +1760,7 @@ confirmedOver'
   -> Modal m r
   -> PUI m { | r } { | r }
   -> PUI m [ | v ] [ | v ]
-confirmedOver' cancel modal content = _case (Proxy @l) $ modal
+confirmedOver' cancel modal content = focusCase @l $ modal
   { title: Nothing, decide: reflectSymbol (Proxy @l), cancel: Just cancel } content
 
 -- | The **modal leaf** over a vocabulary's modal: the `+→+` leaf owning
@@ -1859,7 +1845,7 @@ silent = PUI $ pure \_ -> pure mempty
 
 -- Optics
 
-type Action s t a b = forall m. MonadEffect m => Optic (PUI m) s t a b
+type Action s t a b = forall m. MonadEffect m => PUI m a b -> PUI m s t
 
 -- | The transpose of an optic: the optic families quantify the *carrier*
 -- | (`Lens s t a b = forall p. Strong p => Optic p s t a b`) to gain
@@ -1868,8 +1854,11 @@ type Action s t a b = forall m. MonadEffect m => Optic (PUI m) s t a b
 -- | design system's chrome, which by parametricity cannot read or produce
 -- | a value flowing through it. It is the endomorphism monoid of `p`
 -- | (`identity` and `<<<`), so every ocular commutes with the `dimap`-only
--- | adopters and `prop` for free. Commuting with the *strengths* is
--- | the extra law, and the admission test for anything called an ocular:
+-- | adopters for free. Commuting with the *strengths* — on `PUI` the
+-- | diagonal merges beside the wire, `first w ≈ recordToRecord w
+-- | identity` and `left w ≈ variantToVariant w identity` boxed, of which
+-- | `focusField`/`focusCase` are the one-label forms — is the extra law,
+-- | and the admission test for anything called an ocular:
 -- |
 -- | ```
 -- | ocular (first w) = first (ocular w)
@@ -1877,11 +1866,12 @@ type Action s t a b = forall m. MonadEffect m => Optic (PUI m) s t a b
 -- | ```
 -- |
 -- | It holds for everything that merely wraps nodes, which is why chrome
--- | slides freely past `prop (Proxy @l)`; a decorator that captures —
+-- | slides freely past `focusField @l`; a decorator that captures —
 -- | buffers, replays or withholds a feed — breaks it and needs a stated
 -- | protocol instead (a modal, say). Both halves are tested in
 -- | test/Main.purs.
-type Ocular p = forall a b. Optic p a b a b
+type Ocular :: (Type -> Type -> Type) -> Type
+type Ocular p = forall a b. p a b -> p a b
 
 -- | An element with **nothing in it**: an ocular applied to the wire — a
 -- | ripple, a focus ring, a decorative circle, an empty cell. Reads
@@ -2028,14 +2018,14 @@ stepped path = landed $ rmap (on (Proxy @"fed") (const identity) (on (Proxy @"st
 
 -- | A step **landed** on the row its path was fed — the lens whose getter
 -- | is `identity` and whose setter applies what the path releases, a
--- | step, to that row: `Strong`'s `first` under the diagonal. Answers no
+-- | step, to that row: the `×→×` merge beside the wire. Answers no
 -- | feed and may change the row's type, so it is the landing of a path
 -- | that stands **before** the knot and primes it: a load, landing on the
 -- | `{}` that `body` feeds (`( … # load loadOrder; snackbar @"Order
 -- | loaded" captured ) # landed`, order-form). Inside the knot a path is
 -- | `stepped`.
 landed :: forall m i o. Applicative m => PUI m i (i -> o) -> PUI m i o
-landed = lens identity \model step -> step model
+landed path = dimap (\model -> { focus: model, rest: model }) (\r -> r.focus r.rest) (besideRest path)
 
 -- | One case **folded into the model it lands on** (`+→×`): the faceless
 -- | leaf owning case `l`, releasing `f` as its step — the next model is
@@ -2259,7 +2249,7 @@ instance Hosting m node => Accumulating (PUI m) where
 -- | the fed row released always, so the pane is a stage (`text ticketLine
 -- | # inCaseAt @"serving" @"display"`). A field that exists only in one
 -- | mode is therefore not a payload to fold back into the row by hand but
--- | a whole-row editor whose existence is gated, its `prop (Proxy @l)` lift
+-- | a whole-row editor whose existence is gated, its `focusField @l` lift
 -- | re-attaching the rest of the row. One release per feed either way:
 -- | attached, the editor's own echo is the release; detached, the wire
 -- | speaks for the absent editor. What the edit does to the rest of the

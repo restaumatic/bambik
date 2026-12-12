@@ -66,29 +66,31 @@
 -- | Around each merge sit the functions that place a profunctor **into** a
 -- | row. A function lives where the sides it constrains do: one
 -- | constraining both sides in its shape's module, one constraining a
--- | single side here on the floor, so that no shape module imports
--- | another. The four shape modules' functions, by role:
+-- | single side here on the floor, and a shape module imports another
+-- | only where one shape's strength is another's merge (`joined`, the
+-- | record merge at `×→+`). The four shape modules' functions, by role:
 -- |
 -- | ```
 -- | shape        focus       unit     retention
 -- | -----------  ----------  -------  -----------------
--- | p {|a} {|b}  (prop)
--- | p [|a] [|b]  (_case)
+-- | p {|a} {|b}  focusField
+-- | p [|a] [|b]  focusCase
 -- | p {|a} [|b]                       joined
 -- | p [|a] {|b}              unshown
 -- | ```
 -- |
 -- | This is **every function the four shape modules export** beside their
--- | merge, its `do` sugar and the diagonal introducers `onFields`/`onCases`
--- | (the bracketed focus optics are the ecosystem's, below), and each
--- | empty cell is a fact:
+-- | merge, its `do` sugar and the diagonal introducers `onFields`/`onCases`,
+-- | and each empty cell is a fact:
 -- |
--- |   * **focus** — the pure shapes' strength optic at one label (`Lens`,
--- |     `Prism`), the one column no shape module exports: the ecosystem's
--- |     `Data.Lens.Record.prop`, the leaf lift making every label-indexed
--- |     editor a whole-row citizen, and its variant counterpart
--- |     `Data.Lens.Variant._case` (extras/lenses), the dialog's. The
--- |     mixed strengths' optics (`Shutter`, `Reel`) and every co-strength
+-- |   * **focus** — the pure shapes' strength at one label, written over
+-- |     the merge: `focusField @l`, the component merged with the wire
+-- |     and re-joined by setting `l` — the leaf lift making every
+-- |     label-indexed editor a whole-row citizen — and its variant
+-- |     mirror `focusCase @l`, the dialog's. They are the ecosystem's
+-- |     `prop`/`_case` at a carrier of the merge rather than of
+-- |     `Strong`/`Choice`, which `PUI` does not instantiate. The mixed
+-- |     strengths' optics (`Shutter`, `Reel`) and every co-strength
 -- |     optic have **no row form** (below).
 -- |   * **unit** — one shape only: no merge class carries a unit, and the
 -- |     algebra names no unit but `Category`'s `identity`. Three shapes
@@ -103,8 +105,8 @@
 -- |     supplies the unit as its own structure — `PUI`'s silent component —
 -- |     named by no class. None of these is a law: the merge laws are
 -- |     symmetry and associativity (*The laws*).
--- |   * **retention** — one shape only: `×→×`'s `Strong` at `×→+`, `first`
--- |     around an occurrence source, its state channel carrying the fed
+-- |   * **retention** — one shape only: `×→×`'s strength at `×→+`, the
+-- |     record merge of an occurrence source with the wire, its state channel carrying the fed
 -- |     row out with each occurrence (`joined`, `{ event, model }`), the
 -- |     case the source's own and never renamed. A click, whose occurrence
 -- |     carries nothing, is `joined` with the `{}` event dropped and the
@@ -140,7 +142,7 @@
 -- | (extras/lenses/test/BusinessOptics.purs).
 -- | A reshape *drops* the complement — chrome placed with `lcmap (const
 -- | {})` reads none of the row — while a focus *threads* it
--- | (`Strong`/`Choice`); neither reshape is a word of the floor.
+-- | (`focusField`/`focusCase`); neither reshape is a word of the floor.
 -- |
 -- | The pure shapes' two-sided words and the floor's one-sided halves form
 -- | one **single-label grid**, the same three words over records and
@@ -151,8 +153,8 @@
 -- |                 both sides,     input side   output side
 -- |                 rest threaded
 -- | --------------  --------------  -----------  -----------
--- | records  ×→×    prop            atField      toField
--- | variants +→+    _case           atCase       toCase
+-- | records  ×→×    focusField      atField      toField
+-- | variants +→+    focusCase       atCase       toCase
 -- | ```
 -- |
 -- | The halves are open where the tensor gives a map for free and closed
@@ -161,7 +163,7 @@
 -- | the projection and the injection, `Cons l a b r`), while a record is
 -- | **built** and a variant **eliminated** only at the singleton
 -- | (`toField`, `atCase`: `Cons l a () r`). At the closed singleton the
--- | focus is its two halves, `prop (Proxy @l) = toField @l <<< atField @l`
+-- | focus is its two halves, `focusField @l ≈ toField @l <<< atField @l`
 -- | and likewise over cases; the halves are not derivable from the focus
 -- | (a two-sided wrap does not split), so the two `Profunctor` words per
 -- | shape are generators. None takes a function: business functions are
@@ -293,8 +295,10 @@
 -- |     the strength's own unit law.
 -- |
 -- | So one operand, `identity`, turns a diagonal merge into its strength
--- | and, with nothing to carry, changes nothing; `PUI` defines `Strong`
--- | and `Choice` that way. At `+→+` this holds of
+-- | and, with nothing to carry, changes nothing; `PUI` has its strengths
+-- | only that way, instantiating neither `Strong` nor `Choice`, and the
+-- | one-label strengths `focusField`/`focusCase` are written so for any
+-- | carrier of the merges. At `+→+` this holds of
 -- | any dispatch. At `×→×` it is a statement about when a feed is
 -- | answered: a feed releases when **every** owning operand answered it,
 -- | so beside the wire, which always answers, the release is `f`'s to
@@ -321,8 +325,9 @@
 -- | `Data.Profunctor.Keyed` extends the family one step past rows: rows
 -- | are the finitary μ-free fragment of the container grammar, and `Array`
 -- | is one `μ` later — the keyed square, one class per shape, in a root
--- | of its own (`extras/keyed-profunctor`) that imports nothing from this
--- | one.
+-- | of its own (`extras/keyed-profunctor`) that imports only the two
+-- | diagonal merges' modules, where its lens-shaped forms (`actedOf`,
+-- | `actedAt`, `actedWithin`, `dispatchedOn`) find their strength.
 -- |
 -- | ## Two operations on a diagonal
 -- |
@@ -333,7 +338,7 @@
 -- |
 -- |   * **Composition refines.** `>>>` along a diagonal, over the words
 -- |     the shape modules export, is monotone in definiteness: a focus
--- |     (`prop`, `_case`) keeps it, an introducer raises it —
+-- |     (`focusField`, `focusCase`) keeps it, an introducer raises it —
 -- |     `onFields` adds the fields a block computes to the row, `onCases`
 -- |     eliminates the cases a block handles from it, the same move read
 -- |     in the two row forms. Nothing
@@ -350,7 +355,7 @@
 -- | pairing's output is owned, so a bare record-input merge yields the
 -- | owned labels and not the fed row; the row rides beside such a block
 -- | only as the merge's residual operand — the block merged with the
--- | wire, which is `Strong`'s `first` under the diagonal. `onFields` is
+-- | wire, which is the strength `first` under the diagonal. `onFields` is
 -- | exactly that, and refinement at
 -- | `×→×` is re-presentation beside the wire. On the mixed shapes neither operation has a
 -- | reading: an arrow between the row forms is a replacement by kind.
@@ -468,7 +473,7 @@
 -- | display is a stage that answers with the row it shows.
 -- |
 -- | **What is not a law here.** That an emitted `{ | o }` is whole is the
--- | type. That `prop (Proxy @l)` re-attaches the background, that an emitter
+-- | type. That `focusField @l` re-attaches the background, that an emitter
 -- | replays the row last fed (`joined`), that `settled`'s normalizer is
 -- | idempotent are laws of those words, stated at them. That an occurrence
 -- | twice is two, that a handler answers any number of times, that a fold

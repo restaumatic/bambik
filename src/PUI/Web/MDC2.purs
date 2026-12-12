@@ -142,8 +142,8 @@ import ConvertableOptions (class ConvertOptionsWithDefaults, convertOptionsWithD
 import Data.Foldable (for_, traverse_)
 import Data.Traversable (for)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
-import Data.Lens.Record (prop)
-import Data.Lens.Variant (_case)
+import Data.Profunctor.Row.RecordToRecord (focusField)
+import Data.Profunctor.Row.VariantToVariant (focusCase)
 import Data.Variant (inj, match, prj) as Variant
 import Data.Variant.Case (caseText)
 import Effect (Effect)
@@ -176,7 +176,7 @@ import Type.Proxy (Proxy(..))
 -- Statuses are `[ started, ended ] → { | r }` (the progress slots) or
 -- `+→×` folds with a face (`snackbar`).
 --
--- Internally the live leaf of a compound is `prop (Proxy @l)`-lifted, so
+-- Internally the live leaf of a compound is `focusField @l`-lifted, so
 -- every editor is a whole-row citizen `p { l | b } { l | b }` whose
 -- emissions re-attach the background the lens retains; its chrome is
 -- hand-fused in the `Web` monad, and all-chrome groups (button content,
@@ -584,13 +584,13 @@ radioButton options = fieldLeaf @l $ radioGroupOf options
 -- | whose case `c` holds the options' case, seeded at an unpicked case;
 -- | nothing is checked until the user picks, and a pick cannot be taken back.
 radioButtonUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-radioButtonUnpicked options = fieldLeaf @l $ radioGroupOf (_case (Proxy @c) options)
+radioButtonUnpicked options = fieldLeaf @l $ radioGroupOf (focusCase @c options)
 
 -- | `radioButton` for a choice the user may leave unmade: field `l` is a
 -- | variant whose case `c` holds the options' case and case `n` none,
 -- | seeded at `n`; pressing the checked radio again clears it, storing `n`.
 radioButtonOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-radioButtonOptional options = fieldLeaf @l $ radioGroupOf (clearedByRepress @n radioBeforeClick (_case (Proxy @c) options))
+radioButtonOptional options = fieldLeaf @l $ radioGroupOf (clearedByRepress @n radioBeforeClick (focusCase @c options))
 
 radioGroupOf :: forall a. PUI Web a a -> PUI Web a a
 radioGroupOf options =
@@ -866,13 +866,13 @@ select' { unavailable } options = PUI do
 -- | whose case `c` holds the options' case, seeded at an unpicked case;
 -- | nothing is picked until the user picks, and a pick cannot be taken back.
 selectUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (_case (Proxy @c) options)
+selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (focusCase @c options)
 
 -- | `select` for a choice the user may leave unmade: field `l` is a
 -- | variant whose case `c` holds the options' case and case `n` none,
 -- | seeded at `n`; an empty first option, which picked stores `n` again.
 selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (_case (Proxy @c) options))
+selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (focusCase @c options))
 
 -- MDCSelect reads its items at construction, so the group builds the
 -- documented markup with the options' items in its list first, then the
@@ -953,14 +953,14 @@ segmentedButton options = fieldLeaf @l $ segmentGroupOf options
 -- | case; nothing is selected until the user picks, and a pick cannot be
 -- | taken back.
 segmentedButtonUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-segmentedButtonUnpicked options = fieldLeaf @l $ segmentGroupOf (_case (Proxy @c) options)
+segmentedButtonUnpicked options = fieldLeaf @l $ segmentGroupOf (focusCase @c options)
 
 -- | `segmentedButton` for a choice the user may leave unmade: field `l` is
 -- | a variant whose case `c` holds the options' case and case `n` none,
 -- | seeded at `n`; clicking the selected segment again clears it, storing
 -- | `n` again.
 segmentedButtonOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-segmentedButtonOptional options = fieldLeaf @l $ segmentGroupOf (clearedByRepress @n segmentBeforeClick (_case (Proxy @c) options))
+segmentedButtonOptional options = fieldLeaf @l $ segmentGroupOf (clearedByRepress @n segmentBeforeClick (focusCase @c options))
 
 segmentGroupOf :: forall a. PUI Web a a -> PUI Web a a
 segmentGroupOf options = div >>> cl "mdc-segmented-button" >>> cl "mdc-segmented-button--single-select" >>> "role" := "radiogroup" $ PUI do
@@ -1311,12 +1311,12 @@ cardActions = div >>> cl "mdc-card__actions"
 -- | Derived, not primitive:
 -- |
 -- | ```
--- | group @l w = card (heading >>> prop (Proxy @l) w)      -- + the a11y stamp
+-- | group @l w = card (heading >>> focusField @l w)      -- + the a11y stamp
 -- | ```
 -- |
 -- | well-defined because chrome commutes with the strengths (`Ocular`'s
--- | admission law): `card w # prop (Proxy @l) = card (w # prop (Proxy @l))`.
--- | The focus is any type `prop (Proxy @l)` accepts — an editor ensemble
+-- | admission law): `card w # focusField @l = card (w # focusField @l)`.
+-- | The focus is any type `focusField @l` accepts — an editor ensemble
 -- | (order-form's `group @"Fulfillment"` with its case panes), a
 -- | collection's array (reorder's `group @"Setlist"` over `acted`). A card
 -- | grouping no model stays the blind `card` (guardrails L3, the
@@ -1331,7 +1331,7 @@ group
 group w = PUI do
   headingId <- liftEffect uniqueId
   un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ card $
-    ("id" := headingId $ subtitle1 $ staticText (reflectSymbol (Proxy @l))) >>> prop (Proxy @l) w
+    ("id" := headingId $ subtitle1 $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
 
 -- | A **modal dialog** — dimmed backdrop, trapped focus, Esc to leave — for
 -- | the decision that must be made before anything else continues.
@@ -1355,7 +1355,7 @@ dialog title content = PUI do
     chrome (static (div >>> cl "mdc-dialog__scrim"))
     pure result
 
--- | `dialog` with a **confirm button** built in — `_case (Proxy @l)` over a
+-- | `dialog` with a **confirm button** built in — `focusCase @l` over a
 -- | modal, the `+→+` dual of the lens editor: opened by case `l`, its
 -- | content (a display or editors over the payload) shown the row the
 -- | button that opened it replayed, the flow **withheld until the user

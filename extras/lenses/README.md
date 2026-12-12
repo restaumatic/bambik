@@ -12,8 +12,10 @@ existing optic, `Data.Lens.Variant`, the variant counterpart of
 
 Nothing here mentions `PUI`, a row, or a carrier. Every optic is
 `p a b -> p s t` quantified over its generating class. The row layer
-reaches only the pure shapes' optics at one label (`prop`, the
-ecosystem's, and `_case`); the coined and co- optics have no row form, by the row
+has the pure shapes' optics at one label only, and writes them over its
+merges rather than its strengths (`focusField`, `focusCase`: `PUI` has no
+`Strong` or `Choice` instance), so `prop` and `_case` are what they are at a
+`Strong`/`Choice` carrier such as `(->)`; the coined and co- optics have no row form, by the row
 discipline stated in `Data.Profunctor.Row` (*What is deliberately not
 here*), and are exercised as business optics in
 extras/lenses/test/BusinessOptics.purs.

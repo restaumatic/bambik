@@ -42,10 +42,11 @@
 -- |
 -- | `acted @l`, `actedOf @l proj`, `actedAt @l @t`, and this member's own
 -- | `actedWithin @l @t select` (each described at its definition). The
--- | three that read the fed value are **one lens over `acted`**, told
+-- | three that read the fed value are **one lens over `acted`** — the
+-- | `×→×` merge of `acted` with the wire carrying the fed value — told
 -- | apart by their setter — the three answers to the view-update problem:
 -- | `actedOf` writes nothing back (`const`: a derived array is a view with
--- | no base), `actedAt` writes the array back whole (`prop`: the view is
+-- | no base), `actedAt` writes the array back whole (`focusField`: the view is
 -- | the base), `actedWithin` writes each row back by its key (the view is
 -- | a selection of the base).
 -- |
@@ -68,13 +69,11 @@ module Data.Profunctor.Keyed.Acting
 
 import Prelude
 
-import Data.Lens.Lens (lens)
-import Data.Lens.Record (prop)
 import Data.Map (fromFoldable, lookup) as Map
 import Data.Maybe (fromMaybe)
-import Data.Profunctor (class Profunctor, dimap)
+import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
 import Data.Profunctor.Keyed (keyRestored, keyed)
-import Data.Profunctor.Strong (class Strong)
+import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, focusField, recordToRecord)
 import Data.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple)
@@ -101,16 +100,16 @@ acted w = withStructuralOrd @k (dimap (map (keyed @l)) (map (keyRestored @l)) (a
 -- | value passes on once the gate releases (`ul $ item # actedOf @"id"
 -- | rowsOf`). A projected array is a view with nothing to write back; an
 -- | array the model stores is `actedAt`.
-actedOf :: forall @l r r1 p k b1 b2 a. Acting p => Strong p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
-actedOf f w = lens f const (acted @l w)
+actedOf :: forall @l r r1 p k b1 b2 a. Acting p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
+actedOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (acted @l w))
 
 -- | `acted` over an array the model stores: keyed by field `l` of each
 -- | element, the array field `t` of the fed row, both named by label
 -- | (`item # actedAt @"id" @"Setlist"`), the rest of the row carried —
--- | the ecosystem's `prop` over the bare form. The MDC vocabularies'
+-- | `focusField @t` over the bare form. The MDC vocabularies'
 -- | `group @t` does the same lift with its card and heading.
-actedAt :: forall @l @t p k b1 b2 b3 r1 r2 r3 r. Acting p => Strong p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons l k b2 r2 => Cons t (Array { | r1 }) b3 r3 => Cons t (Array { | r2 }) b3 r => p { | r1 } { | r2 } -> p { | r3 } { | r }
-actedAt w = prop (Proxy @t) (acted @l w)
+actedAt :: forall @l @t p k b1 b2 b3 r1 r2 r3 r. Acting p => RecordToRecord p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons l k b2 r2 => Cons t (Array { | r1 }) b3 r3 => Cons t (Array { | r2 }) b3 r => p { | r1 } { | r2 } -> p { | r3 } { | r }
+actedAt w = focusField @t (acted @l w)
 
 
 -- | `acted` over a **selection** of an array the model stores: the rows
@@ -142,7 +141,7 @@ actedAt w = prop (Proxy @t) (acted @l w)
 actedWithin
   :: forall @l @t p k b1 b2 r1 r
    . Acting p
-  => Strong p
+  => RecordToRecord p
   => IsSymbol l
   => IsSymbol t
   => Cons l k b1 r1
@@ -150,7 +149,7 @@ actedWithin
   => ({ | r } -> Array { | r1 })
   -> p { | r1 } { | r1 }
   -> p { | r } { | r }
-actedWithin select w = lens select landed (acted @l w)
+actedWithin select w = beside identity landed (lcmap select (acted @l w))
   where
   landed :: { | r } -> Array { | r1 } -> { | r }
   landed fed released = withStructuralOrd @k
@@ -159,3 +158,11 @@ actedWithin select w = lens select landed (acted @l w)
       in
         Record.modify (Proxy @t) (map \stored -> fromMaybe stored (Map.lookup (Record.get (Proxy @l) stored) byKey)) fed
     )
+
+-- The fed value beside a component reading it, as a record row so the
+-- merge can carry it: the component owns `focus`, the wire owns `fed`,
+-- and the release puts the two back together.
+beside :: forall p s r b t. RecordToRecord p => (s -> { | r }) -> ({ | r } -> b -> t) -> p { | r } b -> p s t
+beside box put w = dimap box (\o -> put o.fed o.focus) $ recordToRecord
+  (rmap { focus: _ } w)
+  (rmap { fed: _ } identity)

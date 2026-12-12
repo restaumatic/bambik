@@ -20,9 +20,10 @@
 -- | Without a wire the merge has no unit a component can be — nothing
 -- | maps `{}` into `[]` — so its unit is the carrier's silent component
 -- | (below), named by no class. The one word this module adds is
--- | `joined`, the record strength at this shape: `Strong`'s `first` under
--- | the diagonal, as `RecordToRecord.onFields` is, the fed row riding
--- | beside the emitter into its case. The co-strength `Coresolving` and
+-- | `joined`, the record strength at this shape: the `×→×` merge of the
+-- | emitter with the wire, as `RecordToRecord.onFields` is, the fed row
+-- | riding beside the emitter into its case — so it asks for
+-- | `RecordToRecord`, the one class this module takes from another shape. The co-strength `Coresolving` and
 -- | the optics `Data.Lens.Shutter`/`Coshutter` mention no row and live
 -- | outside; a row form of either is deliberately absent
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
@@ -104,10 +105,10 @@ module Data.Profunctor.Row.RecordToVariant
   where
 
 import Control.Category (identity)
-import Data.Lens.Lens (lens)
 import Data.Profunctor (class Profunctor, rmap)
-import Data.Profunctor.Row (class JoinedCases, class OwnedVariantOutputs, class SharedRecordInputs, class SharedVariantOutputs)
-import Data.Profunctor.Strong (class Strong)
+import Data.Profunctor.Row (class JoinedCases, class OwnedVariantOutputs, class SharedRecordInputs, class SharedVariantOutputs, toField)
+import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, recordToRecord)
+import Data.Function (($))
 import Data.Unit (Unit, unit)
 import Data.Variant.Internal (VariantRep(..))
 import Unsafe.Coerce (unsafeCoerce)
@@ -158,8 +159,8 @@ ownedCases a b = recordToVariant (rmap widened a) (rmap widened b)
   widened = unsafeCoerce
 
 -- | **Case `l` joined with the row its emitter was fed** (`×→+`): the
--- | lens whose getter is `identity` — `Strong`'s `first` under the
--- | diagonal, the fed row riding the state channel — and whose setter
+-- | lens whose getter is `identity` — the record merge with the wire,
+-- | the fed row riding beside the source as a field — and whose setter
 -- | distributes that row into the occurrence's case, so it leaves beside
 -- | the payload as one record, `{ event,
 -- | model }`, under the same case. It is how an event carries the row
@@ -180,13 +181,15 @@ ownedCases a b = recordToVariant (rmap widened a) (rmap widened b)
 joined
   :: forall @ls p r v v1
    . JoinedCases ls r v v1
-  => Strong p
+  => RecordToRecord p
   => p { | r } [ | v ]
   -> p { | r } [ | v1 ]
 joined = joinedEvery
 
-joinedEvery :: forall p r v v1. Strong p => p { | r } [ | v ] -> p { | r } [ | v1 ]
-joinedEvery = lens identity withModel
+joinedEvery :: forall p r v v1. RecordToRecord p => p { | r } [ | v ] -> p { | r } [ | v1 ]
+joinedEvery source = rmap (\o -> withModel o.model o.event) $ recordToRecord
+  (toField @"event" source)
+  (toField @"model" identity)
   where
   withModel :: { | r } -> [ | v ] -> [ | v1 ]
   withModel r e = case (unsafeCoerce e :: VariantRep _) of

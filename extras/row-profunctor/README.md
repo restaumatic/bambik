@@ -28,7 +28,7 @@ root defines is a general algebra:
 
 The same four shapes over a runtime key — the keyed square, one `μ` past the
 rows — are a sibling root, [`extras/keyed-profunctor`](../keyed-profunctor/README.md),
-which imports nothing from this one.
+which imports from this one only the two diagonal merges.
 
 Every one of those is stated for an arbitrary profunctor `p`. The laws are in
 the module headers and are **value-testable on `PUI Effect` probes**, which is
@@ -36,10 +36,10 @@ how the `spago test` suite exercises them without a DOM.
 
 | Module | Holds |
 |---|---|
-| `Data.Profunctor.Row` | the shared floor: the row-constraint vocabulary (`JoinedCases` and its label list `+` among it), the split `splitVariant` and `exactRow`, and every one-sided word — `atField`/`toField`, `atCase`/`toCase`, `settled` — so no shape module imports another |
-| `Data.Profunctor.Row.RecordToRecord` | the `× → ×` merge, `onFields` |
-| `Data.Profunctor.Row.VariantToVariant` | the `+ → +` merge, `onCases` |
-| `Data.Profunctor.Row.RecordToVariant` | the `× → +` merge, `joined` |
+| `Data.Profunctor.Row` | the shared floor: the row-constraint vocabulary (`JoinedCases` and its label list `+` among it), the split `splitVariant` and `exactRow`, and every one-sided word — `atField`/`toField`, `atCase`/`toCase`, `settled` |
+| `Data.Profunctor.Row.RecordToRecord` | the `× → ×` merge, `onFields`, `focusField` |
+| `Data.Profunctor.Row.VariantToVariant` | the `+ → +` merge, `onCases`, `focusCase` |
+| `Data.Profunctor.Row.RecordToVariant` | the `× → +` merge, `joined` (over the `× → ×` merge) |
 | `Data.Profunctor.Row.VariantToRecord` | the `+ → ×` merge, `unshown` |
 
 ## What extraction would take
@@ -50,11 +50,11 @@ knowing before cutting a package:
 1. **The carrier instances stay behind.** The merge instances live in `PUI`. That
    split is already enforced (this root has no `PUI` import), so extraction is
    a move, not a disentangling.
-2. **No sibling root comes along.** The optics at one label are not this
-   root's: the field lens is the ecosystem's `Data.Lens.Record.prop`, the
-   case prism `Data.Lens.Variant._case` in
-   [`extras/lenses`](../lenses/README.md), which only this root's tests
-   import (the single-label grid's law), and none of `extras/lenses`, `extras/profunctor`, `extras/structural` or
+2. **No sibling root comes along.** The optics at one label are this
+   root's, written over the merges (`focusField`, `focusCase`); the
+   ecosystem's `Data.Lens.Record.prop` and `Data.Lens.Variant._case` in
+   [`extras/lenses`](../lenses/README.md) are imported only by this root's
+   tests (the single-label grid's law at `(->)`), and none of `extras/lenses`, `extras/profunctor`, `extras/structural` or
    `extras/keyed-profunctor` is imported here: the row layer has no row form of
    the coined strengths, co-strengths or their optics. (Each root here is
    named after the upstream package it belongs to or would become.)

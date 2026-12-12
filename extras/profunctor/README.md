@@ -25,7 +25,8 @@ The optics these classes generate live one root over, in
 [`extras/lenses`](../lenses/README.md). None of them has a row form in
 [`extras/row-profunctor`](../row-profunctor/README.md): a stage is typed at
 one row, and a loop's state is a model field, so the row layer reaches only
-`Lens` and `Prism` at one label (`Data.Lens.Record.prop`, `Data.Lens.Variant._case`). `PUI.debounced` is the one
+`Lens` and `Prism` at one label, written over its merges (`focusField`,
+`focusCase`). `PUI.debounced` is the one
 library word standing on `Resolving`/`Coresolving`; the rest are law-tested
 on the `PUI` carrier and exercised as business optics in
 extras/lenses/test/BusinessOptics.purs.

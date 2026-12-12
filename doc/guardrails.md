@@ -263,7 +263,7 @@ where it started none.
   component, not an ocular — its label is the sub-record it nests,
   doubling as heading copy and accessible group name, an anchor doing
   work. The **leaf-fusion criterion**: `@l` fuses onto a wrapper exactly
-  where the label does work a trailing `# prop (Proxy @l)` cannot (the
+  where the label does work a trailing `# focusField @l` cannot (the
   floor's `input @l`/`textArea @l` fused for their `name` stamp). The
   blind `card` stays for surfaces that edit nothing; around editors
   (which share a card only by sharing a sub-record) and around the whole
@@ -271,8 +271,8 @@ where it started none.
   public editor lifted inside its vocabulary, the field lens left the
   application surface: a nesting no mechanism fits is a
   missing-vocabulary signal (L16), never a reason for the lens.
-  Checkable form: `grep "Data.Lens.Record\|Data.Lens.Variant" demo/` is
-  empty, always.
+  Checkable form: `grep "focusField\|focusCase" demo/` is empty,
+  always.
 
 ### L4. The merge law: sharing is open, responsibility is exclusive.
 
@@ -344,9 +344,12 @@ where it started none.
   wire is the merge's residual operand: `recordToRecord f identity ≈
   first f`, `variantToVariant f identity ≈ left f`, and at the empty
   part of the row `≈ f`, the unit of L5. Both MUST hold on every
-  carrier of those classes; on `PUI` they are how `Strong` and `Choice`
-  are defined, so the diagonal strengths carry no state of their own
-  and the law needs no test there.
+  carrier of those classes. `PUI` instantiates neither `Strong` nor
+  `Choice`: every strength it needs is written over its merge — at one
+  label `focusField @l` and `focusCase @l`, at a block `onFields` and
+  `onCases`, retention `joined`, `landed` and the keyed `actedOf` — so
+  the diagonal strengths carry no state of their own, and no ecosystem
+  optic runs on the carrier.
   The mixed shapes have no residual operand a component can be:
   `retain f` is the `+→×` merge of `f` and a bystander (known to the
   merge, never heard from), `×→+` has none, and the wire MUST NOT be

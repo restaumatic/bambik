@@ -163,8 +163,8 @@ import Data.Foldable (for_, traverse_)
 import Data.Traversable (for)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Number.Format (toString)
-import Data.Lens.Record (prop)
-import Data.Lens.Variant (_case)
+import Data.Profunctor.Row.RecordToRecord (focusField)
+import Data.Profunctor.Row.VariantToVariant (focusCase)
 import Data.Variant (inj, match, prj) as Variant
 import Data.Variant.Case (caseText)
 import Effect (Effect)
@@ -526,12 +526,12 @@ radioButton options = fieldLeaf @l $ radioGroupOf options
 
 -- | `radioButton` for a choice owed but not yet made.
 radioButtonUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-radioButtonUnpicked options = fieldLeaf @l $ radioGroupOf (_case (Proxy @c) options)
+radioButtonUnpicked options = fieldLeaf @l $ radioGroupOf (focusCase @c options)
 
 -- | `radioButton` for a choice the user may leave unmade: pressing the
 -- | checked radio again clears it, storing case `n`.
 radioButtonOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-radioButtonOptional options = fieldLeaf @l $ radioGroupOf (clearedByRepress @n radioBeforeClick (_case (Proxy @c) options))
+radioButtonOptional options = fieldLeaf @l $ radioGroupOf (clearedByRepress @n radioBeforeClick (focusCase @c options))
 
 radioGroupOf :: forall a. PUI Web a a -> PUI Web a a
 radioGroupOf options =
@@ -769,12 +769,12 @@ select' { unavailable } options = PUI do
     leg row
 
 selectUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (_case (Proxy @c) options)
+selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (focusCase @c options)
 
 -- | `select` for a choice the user may leave unmade: an empty first
 -- | option, which picked stores case `n`.
 selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (_case (Proxy @c) options))
+selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (focusCase @c options))
 
 selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
 selectGroupOf blank options = el "md-filled-select" >>> "label" := reflectSymbol (Proxy @l) >>> "style" := "min-width: 200px;" $ PUI do
@@ -837,12 +837,12 @@ segmentedButton :: forall @l w b r. IsSymbol l => Cons l [ | w ] b r => PUI Web 
 segmentedButton options = fieldLeaf @l $ segmentGroupOf options
 
 segmentedButtonUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-segmentedButtonUnpicked options = fieldLeaf @l $ segmentGroupOf (_case (Proxy @c) options)
+segmentedButtonUnpicked options = fieldLeaf @l $ segmentGroupOf (focusCase @c options)
 
 -- | `segmentedButton` for a choice the user may leave unmade: pressing the
 -- | selected segment again clears it, storing case `n`.
 segmentedButtonOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-segmentedButtonOptional options = fieldLeaf @l $ segmentGroupOf (clearedByRepress @n segmentBeforeClick (_case (Proxy @c) options))
+segmentedButtonOptional options = fieldLeaf @l $ segmentGroupOf (clearedByRepress @n segmentBeforeClick (focusCase @c options))
 
 segmentGroupOf :: forall a. PUI Web a a -> PUI Web a a
 segmentGroupOf options = div >>> cl "md3-segmented-button" >>> "role" := "radiogroup" $ PUI do
@@ -1131,7 +1131,7 @@ group
 group w = PUI do
   headingId <- liftEffect uniqueId
   un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ card $
-    ("id" := headingId $ titleMedium $ staticText (reflectSymbol (Proxy @l))) >>> prop (Proxy @l) w
+    ("id" := headingId $ titleMedium $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
 
 -- | A **modal dialog** — dimmed backdrop, trapped focus, Esc to leave — for
 -- | the decision that must be made before anything else continues.
@@ -1148,7 +1148,7 @@ dialog title content =
     chrome (div >>> "slot" := "headline" $ staticText title)
     un PUI (div >>> "slot" := "content" $ content)
 
--- | The witness rung — see `PUI.Web.MDC2.confirmed`: `_case (Proxy @l)` over
+-- | The witness rung — see `PUI.Web.MDC2.confirmed`: `focusCase @l` over
 -- | the modal, the `+→+` stage of case `l`, its confirm button captioned
 -- | by the case and re-emitting it with the row its content answered, a
 -- | cancel consuming it, every other case passing.

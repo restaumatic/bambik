@@ -41,18 +41,13 @@ module Data.Profunctor.Keyed.Dispatching
 
 import Prelude
 
-import Data.Either (Either(..))
-import Data.Lens.Prism (prism)
 import Data.Profunctor (class Profunctor, dimap, lcmap)
-import Data.Profunctor.Choice (class Choice)
 import Data.Profunctor.Keyed (keyRestored, keyed)
+import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, focusCase)
 import Data.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple)
-import Data.Variant (Variant, inj, on)
 import Prim.Row (class Cons)
-import Type.Proxy (Proxy(..))
-import Unsafe.Coerce (unsafeCoerce)
 
 -- | The class primitive: one instance per key value, the entity riding
 -- | beside its key and each emission leaving beside the key it was fed
@@ -73,12 +68,7 @@ dispatchedOf :: forall @l r r1 p k b1 b2 a. Dispatching p => IsSymbol l => Cons 
 dispatchedOf f w = lcmap f (dispatched @l w)
 
 -- | `dispatched` for an entity arriving as case `c` of an event row, every
--- | other case passing: `Choice`'s case prism, the ecosystem's `prism`,
--- | over the bare form.
-dispatchedOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. Dispatching p => Choice p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
-dispatchedOn w = prism (inj (Proxy @c)) (on (Proxy @c) Right (Left <<< background)) (dispatched @l w)
-  where
-  -- a background value is one of `v2`'s cases other than `c`, which
-  -- `Cons c { | r1 } b3 v2` states
-  background :: Variant b3 -> Variant v2
-  background = unsafeCoerce
+-- | other case passing: the case prism `focusCase @c`, the `+→+` merge
+-- | beside the wire, over the bare form.
+dispatchedOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. Dispatching p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
+dispatchedOn w = focusCase @c (dispatched @l w)

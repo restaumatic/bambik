@@ -7,29 +7,30 @@
 -- |     one shared input row, each owning its part of the output — the
 -- |     pairing `⟨f, g⟩` of the product, written as a `RecordToRecord.do`
 -- |     block (`bind`/`discard`).
--- |   * **The strength**, `Strong`: a component acting on part of a row,
--- |     the rest carried past it. Here it is the merge with `identity` as
+-- |   * **The strength** (`Strong`'s `first`): a component acting on part
+-- |     of a row, the rest carried past it. Here it is the merge with `identity` as
 -- |     its residual operand, the wire owning every field `f` does not:
 -- |     `recordToRecord f identity ≈ first f` under the diagonal `r ↦ (r,
 -- |     r)`, and with nothing left to carry `≈ f`, so `identity` is the
 -- |     merge's unit without the class naming one.
 -- |
--- | The one word this module adds is that strength at row granularity,
--- | `onFields`. The rest of the shape
--- | lives where it is not this shape's to coin: the strength at one label
--- | is the ecosystem's lens `Data.Lens.Record.prop`; the co-strength
--- | `Costrong` ties the knot, which at this shape is the carrier's
--- | whole-row `looped`; the one-sided halves `atField`/`toField` and
--- | `settled` are on the floor (`Data.Profunctor.Row`), where `prop
--- | (Proxy @l) = toField @l <<< atField @l` at the closed singleton.
+-- | The two words this module adds are that strength written over the
+-- | merge, at row granularity `onFields` and at one label `focusField`
+-- | (the field lens, `Data.Lens.Record.prop` at a carrier of the merge
+-- | rather than of `Strong`, which `PUI` does not instantiate). The rest
+-- | of the shape lives where it is not this shape's to coin: the
+-- | co-strength `Costrong` ties the knot, which at this shape is the
+-- | carrier's whole-row `looped`; the one-sided halves `atField`/`toField`
+-- | and `settled` are on the floor (`Data.Profunctor.Row`), where
+-- | `focusField @l ≈ toField @l <<< atField @l` at the closed singleton.
 -- |
 -- | ## What the shape models
 -- |
 -- | A `×→×` row is the **view model**: the one row the screen and the
 -- | app share, the row the loop re-enters whole through `looped` and
 -- | the seed's signature states. Everything typed at this shape holds,
--- | shows, edits or normalizes it — editors and selectors (`prop
--- | (Proxy @l)` over a leaf), displays (fed the row, releasing the row they
+-- | shows, edits or normalizes it — editors and selectors (`focusField
+-- | @l` over a leaf), displays (fed the row, releasing the row they
 -- | show), sources (each owning the field it knows) and `settled` (a
 -- | correction of the row by a function of it: a bid raised to the top,
 -- | a selection the filter hid dropped). Every field has the type the
@@ -79,7 +80,7 @@
 -- |      renderings, exactly one. The row downstream is therefore always
 -- |      whole and current, never torn and never stale. A **leaf** law:
 -- |      leaves answer on the nose (`identity` is the echo wire,
--- |      `prop (Proxy @l)` the echo with its background), a display
+-- |      `focusField @l` the echo with its background), a display
 -- |      answers with the row it shows, and a stage built from them
 -- |      without a variant keeps it — by `>>>`, by 5, by the `×→×`
 -- |      words — refining the liveness half at most in time (the gather
@@ -140,14 +141,20 @@ module Data.Profunctor.Row.RecordToRecord
   , recordToRecord
   , bind
   , discard
+  , focusField
   , onFields
   )
   where
 
 import Control.Category (class Category, identity)
-import Data.Profunctor (class Profunctor)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class SharedRecordInputs)
+import Data.Profunctor (class Profunctor, rmap)
+import Data.Profunctor.Row (class OwnedRecordOutputs, class SharedRecordInputs, atField, toField)
+import Data.Symbol (class IsSymbol)
+import Data.Function (($))
 import Data.Unit (Unit, unit)
+import Prim.Row (class Cons)
+import Record (set) as Record
+import Type.Proxy (Proxy(..))
 
 class (Profunctor p, Category p) <= RecordToRecord p where
   recordToRecord
@@ -190,3 +197,22 @@ onFields
   => p { | r } { | d }
   -> p { | r } { | v }
 onFields block = recordToRecord block identity
+
+-- | The strength at one label: a component over field `l`'s value lifted
+-- | to the whole row, every other field carried past it — the merge of
+-- | the component, reading `l` and owning a field of its own, with the
+-- | wire owning the fed row, the two re-joined by setting `l`. Its
+-- | release is the merge's: a feed is answered when the component answers
+-- | it, and an emission between feeds leaves with the row last fed. Law:
+-- | at the closed singleton `focusField @l ≈ toField @l <<< atField @l`.
+focusField
+  :: forall @l p a a' b r r'
+   . RecordToRecord p
+  => IsSymbol l
+  => Cons l a b r
+  => Cons l a' b r'
+  => p a a'
+  -> p { | r } { | r' }
+focusField w = rmap (\o -> Record.set (Proxy @l) o.focus o.rest) $ recordToRecord
+  (toField @"focus" (atField @l w))
+  (toField @"rest" identity)

@@ -28,16 +28,17 @@ module headers and are value-tested on `PUI Effect` probes in `spago test`.
 
 ## What it stands on
 
-Nothing here mentions `PUI`, a carrier or the DOM, and **nothing here imports
-the row root**: the primitives are stated over `Tuple` and `Array` alone, and
-the label forms are `dimap`s over them that read and write one field of a
-record. Its imports are:
+Nothing here mentions `PUI`, a carrier or the DOM: the primitives are stated
+over `Tuple` and `Array` alone, and the label forms are `dimap`s over them that
+read and write one field of a record. Its imports are:
 
 - [`extras/structural`](../structural), for the structural `Ord` the label
   forms supply for a key, so no instance is asked of its type;
-- the ecosystem's `profunctor`, `profunctor-lenses` (`prop` for `actedAt`,
-  `prism` for `dispatchedOn`, `lens` for `actedOf` — the strengths' own optics), `record` and
-  `variant`.
+- [`extras/row-profunctor`](../row-profunctor)'s two diagonal merge classes,
+  for the stored forms that keep what they were fed: the strength is the merge
+  beside the wire (`focusField` for `actedAt`, `focusCase` for `dispatchedOn`,
+  the record merge for `actedOf` and `actedWithin`);
+- the ecosystem's `profunctor`, `record` and `variant`.
 
 The carrier instances stay behind, as the merge instances do: `PUI` holds
 `class Hosting`, the shared keyed reconciler and the four generic instances,
