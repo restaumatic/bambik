@@ -136,10 +136,8 @@
 -- | vocabulary places `{}`-input chrome. A per-shape knot (a hidden seeded
 -- | field, a re-entering case, a fold's accumulator, an unfold's resume
 -- | case) is **subsumed** by a model field under `looped` (guardrails L14).
--- | Each of these had a word once and went on exactly those grounds
--- | (2026-10-14); the optics they encoded stay stated in extras/lenses at
--- | arbitrary `s t a b`, as business optics
--- | (extras/lenses/test/BusinessOptics.purs).
+-- | The optics they would encode are stated in extras/lenses at arbitrary
+-- | `s t a b`, as business optics (extras/lenses/test/BusinessOptics.purs).
 -- | A reshape *drops* the complement — chrome placed with `lcmap (const
 -- | {})` reads none of the row — while a focus *threads* it
 -- | (`focusField`/`focusCase`); neither reshape is a word of the floor.
@@ -171,8 +169,8 @@
 -- | symmetric in form and asymmetric in reach: a label-indexed leaf
 -- | already emits its labelled row and reads its input through its own
 -- | read function, so applications meet no bare record side to adopt and
--- | `atField` is law-tested only, while the carrier's own words stand on
--- | the other three halves: a bare value leaves as a field or a case
+-- | `atField` stands under `focusField` alone, while the carrier's own
+-- | words stand on the other three halves: a bare value leaves as a field or a case
 -- | (`toField` under `PUI.derivation`, `toCase` naming the step of
 -- | `stepped` and the edit of `editsOf`) and a case's bare payload is
 -- | handed to a component (`atCase` placing a status face at its case
@@ -315,7 +313,7 @@
 -- | an **output** side, who may produce it. A shared side is **one row**,
 -- | its three row variables made one by its class (an operand's business
 -- | functions are typed at that row, guardrails L18; the `+→+` output is
--- | one row for the same reason, 2026-10-07); ownership is exclusive
+-- | one row for the same reason); ownership is exclusive
 -- | (`ExclusiveRows`), and in an emitter block the union
 -- | `OwnedVariantOutputs` computes — an emitter is closed to its case,
 -- | `Cons l a () v`, an action to its outcomes, so a case two operands
@@ -519,8 +517,8 @@
 -- | component laws at each shape's own wire or source, the `{}` clauses
 -- | and the `looped` contrast are named probes in test/Main.purs, each
 -- | carrying its law and shape (`repetition ×→×`, `answer ×→+`,
--- | `projection ×→×`); the pure shapes' words on `(->)` are tested beside
--- | this module (extras/row-profunctor/test).
+-- | `projection ×→×`), the single-label grid's law among them (`focusField
+-- | ≈ toField <<< atField`, and over cases).
 module Data.Profunctor.Row
   ( class ExclusiveRows
   , class DispatchableVariants
@@ -534,7 +532,6 @@ module Data.Profunctor.Row
   , class DisjointLabels
   , class LabelAbsent
   , class LabelAbsentK
-  , class LabelsDoc
   , class NoDuplicateLabels
   , class NoDuplicateLabelsK
   , class RowLabels
@@ -673,47 +670,6 @@ instance RowLabels RL.Nil where
 
 instance (IsSymbol l, RowLabels rest) => RowLabels (RL.Cons l a rest) where
   rowLabels _ = [ reflectSymbol (Proxy @l) ] <> rowLabels (Proxy @rest)
-
--- =====================================================================
--- Side vocabulary: one constraint per merge side
--- =====================================================================
---
--- The four merges' constraints factor exactly by side (guardrails L4;
--- the header above): runtime label evidence appears only where the
--- merge's action is label-driven (dispatch, union), and each merge
--- signature is its two sides' classes:
---
---   recordToRecord   : SharedRecordInputs + OwnedRecordOutputs
---   recordToVariant  : SharedRecordInputs + SharedVariantOutputs
---   variantToVariant : OwnedVariantInputs + SharedVariantOutputs
---   variantToRecord  : OwnedVariantInputs + OwnedRecordOutputs
---
--- A shared side's equality carries the context's row down into every
--- operand, so an operand's owned evidence (a whole-row editor, a
--- collection item) never sees an open row.
---
--- **What a shared input side obliges.** A shared record input is a
--- *broadcast*: one feed reaches both operands, so both may answer it. That
--- is the sole cause of the two feed laws, and it states them as one
--- sentence — **one feed in, at most one thing out, and if it is a record,
--- a whole one** — differentiated only by what the output side can carry:
---
---   * output `×` — one thing, whole: the gated merge batches the broadcast
---     and releases **once** (the feed's depth counted on the carrier), so a feed
---     changing several fields never emits a torn row.
---   * output `+` — one thing: an operand must not turn a feed into an
---     occurrence (no synchronous **event** echo), or the pass-through
---     broadcast would manufacture a second emission.
---
--- An exclusive variant input carries neither obligation: `DisjointLabels`
--- gives every case exactly one handler, so a feed is *dispatched*, not
--- broadcast, and exactly one operand answers — nothing to tear, nothing
--- to duplicate. The input side says whether the obligation exists, the
--- output side what discharges it; `variantToRecord` separates them:
--- dispatched input, so no broadcast to batch, and owned fields out, so
--- it keeps each field's last value and releases once every field is
--- known — it retains and never steps. A fold block (`copaired`) has
--- neither: each operand releases the whole, so nothing is assembled.
 
 -- =====================================================================
 -- Custom diagnostics

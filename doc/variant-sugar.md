@@ -148,6 +148,5 @@ caveats apply even in concrete code:
   — it *requires* a `_` catch-all (§3), which adds a dead branch and silently
   swallows a forgotten case. So the demos eliminate closed rows with `match`
   (and `caseText` where the label itself is the copy), and the `case_`/`on`
-  chains in `test/RestaurantReel.purs` and `extras/row-profunctor/test/EntityEventExample.purs`
-  are kept deliberately; the pattern form is used only where a catch-all is
+  chain in `test/RestaurantReel.purs` is kept deliberately; the pattern form is used only where a catch-all is
   the right answer anyway (cells' evaluator).

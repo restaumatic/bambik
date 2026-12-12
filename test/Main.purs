@@ -22,7 +22,7 @@ import Data.Profunctor.Row.VariantToVariant (focusCase, variantToVariant)
 import Data.Tuple (Tuple(..), fst)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
-import Data.Profunctor.Row (atCase, toCase)
+import Data.Profunctor.Row (atCase, atField, toCase, toField)
 import Data.Profunctor.Keyed.Gathering (gathering)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Retaining (retain)
@@ -38,7 +38,7 @@ import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
 import Test.Data.Profunctor.Keyed as KeyedTest
-import Test.Data.Profunctor.Row as RowTest
+import Test.Data.Lens.Variant as LensVariantTest
 import Test.Data.Structural as StructuralTest
 import Test.Data.Variant.Case as CaseTest
 
@@ -185,8 +185,8 @@ fireElem roster n o = do
 main :: Effect Unit
 main = do
   -- the pure layers, each tested beside its modules under extras/
-  RowTest.run
   KeyedTest.run
+  LensVariantTest.run
   StructuralTest.run
   CaseTest.run
 
@@ -632,6 +632,36 @@ main = do
     Ref.read ins >>= assertEqual "focusCase: its case reaches the handler, the others do not" [ 1 ]
     Ref.read outs >>= assertEqual "focusCase: other cases pass, emissions leave as the case"
       [ .a "early", .b true, .a "late" ]
+
+  -- the single-label grid: at the closed singleton a focus is its two
+  -- halves, `focusField @l ≈ toField @l <<< atField @l` and
+  -- `focusCase @l ≈ toCase @l <<< atCase @l`.
+  do
+    let
+      double = rmap (_ * 2) identity :: PUI Effect Int Int
+      feeds = [ { n: 4 }, { n: 4 }, { n: 5 } ]
+    focused <- Ref.new ([] :: Array { n :: Int })
+    halves <- Ref.new ([] :: Array { n :: Int })
+    f <- handles (focusField @"n" double)
+    h <- handles (toField @"n" (atField @"n" double))
+    f.fromUser \o -> Ref.modify_ (_ <> [ o ]) focused
+    h.fromUser \o -> Ref.modify_ (_ <> [ o ]) halves
+    for_ feeds \x -> f.toUser x *> h.toUser x
+    expected <- Ref.read halves
+    Ref.read focused >>= assertEqual "focusField ≈ toField <<< atField at the closed singleton" expected
+  do
+    let
+      double = rmap (_ * 2) identity :: PUI Effect Int Int
+      occurrences = [ .n 4, .n 5 ] :: Array [ n :: Int ]
+    focused <- Ref.new ([] :: Array [ n :: Int ])
+    halves <- Ref.new ([] :: Array [ n :: Int ])
+    f <- handles (focusCase @"n" double)
+    h <- handles (toCase @"n" (atCase @"n" double))
+    f.fromUser \o -> Ref.modify_ (_ <> [ o ]) focused
+    h.fromUser \o -> Ref.modify_ (_ <> [ o ]) halves
+    for_ occurrences \x -> f.toUser x *> h.toUser x
+    expected <- Ref.read halves
+    Ref.read focused >>= assertEqual "focusCase ≈ toCase <<< atCase at the closed singleton" expected
 
   -- with (the discharge form, announce's composition closure): the wrapped
   -- stage receives its initial state at registration and the result is
