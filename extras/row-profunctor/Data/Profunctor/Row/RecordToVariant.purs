@@ -21,7 +21,7 @@
 -- | maps `{}` into `[]` — so its unit is the carrier's silent component
 -- | (below), named by no class. The one word this module adds is
 -- | `joined`, the record strength at this shape: the `×→×` merge of the
--- | emitter with the wire, as `RecordToRecord.onFields` is, the fed row
+-- | emitter with the wire, `recordToRecord f identity`, the fed row
 -- | riding beside the emitter into its case — so it asks for
 -- | `RecordToRecord`, the one class this module takes from another shape. The co-strength `Coresolving` and
 -- | the optics `Data.Lens.Shutter`/`Coshutter` mention no row and live

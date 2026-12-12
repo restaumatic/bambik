@@ -1,8 +1,7 @@
 -- | The pure shapes' words on `(->)`: the field lens and the case prism,
--- | the two halves of the closed-singleton iso. The diagonal introducers
--- | (`onFields`, `onCases`) are merges beside the
--- | wire, which `(->)` has no instance of, so their probes are in
--- | test/Main.purs.
+-- | the two halves of the closed-singleton iso. A block merged with the
+-- | wire needs a merge, which `(->)` has no instance of, so its probes
+-- | are in test/Main.purs.
 module Test.Data.Profunctor.Row (run) where
 
 import Prelude

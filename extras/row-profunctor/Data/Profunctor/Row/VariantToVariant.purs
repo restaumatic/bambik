@@ -13,17 +13,19 @@
 -- |     `variantToVariant f identity ≈ left f` under the codiagonal (both
 -- |     sides leave as the one row), and with no other case `≈ f`.
 -- |
--- | The two words this module adds are that strength written over the
--- | merge: at row granularity `onCases`, the mirror of
--- | `RecordToRecord.onFields` (`PUI.acknowledged` and `PUI.continued` are
--- | it over a modal or a block of modals), and at one label `focusCase`,
--- | the case prism (`Data.Lens.Variant._case` at a carrier of the merge
--- | rather than of `Choice`, which `PUI` does not instantiate): the
--- | dialog's lift, as `focusField` is the editor's. The rest of the shape
--- | lives where it is not this shape's to coin: the co-strength
--- | `Cochoice` holds raw here and needs no row form; the one-sided halves
--- | `atCase`/`toCase` are on the floor (`Data.Profunctor.Row`), where
--- | `focusCase @l ≈ toCase @l <<< atCase @l` at the closed singleton.
+-- | The strength at row granularity needs no word of its own, as at
+-- | `×→×`: it is the merge written with the wire, `variantToVariant block
+-- | identity`, the block handed its cases and every other case released
+-- | unchanged (a case in both is a compile error), under `PUI.acknowledged`
+-- | and `PUI.continued` over a modal or a block of modals. The one word
+-- | this module adds is that strength at one label, `focusCase`, the case
+-- | prism (`Data.Lens.Variant._case` at a carrier of the merge rather than
+-- | of `Choice`, which `PUI` does not instantiate): the dialog's lift, as
+-- | `focusField` is the editor's. The rest of the shape lives where it is
+-- | not this shape's to coin: the co-strength `Cochoice` holds raw here
+-- | and needs no row form; the one-sided halves `atCase`/`toCase` are on
+-- | the floor (`Data.Profunctor.Row`), where `focusCase @l ≈ toCase @l <<<
+-- | atCase @l` at the closed singleton.
 -- |
 -- | ## Laws at `+→+`
 -- |
@@ -69,17 +71,15 @@
 -- | a modal whose content is a stage over the payload, confirm re-emitting
 -- | the case with the content's row and cancel consuming it; and a modal,
 -- | or a block of them, under `acknowledged` or `continued`, the merge
--- | beside the wire (`onCases`), the cases ending there or going on as
--- | the exit names. Either way a dialog among events names only its own
--- | cases, and the fold block stays typed at exactly the model-changing
--- | ones.
+-- | beside the wire, the cases ending there or going on as the exit
+-- | names. Either way a dialog among events names only its own cases, and
+-- | the fold block stays typed at exactly the model-changing ones.
 module Data.Profunctor.Row.VariantToVariant
   ( class VariantToVariant
   , variantToVariant
   , bind
   , discard
   , focusCase
-  , onCases
   )
   where
 import Control.Category (class Category, identity)
@@ -121,19 +121,6 @@ discard
   -> (Unit -> p [ | i2 ] [ | o2 ])
   -> p [ | i ] [ | o ]
 discard first cont = bind first (\_ -> cont unit)
-
--- | The strength at row granularity: the cases a **block** handles taken
--- | off the row, every other case passing — the row **less the block's
--- | cases** leaves, the block merged with the wire. A case in both is a
--- | compile error. Law: `onCases f` hands a case of the block's to `f` and
--- | releases any other unchanged.
-onCases
-  :: forall p d r v dl rl
-   . VariantToVariant p
-  => OwnedVariantInputs d r v dl rl
-  => p [ | d ] [ | r ]
-  -> p [ | v ] [ | r ]
-onCases block = variantToVariant block identity
 
 -- | The strength at one case: a handler of case `l`'s payload lifted to
 -- | the whole row, every other case passed by — the merge of the

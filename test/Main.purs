@@ -15,10 +15,10 @@ import Data.Lens.Coreel (coreel)
 import Data.Lens.Coshutter (coshutter)
 import Data.Profunctor.Coresolving (coresolve)
 import Data.Profunctor.Coretaining (coretain)
-import Data.Profunctor.Row.RecordToRecord (focusField, recordToRecord, onFields)
+import Data.Profunctor.Row.RecordToRecord (focusField, recordToRecord)
 import Data.Profunctor.Row.VariantToRecord (copaired, variantToRecord)
 import Data.Profunctor.Row.RecordToVariant (joined, ownedCases)
-import Data.Profunctor.Row.VariantToVariant (focusCase, onCases, variantToVariant)
+import Data.Profunctor.Row.VariantToVariant (focusCase, variantToVariant)
 import Data.Tuple (Tuple(..), fst)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
@@ -190,31 +190,31 @@ main = do
   StructuralTest.run
   CaseTest.run
 
-  -- onFields: the block's fields computed from the row, the fed row
-  -- passing — the row plus the block's fields; the block merged with the
-  -- wire.
+  -- ×→× merge, the wire the residual operand (`first` under the
+  -- diagonal): a feed of `r` the block answers with `d` releases
+  -- `Record.union d r`.
   do
     outs <- Ref.new ([] :: Array { x :: Int, n :: Int })
-    m <- handles (onFields (rmap (\r -> { n: r.x + 1 }) identity) :: PUI Effect { x :: Int } { x :: Int, n :: Int })
+    m <- handles (recordToRecord (rmap (\r -> { n: r.x + 1 }) identity) identity :: PUI Effect { x :: Int } { x :: Int, n :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { x: 1 }
-    Ref.read outs >>= assertEqual "onFields: the row plus the computed fields" [ { x: 1, n: 2 } ]
+    Ref.read outs >>= assertEqual "×→× merge beside the wire: the row plus the block's fields" [ { x: 1, n: 2 } ]
 
-  -- onCases: the block's cases handed to it, every other case passing —
-  -- the row less the block's cases; onFields' mirror, the block merged
-  -- with the wire.
+  -- +→+ merge, the wire the residual operand (`left` under the
+  -- codiagonal): a case of the block's handed to it, every other case
+  -- released unchanged — the ×→× probe's mirror.
   do
     let
       settledBy :: [ ok :: Int, warn :: Int ] -> [ err :: String, note :: String ]
       settledBy = match { ok: \n -> .err (show n), warn: \n -> .note (show n) }
     outs <- Ref.new ([] :: Array [ err :: String, note :: String ])
-    m <- handles (onCases (rmap settledBy identity) :: PUI Effect [ ok :: Int, warn :: Int, err :: String, note :: String ] [ err :: String, note :: String ])
+    m <- handles (variantToVariant (rmap settledBy identity) identity :: PUI Effect [ ok :: Int, warn :: Int, err :: String, note :: String ] [ err :: String, note :: String ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.ok 5)
     m.toUser (.warn 6)
     m.toUser (.err "e")
     m.toUser (.note "n")
-    Ref.read outs >>= assertEqual "onCases: the block's cases handled, the others passing" [ .err "5", .note "6", .err "e", .note "n" ]
+    Ref.read outs >>= assertEqual "+→+ merge beside the wire: the block's cases handled, the others passing" [ .err "5", .note "6", .err "e", .note "n" ]
 
   -- fold @l f: one case folding into the model it lands on, the faceless
   -- leaf (`unshown @l # folding @l f`) — on the carrier, where the folds of
@@ -1488,7 +1488,7 @@ main = do
     assertEqual "×→× symmetry: boundary streams agree under either operand order" ab ba
     assertEqual "×→× symmetry: the script's stream" [ { a: 1, b: "x" }, { a: 2, b: "x" } ] ab
 
-  -- == introduced: onFields over the derivation of init, then the         ==
+  -- == introduced: the derivation of init beside the wire, then the       ==
   -- == editor under keepingEdits — first feed shown as init, an edit kept  ==
   -- == across a feed that repeats the init, a changed init shown.         ==
   do
@@ -1506,8 +1506,8 @@ main = do
     Ref.read outs >>= assertEqual "introduced: the editor's releases leave as they come"
       [ { n: 10, x: 1 }, { n: 77, x: 1 }, { n: 77, x: 1 }, { n: 20, x: 2 } ]
 
-  -- == acknowledged: introduced's mirror — onCases over the leaf it      ==
-  -- == follows, its case read off that leaf's closed row, then the exit   ==
+  -- == acknowledged: introduced's mirror — the leaf it follows beside the ==
+  -- == wire, its case read off that leaf's closed row, then the exit      ==
   -- == into [], the silent component: the case shown and consumed,        ==
   -- == whatever the leaf releases, every other case passing. The exit     ==
   -- == that names a case is init's mirror: the case leaves as that one.   ==
@@ -1523,15 +1523,15 @@ main = do
     Ref.read shown >>= assertEqual "acknowledged: its case is shown to the content" [ { n: 1 } ]
     Ref.read outs >>= assertEqual "acknowledged: its case is consumed, every other case passes" [ .passed 2 ]
     exits <- Ref.new ([] :: Array [ passed :: Int ])
-    e <- handles (onCases (atCase @"told" (lcmap (\r -> .passed r.n) identity)) :: PUI Effect [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
+    e <- handles (variantToVariant (atCase @"told" (lcmap (\r -> .passed r.n) identity)) identity :: PUI Effect [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
     e.fromUser \o -> Ref.modify_ (_ <> [ o ]) exits
     e.toUser (.told { n: 1 })
     e.toUser (.passed 2)
     Ref.read exits >>= assertEqual "exit, init's mirror: the case leaves as the case its exit names" [ .passed 1, .passed 2 ]
 
-  -- == continued: introduced's exact mirror — onCases over the leaf it    ==
-  -- == follows, then the exit: what the leaf releases leaves as the case  ==
-  -- == the exit names, every other case passing.                          ==
+  -- == continued: introduced's exact mirror — the leaf it follows, then   ==
+  -- == the exit, beside the wire: what the leaf releases leaves as the    ==
+  -- == case the exit names, every other case passing.                     ==
   do
     shown <- Ref.new ([] :: Array { n :: Int })
     propRef <- Ref.new Nothing
@@ -1544,8 +1544,8 @@ main = do
     Ref.read shown >>= assertEqual "continued: its case is shown to the leaf" [ { n: 1 } ]
     Ref.read outs >>= assertEqual "continued: each release leaves as the case its exit names, every other case passes" [ .passed 10, .passed 50, .passed 2 ]
 
-  -- == supplied: acknowledged's exact mirror — onFields over a stage out  ==
-  -- == of {}: every feed answered with the row fed plus the source's      ==
+  -- == supplied: acknowledged's exact mirror — a stage out of {} beside   ==
+  -- == the wire: every feed answered with the row fed plus the source's   ==
   -- == value, a report outside a feed leaving as the row last fed with    ==
   -- == the new value, a report before any feed withheld.                  ==
   do

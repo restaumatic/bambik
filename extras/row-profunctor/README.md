@@ -37,8 +37,8 @@ how the `spago test` suite exercises them without a DOM.
 | Module | Holds |
 |---|---|
 | `Data.Profunctor.Row` | the shared floor: the row-constraint vocabulary (`JoinedCases` and its label list `+` among it), the split `splitVariant` and `exactRow`, and every one-sided word — `atField`/`toField`, `atCase`/`toCase`, `settled` |
-| `Data.Profunctor.Row.RecordToRecord` | the `× → ×` merge, `onFields`, `focusField` |
-| `Data.Profunctor.Row.VariantToVariant` | the `+ → +` merge, `onCases`, `focusCase` |
+| `Data.Profunctor.Row.RecordToRecord` | the `× → ×` merge, `focusField`; beside the wire (`recordToRecord block identity`) it is the strength at row granularity |
+| `Data.Profunctor.Row.VariantToVariant` | the `+ → +` merge, `focusCase`; beside the wire (`variantToVariant block identity`), likewise |
 | `Data.Profunctor.Row.RecordToVariant` | the `× → +` merge, `joined` (over the `× → ×` merge) |
 | `Data.Profunctor.Row.VariantToRecord` | the `+ → ×` merge, `unshown` |
 
