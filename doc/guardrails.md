@@ -380,11 +380,11 @@ where it started none.
   belong to plain functions, outside the library.
   At the mixed shapes the residual operand is the wire at a
   **one-label** row, where a variant and a record are both their
-  payload, read at the shape: at `+→×` the echo
-  (`variantToRecordResidual`), at `×→+` the changes of what it is fed
-  (law 1: a repeated feed is no input; `recordToVariantResidual`, a
-  method of the class). At every shape it is named at the label `rest`,
-  `focusField` and `focusCase` written over the diagonal ones. `PUI`'s
+  payload: the echo, `variantToRecordResidual` and
+  `recordToVariantResidual`. Every residual operand MUST be the wire,
+  a function over `Category` in `Data.Profunctor.Row` named at the
+  label `rest`, never a class method; `focusField` and `focusCase` are
+  written over the diagonal ones. `PUI`'s
   `retain f` and `resolve f` MUST be the merges of `f` beside it, never
   bodies of their own, and `Coresolving` MUST keep a loop answered
   within its own feed rather than re-feed it, so the seeded retraction
@@ -401,13 +401,12 @@ where it started none.
 
 ### L5. Units are forced, not designed.
 
-- Every shape's unit MUST be the wire at zero labels, read at the
-  shape, named beside its residual operand, the wire at one label (L4):
-  `recordToRecordUnit`/`…Residual` and their three siblings in
-  `Data.Profunctor.Row`. `merge f unit ≈ f` MUST hold at every shape
-  (test/Exhaustive.purs checks all four), so every merge is a
-  commutative monoid; a merge MUST NOT carry a unit that is not that
-  wire.
+- Every shape's unit MUST own nothing and MUST be named beside its
+  residual operand, the wire at one label (L4): `recordToRecordUnit`/
+  `…Residual` and their three siblings in `Data.Profunctor.Row`.
+  `merge f unit ≈ f` MUST hold at every shape (test/Exhaustive.purs
+  checks all four), so every merge is a commutative monoid; a merge
+  MUST NOT carry any other unit.
 - A unit's type is read off its merge's sides (L4), never chosen: a
   shared side is the partner's row, so the unit is polymorphic there,
   and an owned side carries only what the operand owns, so the unit's
@@ -417,21 +416,16 @@ where it started none.
   wait for every owned field. A record gate MUST treat a contribution
   of zero fields as no contribution (L6), which makes the `×→×` unit
   inert.
-- A wire is `identity` wherever reading it as a function and reading
-  it at the shape agree: both wires at `×→×`, `+→+` and `+→×`,
-  `identity` placed by `const {}`, `case_` or the one-label
-  isomorphism. At `×→+` they disagree on both, so `RecordToVariant`
-  MUST supply its wires as methods, and a `Category` superclass would
-  not derive them. No function maps `{}` (one value) to `[]` (none),
-  yet read at the shape the wire at zero labels is knowledge of
-  nothing, whose changes are no event: `recordToVariantUnit`, on `PUI`
-  the private `silent` placed at `[]`. At one label the function
-  exists, but its echo breaks Repetition (`Data.Profunctor.Row`, law
-  1: a repeated feed would emit a second event, and a variant output
-  is compared exactly), so the wire passes the changes of what it is
-  fed: `recordToVariantResidual`, on `PUI` `changes`. A view reaches
-  `[]` only through the two words built on the unit, `acknowledged`
-  and `closed`.
+- A unit belongs to its merge, as `mempty` to `Monoid`. On the
+  diagonals the class has `Category` above it and the unit MUST be
+  `identity` placed at the empty rows (`const {}` at `×→×`, `case_` at
+  `+→+`). The mixed classes have no `Category` and MUST carry their
+  unit as a method: `variantToRecordUnit` is never fed, no value of
+  `[]` existing, so on a `Category` it is `lcmap case_ identity`;
+  `recordToVariantUnit` is fed and emits nothing, and no function maps
+  `{}` (one value) to `[]` (none), so no wire is it — on `PUI` the
+  private `silent` placed at `[]`. A view reaches `[]` only through
+  the two words built on it, `acknowledged` and `closed`.
 - Silence is what an event source removed by `provided`
   observationally *is*, but NOT an operand `provided` is built from:
   copairing with silence leaves the source's emission channel connected
@@ -597,10 +591,14 @@ where it started none.
 - A law of the algebra MUST be read off the row shapes and nothing
   else: a record is knowledge (restated, nothing new; at an output, owed
   current), a variant an event (each occurrence counts; no current
-  value, so nothing owed at an output). What a vocabulary's leaves
-  promise beyond that — an emitter **arms**, firing on a gesture, a
-  tick or an `Aff` settling and never on a feed — is **leaf protocol**,
-  stated and checked as such (the leaf-law bench, the arming checks of
+  value, so nothing owed at an output). Knowledge's laws hold where it
+  is carried through, record in and record out; an event output
+  reports no knowledge, so at `×→+` nothing is owed, a repeated feed
+  included, and the shape's wire echoes every feed. What a
+  vocabulary's leaves promise beyond that — an emitter **arms**, firing
+  on a gesture, a tick or an `Aff` settling and never on a feed, so
+  never on a repeated one — is **leaf protocol**, stated and checked as
+  such (the leaf-law bench, the arming and repetition checks of
   test/Exhaustive.purs) and never as a shape's law.
 - Wrong programs MUST fail with names, as early as possible: compile
   errors where the types can carry the judgment (an unclosed app at

@@ -20,8 +20,9 @@
 -- | whole next model — which this merge does not allow, so the fold
 -- | block is `copaired`, `+→+`'s merge at a one-case variant, and
 -- | `VariantToRecord.do` (`bind`/`discard`) is written in it. The
--- | merge's unit is the wire from the empty variant into the empty
--- | record, `variantToRecordUnit`. The shape's one word is the
+-- | merge's unit, `variantToRecordUnit`, is a method of the class, which
+-- | has no `Category` above it; where `p` is one it is the wire from the
+-- | empty variant into the empty record, never fed. The shape's one word is the
 -- | leaf `unshown @l`, the faceless status owning case `l`, built from
 -- | the carrier's own `identity`; the fold itself is `PUI`'s, an optic
 -- | over its status. The class, the merge, `copaired` and `unshown` are

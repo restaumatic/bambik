@@ -1,11 +1,11 @@
 -- | `Record → Variant` (× → +) row profunctors. Unlike the diagonals the
 -- | shape class has no `Category` above it: an emitter's output is not
 -- | its input, so there is no `>>>` within the shape, and the class
--- | supplies the shape's two wires itself, read from knowledge to events
--- | — `recordToVariantUnit` at zero labels, knowledge of nothing, whose
--- | changes are no event, and `recordToVariantResidual` at one label,
--- | where a record and a variant are both their payload, passing the
--- | changes of what it is fed. Two structures meet here:
+-- | carries its unit, `recordToVariantUnit`, fed anything and emitting
+-- | nothing. The wire crosses from record to variant only at one label,
+-- | where both are their payload: the residual operand
+-- | `recordToVariantResidual`, echoing each feed as the case. Two
+-- | structures meet here:
 -- |
 -- |   * **The merge**, `RecordToVariant`: two emitters side by side over
 -- |     one shared input row, emitting into one shared output row —
@@ -16,15 +16,13 @@
 -- |   * **The strength**, `Resolving` (`Data.Profunctor.Resolving`, `PUI`
 -- |     instances only): `p a b -> p (Tuple a c) (Either b c)`, one step
 -- |     of a loop answering with a decision. It is the merge of `f`
--- |     beside the **wire at a one-label row**, read at the shape: from
--- |     knowledge to events the wire passes the changes of what it is fed
--- |     (law 1), so a fed state loops and an emission of `f` is done —
--- |     the residual operand, as `identity` is the diagonals'.
+-- |     beside the **wire at a one-label row**, the residual operand, as
+-- |     `identity` is the diagonals': every fed state loops and an
+-- |     emission of `f` is done.
 -- |
--- | As a function nothing maps `{}` into `[]`, so no component of
--- | `Category` is the merge's unit; read at the shape the wire is one,
--- | `recordToVariant f recordToVariantUnit ≈ f`, and on `PUI` it is the
--- | carrier's silent component (below). The shape's one word is `joined`, the
+-- | No function maps `{}` into `[]`, so no wire is the merge's unit and
+-- | the class carries it, `recordToVariant f recordToVariantUnit ≈ f`;
+-- | on `PUI` it is the carrier's silent component (below). The shape's one word is `joined`, the
 -- | record strength at this shape: the `×→×` merge of the emitter with
 -- | the wire, `recordToRecord f identity`, the fed row riding beside the
 -- | emitter into its case. The class, the merge, `ownedCases` and
@@ -55,26 +53,28 @@
 -- | that can occur, a case written twice is a compile error naming it,
 -- | and so is a handler after the block for a case nothing emits.
 -- |
--- |   1. **Repetition** — owed: `feed x ; feed x ≈ feed x`. A feed writes
--- |      the replay slot; a second write of the same row changes nothing.
--- |   2. **Answer** — nothing owed: an event has no current value. A
--- |      vocabulary's emitter **arms** — fires nothing on a feed, every
--- |      emission with a cause outside the channel (a click, an `Aff`
--- |      settling, quiescence) — which is what lets a loop re-feed an
--- |      emitter without firing it; that is the leaves' protocol, not
--- |      the shape's, and the wire read at the shape answers a changed
--- |      feed. What an emission carries is the emitter's contract too:
--- |      a button replays the row last fed (`joined` of a click).
+-- |   1–2. **Repetition, Answer** — nothing owed: an event output
+-- |      reports no knowledge and has no current value, so the shapes say
+-- |      nothing of what a feed, new or repeated, provokes; the wire
+-- |      echoes every feed. A vocabulary's emitter **arms** — fires
+-- |      nothing on a feed, every emission with a cause outside the
+-- |      channel (a click, an `Aff` settling, quiescence) — which is what
+-- |      lets a loop re-feed an emitter without firing it, and so a
+-- |      repeated feed changes nothing either (a feed writes the replay
+-- |      slot; a second write of the same row changes nothing); that is
+-- |      the leaves' protocol, not the shape's. What an emission carries
+-- |      is the emitter's contract too: a button replays the row last
+-- |      fed (`joined` of a click).
 -- |   3. **Symmetry and associativity** — up to `≈`.
 -- |   4. **Projection** — `π_k` is the whole row: every feed of `m`
 -- |      reaches each operand whole, arming it, and nothing else does.
 -- |      `exact` is the identity: a variant carries its one tag, so an
 -- |      operand's case enters the merged row as it is, unmarked, and no
 -- |      two operands emit the same case.
--- |   5. **Preservation** — `m` obeys 1: a feed reaches both operands
--- |      whole, so a repeated feed is repeated to each and changes
--- |      neither; 2 owes nothing. Arming is kept too: operands answering
--- |      no feed make a passage answering none.
+-- |   5. **Preservation** — vacuous for the laws; the leaf protocol is
+-- |      kept: a feed reaches both operands whole, so operands answering
+-- |      no feed make a passage answering none, and a repeated feed is
+-- |      repeated to each and changes neither.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `ownedCases w1 w2 ⊑ ownedCases w1' w2`.
 -- |
@@ -84,8 +84,8 @@
 -- | an absent one is the silent component (below). Probes carry law and
 -- | shape in test/Main.purs (`answer ×→+` over `joined` of a click probe,
 -- | the derivation every vocabulary emitter is, `PUI.replayed`; the
--- | real emitters are clicked on the leaf-law bench); 3–6, with 5's
--- | repetition and arming over `joined` emitters, run over every script
+-- | real emitters are clicked on the leaf-law bench); 3–6, with arming
+-- | and repetition kept over `joined` emitters, run over every script
 -- | to a bound in test/Exhaustive.purs.
 -- |
 -- | The unit — fed anything, emitting nothing, on `PUI` the silent

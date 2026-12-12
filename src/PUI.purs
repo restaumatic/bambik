@@ -964,7 +964,7 @@ instance Applicative m => RecordToVariant (PUI m) where
   -- broadcast in, passage out — the shape's projection law. A variant
   -- output has nothing to gate and every operand is typed at the one
   -- row, so an emission leaves as it is: the merge is a bare pass-through and
-  -- what a feed provokes is the operands' (repetition; arming, for a
+  -- what a feed provokes is the operands' (arming and repetition, for a
   -- vocabulary's emitters); hence `Applicative m`: no state here.
   recordToVariant (PUI p1) (PUI p2) = PUI ado
     reg1 <- p1
@@ -974,7 +974,6 @@ instance Applicative m => RecordToVariant (PUI m) where
       leg2 <- reg2 (prop <<< same)
       pure \new -> leg1 (same new) <> leg2 (same new)
   recordToVariantUnit = rmap case_ silent
-  recordToVariantResidual = dimap _.rest (inj (Proxy @"rest")) changes
 
 -- dispatch in, passage out — the shape's projection law: no
 -- broadcast, so nothing to step; a variant out, so nothing to gate. Hence
@@ -994,6 +993,7 @@ instance Applicative m => VariantToRecord (PUI m) where
   -- every field has been heard from, retain-last. A contribution its own
   -- release provoked (a resume fed back from downstream) is only known:
   -- beside the wire, which echoes it, a component is its own `retain`
+  variantToRecordUnit = lcmap case_ identity
   variantToRecord p1@(PUI q1) p2@(PUI q2) = PUI ado
     reg1 <- q1
     reg2 <- q2
@@ -1070,11 +1070,9 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
 
 -- | One step of a loop, **the `×→+` merge beside the residual operand**:
 -- | `f` reads the field `fresh` and emits into the case `done`, the wire
--- | (`recordToVariantResidual`) reads and emits `rest`. Read at the shape
--- | the wire runs from knowledge to events, so it passes the state's
--- | **changes** (`changes`): a repeated feed is no input (law 1). Every
--- | `Right c` is a state as it is fed, every `Left b` an emission of `f`,
--- | each passed at once.
+-- | (`recordToVariantResidual`) reads and emits `rest`, echoing every
+-- | state it is fed. Every `Right c` is a state as it is fed, every
+-- | `Left b` an emission of `f`, each passed at once.
 instance Applicative m => Resolving (PUI m) where
   resolve f = dimap split resolved $ recordToVariant
     (dimap _.fresh (inj (Proxy @"done")) f)
@@ -1082,17 +1080,6 @@ instance Applicative m => Resolving (PUI m) where
     where
     split (Tuple fresh rest) = { fresh, rest }
     resolved = on (Proxy @"done") Left (on (Proxy @"rest") Right case_)
-
--- | The wire read from knowledge to events: a value fed passes unless it
--- | is the one fed before (structurally), which is no input at a record
--- | input. Plumbing of `recordToVariantResidual`.
-changes :: forall m a. Applicative m => PUI m a a
-changes = PUI $ pure \prop -> do
-  lastRef <- Ref.new Nothing
-  pure \a -> do
-    last <- Ref.read lastRef
-    Ref.write (Just a) lastRef
-    if withStructuralEq @a (last == Just a) then pure (pure unit) else prop a
 
 -- | The Mealy step, **the `+→×` merge beside the residual operand**: `f`
 -- | owns the case `fresh` and the field it releases, the wire

@@ -588,9 +588,9 @@ main = do
   -- == The co-strengths' row forms: one per shape, each a labelled channel ==
   -- == tied by its shape's trace. ==
 
-  -- Resolving is the ×→+ merge beside the wire: a fed state loops at
-  -- once (Right), a repeated one is no input, and an emission of g is done
-  -- at once (Left); g is fed every input's fresh half.
+  -- Resolving is the ×→+ merge beside the wire: every fed state loops at
+  -- once (Right), an emission of g is done at once (Left); g is fed every
+  -- input's fresh half.
   do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
@@ -600,11 +600,11 @@ main = do
     m.toUser (Tuple 1 7)
     Ref.read outs >>= assertEqual "resolve: a fed state loops at once" [ Right 7 ]
     m.toUser (Tuple 2 7)
-    Ref.read outs >>= assertEqual "resolve: a repeated state is no input" [ Right 7 ]
+    Ref.read outs >>= assertEqual "resolve: the wire echoes every feed" [ Right 7, Right 7 ]
     fire gProp "b"
-    Ref.read outs >>= assertEqual "resolve: an emission is done at once" [ Right 7, Left "b" ]
+    Ref.read outs >>= assertEqual "resolve: an emission is done at once" [ Right 7, Right 7, Left "b" ]
     m.toUser (Tuple 2 8)
-    Ref.read outs >>= assertEqual "resolve: a changed state loops" [ Right 7, Left "b", Right 8 ]
+    Ref.read outs >>= assertEqual "resolve: a changed state loops" [ Right 7, Right 7, Left "b", Right 8 ]
     Ref.read ins >>= assertEqual "resolve: g is fed every fresh half" [ 1, 2, 2 ]
 
   -- field (the leaf lift): a scalar control lifted under a label is a

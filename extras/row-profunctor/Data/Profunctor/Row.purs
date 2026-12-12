@@ -67,16 +67,16 @@
 -- |
 -- | ## The words
 -- |
--- | Each merge has two wires, its **unit** at zero labels and its
--- | **residual operand** at one, the label `rest`:
+-- | Each merge has its **unit**, owning nothing, and its **residual
+-- | operand**, the wire at one label, `rest`:
 -- |
 -- | ```
--- | shape        unit                  residual operand          the wire
--- | -----------  --------------------  ------------------------  --------
--- | p {|a} {|b}  recordToRecordUnit    recordToRecordResidual    echo
--- | p [|a] [|b]  variantToVariantUnit  variantToVariantResidual  echo
--- | p {|a} [|b]  recordToVariantUnit   recordToVariantResidual   changes
--- | p [|a] {|b}  variantToRecordUnit   variantToRecordResidual   echo
+-- | shape        unit                           residual operand
+-- | -----------  -----------------------------  ------------------------
+-- | p {|a} {|b}  recordToRecordUnit             recordToRecordResidual
+-- | p [|a] [|b]  variantToVariantUnit           variantToVariantResidual
+-- | p {|a} [|b]  recordToVariantUnit  (method)  recordToVariantResidual
+-- | p [|a] {|b}  variantToRecordUnit  (method)  variantToRecordResidual
 -- | ```
 -- |
 -- | and beside the merges, by role and shape:
@@ -104,23 +104,24 @@
 -- |     merge rather than of `Strong`/`Choice`, which `PUI` does not
 -- |     instantiate. A mixed
 -- |     strength and every co-strength have **no row form** (below).
--- |   * **unit** — every shape: the wire at zero labels read at the
--- |     shape, owning nothing on either side, so `merge f unit ≈ f`.
--- |     Three are `Category`'s `identity` placed at the empty rows — into
--- |     `{}` at `×→×`, out of `[]` at `+→+`, both at `+→×` — and `×→+`'s
--- |     is a method of its class, which has no `Category` above it: as a
--- |     function nothing runs from `{}` to `[]` (`{}` is terminal,
--- |     `Variant ()` initial), but read at the shape, knowledge in and
--- |     events out, the wire at zero labels is knowledge of nothing,
--- |     whose changes are no event — on `PUI` the silent component, which
--- |     `closed` composes after an application.
+-- |   * **unit** — every shape: owning nothing on either side, so
+-- |     `merge f unit ≈ f`; its type read off the merge's sides, the
+-- |     partner's row where a side is shared, the empty row where it is
+-- |     owned. It belongs to the merge, as `mempty` to `Monoid`: on the
+-- |     diagonals the class has `Category` above it and the unit is
+-- |     `identity` placed at the empty rows (into `{}` at `×→×`, out of
+-- |     `[]` at `+→+`); the mixed classes have none and carry their unit
+-- |     as a method. `+→×`'s is never fed (no value of `[]` exists), so
+-- |     where `p` is a `Category` it is `lcmap case_ identity`; `×→+`'s is
+-- |     fed and must emit nothing, and no function maps `{}` (terminal)
+-- |     into `[]` (initial), so no wire is it — on `PUI` the silent
+-- |     component, which `closed` composes after an application.
 -- |   * **residual operand** — every shape: the wire at the one-label row
 -- |     `rest`, where a record and a variant are both their payload
 -- |     (`[ rest :: c ] ≅ c ≅ { rest :: c }`), so it carries any payload,
 -- |     a whole row by nesting; beside it a component is its own strength
--- |     (*Strength and merge*, below). It is the echo but at `×→+`, where
--- |     the class supplies it too: the wire read from knowledge to events
--- |     passes what it is fed when that changes (law 1).
+-- |     (*Strength and merge*, below). It is the wire, so `Category`'s:
+-- |     the echo at every shape, a function needing no class of its own.
 -- |   * **at a case** — `unshown @l`, `+→×`'s unit widened to own case
 -- |     `l`: the faceless leaf, the status a silent fold opens with (the
 -- |     fold itself is `PUI`'s, `fold @l f = unshown @l # folding @l f`).
@@ -322,25 +323,22 @@
 -- | any dispatch. At `×→×` it is a statement about when a feed is
 -- | answered: a feed releases when **every** owning operand answered it,
 -- | so beside the wire, which always answers, the release is `f`'s to
--- | give or withhold, as under `first`. The mixed shapes have no
--- | `Category`, so no one `identity` serves for every part of a row: no
--- | row is at once a record's and a variant's empty one. Their wires are
--- | read at the shape, at zero labels the unit (`variantToRecordUnit`,
--- | `recordToVariantUnit`) and at a **one-label** row, where a variant
--- | and a record are both their payload (`[ k :: c ] ≅ c ≅ { k :: c }`),
--- | the residual operand. At `+→×` it is the echo
--- | (`variantToRecordResidual`) — a variant input owes nothing — and
--- | `retain f` is the merge of `f` beside it, on `PUI`
--- | literally: a contribution the merge's own release provoked (the wire
+-- | give or withhold, as under `first`. At the mixed shapes no row is at
+-- | once a record's and a variant's empty one, so the unit is the
+-- | class's own (`variantToRecordUnit`, `recordToVariantUnit`), and the
+-- | wire crosses between the forms only at a **one-label** row, where a
+-- | variant and a record are both their payload (`[ k :: c ] ≅ c ≅ { k
+-- | :: c }`): that is the residual operand. At `+→×` it is the echo
+-- | (`variantToRecordResidual`) and `retain f` is the merge of `f`
+-- | beside it, on `PUI` literally: a contribution the merge's own
+-- | release provoked (the wire
 -- | echoing a resume fed back from downstream) is only known, as at `×→×`
--- | a feed's answer waits for the feed. At `×→+` it runs from knowledge
--- | to events, so it passes what it is fed when that changes (law 1: a
--- | repeated feed is no input; `recordToVariantResidual`, a method of
--- | the class), and `resolve f` is the merge of `f`
--- | beside it: a fed state loops at once, an emission of `f` is done at
--- | once. So every strength is its shape's merge beside the wire, and
--- | every co-strength retracts its strength, `≈ g` — seeded where the
--- | loop is dead unprimed.
+-- | a feed's answer waits for the feed. At `×→+` it is the echo too
+-- | (`recordToVariantResidual`), each feed emitted as the case, and
+-- | `resolve f` is the merge of `f` beside it: every fed state loops at
+-- | once, an emission of `f` is done at once. So every strength is its
+-- | shape's merge beside the wire, and every co-strength retracts its
+-- | strength, `≈ g` — seeded where the loop is dead unprimed.
 -- |
 -- | The constraint vocabulary below spells the two obligations out per
 -- | side — on an **input** side, where each label's value comes from; on
@@ -427,24 +425,26 @@
 -- | says nothing new, and at an output it is owed current. A variant is
 -- | an event: every occurrence counts, so a variant input owes nothing,
 -- | and an event has no current value, so a variant output is owed
--- | nothing. Both laws are thus obligations of a **record input**; the
--- | type cannot carry either, so they are the protocol a vocabulary
--- | provider discharges at its leaves.
+-- | nothing. Both laws are thus obligations of knowledge carried through,
+-- | a **record input read out as a record** (`×→×`); the type cannot
+-- | carry either, so they are the protocol a vocabulary provider
+-- | discharges at its leaves.
 -- |
--- |   1. **Repetition** (knowledge in). `feed x ; feed x ≈ feed x`: a
--- |      repeated feed is no input. At `×→+`, where `≈` is exact, no event
--- |      comes of knowledge that has not changed.
+-- |   1. **Repetition** (knowledge in, knowledge out). At `×→×`
+-- |      `feed x ; feed x ≈ feed x`: a repeated feed is no input. At
+-- |      `×→+` nothing is owed: an event output reports no knowledge, so
+-- |      the shapes say nothing of what a feed, new or repeated, provokes
+-- |      there; the wire echoes every feed (`resolve`'s residual operand).
 -- |   2. **Answer** (knowledge out). At `×→×` every `feed x` is answered
 -- |      within its step by a row — at least one emission, every emission
 -- |      of the step equal to the step's last (no torn row), and counting
 -- |      renderings rather than up to stutter, exactly one. At `×→+`
--- |      nothing is owed: a feed may fire nothing, or pass a change of
--- |      what it was fed (the wire read at the shape, `resolve`'s residual
--- |      operand).
+-- |      nothing is owed: a feed may fire nothing, or pass what it was fed.
 -- |
--- | **Arming** — that a feed fires nothing — is therefore no law of
--- | `×→+`: it is the vocabularies' **leaf protocol**, every emitter firing
--- | on a cause outside the channel (a gesture, a tick, an `Aff`
+-- | **Arming** — that a feed fires nothing, so neither a new nor a
+-- | repeated one — is therefore no law of `×→+`, and repetition there is
+-- | no more than arming: both are the vocabularies' **leaf protocol**,
+-- | every emitter firing on a cause outside the channel (a gesture, a tick, an `Aff`
 -- | settling). It is what lets the knot re-feed an application's emitters
 -- | without firing them, and it is kept by `>>>`, since a `+→+` never
 -- | originates an occurrence and a `×→×` stage before the emitter only
@@ -484,13 +484,13 @@
 -- | ```
 -- |                 ×→×               ×→+             +→+                     +→×
 -- | --------------  ----------------  --------------  ----------------------  ---------------------
--- | 1 repetition    owed              owed            —                       —
+-- | 1 repetition    owed              nothing owed    —                       —
 -- | 2 answer        a row, once       nothing owed    —                       —
 -- | 3 symmetry,     the same at every shape
 -- |   associativity
 -- | 4 π_k           whole row         whole row       own cases               own cases
 -- |   exact         trim              identity        identity                identity
--- | 5 preservation  of 1 and 2        of 1 and 2      vacuous                 vacuous
+-- | 5 preservation  of 1 and 2        of arming       vacuous                 vacuous
 -- | 6 monotonicity  the same at every shape
 -- | ```
 -- |
@@ -557,7 +557,8 @@
 -- | sample, since a merge keeps finite control and inspects no payload;
 -- | so is 5 wherever it has
 -- | content (repetition and the one untorn release per feed at `×→×`;
--- | repetition and arming at `×→+`, over `joined` emitters). The
+-- | arming and the repetition it implies at `×→+`, a leaf protocol the
+-- | merge keeps, over `joined` emitters). The
 -- | component laws at each shape's own wire or source, the `{}` clauses
 -- | and the `looped` contrast are named probes in test/Main.purs, each
 -- | carrying its law and shape (`repetition ×→×`, `answer ×→+`,
@@ -938,11 +939,9 @@ class (Profunctor p, Category p) <= RecordToRecord p where
     -> p { | i } { | o }
 
 -- | The `×→+` merge: input shared, output shared. With no `Category`
--- | above it, the class supplies the shape's two wires itself, each the
--- | wire read from knowledge to events: at zero labels the **unit**, fed
--- | knowledge of nothing and emitting nothing, since an event of no case
--- | never occurs; at one label the **residual operand**, passing what it
--- | is fed as its case, a repeated feed being no input (law 1).
+-- | above it the class carries its **unit**, fed anything and emitting
+-- | nothing, since an event of no case never occurs: no function maps
+-- | `{}` into `[]`, so no wire is it.
 class Profunctor p <= RecordToVariant p where
   recordToVariant
     :: forall i1 i2 i o1 o2 o
@@ -952,7 +951,6 @@ class Profunctor p <= RecordToVariant p where
     -> p { | i2 } [ | o2 ]
     -> p { | i } [ | o ]
   recordToVariantUnit :: forall r o. p { | r } [ | o ]
-  recordToVariantResidual :: forall c. p { rest :: c } [ rest :: c ]
 
 -- | The `+→+` merge: the copairing, cases owned, output shared.
 class (Profunctor p, Category p) <= VariantToVariant p where
@@ -965,6 +963,10 @@ class (Profunctor p, Category p) <= VariantToVariant p where
     -> p [ | i ] [ | o ]
 
 -- | The `+→×` merge: cases owned, fields owned — the tensor itself.
+-- | With no `Category` above it the class carries its **unit**, owning
+-- | no case and no field: never fed, releasing nothing. Where `p` is a
+-- | `Category` it is the wire from the empty variant, `lcmap case_
+-- | identity`.
 class Profunctor p <= VariantToRecord p where
   variantToRecord
     :: forall i1 i2 i o1 o2 o i1l i2l o1l o2l
@@ -973,6 +975,7 @@ class Profunctor p <= VariantToRecord p where
     => p [ | i1 ] { | o1 }
     -> p [ | i2 ] { | o2 }
     -> p [ | i ] { | o }
+  variantToRecordUnit :: p [] {}
 
 -- | The `×→+` merge with its **cases owned**: each operand closed to the
 -- | cases it emits, injected into the union — the form an emitter block
@@ -1039,18 +1042,18 @@ variantToVariantUnit = lcmap case_ identity
 variantToVariantResidual :: forall p c. Category p => p [ rest :: c ] [ rest :: c ]
 variantToVariantResidual = identity
 
--- | The `+→×` **unit**: the wire from the empty variant into `{}`,
--- | never fed, owning no case and no field.
--- | `variantToRecord f variantToRecordUnit ≈ f`.
-variantToRecordUnit :: forall p. Category p => Profunctor p => p [] {}
-variantToRecordUnit = lcmap case_ identity
-
 -- | The `+→×` **residual operand**: the wire across the one-label row,
 -- | `[ rest :: c ] → { rest :: c }`, where a variant and a record are
 -- | both their payload; the echo, each case released as the field.
 -- | Beside it a component is its own `retain`.
 variantToRecordResidual :: forall p c. Category p => Profunctor p => p [ rest :: c ] { rest :: c }
 variantToRecordResidual = dimap (on (Proxy @"rest") identity case_) { rest: _ } identity
+
+-- | The `×→+` **residual operand**: the wire across the one-label row,
+-- | `{ rest :: c } → [ rest :: c ]`, the echo, each feed emitted as the
+-- | case. Beside it a component is its own `resolve`.
+recordToVariantResidual :: forall p c. Category p => Profunctor p => p { rest :: c } [ rest :: c ]
+recordToVariantResidual = dimap _.rest (inj (Proxy @"rest")) identity
 
 -- =====================================================================
 -- One-sided words
