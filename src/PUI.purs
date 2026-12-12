@@ -389,7 +389,7 @@ instance Functor m => Profunctor (PUI m) where
 
 -- `PUI` has no `Strong` or `Choice` instance: what a strength does is
 -- the diagonal merge beside the wire, its residual operand
--- (Data.Profunctor.Row, "Strength and merge"), written over the merge
+-- (Data.Profunctor.Row, "The residual operand"), written over the merge
 -- where it is needed — `focusField`/`focusCase` at one label, the merge
 -- with `identity` at a block, and the two below for the carrier's own
 -- words.
