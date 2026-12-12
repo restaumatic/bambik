@@ -10,6 +10,7 @@
 //   npm run smoke              # all tests (bundle the demos first:
 //                              #   npm run bundle-demos)
 //   npm run smoke -- leaf-laws # only test files whose name matches
+//   SMOKE_JOBS=1 npm run smoke # one browser at a time (default 6)
 //
 // Chrome is discovered from $BAMBIK_CHROME, google-chrome, chromium, or
 // chromium-browser, and always launched headless on an ephemeral debug port
@@ -79,52 +80,74 @@ const main = async () => {
 
   const server = await serve()
   const base = `http://127.0.0.1:${server.address().port}`
-  const profileDir = mkdtempSync(path.join(tmpdir(), 'bambik-smoke-'))
-  const { proc, cdpBase } = await launchChrome(profileDir)
+
+  // every page of every test is one unit; units run `jobs` at a time, each
+  // worker with a Chrome of its own (a background tab is hidden, its timers
+  // and frames throttled, so tabs of one browser cannot run side by side),
+  // and report in order
+  const jobs = Number(process.env.SMOKE_JOBS ?? 6)
+  const units = mods.flatMap(({ name, mod }) =>
+    (mod.pages ?? [{ url: mod.url }]).map(page => ({ name, mod, page })))
+  const reports = units.map(() => null)
+  let printed = 0
+  const flush = () => {
+    while (printed < units.length && reports[printed]) console.log(reports[printed++].join('\n'))
+  }
 
   let failures = 0
-  try {
-    for (const { name, mod } of mods) {
-      // a test is one page (`url`) or a sweep (`pages`) — the twin suites run
-      // the same `run` against every vocabulary sibling, one session each
-      const pages = mod.pages ?? [{ url: mod.url }]
-      for (const page of pages) {
-        console.log(`\n▶ ${name} (${page.url})`)
-        const session = await openSession(cdpBase, base + page.url)
-        await new Promise(r => setTimeout(r, 1200)) // page + MDC init
-        const assertEq = (actual, expected, label) => {
-          // `ev()` yields undefined when the page expression produced no value —
-          // a selector that missed, a page that never mounted. JSON.stringify
-          // maps undefined to undefined on BOTH sides, so a naive compare would
-          // read that as a pass: an assertion that checks nothing. Reject it.
-          if (actual === undefined || expected === undefined) {
-            const which = actual === undefined && expected === undefined ? 'both sides are'
-              : actual === undefined ? 'the actual value is' : 'the expected value is'
-            console.log(`  FAIL ${label} — ${which} undefined (no value came back from the page; the assertion proves nothing)`)
-            failures++
-            return
-          }
-          const ok = JSON.stringify(actual) === JSON.stringify(expected)
-          console.log(`  ${ok ? 'PASS' : 'FAIL'} ${label}${ok ? '' : ` — expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`}`)
-          if (!ok) failures++
-        }
-        const sleep = ms => new Promise(r => setTimeout(r, ms))
-        try {
-          const open = url => openSession(cdpBase, base + url)
-          await mod.run({ ev: session.ev, session, assertEq, sleep, open, page: page.label ?? page.url })
-        } catch (e) {
-          console.log(`  FAIL ${name} crashed: ${e.message}`)
-          failures++
-        }
-        await session.close()
+  const runUnit = async (cdpBase, { name, mod, page }) => {
+    const out = [`\n▶ ${name} (${page.url})`]
+    const session = await openSession(cdpBase, base + page.url)
+    await new Promise(r => setTimeout(r, 1200)) // page + MDC init
+    const assertEq = (actual, expected, label) => {
+      // `ev()` yields undefined when the page expression produced no value —
+      // a selector that missed, a page that never mounted. JSON.stringify
+      // maps undefined to undefined on BOTH sides, so a naive compare would
+      // read that as a pass: an assertion that checks nothing. Reject it.
+      if (actual === undefined || expected === undefined) {
+        const which = actual === undefined && expected === undefined ? 'both sides are'
+          : actual === undefined ? 'the actual value is' : 'the expected value is'
+        out.push(`  FAIL ${label} — ${which} undefined (no value came back from the page; the assertion proves nothing)`)
+        failures++
+        return
       }
+      const ok = JSON.stringify(actual) === JSON.stringify(expected)
+      out.push(`  ${ok ? 'PASS' : 'FAIL'} ${label}${ok ? '' : ` — expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`}`)
+      if (!ok) failures++
     }
+    const sleep = ms => new Promise(r => setTimeout(r, ms))
+    try {
+      const open = url => openSession(cdpBase, base + url)
+      await mod.run({ ev: session.ev, session, assertEq, sleep, open, page: page.label ?? page.url, log: line => out.push(line) })
+    } catch (e) {
+      out.push(`  FAIL ${name} crashed: ${e.message}`)
+      failures++
+    }
+    await session.close()
+    return out
+  }
+
+  const browsers = []
+  try {
+    let next = 0
+    await Promise.all(Array.from({ length: Math.min(jobs, units.length) }, async () => {
+      const profileDir = mkdtempSync(path.join(tmpdir(), 'bambik-smoke-'))
+      const browser = { profileDir, ...(await launchChrome(profileDir)) }
+      browsers.push(browser)
+      while (next < units.length) {
+        const i = next++
+        reports[i] = await runUnit(browser.cdpBase, units[i])
+        flush()
+      }
+    }))
   } finally {
-    const gone = new Promise(r => proc.once('exit', r))
-    proc.kill()
-    await Promise.race([gone, new Promise(r => setTimeout(r, 3000))])
+    await Promise.all(browsers.map(async ({ proc, profileDir }) => {
+      const gone = new Promise(r => proc.once('exit', r))
+      proc.kill()
+      await Promise.race([gone, new Promise(r => setTimeout(r, 3000))])
+      rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    }))
     server.close()
-    rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
 
   console.log(failures ? `\n✖ ${failures} failure(s)` : '\n✓ all smoke tests passed')

@@ -211,6 +211,9 @@ holds :: Rel -> Array String -> Array String -> Boolean
 holds Equal l r = l == r
 holds Refines l r = isSubsequence l r
 
+-- | Called only in the failing branch of an `if`: `throw` builds its
+-- | `Error` (and this message) as soon as it is applied, so an argument to
+-- | `unless` would pay for both on every passing script.
 failing :: forall a. Show a => String -> Array Event -> a -> a -> Effect Unit
 failing name script l r =
   throw (name <> " fails on " <> show script <> ": left " <> show l <> ", right " <> show r)
@@ -225,7 +228,7 @@ checkLaw law = do
     ls <- runScript law.left script
     rs <- runScript law.right script
     for_ (Array.zip ls rs) \(Tuple l r) ->
-      unless (holds law.rel l r) (failing law.name script l r)
+      if holds law.rel l r then pure unit else failing law.name script l r
   pure (Array.length scripts)
 
 -- Feed-idempotence of a term: a `FeedAgain` directly after a feed may be
@@ -243,7 +246,7 @@ checkRepetition name alphabet len mk = do
           let
             l = dedupConsecutive (fromMaybeEmpty [] (Array.last full))
             r = dedupConsecutive (fromMaybeEmpty [] (Array.last less))
-          unless (l == r) (failing name script l r)
+          if l == r then pure unit else failing name script l r
   pure (Array.length scripts)
 
 fromMaybeEmpty :: Array String -> Maybe (Array String) -> Array String
@@ -276,7 +279,7 @@ checkAnsweredBy n name alphabet len mk = do
         let
           before = if i == 0 then [] else fromMaybeEmpty [] (Array.index snaps (i - 1))
           answer = Array.drop (Array.length before) (fromMaybeEmpty [] (Array.index snaps i))
-        unless (Array.length answer == n) (failing name script answer before)
+        if Array.length answer == n then pure unit else failing name script answer before
   pure (Array.length scripts)
 
 -- Projection's input half: under every script, each operand's inner feed
@@ -304,7 +307,7 @@ checkProjection law = do
     for_ (Array.zip built.ins built.owns) \(Tuple insRef owns) -> do
       ins <- Ref.read insRef
       let expected = Array.filter owns feeds
-      unless (ins == expected) (failing law.name script ins expected)
+      if ins == expected then pure unit else failing law.name script ins expected
   pure (Array.length scripts)
 
 --------------------------------------------------------------------------------

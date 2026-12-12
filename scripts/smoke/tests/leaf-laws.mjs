@@ -203,7 +203,7 @@ const keyed = async (session) => {
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key })
 }
 
-export const run = async ({ ev, session, assertEq, sleep, page }) => {
+export const run = async ({ ev, session, assertEq, sleep, page, log }) => {
   for (let i = 0; i < 25 && !(await ev(`!!window.__laws`)); i++) await sleep(200)
   await sleep(600) // custom-element upgrade + FAST's deferred bind
   const names = await ev(`Object.keys(window.__laws)`)
@@ -212,7 +212,7 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
   for (const name of names) {
     const r = await ev(drive(name))
     const at = `[${page}] ${name} (${r.shape})`
-    if (process.env.LAWS_DUMP) console.log(`  DUMP ${at} ${JSON.stringify(r)}`)
+    if (process.env.LAWS_DUMP) log(`  DUMP ${at} ${JSON.stringify(r)}`)
 
     if (r.shape === '×→×') {
       for (const s of r.steps) {

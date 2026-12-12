@@ -1143,7 +1143,7 @@ newtype Scope = Scope
   { id :: Int
   , state :: Ref.Ref ScopeState
   , parent :: Maybe Scope
-  , children :: Ref.Ref (Array Scope)
+  , children :: Ref.Ref (Map.Map Int Scope)
   , finalizers :: Ref.Ref (Array (Effect Unit))
   }
 
@@ -1154,8 +1154,8 @@ scopeCounter = unsafePerformEffect (Ref.new 0)
 newScope :: Maybe Scope -> ScopeState -> Effect Scope
 newScope parent st = do
   id <- Ref.modify (_ + 1) scopeCounter
-  s <- Scope <$> ({ id, state: _, parent, children: _, finalizers: _ } <$> Ref.new st <*> Ref.new [] <*> Ref.new [])
-  for_ parent \(Scope p) -> Ref.modify_ (_ <> [ s ]) p.children
+  s <- Scope <$> ({ id, state: _, parent, children: _, finalizers: _ } <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new [])
+  for_ parent \(Scope p) -> Ref.modify_ (Map.insert id s) p.children
   pure s
 
 -- | On the screen: this scope and every ancestor is `Active`.
@@ -1186,11 +1186,11 @@ cancelScope (Scope s) = do
   unless (st == Cancelled) do
     Ref.write Cancelled s.state
     Ref.read s.children >>= traverse_ cancelScope
-    Ref.write [] s.children
+    Ref.write Map.empty s.children
     fins <- Ref.read s.finalizers
     Ref.write [] s.finalizers
     sequence_ fins
-    for_ s.parent \(Scope p) -> Ref.modify_ (Array.filter (\(Scope c) -> c.id /= s.id)) p.children
+    for_ s.parent \(Scope p) -> Ref.modify_ (Map.delete s.id) p.children
 
 -- | Register what to undo when the scope is cancelled (an observer to
 -- | disconnect, a timer to clear); on a scope already cancelled it runs now.
