@@ -1473,11 +1473,12 @@ main = do
     assertEqual "looped idempotence: nesting duplicates the re-feed — what feed-idempotence absorbs"
       [ { n: 5 }, { n: 7 }, { n: 7 } ] double.is
 
-  -- == Named deviations: the ecosystem                                 ==
-  -- == Strong law holds only as primed equivalence, and the gated merges ==
-  -- == break interchange — one-directionally. ==
+  -- == Named deviations: the strength law holds only as primed ==
+  -- == equivalence, and the gated merges break interchange — ==
+  -- == one-directionally. ==
 
-  -- Strong: `lmap fst = rmap fst <<< first` — the gated side DROPS a
+  -- The strength law `lmap fst = rmap fst <<< first`, the strength being
+  -- the merge beside the wire (`firstBeside`) — the gated side DROPS a
   -- pre-feed emission (a permanent prefix difference, not a delay); the
   -- residuals after priming agree.
   do
@@ -1490,12 +1491,12 @@ main = do
     r <- handles (rmap fst (firstBeside (probe rProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
     r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
     fire lProp "early" *> fire rProp "early"
-    Ref.read outsL >>= assertEqual "Strong deviation: lmap fst passes the pre-feed emission" [ "early" ]
-    Ref.read outsR >>= assertEqual "Strong deviation: the gated side drops it — a prefix, not a delay" []
+    Ref.read outsL >>= assertEqual "strength deviation: lmap fst passes the pre-feed emission" [ "early" ]
+    Ref.read outsR >>= assertEqual "strength deviation: the gated side drops it — a prefix, not a delay" []
     l.toUser (Tuple 1 true) *> r.toUser (Tuple 1 true)
     fire lProp "b" *> fire rProp "b"
-    Ref.read outsL >>= assertEqual "Strong deviation: primed residuals agree (ungated side)" [ "early", "b" ]
-    Ref.read outsR >>= assertEqual "Strong deviation: primed residuals agree (gated side)" [ "b" ]
+    Ref.read outsL >>= assertEqual "strength deviation: primed residuals agree (ungated side)" [ "early", "b" ]
+    Ref.read outsR >>= assertEqual "strength deviation: primed residuals agree (gated side)" [ "b" ]
 
   -- Interchange: (f ⊗ g) >>> (h ⊗ k) vs (f >>> h) ⊗ (g >>> k) — the
   -- merged-first side synchronizes at the middle gate, so it fails on the
@@ -1747,7 +1748,7 @@ main = do
   -- == Enrichment: composition and the merges are monotone in `⊑`, which is ==
   -- == what makes the refinement order a 2-cell and not just a remark. ==
 
-  -- p ⊑ p' ⇒ p >>> q ⊑ p' >>> q, with the Strong-deviation pair as p ⊑ p'
+  -- p ⊑ p' ⇒ p >>> q ⊑ p' >>> q, with the strength-deviation pair as p ⊑ p'
   -- (the gated side drops a pre-feed emission).
   do
     let
@@ -1769,7 +1770,7 @@ main = do
     assertEqual "monotonicity of >>>: the gated side's stage sees the residual only" [ "b" ] lower
     assertEqual "monotonicity of >>>: the ungated side's stage sees everything" [ "early", "b" ] upper
 
-  -- and the merge: p ⊑ p' ⇒ p ⊗ r ⊑ p' ⊗ r — the gated leaf lift (`prop`,
+  -- and the merge: p ⊑ p' ⇒ p ⊗ r ⊑ p' ⊗ r — the gated leaf lift (`focusField`,
   -- completing each emission from the retained background, so withholding
   -- before a first feed) against the ungated whole-row probe.
   do
@@ -2201,15 +2202,15 @@ main = do
     let PUI built = action @"go" paced lifecycle' :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ]
     reg <- built
     leg <- reg (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs $> pure unit })
-    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 30.0, n: 1 }))
-    click
-    click
+    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 30.0, n: 1 }))
+    gesture
+    gesture
     Ref.read withheld >>= assertEqual "completion: the source is withheld as soon as its emission leaves a run out" [ true ]
     launchAff_ do
       delay (Milliseconds 80.0)
       liftEffect $ Ref.read outs >>= assertEqual "completion: a gesture while the run is out is dropped" [ 1 ]
       liftEffect $ Ref.read withheld >>= assertEqual "completion: let go when the run is over" [ true, false ]
-      liftEffect click
+      liftEffect gesture
       delay (Milliseconds 80.0)
       liftEffect $ Ref.read outs >>= assertEqual "completion: and the next gesture runs again" [ 1, 1 ]
 
@@ -2222,8 +2223,8 @@ main = do
         :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ]
     reg <- built
     leg <- reg \_ -> pure (pure unit)
-    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 20.0, n: 1 }))
-    click
+    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 20.0, n: 1 }))
+    gesture
     launchAff_ do
       delay (Milliseconds 50.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion: still withheld while the outcome's own run is out" [ true ]
@@ -2235,8 +2236,8 @@ main = do
     let PUI built = action @"go" (\(_ :: Paced) -> liftEffect (throw "refused") :: Aff [ done :: { n :: Int } ]) lifecycle' :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ]
     reg <- built
     leg <- reg \_ -> pure (pure unit)
-    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 0.0, n: 1 }))
-    click
+    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 0.0, n: 1 }))
+    gesture
     -- two waits: timers set while the tests above still run fire late and
     -- in no order across durations, the second is set once they have
     launchAff_ do
@@ -2247,14 +2248,14 @@ main = do
   do
     withheld <- Ref.new ([] :: Array Boolean)
     emitted <- Ref.new 0
-    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.modify_ (_ + 1) emitted $> pure unit)
-    click
-    click
+    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.modify_ (_ + 1) emitted $> pure unit)
+    gesture
+    gesture
     Ref.read emitted >>= assertEqual "gesture/quantum: a second gesture inside the quantum is dropped" 1
     launchAff_ do
       delay (Milliseconds 20.0)
       delay (Milliseconds 20.0)
-      liftEffect click
+      liftEffect gesture
       liftEffect $ Ref.read emitted >>= assertEqual "gesture/quantum: one after it is an event" 2
       liftEffect $ Ref.read withheld >>= assertEqual "gesture/quantum: withheld for the quantum, let go, withheld again" [ true, false, true ]
 
@@ -2270,8 +2271,8 @@ main = do
     reg <- built
     leg <- reg \_ -> pure (pure unit)
     _ <- leg [ Tuple "a" unit ]
-    click <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.read rowProp >>= foldMap (_ $ { ms: 60.0, n: 1 }))
-    click
+    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.read rowProp >>= foldMap (_ $ { ms: 60.0, n: 1 }))
+    gesture
     launchAff_ do
       delay (Milliseconds 30.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion/keyed: a row's source is withheld while the run after the list is out" [ true ]

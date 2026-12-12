@@ -1,5 +1,6 @@
 // Minimal Chrome DevTools Protocol session for the smoke harness: one
-// WebSocket per page target, PLACEHOLDER// assertion runs as an expression inside the page.
+// WebSocket per page target; every assertion runs as an expression inside
+// the page.
 export const openSession = async (cdpBase, url) => {
   // open blank, enable, then navigate, so nothing the page logs or throws
   // while it mounts is missed

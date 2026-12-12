@@ -1459,10 +1459,10 @@ modalFace { title, decide, cancel } content = PUI do
     }
   where
   dialogButton :: forall r1. String -> PUI Web { | r1 } { | r1 }
-  dialogButton caption =
-    el "button" >>> "type" := "button" >>> "aria-label" := caption >>> cl "mdc-button" >>> cl "mdc-dialog__button" >>> init (newComponent material.ripple."MDCRipple") mempty mempty $ Semigroupoid.do
+  dialogButton label =
+    el "button" >>> "type" := "button" >>> "aria-label" := label >>> cl "mdc-button" >>> cl "mdc-dialog__button" >>> init (newComponent material.ripple."MDCRipple") mempty mempty $ Semigroupoid.do
       static (div >>> cl "mdc-button__ripple")
-      span >>> cl "mdc-button__label" $ staticText caption
+      span >>> cl "mdc-button__label" $ staticText label
 
 -- | The **snackbar**: a brief message at the bottom of the screen,
 -- | dismissing itself, for something that has just happened and needs no

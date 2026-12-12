@@ -19,9 +19,9 @@
 -- | fields the block computes from the row put beside it (a feed of `r`
 -- | the block answers with `d` releases `Record.union d r`; a field the
 -- | row already has is a compile error), under `PUI.introduced`,
--- | `supplied` and `derived`. The strength at one label is `focusField`
--- | (the field lens, `Data.Lens.Record.prop` at a carrier of the merge
--- | rather than of `Strong`, which `PUI` does not instantiate), and at
+-- | `supplied` and `derived`. The strength at one label is `focusField`,
+-- | the field lens at a carrier of the merge rather than of `Strong`,
+-- | which `PUI` does not instantiate. It is the editor's lift, and at
 -- | the closed singleton `focusField @l ≈ toField @l <<< atField @l`. The
 -- | class, the merge and the words are stated in `Data.Profunctor.Row`;
 -- | this module is the shape's reading and its block form,

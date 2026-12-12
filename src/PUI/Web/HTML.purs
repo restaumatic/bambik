@@ -74,7 +74,7 @@ module PUI.Web.HTML
   )
   where
 
-import Prelude
+import Prelude hiding (div)
 
 import Control.Monad.State (gets)
 import Data.Foldable (for_)
