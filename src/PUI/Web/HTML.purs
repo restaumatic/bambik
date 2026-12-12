@@ -56,7 +56,6 @@ module PUI.Web.HTML
   , p
   , progress
   , rangeInput
-  , runComponentInNode
   , section
   , select
   , selectUnpicked
@@ -90,7 +89,7 @@ import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
 import PUI (Gesture(..), gestures, begun, eventLeaf, CollectionOcular, Ocular, PresentationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
-import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Node, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
+import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
 
@@ -572,18 +571,6 @@ mounted ui = do
   runDomInNode node do
     reg <- un PUI ui
     liftEffect $ void $ reg case_
-
--- | Mount a UI component into an existing element rather than taking over the
--- | page — for embedding into a page bambik does not own. The starting value
--- | is given here, and the callback receives what the UI component reports.
-runComponentInNode :: forall a b. Node -> a -> (b -> Effect Unit) -> PUI Web a b -> Effect Unit
-runComponentInNode node initial callback ui = do
-  adoptHostDiagnostics
-  runDomInNode node do
-    reg <- un PUI ui
-    liftEffect do
-      leg <- reg \b -> callback b $> pure unit
-      void $ leg initial
 
 -- | The **indeterminate progress bar**: a status fed a run's `started` and
 -- | `ended`, shown between them — what `PUI.action`'s slot dispatches

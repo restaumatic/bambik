@@ -2,8 +2,7 @@
 -- | the ecosystem's `Data.Profunctor.Strong`, stated **positionally**
 -- | (`Tuple`/`Either`) with no row in sight. Its co-strength is
 -- | `Data.Profunctor.Coresolving`; the row layer on it is
--- | `Data.Profunctor.Row.RecordToVariant`; the optic it generates is
--- | `Data.Lens.Shutter`. A complement of the ecosystem's `Data.Profunctor`
+-- | `Data.Profunctor.Row.RecordToVariant`. A complement of the ecosystem's `Data.Profunctor`
 -- | family, mentioning no `PUI`, row or carrier, liftable into
 -- | `purescript-profunctor` unchanged — hence the `extras/profunctor` root.
 module Data.Profunctor.Resolving
@@ -50,9 +49,9 @@ import Data.Tuple (Tuple)
 -- | and the class alone is property-light: a carrier without a
 -- | `Coresolving` half admits degenerate instances (a `resolve` that
 -- | always takes `Left`). Its equational content is the seeded retraction
--- | with its co-strength (`Data.Profunctor.Coresolving`; test/Main.purs);
--- | the consequence for the optic is `Data.Lens.Shutter`'s: existential
--- | constructors are sound, completeness is not claimed. It has no row
+-- | with its co-strength (`Data.Profunctor.Coresolving`; test/Main.purs),
+-- | and an optic over it would have sound existential constructors but no
+-- | completeness (Pastro–Street does not apply). It has no row
 -- | form — a stage is typed at one row (`Data.Profunctor.Row`, *What is
 -- | deliberately not here*).
 class Profunctor p <= Resolving p where

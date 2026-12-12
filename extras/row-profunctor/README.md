@@ -1,10 +1,9 @@
 # extras/row-profunctor — a candidate standalone library
 
 **This root is not an ecosystem complement, and not really bambik either.**
-Its two siblings, [`extras/profunctor`](../profunctor/README.md) and
-[`extras/lenses`](../lenses/README.md), claim `Data.Profunctor.*` and
-`Data.Lens.*` names because they belong in those *existing* upstream
-families. This root claims `Data.Profunctor.Row*` for something the ecosystem
+Two of its siblings, [`extras/profunctor`](../profunctor/README.md) and
+`extras/variant`, claim `Data.Profunctor.*` and `Data.Variant.*` names
+because they belong in those *existing* upstream families. This root claims `Data.Profunctor.Row*` for something the ecosystem
 has no home for at all: **row profunctors** — profunctors whose parameters are
 row types under `Record` (the product) or `Variant` (the sum).
 
@@ -64,9 +63,9 @@ knowing before cutting a package:
    a move, not a disentangling.
 2. **No sibling root comes along.** The optics at one label are this
    root's, written over the merges (`focusField`, `focusCase`), and none
-   of `extras/lenses`, `extras/profunctor`, `extras/structural` or
-   `extras/keyed-profunctor` is imported here: the row layer has no row form of
-   the coined strengths, co-strengths or their optics. (Each root here is
+   of `extras/profunctor`, `extras/structural` or `extras/keyed-profunctor`
+   is imported here: the row layer has no row form of the coined strengths
+   or the co-strengths. (Each root here is
    named after the upstream package it belongs to or would become.)
 3. **The toolchain pins come along, shallowly.** These modules import only
    the *standard* `variant` API (`inj`/`on`/`case_`/`match`, and
@@ -78,9 +77,9 @@ knowing before cutting a package:
    sugar and `.label` constructors — would still want the fork until it
    lands upstream.
 
-   (Its two sibling roots are cleaner still: `extras/profunctor` and
-   `extras/lenses` use no row sugar at all — positional `Tuple`/`Either`
-   only — so they are fork-independent outright.)
+   (Its sibling `extras/profunctor` is cleaner still: it uses no row sugar
+   at all — positional `Tuple`/`Either` only — so it is fork-independent
+   outright.)
 
 Meanwhile `src/` holds the carrier and its vocabularies — `PUI`,
 `PUI.Web`, `PUI.Web.*` — so the split already reads: **`src/` is the UI
@@ -92,7 +91,7 @@ Covered by the single glob `extras/**/*.purs` in the repo's `spago.dhall`.
 
 This root matters most to a consuming application: **`Data.Profunctor.Row.RecordToRecord`
 and its three siblings are what an app imports to write a `.do` merge**, so an
-app missing the `extras` glob fails on its own first merge, not on some library
-internal. Spago globs a git dependency as `.spago/<pkg>/<ver>/src/**/*.purs`,
-hardcoded, so modules outside `src/` are otherwise never compiled. See the
-skill's `bootstrap.md`.
+app missing `.spago/bambik/<tag>/extras/*/Data/**/*.purs` in its `sources`
+fails on its own first merge, not on some library internal. Spago globs a git
+dependency as `.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so modules
+outside `src/` are otherwise never compiled. See the skill's `bootstrap.md`.

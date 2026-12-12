@@ -21,21 +21,20 @@ The mixed shapes' background *crosses* carriers, which is not a Tambara
 action — hence the coinage, and hence `PUI m` instances but no `(->)`:
 `resolve` needs quiescence (time), `retain` needs memory (state).
 
-The optics these classes generate live one root over, in
-[`extras/lenses`](../lenses/README.md). None of them has a row form in
+No optic is built over these classes, and none of them has a row form in
 [`extras/row-profunctor`](../row-profunctor/README.md): a stage is typed at
 one row, and a loop's state is a model field, so the row layer reaches only
 `Lens` and `Prism` at one label, written over its merges (`focusField`,
-`focusCase`). `PUI.debounced` is the one
-library word standing on `Resolving`/`Coresolving`; the rest are law-tested
-on the `PUI` carrier. `Shutter`'s and `Reel`'s headers show their optics
-on business data.
+`focusCase`). `PUI.debounced` is the one library word standing on
+`Resolving`/`Coresolving` (the seeded retraction law made its body); the
+classes' laws are tested on the `PUI` carrier in the repo's `test/Main.purs`.
 
 ## Building
 
-Covered by the single glob `extras/**/*.purs` in the repo's `spago.dhall`.
-An application consuming bambik as a spago git package needs that root in its
-own `sources` too — spago globs a git dependency as
+Covered by the single glob `extras/**/*.purs` in the repo's `spago.dhall`,
+tests included. An application consuming bambik as a spago git package adds
+`.spago/bambik/<tag>/extras/*/Data/**/*.purs` to its own `sources`, which
+leaves each root's `test/` out — spago globs a git dependency as
 `.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so modules outside `src/` are
 otherwise never compiled. See the skill's `bootstrap.md`.
 
@@ -80,9 +79,9 @@ loses. The winning argument is the one PR #13 made for `Costrong`/`Cochoice`:
 these are the **missing complements of an existing family** (the four corners
 of strength: `Strong` ×→×, `Choice` +→+, and the two mixed diagonals ×→+ and
 +→×), and a concrete downstream consumer needs them to exist upstream —
-PR #13 cited profunctor-lenses' `re`; this PR cites the `Shutter`/`Reel`
-optic family in [`extras/lenses`](../lenses/README.md), which cannot go to
-`profunctor-lenses` while its generating classes live in an application repo.
+PR #13 cited profunctor-lenses' `re`; this PR can cite a carrier with
+lawful instances of all four and a library word written as one of their laws
+(`debounced = coresolve (resolve g >>> seeded (Right unit))`).
 
 Two honest risks to state in the proposal issue rather than have discovered
 in review:
@@ -112,7 +111,7 @@ in review:
   Either add the four siblings (and pick their names) or argue the
   single-method shape in the proposal issue.
 - [ ] **Rewrite every doc comment carrier-neutral.** The current headers name
-  `PUI`, `Data.Profunctor.Row.*`, `Data.Lens.Shutter`, the `extras/` roots,
+  `PUI`, `Data.Profunctor.Row.*`, the `extras/` roots,
   quiescence and gating — none of which exist upstream. Keep the Loop/Done
   and Mealy-step intuitions; restate them in the house style of
   `Strong`'s docs (plain intuition, then the signature specialized to a
@@ -155,12 +154,3 @@ in review:
   BSD-3-Clause (see the repo's `LICENSE`, Copyright Restaumatic), so the
   contribution's provenance is clean — same license both sides; the
   copyright holder submits.
-
-### Sequencing
-
-This PR gates the second half of [`extras/lenses`](../lenses/README.md): the
-`Shutter`/`Coshutter`/`Reel`/`Coreel` optics can only go to
-`profunctor-lenses` after these classes land in a **released**
-`purescript-profunctor` (or via the `Wander` escape hatch — see that
-README). `Colens`/`Coprism` are independent: their classes are upstream
-already.

@@ -9,46 +9,39 @@
 -- |
 -- | Choosing a carrier for each parameter gives the four **row profunctor
 -- | shapes**, one module each. Each shape indexes a unary
--- | **strength**/**co-strength** and a binary **merge** typeclass. Each
--- | strength and co-strength alike generates an **optic**.
+-- | **strength**/**co-strength** and a binary **merge** typeclass.
 -- |
 -- | ```
--- | shape        strength     strength optic  co-strength    co-strength optic  merge
--- | -----------  -----------  --------------  -------------  -----------------  -----------------
--- | p {|a} {|b}  Strong       Lens            Costrong **    Colens *           RecordToRecord *
--- | p [|a] [|b]  Choice       Prism           Cochoice       Coprism *          VariantToVariant *
--- | p {|a} [|b]  Resolving *  Shutter *       Coresolving *  Coshutter *        RecordToVariant *
--- | p [|a] {|b}  Retaining *  Reel *          Coretaining *  Coreel *           VariantToRecord *
+-- | shape        strength     co-strength    merge
+-- | -----------  -----------  -------------  -----------------
+-- | p {|a} {|b}  Strong       Costrong **    RecordToRecord *
+-- | p [|a] [|b]  Choice       Cochoice       VariantToVariant *
+-- | p {|a} [|b]  Resolving *  Coresolving *  RecordToVariant *
+-- | p [|a] {|b}  Retaining *  Coretaining *  VariantToRecord *
 -- | ```
 -- |
--- | `*` marks what this library introduces; the rest is the ecosystem's
--- | (`Strong`/`Choice` with their `Lens`/`Prism`, and the duals
--- | `Costrong`/`Cochoice`, whose optics `Colens`/`Coprism` the ecosystem
--- | never built). `**`: the raw `unfirst` composite is dead on a gated
--- | carrier, so the knot at this shape needs a starting point — the
--- | whole-row `looped` (`PUI`'s, primed by its first feed) — while the `+`
--- | side needs no class of its own, `unleft` holding raw. For the
--- | ecosystem pairs the optics follow by Pastro–Street (`Strong`/`Choice`
--- | are lawful Tambara modules, so `Lens`/`Prism` — and, dually,
--- | `Colens`/`Coprism` — are representation theorems). The four **coined**
--- | optics are profunctor-encoded classes with **sound existential
--- | constructors and no completeness claim**: the mixed strengths carry no
--- | unit or composition coherence (`Data.Profunctor.Resolving`), so
--- | Pastro–Street does not apply — and indeed `identity` inhabits
--- | `Shutter a b a b` while no existential shutter produces it (every
--- | existential carries an escape `s → t`). On the **mixed** shapes the
--- | background *crosses* carriers (`resolve :: p a b -> p (Tuple a c) (Either
--- | b c)`), which is not a Tambara action — hence the coinage, and hence
--- | `PUI m` instances but no `(->)`: `resolve` needs quiescence (time),
--- | `retain` needs memory (state).
+-- | `*` marks what this library introduces; the rest is the ecosystem's.
+-- | `**`: the raw `unfirst` composite is dead on a gated carrier, so the
+-- | knot at this shape needs a starting point — the whole-row `looped`
+-- | (`PUI`'s, primed by its first feed) — while the `+` side needs no
+-- | class of its own, `unleft` holding raw. The ecosystem's strengths
+-- | generate the `Lens` and the `Prism` by Pastro–Street (`Strong`/`Choice`
+-- | are lawful Tambara modules); at one label they are `focusField` and
+-- | `focusCase` here, written over the merges. The coined strengths carry
+-- | no unit or composition coherence (`Data.Profunctor.Resolving`), so
+-- | Pastro–Street does not apply to them, and no optic is built over them
+-- | or over any co-strength. On the **mixed** shapes the background
+-- | *crosses* carriers (`resolve :: p a b -> p (Tuple a c) (Either b c)`),
+-- | which is not a Tambara action — hence the coinage, and hence `PUI m`
+-- | instances but no `(->)`: `resolve` needs quiescence (time), `retain`
+-- | needs memory (state).
 -- |
--- | Neither the classes nor the optics mention a row, so neither lives in
+-- | The coined classes mention no row, so they do not live in
 -- | `Data.Profunctor.Row.*`: they follow the ecosystem's layout, one class
--- | per module beside `Strong`/`Costrong` and one optic per module beside
--- | `Data.Lens.Lens`/`.Prism`, under the `extras/profunctor` and
--- | `extras/lenses` source roots — complements of the ecosystem's families,
--- | mentioning no `PUI`, no row and no carrier. The row layer is a third
--- | root, `extras/row-profunctor`: bambik's own invention, still
+-- | per module beside `Strong`/`Costrong`, under the `extras/profunctor`
+-- | source root — complements of the ecosystem's family, mentioning no
+-- | `PUI`, no row and no carrier. The row layer is a second root,
+-- | `extras/row-profunctor`: bambik's own invention, still
 -- | carrier-agnostic, with `PUI` one carrier that satisfies it; `src/` is
 -- | the UI library, `extras/` the algebra it stands on. The whole-row knot
 -- | `looped` and the point it is closed with (`with`, over `announce`) are
@@ -97,9 +90,8 @@
 -- |     mirror `focusCase @l`, the dialog's. They are the field lens
 -- |     (the ecosystem's `prop`) and the case prism at a carrier of the
 -- |     merge rather than of `Strong`/`Choice`, which `PUI` does not
--- |     instantiate. The mixed
--- |     strengths' optics (`Shutter`, `Reel`) and every co-strength
--- |     optic have **no row form** (below).
+-- |     instantiate. A mixed
+-- |     strength and every co-strength have **no row form** (below).
 -- |   * **unit** — one shape only: no merge class carries a unit, and the
 -- |     algebra names no unit but `Category`'s `identity`. Three shapes
 -- |     reach theirs from it — `identity` at `+→+`, the `{}` wire at the
@@ -143,9 +135,7 @@
 -- | nesting under `group @l`, a sub-variant a case a pane adopts. A
 -- | per-shape knot (a hidden seeded field, a re-entering case, a fold's
 -- | accumulator, an unfold's resume case) is **subsumed** by a model field
--- | under `looped` (guardrails L14). The optics they would encode are
--- | stated in extras/lenses at arbitrary `s t a b`, as business optics
--- | (`Data.Lens.Shutter`'s and `Data.Lens.Reel`'s examples). Nor is any coercion a word:
+-- | under `looped` (guardrails L14). Nor is any coercion a word:
 -- | the one reshape the library needs is bare `lcmap (const {})` where
 -- | chrome is placed at a row, which *drops* the complement, where a focus
 -- | *threads* it.

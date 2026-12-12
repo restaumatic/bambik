@@ -1809,8 +1809,6 @@ foreign import setFormFieldInput :: Component -> Component -> Effect Unit
 -- the same mechanism as `PUI.Web.MDC3`'s element properties
 foreign import setStringProp :: String -> Component -> String -> Effect Unit
 foreign import setNumberProp :: String -> Component -> Number -> Effect Unit
-foreign import setIntProp :: String -> Component -> Int -> Effect Unit
-foreign import getIntProp :: String -> Component -> Effect Int
 foreign import getStringProp :: String -> Component -> Effect String
 foreign import setBoolProp :: String -> Component -> Boolean -> Effect Unit
 foreign import getBoolProp :: String -> Component -> Effect Boolean

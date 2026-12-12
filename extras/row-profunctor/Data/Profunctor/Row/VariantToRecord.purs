@@ -23,9 +23,9 @@
 -- | the carrier's own `identity`; the fold itself is `PUI`'s, an optic
 -- | over its status. The class, the merge, `copaired` and `unshown` are
 -- | stated in `Data.Profunctor.Row`; this module is the shape's reading
--- | and its block form, `VariantToRecord.do`. The co-strength `Coretaining` and the
--- | optics `Data.Lens.Reel`/`Coreel` mention no row and live outside; a
--- | row form of either is deliberately absent (`Data.Profunctor.Row`,
+-- | and its block form, `VariantToRecord.do`. The strength `Retaining` and the
+-- | co-strength `Coretaining` mention no row and live outside; a row
+-- | form of either is deliberately absent (`Data.Profunctor.Row`,
 -- | *What is deliberately not here*).
 -- |
 -- | ## Laws at `+→×`

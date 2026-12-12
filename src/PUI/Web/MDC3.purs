@@ -1621,8 +1621,6 @@ foreign import disableOptions :: Node -> Array String -> Effect Unit
 foreign import setNumberProp :: String -> Node -> Number -> Effect Unit
 foreign import setStringProp :: String -> Node -> String -> Effect Unit
 foreign import getNumberProp :: String -> Node -> Effect Number
-foreign import setIntProp :: String -> Node -> Int -> Effect Unit
-foreign import getIntProp :: String -> Node -> Effect Int
 foreign import setBoolProp :: String -> Node -> Boolean -> Effect Unit
 foreign import getBoolProp :: String -> Node -> Effect Boolean
 foreign import setClassIf :: Node -> String -> Boolean -> Effect Unit

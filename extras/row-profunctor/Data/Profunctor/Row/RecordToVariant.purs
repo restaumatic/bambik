@@ -25,9 +25,8 @@
 -- | emitter into its case. The class, the merge, `ownedCases` and
 -- | `joined` are stated in `Data.Profunctor.Row`; this module is the
 -- | shape's reading and its block form, `RecordToVariant.do`. The
--- | co-strength `Coresolving` and
--- | the optics `Data.Lens.Shutter`/`Coshutter` mention no row and live
--- | outside; a row form of either is deliberately absent
+-- | strength `Resolving` and the co-strength `Coresolving` mention no
+-- | row and live outside; a row form of either is deliberately absent
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 -- |
 -- | ## Laws at `×→+`

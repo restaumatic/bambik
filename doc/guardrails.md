@@ -670,7 +670,7 @@ where it started none.
 Three floors, each greppable:
 
 - **Algebra layer** (`PUI`, `Data.Profunctor.Row.*`,
-  `Data.Profunctor.Keyed.*`, the optics) — the **only** importer of the
+  `Data.Profunctor.Keyed.*`, the coined classes) — the **only** importer of the
   ecosystem's `Data.Profunctor` and its `.Costrong`/`.Cochoice`
   siblings (`PUI` and the row and keyed
   modules never `.Strong`/`.Choice`, L4); the instances live here, so it is forced. `PUI.Web`, the web
@@ -696,8 +696,6 @@ an argument of the mechanism that consumes it, never a loose
 `lcmap`/`rmap` stage (`provided @l classifierOf`, `actedOf @l rowsOf`,
 `settled normalize`). A shape none fits is a missing-vocabulary signal
 addressed to the library, never a reason to import one floor down.
-Business optics (`Shutter`/`Reel` below the UI) are algebra-layer
-material and exempt by location.
 
 ### L17. Copy is a function, not a field.
 

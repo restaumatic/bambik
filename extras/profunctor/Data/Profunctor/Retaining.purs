@@ -2,8 +2,7 @@
 -- | the ecosystem's `Data.Profunctor.Choice`, stated **positionally**
 -- | (`Either`/`Tuple`) with no row in sight. Its co-strength is
 -- | `Data.Profunctor.Coretaining`; the row layer on it is
--- | `Data.Profunctor.Row.VariantToRecord`; the optic it generates is
--- | `Data.Lens.Reel`. A complement of the ecosystem's `Data.Profunctor`
+-- | `Data.Profunctor.Row.VariantToRecord`. A complement of the ecosystem's `Data.Profunctor`
 -- | family, mentioning no `PUI`, row or carrier, liftable into
 -- | `purescript-profunctor` unchanged — hence the `extras/profunctor` root.
 module Data.Profunctor.Retaining
@@ -40,9 +39,8 @@ import Data.Tuple (Tuple)
 -- | as `Resolving`'s — the mixed channels do not compose into one action —
 -- | so the class alone is property-light: its equational content is the
 -- | seeded retraction with `Coretaining`, `coretain (seeded (Right c0) >>>
--- | retain g) ≈ g` (test/Main.purs); the consequence for the optic is
--- | `Data.Lens.Reel`'s: existential constructors are sound, completeness
--- | is not claimed. It has no row form: a stage is typed at one row
+-- | retain g) ≈ g` (test/Main.purs), and an optic over it would have
+-- | sound existential constructors but no completeness. It has no row form: a stage is typed at one row
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 class Profunctor p <= Retaining p where
   retain :: forall a b c. p a b -> p (Either a c) (Tuple b c)

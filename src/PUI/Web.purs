@@ -89,7 +89,6 @@ module PUI.Web
   , sentinel
   , documentBody
   , element
-  , htmlNS
   , getChecked
   , getValue
   , isFocused
@@ -261,11 +260,9 @@ placeholderAfterSlot slotNo = createCommentNode $ "end slot " <> show slotNo
 
 --- private
 
--- | The two namespaces the DOM builder distinguishes; SVG needs its elements
--- | created with `createElementNS`, or the browser treats them as unknown HTML.
-htmlNS :: String
-htmlNS = "http://www.w3.org/1999/xhtml"
-
+-- | The SVG namespace, the one the DOM builder distinguishes: SVG needs its
+-- | elements created with `createElementNS`, or the browser treats them as
+-- | unknown HTML.
 svgNS :: String
 svgNS = "http://www.w3.org/2000/svg"
 

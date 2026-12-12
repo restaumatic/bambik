@@ -70,24 +70,6 @@ export function getNumberProp(name) {
   };
 }
 
-export function setIntProp(name) {
-  return function (node) {
-    return function (value) {
-      return function () {
-        node[name] = value;
-      };
-    };
-  };
-}
-
-export function getIntProp(name) {
-  return function (node) {
-    return function () {
-      return node[name] | 0;
-    };
-  };
-}
-
 export function setBoolProp(name) {
   return function (node) {
     return function (value) {

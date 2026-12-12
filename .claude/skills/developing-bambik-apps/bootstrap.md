@@ -244,8 +244,8 @@ changed. Then `npm install` and `spago build`.
   confirm with `purs --version`. While compiling `Data.Variant`, it
   means the `with variant.repo`/`with variant.version` lines are missing
   from `packages.dhall`.
-- `Module Data.Profunctor.… was not found` (or `Data.Lens.…`,
-  `Data.Variant.Case`) — the second `sources` glob is missing or names a
+- `Module Data.Profunctor.… was not found` (or `Data.Variant.Case`,
+  `Data.Structural`) — the second `sources` glob is missing or names a
   different tag than `packages.dhall`. Make them equal; confirm
   `.spago/bambik/<tag>/extras/` exists.
 - `Module PUI was not found` — `bambik` is missing from `spago.dhall`'s

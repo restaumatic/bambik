@@ -1,8 +1,7 @@
 -- | The **co-strength** of `Data.Profunctor.Retaining` — the `+ → ×` analogue
 -- | of the ecosystem's `Data.Profunctor.Cochoice`, stated **positionally**
 -- | (`Either`/`Tuple`). It has no row form (an unfold's state is a model
--- | field under `looped`); the optic it generates is `Data.Lens.Coreel`.
--- | Like its strength, a complement of the ecosystem's own, mentioning no
+-- | field under `looped`). Like its strength, a complement of the ecosystem's own, mentioning no
 -- | `PUI`, row or carrier — hence the `extras/profunctor` root.
 module Data.Profunctor.Coretaining
   ( class Coretaining

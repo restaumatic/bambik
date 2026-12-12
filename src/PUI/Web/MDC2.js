@@ -100,24 +100,6 @@ export function setNumberProp(name) {
   };
 }
 
-export function setIntProp(name) {
-  return function (component) {
-    return function (value) {
-      return function () {
-        component[name] = value;
-      };
-    };
-  };
-}
-
-export function getIntProp(name) {
-  return function (component) {
-    return function () {
-      return component[name] | 0;
-    };
-  };
-}
-
 export function setBoolProp(name) {
   return function (component) {
     return function (value) {
