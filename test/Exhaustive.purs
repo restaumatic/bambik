@@ -105,7 +105,8 @@ echoOp f = do
   e <- emitter
   pure { p: fromHandles (pure { toUser: \r -> e.emit (f r.s), fromUser: e.register }), fire: e.emit <<< f }
 
--- ×→+ citizen: a feed arms and never emits; a fire emits `f` of the token.
+-- ×→+ emitter, the leaf protocol: a feed arms and never emits; a fire emits `f`
+-- of the token.
 armedOp :: forall o. (Int -> Variant o) -> Effect (Op { s :: Int } (Variant o))
 armedOp f = do
   e <- emitter
@@ -262,9 +263,11 @@ fromMaybeEmpty dflt = case _ of
 checkAnswer :: String -> Array Event -> Int -> Effect Rig -> Effect Int
 checkAnswer = checkAnsweredBy 1
 
--- Answer at `×→+`: no feed is answered within its step — it arms. Stated
--- per step, not as "a script with its feeds removed emits the same": a feed
--- arms a replaying emitter, so it shapes what a later click carries.
+-- Arming at `×→+`, the emitters' leaf protocol (the shape's answer law owes
+-- nothing there): over operands that arm, no feed of the merge is answered
+-- within its step. Stated per step, not as "a script with its feeds removed
+-- emits the same": a feed arms a replaying emitter, so it shapes what a
+-- later click carries.
 checkArming :: String -> Array Event -> Int -> Effect Rig -> Effect Int
 checkArming = checkAnsweredBy 0
 

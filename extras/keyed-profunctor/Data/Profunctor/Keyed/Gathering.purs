@@ -18,12 +18,12 @@
 -- |   * **singleton** — fed `[a]`, behaves as the element fed `a`.
 -- |   * **passage** — each element emission is forwarded at once, untagged
 -- |     and ungated; nothing is retained for the channel.
--- |   * **arming** — a feed fires nothing: the `×→+` Answer law. It is the
--- |     elements' to keep, so the class is lawful over operands that arm
--- |     (emitters; `edits` makes an editor one by dropping its answers
--- |     inside the feed) — as `Resolving` is lawful only at `PUI`'s
--- |     quiescence. There is no wire law: `gathering identity` would
--- |     forward each element's echo inside the feed.
+-- |   * **arming** — a feed fires nothing where no element does: the
+-- |     class adds no answer of its own, and arming is the elements' leaf
+-- |     protocol (emitters; `edits` makes an editor one by dropping its
+-- |     answers inside the feed). There is no wire law: `gathering
+-- |     identity` would echo every survivor on every feed, a repeated
+-- |     array included, which law 1 forbids at an event output.
 -- |   * **monotonicity** — `p ⊑ p'` implies `gathering p ⊑ gathering p'`.
 -- |
 -- | ## Forms

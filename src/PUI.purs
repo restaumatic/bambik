@@ -72,10 +72,9 @@ module PUI
   , diagnosticsOn
   -- carrier plumbing the vocabularies and the law tests build on, not
   -- application vocabulary: no demo writes one (`introduced` closes over
-  -- `announce`, `debounced` over `seeded` and `resolveFor`)
+  -- `announce`; the retraction laws prime their loops with `seeded`)
   , announce
   , seeded
-  , resolveFor
   , folding
   , recordToRecordLeaf
   , variantToVariantLeaf
@@ -166,9 +165,9 @@ import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Ad
 import Data.Profunctor.Keyed.Accumulating (accumulated, accumulatedOf, accumulatedOn) as Adopters
 import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn) as Adopters
 import Data.Profunctor.Keyed.Gathering (gathered, gatheredAt, gatheredOf) as Adopters
-import Data.Profunctor.Coresolving (class Coresolving, coresolve)
+import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, ownedCases, recordToRecord, rowLabels, toCase, toField, unshown, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, ownedCases, recordToRecord, recordToVariant, rowLabels, toCase, toField, unshown, variantToRecord, variantToVariant)
 import Data.String (joinWith, trim)
 import Data.String.CodeUnits (toCharArray)
 import Data.Int (fromString) as Int
@@ -656,39 +655,43 @@ instance Functor m => Cochoice (PUI m) where
       self $ Left c
 
 -- | The `× → +` **co-strength** (retraction of `Resolving`): a `Right c`
--- | emission is retained as the fold state and — **eagerly** — re-fed to
--- | the UI component joined with the last input (guarded), so the UI component
--- | re-renders at every fold step; a `Left b` exits. Gated like `Costrong`
--- | (a first `c` must arrive before inputs pass — `announce` an initial
--- | state to prime it). The raw composite `coresolve (resolve g)` is
--- | input-dead (each gate waits on the other), so the retraction is stated
--- | seeded — and the seeded composite IS `debounced`:
--- | `coresolve (resolve g >>> seeded (Right c0)) ≈ debounced g`.
+-- | emission is retained as the loop state and a `Left b` exits. A `Right
+-- | c` emitted between feeds is a fold step, re-fed **eagerly** with the
+-- | last input, so the UI component re-renders at it; one answered within
+-- | a feed is that feed's own state and is only kept — no feed is
+-- | re-entered, as the record merges hold an answer for the feed it
+-- | answers. Gated like `Costrong` (a first `c` must arrive before inputs
+-- | pass). The raw composite `coresolve (resolve g)` is input-dead (each
+-- | gate waits on the other), so the retraction is stated seeded:
+-- | `coresolve (resolve g >>> seeded (Right c0)) ≈ g`.
 instance Functor m => Coresolving (PUI m) where
   coresolve (PUI p) = PUI $ p <#> \reg prop -> do
     aRef <- Ref.new Nothing
     cRef <- Ref.new Nothing
-    busyRef <- Ref.new false
+    feedingRef <- Ref.new false
     guard <- gateGuard
+    let
+      feeding into a c = do
+        Ref.write true feedingRef
+        answered <- into (Tuple a c)
+        Ref.write false feedingRef
+        pure answered
     leg <- registeredSelf reg \self -> case _ of
       Left b -> prop b
       Right c -> do
         guard.fed
-        tr "Coresolving.coresolve: fold step, re-feeding" c
         Ref.write (Just c) cRef
-        busy <- Ref.read busyRef
-        if busy then pure (pure unit) else do
-          Ref.write true busyRef
-          fed <- Ref.read aRef >>= foldMap \a -> self $ Tuple a c
-          Ref.write false busyRef
-          pure fed
+        inFeed <- Ref.read feedingRef
+        if inFeed then tr "Coresolving.coresolve: the feed's own state, kept" c $> pure unit else do
+          tr "Coresolving.coresolve: fold step, re-feeding" c
+          Ref.read aRef >>= foldMap \a -> feeding self a c
     pure \a -> do
       Ref.write (Just a) aRef
       Ref.read cRef >>= case _ of
         Nothing -> do
-          guard.blocked "Coresolving.coresolve: inputs dropped for 3s — the fold state was never primed (no loop-branch emission arrived). Seed the loop branch (`seeded`, as `debounced` does); an application loop closes at its record junction instead (`looped`)." []
-          tr "Coresolving.coresolve: input withheld (fold state unprimed)" a $> pure unit
-        Just c -> leg $ Tuple a c
+          guard.blocked "Coresolving.coresolve: inputs dropped for 3s — the loop state was never primed (no loop-branch emission arrived). Seed the loop branch (`seeded`); an application loop closes at its record junction instead (`looped`)." []
+          tr "Coresolving.coresolve: input withheld (loop state unprimed)" a $> pure unit
+        Just c -> feeding leg a c
 
 -- | The `+ → ×` **co-strength** (retraction of `Retaining`): every emission
 -- | `Tuple b c` yields `b` and immediately re-enters the UI component as a
@@ -739,8 +742,8 @@ instance Applicative m => Category (PUI m) where
 -- | occurs. The **point** `announce a :: p {} a` is how this carrier
 -- | supplies that initial state: one emission of `a` at registration, then
 -- | nothing — the informationless `{}` it is fed is ignored. `seeded`, the
--- | echo wire `debounced` primes its loop branch with, is derived from it
--- | through the `+→+` merge. An application's seed is not a point: `with` answers
+-- | echo wire the seeded retractions prime their loops with, is derived
+-- | from it through the `+→+` merge. An application's seed is not a point: `with` answers
 -- | every feed, the law's right-hand side below.
 -- |
 -- | `{}` has exactly one value, so every feed of a `{}`-input component is
@@ -756,9 +759,9 @@ instance Applicative m => Category (PUI m) where
 -- |     never again: feeding it `{}` changes nothing.
 -- |
 -- | That earliness is carrier structure, not algebra (a `Seeding` class
--- | with a `(->)` instance was dropped for it, 2026-10-14): `debounced`
--- | composes a `seeded` wire into a positional loop no feed can reach, and
--- | primes it only because the answer comes before the first input. The
+-- | with a `(->)` instance was dropped for it, 2026-10-14): a seeded
+-- | retraction composes a `seeded` wire into a positional loop no feed
+-- | can reach, and primes it only because the answer comes before the first input. The
 -- | merge units are *not* pointed: the record gates ignore a contribution
 -- | of zero fields — pointing is this word's business alone.
 announce :: forall m a. Applicative m => a -> PUI m {} a
@@ -770,8 +773,8 @@ announce a = PUI $ pure \prop -> do
 -- | derived through the `+→+` merge — the point owns one case, the wire
 -- | the other, and both rejoin — so the pointed wire needs no second
 -- | primitive. It is the initial-state supply a seeded
--- | value-level trace builds on: `debounced` primes its loop branch by
--- | composing one into the traced chain.
+-- | value-level trace builds on: the seeded retractions prime their loops
+-- | by composing one into the traced chain.
 seeded :: forall m a. Applicative m => a -> PUI m a a
 seeded a = dimap atRest (on (Proxy @"focus") identity (on (Proxy @"rest") identity case_)) (besideRestCase (announce a))
 
@@ -961,8 +964,8 @@ instance Applicative m => RecordToVariant (PUI m) where
   -- broadcast in, passage out — the shape's projection law. A variant
   -- output has nothing to gate and every operand is typed at the one
   -- row, so an emission leaves as it is: the merge is a bare pass-through and
-  -- the one-thing-per-feed obligation falls on the operands (the answer
-  -- law at ×→+, arming); hence `Applicative m`: no state here.
+  -- what a feed provokes is the operands' (repetition; arming, for a
+  -- vocabulary's emitters); hence `Applicative m`: no state here.
   recordToVariant (PUI p1) (PUI p2) = PUI ado
     reg1 <- p1
     reg2 <- p2
@@ -1063,50 +1066,32 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
     <> " keeps emitting, but the sibling fields " <> sibling
     <> " have never been heard from, so the merged record cannot complete. Prime the silent operand (`seeded`/`announce`) or check that it renders at all."
 
--- | The loop step, with transiency **derived from time**: the input
--- | `Tuple a c` shows `a` to the inner UI component and retains `c`. Every
--- | emission of the inner UI component loops immediately — `Right c`, the
--- | retained state escapes (withheld until a first `c` exists) — and
--- | (re)arms a quiescence timer; when the UI component stays quiet for the
--- | window, the last emission resolves: `Left b`. **Loop = still moving,
--- | Done = quiescence** — which is the definition of debouncing, so the
--- | seeded retraction reads
--- | `coresolve (resolve g >>> seeded (Right c0)) ≈ debounced g` — the tied
--- | loop IS debouncing. The window is `resolveFor`'s parameter; the
--- | instance fixes the carrier's **quiescence quantum**, 300ms — a semantic
--- | constant of this instance, not of the class (`resolveFor` re-scopes it
--- | per stage).
-instance Functor m => Resolving (PUI m) where
-  resolve = resolveFor { ms: 300.0 }
+-- | One step of a loop, **the `×→+` merge beside the wire**: `f` reads
+-- | the field `fresh` and emits into the case `done`; the wire at a
+-- | one-label row, where a record and a variant are both their payload,
+-- | reads `state` and emits into `loop` — the residual operand, as
+-- | `identity` is the diagonals'. Read at the shape the wire runs from
+-- | knowledge to events, so it passes the state's **changes** (`changes`):
+-- | a repeated feed is no input (law 1). Every `Right c` is a state as it
+-- | is fed, every `Left b` an emission of `f`, each passed at once.
+instance Applicative m => Resolving (PUI m) where
+  resolve f = dimap split resolved $ recordToVariant
+    (dimap _.fresh (inj (Proxy @"done")) f)
+    (dimap _.state (inj (Proxy @"loop")) changes)
+    where
+    split (Tuple fresh state) = { fresh, state }
+    resolved = on (Proxy @"done") Left (on (Proxy @"loop") Right case_)
 
--- | `resolve` with an explicit quiescence window — see the `Resolving`
--- | instance. `Done` needs no state and fires (after the window) even
--- | unprimed; only the `Loop` branch is gated on a first `c`.
-resolveFor :: forall m a b c. Functor m => { ms :: Number } -> PUI m a b -> PUI m (Tuple a c) (Either b c)
-resolveFor millis (PUI p) = PUI $ p <#> \reg prop -> do
-  cRef <- Ref.new Nothing
-  mFiberRef <- Ref.new Nothing
-  guard <- gateGuard
-  leg <- reg \b -> do
-    -- (re)arm the quiescence timer: a newer emission supersedes the
-    -- pending Done, so only the last value of a burst resolves
-    launchAff_ do
-      mFiber <- liftEffect $ Ref.read mFiberRef
-      for_ mFiber $ killFiber (error "Superseded by a newer emission")
-      newFiber <- forkAff do
-        delay (Milliseconds millis.ms)
-        liftEffect $ void $ prop $ Left b
-      liftEffect $ Ref.write (Just newFiber) mFiberRef
-    -- loop immediately with the retained state
-    Ref.read cRef >>= case _ of
-      Nothing -> do
-        guard.blocked "Resolving.resolve: loop-branch emissions dropped for 3s — no input has primed the retained state (only quiescence resolutions pass). Feed the stage a first value." []
-        tr "Resolving.resolve: loop branch withheld (state unprimed)" b $> pure unit
-      Just c -> prop $ Right c
-  pure \(Tuple a c) -> do
-    guard.fed
-    Ref.write (Just c) cRef
-    leg a
+-- | The wire read from knowledge to events: a value fed passes unless it
+-- | is the one fed before (structurally), which is no input at a record
+-- | input. Plumbing of `resolve`.
+changes :: forall m a. Applicative m => PUI m a a
+changes = PUI $ pure \prop -> do
+  lastRef <- Ref.new Nothing
+  pure \a -> do
+    last <- Ref.read lastRef
+    Ref.write (Just a) lastRef
+    if withStructuralEq @a (last == Just a) then pure (pure unit) else prop a
 
 -- | The Mealy step, **the `+→×` merge beside the wire**: `f` owns the
 -- | case `fresh` and the field it releases, the wire at a one-label row —
@@ -1882,10 +1867,9 @@ type Action s t a b = forall m. MonadEffect m => PUI m a b -> PUI m s t
 -- | On the diagonals `v = identity`, the residual operand, makes it the
 -- | strength law (`ocular (first w) = first (ocular w)`, `left` likewise),
 -- | which is why chrome slides freely past `focusField @l`. At `+→×` the
--- | wire under a map is such a `v` (a faceless fold); at `×→+` no
--- | operand from the algebra is, since one answering a feed in its own
--- | step breaks the shape's arming, so there `v` is a faceless source of
--- | the carrier's (`ticks`). An `Ocular` owes all four equations, a
+-- | wire under a map is such a `v` (a faceless fold); at `×→+` so is the
+-- | wire read at the shape, passing a changed field as its case, and a
+-- | faceless source of the carrier's (`ticks`). An `Ocular` owes all four equations, a
 -- | shape's ocular (below) the one at its shape. They hold for everything
 -- | that merely wraps nodes; a decorator that observes the flow — counts,
 -- | buffers, replays or withholds it — breaks them, since inside the merge
@@ -2201,12 +2185,21 @@ folding f status = dimap (\v -> { event: v, model: on (Proxy @l) (\event model -
 -- Oculars
 
 -- | Debounce the UI component: values feed it live, and its emissions forward
--- | only after `millis` of quiescence — the last value of a burst resolves,
--- | the rest loop. Not primitive: the `Coresolving` retraction law made
--- | the body, `coresolve (resolve g >>> seeded (Right c0)) ≈ debounced g`
--- | — the one place a seeded `×`-side trace survives.
-debounced :: forall m. Applicative m => { ms :: Number } -> Decoration (PUI m)
-debounced millis w = coresolve (resolveFor millis w >>> seeded (Right unit))
+-- | only after `millis` of quiescence — the last value of a burst passes,
+-- | a newer emission superseding the pending one. A carrier primitive of
+-- | time, as `ticks` is: quiescence is no merge's to supply.
+debounced :: forall m. Functor m => { ms :: Number } -> Decoration (PUI m)
+debounced millis (PUI p) = PUI $ p <#> \reg prop -> do
+  pendingRef <- Ref.new Nothing
+  reg \b -> do
+    launchAff_ do
+      pending <- liftEffect $ Ref.read pendingRef
+      for_ pending $ killFiber (error "Superseded by a newer emission")
+      settled <- forkAff do
+        delay (Milliseconds millis.ms)
+        liftEffect $ void $ prop b
+      liftEffect $ Ref.write (Just settled) pendingRef
+    pure (pure unit)
 
 -- The keyed square on PUI (classes in Data.Profunctor.Keyed.{Acting,
 -- Dispatching, Gathering, Accumulating} — the pure algebra; instances live with the
@@ -2371,9 +2364,10 @@ inCaseAt = inCase @c (Record.get (Proxy @l))
 -- | The **emitter pane**: the content is attached and fed the row while
 -- | the classifier yields case `l`, detached on every other case (`listOf
 -- | … # provided @"asking" quizPhase`, quiz). The content is an emitter
--- | (`×→+`), and that is what makes the pane lawful: a feed arms an
--- | emitter and fires nothing, so a detached one firing nothing is the
--- | same answer — an emitter removed by `provided` *is* silent. For a
+-- | (`×→+`), and that is what makes the pane lawful: an event output is
+-- | owed nothing, and a vocabulary's emitter arms, firing nothing on a
+-- | feed, so a detached one firing nothing is the same answer — an
+-- | emitter removed by `provided` *is* silent. For a
 -- | button that is the document's doing (a parked node gets no clicks);
 -- | for a `ticks` or an `action` inside, whose occurrences have no cause
 -- | on the channel, it is the pane's **scope**: the content is built in a
@@ -2435,9 +2429,9 @@ editsOf f editor = Adopters.gatheredOf @k f (toCase @l (unanswering editor))
 
 -- | A stage with **its answers dropped**: what it emits inside its own
 -- | feed is withheld, what it emits outside one passes. It is the bridge
--- | between the two component laws — a `×→×` stage must answer every
--- | feed, a `×→+` one must not — so an editor under it is an emitter of
--- | the user's edits and of nothing else (`editsOf` is `gatheredOf` over
+-- | between the two shapes' answers — a `×→×` stage must answer every
+-- | feed, a `×→+` one is owed nothing and an emitter arms — so an
+-- | editor under it is an emitter of the user's edits and of nothing else (`editsOf` is `gatheredOf` over
 -- | it). An answer is told from an
 -- | edit by **when** it comes, so the laws hold for a stage that answers
 -- | within its feed, as the leaf protocol does (`recordToRecordLeaf`

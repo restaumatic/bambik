@@ -1,6 +1,7 @@
 -- | `Variant → Record` (+ → ×) row profunctors. As at `×→+`, the shape
 -- | class has no `Category` above it: a fold's output is not its input,
--- | so there is no wire of this shape and no `>>>` within it. Two
+-- | so there is no wire of this shape but at one label, where a variant
+-- | and a record are both their payload, and no `>>>` within it. Two
 -- | structures meet here:
 -- |
 -- |   * **The merge**, `VariantToRecord`: two operands side by side, each

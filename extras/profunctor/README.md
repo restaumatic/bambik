@@ -19,15 +19,16 @@ strength classes could be lifted upstream unchanged.
 
 The mixed shapes' background *crosses* carriers, which is not a Tambara
 action — hence the coinage, and hence `PUI m` instances but no `(->)`:
-`resolve` needs quiescence (time), `retain` needs memory (state).
+`resolve` needs a merge passing both sides' events (a function answers
+once), `retain` needs memory (state).
 
 No optic is built over these classes, and none of them has a row form in
 [`extras/row-profunctor`](../row-profunctor/README.md): a stage is typed at
 one row, and a loop's state is a model field, so the row layer reaches only
 `Lens` and `Prism` at one label, written over its merges (`focusField`,
-`focusCase`). `PUI.debounced` is the one library word standing on
-`Resolving`/`Coresolving` (the seeded retraction law made its body); the
-classes' laws are tested on the `PUI` carrier in the repo's `test/Main.purs`.
+`focusCase`). On `PUI` each mixed strength is its shape's merge beside the
+wire at a one-label row; the classes' laws are tested on the `PUI` carrier
+in the repo's `test/Main.purs`.
 
 ## Building
 
@@ -80,8 +81,9 @@ these are the **missing complements of an existing family** (the four corners
 of strength: `Strong` ×→×, `Choice` +→+, and the two mixed diagonals ×→+ and
 +→×), and a concrete downstream consumer needs them to exist upstream —
 PR #13 cited profunctor-lenses' `re`; this PR can cite a carrier with
-lawful instances of all four and a library word written as one of their laws
-(`debounced = coresolve (resolve g >>> seeded (Right unit))`).
+lawful instances of all four, each mixed strength written as its shape's
+merge beside the wire, and all four retractions tested
+(`coresolve (resolve g >>> seeded (Right c0)) ≈ g`).
 
 Two honest risks to state in the proposal issue rather than have discovered
 in review:
@@ -112,7 +114,7 @@ in review:
   single-method shape in the proposal issue.
 - [ ] **Rewrite every doc comment carrier-neutral.** The current headers name
   `PUI`, `Data.Profunctor.Row.*`, the `extras/` roots,
-  quiescence and gating — none of which exist upstream. Keep the Loop/Done
+  merges and gating — none of which exist upstream. Keep the Loop/Done
   and Mealy-step intuitions; restate them in the house style of
   `Strong`'s docs (plain intuition, then the signature specialized to a
   familiar shape). The "no `(->)` instance because…" notes survive, recast
@@ -128,8 +130,8 @@ in review:
   lawful instance or record the impossibility in the proposal (as issue #46
   did for `Costrong (->)`), so that "no instances" reads as a stated fact
   about strict/stateless carriers, not an omission. The class
-  headers here state each one (`Resolving`: no `(->)` instance, a timeless
-  carrier giving only the trivial one; `Retaining`: a stateless carrier
+  headers here state each one (`Resolving`: no `(->)` instance, a function
+  answering once giving only the trivial one; `Retaining`: a stateless carrier
   has no `b` for a `Right c`).
 - [ ] **Match house mechanics**: modules currently carry export lists —
   upstream modules are bare `module X where` (either passes CI; the style

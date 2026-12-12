@@ -33,8 +33,8 @@
 -- | or over any co-strength. On the **mixed** shapes the background
 -- | *crosses* carriers (`resolve :: p a b -> p (Tuple a c) (Either b c)`),
 -- | which is not a Tambara action — hence the coinage, and hence `PUI m`
--- | instances but no `(->)`: `resolve` needs quiescence (time), `retain`
--- | needs memory (state).
+-- | instances but no `(->)`: `resolve` needs a merge passing both sides'
+-- | events (a function answers once), `retain` needs memory (state).
 -- |
 -- | The coined classes mention no row, so they do not live in
 -- | `Data.Profunctor.Row.*`: they follow the ecosystem's layout, one class
@@ -304,15 +304,18 @@
 -- | give or withhold, as under `first`. The mixed shapes have no such
 -- | unit: no row is at once a record's and a variant's empty one. Their
 -- | residual operand is the wire at a **one-label** row, where a variant
--- | and a record are both their payload (`[ k :: c ] ≅ c ≅ { k :: c }`).
--- | At `+→×` it is a lawful operand — a variant input owes nothing — and
--- | `retain f` is the merge of `f` beside it, on `PUI` literally: a
--- | release the merge's own release provoked (the wire echoing a resume
--- | fed back from downstream) is only known, as at `×→×` a feed's answer
--- | waits for the feed. At `×→+` that wire answers every feed with a
--- | case, which the shape's answer law forbids, so no component is the
--- | residual there; the merge passes every event at once, and
--- | `Resolving` is derived from time.
+-- | and a record are both their payload (`[ k :: c ] ≅ c ≅ { k :: c }`),
+-- | read at the shape. At `+→×` it is the echo — a variant input owes
+-- | nothing — and `retain f` is the merge of `f` beside it, on `PUI`
+-- | literally: a contribution the merge's own release provoked (the wire
+-- | echoing a resume fed back from downstream) is only known, as at `×→×`
+-- | a feed's answer waits for the feed. At `×→+` it runs from knowledge
+-- | to events, so it passes what it is fed when that changes (law 1: a
+-- | repeated feed is no input), and `resolve f` is the merge of `f`
+-- | beside it: a fed state loops at once, an emission of `f` is done at
+-- | once. So every strength is its shape's merge beside the wire, and
+-- | every co-strength retracts its strength, `≈ g` — seeded where the
+-- | loop is dead unprimed.
 -- |
 -- | The constraint vocabulary below spells the two obligations out per
 -- | side — on an **input** side, where each label's value comes from; on
@@ -394,24 +397,34 @@
 -- | subsequence of, under every script". A record is **knowledge** (a
 -- | value between inputs), a variant an **event** (none).
 -- |
--- | **Component laws** — what a component `w` owes its carrier. Both are
--- | obligations of a **record input**: a record input is shared, one feed
--- | reaches every operand of a merge, so the boundary can be owed at most
--- | one thing back. A variant input is dispatched to one owner and owes
--- | nothing. The type cannot carry either law, so they are the protocol a
--- | vocabulary provider discharges at its leaves.
+-- | **Component laws** — what a component `w` owes its carrier, each read
+-- | off the shapes and nothing else. A record is knowledge: restated it
+-- | says nothing new, and at an output it is owed current. A variant is
+-- | an event: every occurrence counts, so a variant input owes nothing,
+-- | and an event has no current value, so a variant output is owed
+-- | nothing. Both laws are thus obligations of a **record input**; the
+-- | type cannot carry either, so they are the protocol a vocabulary
+-- | provider discharges at its leaves.
 -- |
--- |   1. **Repetition.** `feed x ; feed x ≈ feed x`.
--- |   2. **Answer.** Every `feed x` is answered within its step:
--- |      at `×→×` by a row — at least one emission, every emission of the
--- |      step equal to the step's last (no torn row), and counting
--- |      renderings rather than up to stutter, exactly one;
--- |      at `×→+` by nothing — a feed arms an emitter and never fires it.
+-- |   1. **Repetition** (knowledge in). `feed x ; feed x ≈ feed x`: a
+-- |      repeated feed is no input. At `×→+`, where `≈` is exact, no event
+-- |      comes of knowledge that has not changed.
+-- |   2. **Answer** (knowledge out). At `×→×` every `feed x` is answered
+-- |      within its step by a row — at least one emission, every emission
+-- |      of the step equal to the step's last (no torn row), and counting
+-- |      renderings rather than up to stutter, exactly one. At `×→+`
+-- |      nothing is owed: a feed may fire nothing, or pass a change of
+-- |      what it was fed (the wire read at the shape, `resolve`'s residual
+-- |      operand).
 -- |
--- | The two halves of law 2 differ in **reach**. The `×→+` half is a law
--- | of every `×→+` stage however it is built: `>>>` keeps it, since a
--- | `+→+` never originates an occurrence and a `×→×` stage before the
--- | emitter only feeds it. The `×→×` half is a **leaf** law, kept by the
+-- | **Arming** — that a feed fires nothing — is therefore no law of
+-- | `×→+`: it is the vocabularies' **leaf protocol**, every emitter firing
+-- | on a cause outside the channel (a gesture, a tick, an `Aff`
+-- | settling). It is what lets the knot re-feed an application's emitters
+-- | without firing them, and it is kept by `>>>`, since a `+→+` never
+-- | originates an occurrence and a `×→×` stage before the emitter only
+-- | feeds it, and by the `×→+` merge, a passage. Law 2 at `×→×` is a
+-- | **leaf** law too, kept by the
 -- | merges (5), by `>>>` of answering stages and by the `×→×` words, and
 -- | **lost where the route passes through a variant**: `emitter >>> fold`
 -- | is `×→×` by type and releases on occurrences, never on a feed. Every
@@ -446,7 +459,7 @@
 -- |                 ×→×               ×→+             +→+                     +→×
 -- | --------------  ----------------  --------------  ----------------------  ---------------------
 -- | 1 repetition    owed              owed            —                       —
--- | 2 answer        a row, once       nothing         —                       —
+-- | 2 answer        a row, once       nothing owed    —                       —
 -- | 3 symmetry,     the same at every shape
 -- |   associativity
 -- | 4 π_k           whole row         whole row       own cases               own cases

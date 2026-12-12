@@ -67,8 +67,9 @@ where it started none.
   container actions); a bespoke concept is admitted only with a proof of
   irreducibility. *Precedents:* `Sequencing` rejected for the standard
   container action (`Acting`); `synced`/`latch` dissolved into `looped`;
-  debouncing a theorem, not a gadget (`coresolve (resolve g >>> seeded
-  (Right c0)) ≈ debounced g`). `looped` is the model irreducibility proof
+  the mixed strengths written as their merges beside the wire, not as
+  bodies of their own (`retain`, `resolve`). `looped` is the model
+  irreducibility proof
   (a gated `unfirst` cannot self-feed); `Resolving`/`Retaining` the model
   honest coinage.
 - The novelty budget is spent in exactly one place: the **carrier** — a
@@ -83,7 +84,8 @@ where it started none.
   carrier (`PUI Effect`) without a DOM.
 - A class MUST NOT be given an instance a carrier cannot honestly
   support. `(->)` has no `Retaining` (nowhere to keep memory), no
-  `Resolving` (no quiescence), no point or knot (no registration moment,
+  `Resolving` (a function answers once: no loop beside a decision), no
+  point or knot (no registration moment,
   no feedback — which is why `announce` and `looped` are `PUI`'s words,
   not classes). A missing instance is a theorem about the carrier and
   MUST be kept missing; a faked one (an always-`Done` `resolve`, a
@@ -378,10 +380,12 @@ where it started none.
   belong to plain functions, outside the library.
   At the mixed shapes the residual operand is the wire at a
   **one-label** row, where a variant and a record are both their
-  payload. At `+→×` it is lawful, and `PUI`'s `retain f` MUST be the
-  merge of `f` beside it, never a body of its own. At `×→+` that wire
-  answers every feed with a case, which the shape's answer law forbids,
-  so `×→+` has none and the wire MUST NOT be taken for one there.
+  payload, read at the shape: at `+→×` the echo, at `×→+` the changes
+  of what it is fed (law 1: a repeated feed is no input). `PUI`'s
+  `retain f` and `resolve f` MUST be the merges of `f` beside it, never
+  bodies of their own, and `Coresolving` MUST keep a loop answered
+  within its own feed rather than re-feed it, so the seeded retraction
+  is exact.
 - The `+→×` merge, `variantToRecord`, keeps each field's last value and
   withholds until every field has been heard from; a contribution its
   own release provoked is only known, never released again. It is the shape's
@@ -502,7 +506,8 @@ where it started none.
   wrapper types on emissions. Temporal semantics MUST be derived from
   time itself (quiescence, the registration moment), never encoded in
   the payload. *Precedent:* the `New` continuity-`Boolean` wrapper that
-  once rode every wire, dissolved by deriving `resolve` from time.
+  once rode every wire, dissolved by deriving the settle from time
+  (quiescence, `debounced`).
 
 ### L9. Identity is data; reconciliation is naturality.
 
@@ -535,12 +540,13 @@ where it started none.
 
 - No global store, dispatcher, message bus, subscription registry,
   context providers, portals or ref escape hatches. All communication
-  travels the wires: composition, merges, and the sanctioned loops — the
-  one knot, `looped`, and `debounced`'s seeded quiescence loop. State the
+  travels the wires: composition, merges, and the sanctioned loop — the
+  one knot, `looped`. State the
   application needs is a model field (L7, L14), never hidden; what a
   component keeps beside it is protocol, allocated in registration (L1):
   a leaf's replay of the row last fed, a gate's known slots, the knot's
-  re-entrancy guard, `debounced`'s window. The per-shape knots that kept
+  re-entrancy guard, `debounced`'s pending emission. The per-shape knots
+  that kept
   state the rows did not show were deleted for it (2026-10-14).
 - A vocabulary MUST NOT act on the page at import time: page-level setup
   (a theme, a stylesheet, an icon base path, a typography baseline) is
@@ -565,6 +571,14 @@ where it started none.
   api-docs` renders them); the six shape laws are stated once in
   `Data.Profunctor.Row` ("The laws") and what they buy an application in
   writing.md *What the laws guarantee*.
+- A law of the algebra MUST be read off the row shapes and nothing
+  else: a record is knowledge (restated, nothing new; at an output, owed
+  current), a variant an event (each occurrence counts; no current
+  value, so nothing owed at an output). What a vocabulary's leaves
+  promise beyond that — an emitter **arms**, firing on a gesture, a
+  tick or an `Aff` settling and never on a feed — is **leaf protocol**,
+  stated and checked as such (the leaf-law bench, the arming checks of
+  test/Exhaustive.purs) and never as a shape's law.
 - Wrong programs MUST fail with names, as early as possible: compile
   errors where the types can carry the judgment (an unclosed app at
   `body`, a duplicated label via `DisjointLabels`); named runtime

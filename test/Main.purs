@@ -10,6 +10,7 @@ import Data.Maybe (Maybe(..), isJust)
 import Data.Profunctor.Cochoice (unleft, unright)
 import Data.Profunctor.Costrong (unfirst)
 import Data.Profunctor.Coresolving (coresolve)
+import Data.Profunctor.Resolving (resolve)
 import Data.Profunctor.Coretaining (coretain)
 import Data.Tuple (Tuple(..))
 import Data.Time.Duration (Milliseconds(..))
@@ -25,7 +26,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -587,25 +588,24 @@ main = do
   -- == The co-strengths' row forms: one per shape, each a labelled channel ==
   -- == tied by its shape's trace. ==
 
-  -- Resolving/resolveFor (the quiescence step): every emission loops
-  -- immediately (Right, gated on a first state), and the last emission of a
-  -- burst resolves (Left) once the UI component stays quiet for the window —
-  -- transiency derived from time, no wire-level flag.
+  -- Resolving is the ×→+ merge beside the wire: a fed state loops at
+  -- once (Right), a repeated one is no input, and an emission of g is done
+  -- at once (Left); g is fed every input's fresh half.
   do
+    ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array (Either String Int))
-    m <- handles (resolveFor { ms: 40.0 } (probe gProp :: PUI Effect Int String))
+    m <- handles (resolve (probeIO ins gProp :: PUI Effect Int String))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    fire gProp "burst1"
-    Ref.read outs >>= assertEqual "resolveFor: loop withheld before state" []
     m.toUser (Tuple 1 7)
-    fire gProp "burst2"
-    Ref.read outs >>= assertEqual "resolveFor: emission loops immediately" [ Right 7 ]
-    launchAff_ do
-      delay (Milliseconds 100.0)
-      liftEffect do
-        Ref.read outs >>= assertEqual "resolveFor: only the last burst value resolves, after quiescence"
-          [ Right 7, Left "burst2" ]
+    Ref.read outs >>= assertEqual "resolve: a fed state loops at once" [ Right 7 ]
+    m.toUser (Tuple 2 7)
+    Ref.read outs >>= assertEqual "resolve: a repeated state is no input" [ Right 7 ]
+    fire gProp "b"
+    Ref.read outs >>= assertEqual "resolve: an emission is done at once" [ Right 7, Left "b" ]
+    m.toUser (Tuple 2 8)
+    Ref.read outs >>= assertEqual "resolve: a changed state loops" [ Right 7, Left "b", Right 8 ]
+    Ref.read ins >>= assertEqual "resolve: g is fed every fresh half" [ 1, 2, 2 ]
 
   -- field (the leaf lift): a scalar control lifted under a label is a
   -- whole-row citizen — the background is retained by the merge's wire
@@ -812,21 +812,23 @@ main = do
     fire gProp "ret"
     Ref.read outs >>= assertEqual "unright (right g) = g: emission passes" [ "ret" ]
 
-  -- The debouncing theorem, observable half: coresolve (resolveFor w g)
-  -- lets only the last emission of a burst through, after quiescence —
-  -- `coresolve (resolve g) = debounced g` on the output leg.
+  -- debounced, the carrier's quiescence: only the last emission of a burst
+  -- passes, after the window.
   do
+    ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (coresolve (resolveFor { ms: 40.0 } (probe gProp :: PUI Effect Int String)))
+    m <- handles (debounced { ms: 40.0 } (probeIO ins gProp :: PUI Effect Int String))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser 1
+    Ref.read ins >>= assertEqual "debounced: inputs feed it live" [ 1 ]
     fire gProp "burst1"
     fire gProp "burst2"
-    Ref.read outs >>= assertEqual "coresolve∘resolve: burst withheld before quiescence" []
+    Ref.read outs >>= assertEqual "debounced: burst withheld before quiescence" []
     launchAff_ do
       delay (Milliseconds 100.0)
       liftEffect $ Ref.read outs >>= assertEqual
-        "coresolve∘resolve = debounced: only the last of the burst passes, after quiescence" [ "burst2" ]
+        "debounced: only the last of the burst passes, after quiescence" [ "burst2" ]
 
   -- == Registration protocol: the announcing leaves and the compose order ==
   -- == that lets their announcements be heard. ==
@@ -1275,6 +1277,27 @@ main = do
     Ref.read ins >>= assertEqual "raw unfirst∘first: inputs never reach g" []
     Ref.read outs >>= assertEqual "raw unfirst∘first: emissions never leave" []
 
+  -- The seeded ×→+ retraction: coresolve (resolve g >>> seeded (Right c0)) ≈ g
+  -- — exact: the loop answered within a feed is that feed's own state, kept.
+  do
+    insL <- Ref.new ([] :: Array Int)
+    lProp <- Ref.new Nothing
+    outsL <- Ref.new ([] :: Array String)
+    l <- handles (coresolve (resolve (probeIO insL lProp :: PUI Effect Int String) >>> seeded (Right true)))
+    l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
+    insR <- Ref.new ([] :: Array Int)
+    rProp <- Ref.new Nothing
+    outsR <- Ref.new ([] :: Array String)
+    r <- handles (probeIO insR rProp :: PUI Effect Int String)
+    r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
+    l.toUser 1 *> r.toUser 1
+    fire lProp "out" *> fire rProp "out"
+    l.toUser 2 *> r.toUser 2
+    fire lProp "again" *> fire rProp "again"
+    Ref.read insR >>= \expected -> Ref.read insL >>= assertEqual "seeded ×→+ retraction: g fed alike" expected
+    Ref.read outsR >>= \expected -> Ref.read outsL >>= assertEqual "seeded ×→+ retraction: boundary emits alike" expected
+    Ref.read insL >>= assertEqual "seeded ×→+ retraction: the script reached g" [ 1, 2 ]
+
   -- The seeded +→× retraction: coretain (seeded (Right c0) >>> retain g) ≈ g
   -- (no echo needed — the seed primes retain's gate at registration).
   do
@@ -1355,14 +1378,13 @@ main = do
     Ref.read outs >>= assertEqual "raw coretain∘retain: emissions never leave" []
 
   -- And the ×→+ raw half: coresolve (resolve g) is input-dead — coresolve's
-  -- gate needs a Right that resolve's own gate withholds until fed. (The
-  -- seeded form is `debounced`'s body, tested above as the debouncing
-  -- theorem.)
+  -- gate needs a Right that resolve gives only to a feed. (The seeded form
+  -- is the ×→+ retraction, above.)
   do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (coresolve (resolveFor { ms: 20.0 } (probeIO ins gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Either String Boolean)))
+    m <- handles (coresolve (resolve (probeIO ins gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Either String Boolean)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
     Ref.read ins >>= assertEqual "raw coresolve∘resolve: inputs never reach g" []
@@ -1802,7 +1824,7 @@ main = do
     click trigger
     Ref.read outs >>= assertEqual "emission ×→+: a click before any feed does nothing" []
     m.toUser { a: 1, b: "x" }
-    Ref.read outs >>= assertEqual "answer ×→+: a feed is answered by no emission — it arms" []
+    Ref.read outs >>= assertEqual "arming ×→+ (leaf protocol): a feed is answered by no emission" []
     m.toUser { a: 1, b: "x" }
     click trigger
     Ref.read outs >>= assertEqual "repetition ×→+: fed twice, one click replays the one row" [ .clicked { event: {}, model: { a: 1, b: "x" } } ]

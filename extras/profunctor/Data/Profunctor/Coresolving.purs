@@ -1,7 +1,7 @@
 -- | The **co-strength** of `Data.Profunctor.Resolving` — the `× → +` analogue
 -- | of the ecosystem's `Data.Profunctor.Costrong`, stated **positionally**
 -- | (`Tuple`/`Either`). It has no row form (a fold's state is a model field
--- | under `looped`); `PUI.debounced` stands on it. Like its strength, a
+-- | under `looped`). Like its strength, a
 -- | complement of the ecosystem's own, mentioning no `PUI`, row or carrier — hence the
 -- | `extras/profunctor` root.
 module Data.Profunctor.Coresolving
@@ -16,7 +16,9 @@ import Data.Tuple (Tuple)
 
 -- | The **co-strength** of `Resolving` — its retraction: where `resolve`
 -- | *adds* the loop channel `c`, `coresolve` *ties* it. A `Right c` emission
--- | is retained as the state paired with subsequent inputs; a `Left b` exits.
+-- | is retained as the state paired with subsequent inputs (one emitted
+-- | between inputs re-feeds the last of them, one answered within an
+-- | input's own step is only kept); a `Left b` exits.
 -- | Semantically a **terminating fold**: inputs accumulate through `c` until
 -- | the wrapped profunctor decides `b` — the fourth loop flavor in the trace
 -- | quartet (`Costrong` = state that emits each step, `Cochoice` = control
@@ -29,11 +31,11 @@ import Data.Tuple (Tuple)
 -- | raw):
 -- |
 -- | ```
--- | coresolve (resolve g >>> seeded (Right c0)) ≈ debounced g
+-- | coresolve (resolve g >>> seeded (Right c0)) ≈ g
 -- | ```
 -- |
--- | — state must enter somewhere, and the seed is where; `debounced`
--- | composes a `seeded` wire for it. Tested in test/Main.purs.
+-- | — state must enter somewhere, and the seed is where. Tested in
+-- | test/Main.purs.
 -- |
 -- | (No `(->)` instance: tying a knot takes state.)
 class Profunctor p <= Coresolving p where
