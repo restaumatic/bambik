@@ -7,9 +7,11 @@ import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import OrderForm (distanceLine, estimateDistance, fulfillmentMode, loadOrder, orderLine, payingLine, printReceipt, setDistance, staleDistanceForgotten, submitOrder, summaryLine)
-import PUI (acknowledged, action, captured, closed, foldInto, kept, landed, load, looped, settled, stepped)
+import Data.Profunctor.Row (type (+))
+import Data.Profunctor.Row.Outcomes as Outcomes
+import PUI (acknowledged, action, captured, closed, foldInto, landed, load, looped, settled, stepped, unchanged)
 import PUI.Web (inCaseAt, provided, staticText, text)
-import PUI.Web.MDC3 (body, bodyLarge, button', card, filledTextArea, filledTextField, group, headlineSmall, indeterminateLinearProgress, modal, segment, segmentedButton, snackbar, tab, tabBar)
+import PUI.Web.MDC3 (body, bodyLarge, button', card, filledTextArea, filledTextField, group, headlineSmall, indeterminateLinearProgress, modal, segment, segmentedButton, snackbar, snackbarOf, tab, tabBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 orderForm :: Effect Unit
@@ -55,9 +57,9 @@ orderForm =
             indeterminateLinearProgress # action @"Estimate distance" estimateDistance
             foldInto @"Distance estimated" setDistance
           Semigroupoid.do
-            indeterminateLinearProgress # action @"Submit order" submitOrder
-            ( modal @"Total missing" $ bodyLarge $ staticText "Enter the order's total before submitting it." ) # acknowledged
-            snackbar @"Order submitted" kept
-          Semigroupoid.do
-            indeterminateLinearProgress # action @"Receipt" printReceipt
-            snackbar @"Receipt printed" kept ) # stepped ) # looped # closed
+            Outcomes.do
+              Semigroupoid.do
+                indeterminateLinearProgress # action @"Submit order" submitOrder
+                ( modal @"Total missing" $ bodyLarge $ staticText "Enter the order's total before submitting it." ) # acknowledged
+              indeterminateLinearProgress # action @"Receipt" printReceipt
+            snackbarOf @("Order submitted" + "Receipt printed") @"" unchanged ) # stepped ) # looped # closed

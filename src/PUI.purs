@@ -113,6 +113,12 @@ module PUI
   , kept
   , captured
   , foldInto
+  , assigned
+  , assignedInto
+  , assignedOver
+  , unchanged
+  , class CasesNamed
+  , class Assigns
   , stepped
   , landed
   , static
@@ -167,7 +173,7 @@ import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn
 import Data.Profunctor.Keyed.Gathering (gathered, gatheredAt, gatheredOf) as Adopters
 import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, ownedCases, recordToRecord, recordToVariant, rowLabels, toCase, toField, unshown, recordToVariantResidual, recordToVariantUnit, variantToRecord, variantToRecordResidual, variantToVariant)
+import Data.Profunctor.Row (Or, class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, ownedCases, recordToRecord, recordToVariant, rowLabels, toCase, toField, unshown, recordToVariantResidual, recordToVariantUnit, variantToRecord, variantToRecordResidual, variantToVariant)
 import Data.String (joinWith, trim)
 import Data.String.CodeUnits (toCharArray)
 import Data.Int (fromString) as Int
@@ -183,7 +189,8 @@ import Data.Traversable (for, sequence_, traverse, traverse_)
 import Data.Tuple (Tuple(..), fst, snd)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (class Contractable, Variant, case_, contract, expand, inj, on, prj)
-import Prim.Row (class Cons)
+import Prim.Row (class Cons, class Union)
+
 import Prim.RowList (class RowToList)
 import Prim.TypeError (class Fail, Text)
 import Type.Proxy (Proxy(..))
@@ -195,6 +202,7 @@ import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import Record (get, insert, set) as Record
 import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
+import Record.Unsafe.Union (unsafeUnion)
 
 --------------------------------------------------------------------------------
 -- The carrier
@@ -2146,6 +2154,76 @@ kept = _.model
 -- | (payment).
 captured :: forall a i. { event :: a, model :: i } -> a
 captured = _.event
+
+-- | EXPERIMENT (experiment/assigning). `CasesNamed ls v`: `v` has exactly
+-- | the cases the label list `ls` names (`l1 + l2`), payloads free.
+class CasesNamed :: forall k. k -> Row Type -> Constraint
+class CasesNamed ls v
+
+instance (CasesNamed ls v0, Cons l a v0 v) => CasesNamed (Or l ls) v
+else instance Cons l a () v => CasesNamed l v
+
+-- | EXPERIMENT. `Assigns fs w model`: `w` is exactly the fields the label
+-- | list `fs` names (`""` for none), each a field of `model` at its type.
+-- | One `Cons` per field, solvable while the model's tail is still open.
+class Assigns :: forall k. k -> Row Type -> Row Type -> Constraint
+class Assigns fs w model
+
+instance (Assigns fs w0 model, Cons l a w0 w, Cons l a r model) => Assigns (Or l fs) w model
+else instance Union () () w => Assigns "" w model
+else instance (Cons l a () w, Cons l a r model) => Assigns l w model
+
+-- | EXPERIMENT. Cases `ls` **assigned** into the fields `w` of the model
+-- | they land on: `f` reads the occurrence alone, never the model, and the
+-- | step sets exactly `w`, leaving every other field as it lands —
+-- | `assigned @("Order submitted" + "Receipt printed") unchanged`.
+-- | Faceless; `assignedOver` gives it a face.
+assigned
+  :: forall @ls @fs m v w model
+   . Applicative m
+  => CasesNamed ls v
+  => Assigns fs w model
+  => ([ | v ] -> { | w })
+  -> PUI m [ | v ] ({ | model } -> { | model })
+assigned f = assignedOver @ls @fs (lcmap (const {}) identity) f
+
+-- | EXPERIMENT. One case assigned from its payload: `assignedInto
+-- | @"Album opened" \album -> { album }`.
+assignedInto
+  :: forall @l @fs m a v w model
+   . Applicative m
+  => IsSymbol l
+  => Cons l a () v
+  => Assigns fs w model
+  => (a -> { | w })
+  -> PUI m [ | v ] ({ | model } -> { | model })
+assignedInto f = assignment (lcmap (const {}) identity) (on (Proxy @l) f case_)
+
+-- | EXPERIMENT. Assignment beside a status face fed the occurrence — the
+-- | multi-case sibling of `folding`, derived the same way.
+assignedOver
+  :: forall @ls @fs m v w model
+   . Applicative m
+  => CasesNamed ls v
+  => Assigns fs w model
+  => PUI m [ | v ] {}
+  -> ([ | v ] -> { | w })
+  -> PUI m [ | v ] ({ | model } -> { | model })
+assignedOver = assignment
+
+assignment
+  :: forall m v w model
+   . Applicative m
+  => PUI m [ | v ] {}
+  -> ([ | v ] -> { | w })
+  -> PUI m [ | v ] ({ | model } -> { | model })
+assignment status f = dimap (\v -> { event: v, model: \m -> unsafeUnion (f v) m :: { | model } }) _.model $ recordToRecord
+  (dimap _.model { model: _ } identity :: PUI m { event :: [ | v ], model :: { | model } -> { | model } } { model :: { | model } -> { | model } })
+  (lcmap _.event status :: PUI m { event :: [ | v ], model :: { | model } -> { | model } } {})
+
+-- | EXPERIMENT. The assignment of no field: `kept`'s sibling.
+unchanged :: forall a. a -> {}
+unchanged _ = {}
 
 -- | The fold behind every `+→×` leaf — plumbing: a status face owning case
 -- | `l` and the fold of its payload, in one leaf. The vocabularies build

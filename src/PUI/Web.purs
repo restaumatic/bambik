@@ -126,6 +126,7 @@ module PUI.Web
   , text
   , textAt
   , statusText
+  , statusTextOf
   , staticText
   , attr
   , (:=)
@@ -656,8 +657,13 @@ textAt = text (Record.get (Proxy @l))
 -- | whole shared row, so the leaf's echo is swallowed here and the output
 -- | is typed at every row, as the silent component's is.
 statusText :: forall a r. String -> PUI Web a { | r }
-statusText caption = PUI do
-  let PUI leaf = textLeaf (const caption)
+statusText caption = statusTextOf (const caption)
+
+-- | EXPERIMENT. `statusText` whose caption is read off the occurrence
+-- | (`caseText`, a multi-case status telling the case that occurred).
+statusTextOf :: forall a r. (a -> String) -> PUI Web a { | r }
+statusTextOf caption = PUI do
+  let PUI leaf = textLeaf caption
   reg <- leaf
   pure \_ -> reg \_ -> pure (pure unit)
 

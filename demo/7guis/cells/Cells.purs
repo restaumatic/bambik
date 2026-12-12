@@ -64,8 +64,8 @@ sheetRows { formulas, values, editing } = range 0 (rows - 1) <#> \r -> { rowKey:
     , mode: match { cell: \{ name } -> if name == key then .editing {} else .shown {}, none: \_ -> .shown {} } editing
     }
 
-edit :: { event :: String, model :: Sheet } -> Sheet
-edit { event: key, model: m } = m { editing = .cell { name: key } }
+edit :: String -> { editing :: [ cell :: { name :: String }, none :: {} ] }
+edit key = { editing: .cell { name: key } }
 
 commit :: { event :: Cell, model :: Sheet } -> Sheet
 commit { event: { key, "Formula": formula }, model: m@{ formulas, values } }

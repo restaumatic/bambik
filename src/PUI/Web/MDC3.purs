@@ -136,6 +136,7 @@ module PUI.Web.MDC3
   , sliderLive
   , sliderLive'
   , snackbar
+  , snackbarOf
   , tabBar
   , radio
   , segment
@@ -170,10 +171,10 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (gestures, integral, static, PUI(..), gatheredOf, numeral, CollectionOcular, InteractionOcular, Ocular, PresentationOcular, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (gestures, integral, static, PUI(..), gatheredOf, numeral, CollectionOcular, InteractionOcular, Ocular, PresentationOcular, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), optionLeaf, statusOver, assignedOver, class CasesNamed, class Assigns, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
+import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusTextOf, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
@@ -1232,11 +1233,26 @@ snackbar
   -> PUI Web [ | v ] (i -> o)
 snackbar = statusOver @l snackbarFace
 
+-- | EXPERIMENT (experiment/assigning). One snackbar **owning the cases
+-- | `ls`**, telling whichever occurred in one slot, and assigning the
+-- | fields its function computes from the occurrence alone:
+-- | `snackbarOf @("Order submitted" + "Receipt printed") @"" unchanged`.
+snackbarOf
+  :: forall @ls @fs v w model
+   . CasesNamed ls v
+  => Assigns fs w model
+  => ([ | v ] -> { | w })
+  -> PUI Web [ | v ] ({ | model } -> { | model })
+snackbarOf = assignedOver @ls @fs (snackbarFaceOf caseText)
+
 snackbarFace :: forall a r. String -> PUI Web a { | r }
-snackbarFace caseLabel = PUI do
+snackbarFace caseLabel = snackbarFaceOf (const caseLabel)
+
+snackbarFaceOf :: forall a r. (a -> String) -> PUI Web a { | r }
+snackbarFaceOf caption = PUI do
   liftEffect $ ensureStyle "md3-snackbar" snackbarCss
   w <- un PUI $ el "div" >>> cl "md3-snackbar" >>> cl "md-typescale-body-medium" >>> "role" := "status" $
-    statusText caseLabel
+    statusTextOf caption
   node <- gets _.sibling
   pure \prop -> w prop <#> \leg i -> leg i <* autoDismiss node "md3-snackbar--open" 5000
 

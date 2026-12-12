@@ -50,8 +50,8 @@ albumChoices { album } = albumCatalogue <#> \a -> { name: a.name, state: if a.na
 isOpen :: AlbumChoice -> Boolean
 isOpen { state } = match { open: \_ -> true, closed: \_ -> false } state
 
-openAlbum :: { event :: String, model :: Gallery } -> Gallery
-openAlbum { event: album, model: gallery } = gallery { album = album }
+openAlbum :: String -> { album :: String }
+openAlbum album = { album }
 
 favoriteShots :: Array Photo
 favoriteShots = [ "Dawn Ridge", "Half Smile", "Orbit Study", "Quiet Lake" ] <#> \shot -> developedShot { shot }

@@ -56,8 +56,8 @@ pickedContact { contacts, selected } = match
   , none: \_ -> []
   } selected
 
-pick :: { event :: Int, model :: Directory } -> Directory
-pick { event: id, model: directory } = directory { selected = .picked { id } }
+pick :: Int -> { selected :: [ none :: {}, picked :: { id :: Int } ] }
+pick id = { selected: .picked { id } }
 
 addContact :: Directory -> Directory
 addContact directory@{ contacts } = directory

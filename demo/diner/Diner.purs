@@ -475,8 +475,8 @@ colourOf = match
   }
 
 -- | The picked table is the one being served.
-serveTable :: { event :: Int, model :: Diner } -> Diner
-serveTable { event: table, model } = model { table = table }
+serveTable :: Int -> { table :: Int }
+serveTable table = { table }
 
 -- | The table being served and what it is up to: free, taking an order, or
 -- | which order it waits for, where that order is and since when.

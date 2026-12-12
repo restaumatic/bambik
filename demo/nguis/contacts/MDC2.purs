@@ -7,7 +7,7 @@ import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import PUI (actedWithin, closed, fold, foldInto, looped, stepped, with)
+import PUI (actedWithin, assignedInto, closed, fold, looped, stepped, with)
 import PUI.Web (inCaseAt, providedAt, text)
 import PUI.Web.HTML (div)
 import PUI.Web.MDC2 (body, button', caption, filledTextField, listOf', segment, segmentedButton)
@@ -19,7 +19,7 @@ contacts =
     caption $ text summaryLine
     ( Semigroupoid.do
       listOf' @"Contact picked" @"id" { selected: isPicked } entries $ text entryLine
-      foldInto @"Contact picked" pick ) # stepped
+      assignedInto @"Contact picked" @"selected" pick ) # stepped
     div $
       ( Semigroupoid.do
         segmentedButton @"Kind" $ VariantToVariant.do

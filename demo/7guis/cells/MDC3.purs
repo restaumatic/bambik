@@ -6,7 +6,7 @@ import Cells (columnHeaders, commit, edit, orderSheet, sheetRows)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (actedOf, closed, foldInto, gatheredAt, gatheredOf, looped, stepped, with)
+import PUI (actedOf, assignedInto, closed, foldInto, gatheredAt, gatheredOf, looped, stepped, with)
 import PUI.Web (providedAt, textAt, (:=))
 import PUI.Web.HTML (div, inPlaceInput, table, td, tr)
 import PUI.Web.MDC3 (body, doubleClickTile)
@@ -24,7 +24,7 @@ cells =
             ( doubleClickTile @"Cell double-clicked" @"key" $ textAt @"text" ) # providedAt @"shown" @"mode"
             inPlaceInput @"Formula entered" @"Formula" # providedAt @"editing" @"mode" ) # gatheredAt @"key" @"cells" ) # gatheredOf @"rowKey" sheetRows
     VariantToRecord.do
-      foldInto @"Cell double-clicked" edit
+      assignedInto @"Cell double-clicked" @"editing" edit
       foldInto @"Formula entered" commit
   # stepped # looped # with orderSheet # closed
 
