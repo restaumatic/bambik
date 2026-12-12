@@ -136,10 +136,10 @@ where it started none.
   (`×→×`, `+→+`) composition is monotone in it — a line passes the row
   with its shape unchanged, or makes it more definite: `introduced
   @l`, `supplied` add a field, `acknowledged`, `continued` eliminate a
-  case (`onFields`, `onCases` beneath), both with a user supplying the
-  information. A view line MUST NOT lower definiteness (drop a field,
-  admit a case): those are free maps with no component, and a view
-  narrows nowhere (2026-10-13). A merge is the other operation: the
+  case (each a block merged with the wire beneath), both with a user
+  supplying the information. A view line MUST NOT lower definiteness
+  (drop a field, admit a case): those are free maps with no component,
+  and a view narrows nowhere (2026-10-13). A merge is the other operation: the
   pairing builds a record of whatever its operands produce from the
   shared row, the copairing a variant of whatever its arms return,
   neither monotone — a new row stated in terms of the old, which is
@@ -148,28 +148,28 @@ where it started none.
 
   | | pass | refine | replace |
   | --- | --- | --- | --- |
-  | `×→×` | editors, displays, `group @l`, `inCase`, `actedOf`, `keepingEdits`, `stepped` | `introduced @l`, `supplied`, `onFields`, `derived` over a block | sources (`filePicked`), derivations (`derivation @l f`), `with`, `landed` on the `{}` a load fills |
-  | `+→+` | `confirmed @l`, the option leaves, `modal @l` under a trailing word | `acknowledged`, `onCases` over a block | `action @l`, `continued @l`, `joined @l`, `expanded` |
+  | `×→×` | editors, displays, `group @l`, `inCase`, `actedOf`, `keepingEdits`, `stepped` | `introduced @l`, `supplied`, `derived`, any block beside the wire | sources (`filePicked`), derivations (`derivation @l f`), `with`, `landed` on the `{}` a load fills |
+  | `+→+` | `confirmed @l`, the option leaves, `modal @l` under a trailing word | `acknowledged`, any block beside the wire | `action @l`, `continued @l`, `joined @l`, `expanded` |
 
   Refine at `×→×` is replace **under the diagonal**: a record-input
   merge yields only what its operands own, so its fed row leaves a bare
   block only where it is `{}` (sources opening a flow), and otherwise
   rides beside the block as the merge's residual operand, the wire
   (`recordToRecord block identity`, which is `first block` under the
-  diagonal, L4): `onFields` over a block, `supplied` over a source;
-  `stepped` rides it over an emitter block
-  through `landed`, the lens whose getter is identity. The
-  variant-input merges share their output, one row from every arm, so
-  a block already stands beside the wire there (`variantToVariant block
-  identity`); `onCases` is that stage, the mirror of `onFields` under
-  the codiagonal, beneath `acknowledged` and `continued` over a leaf
+  diagonal, L4): `supplied` over a source, `derived` over a block of
+  derivations; `stepped` rides it over an emitter block through
+  `landed`, the lens whose getter is identity. The variant-input merges
+  share their output, one row from every arm, so a block already stands
+  beside the wire there: `variantToVariant block identity`, its mirror
+  under the codiagonal, is `acknowledged` and `continued` over a leaf
   closed on its input, one modal or a block of them, as `supplied` is
-  `onFields` over a source or a block of sources. A new diagonal word MUST name its cell. The `×→×`
-  replace cell has two operand kinds: the **source**, fed `{}` and
-  owning what the platform gives, and the **derivation** (`derivation @l
+  over a source or a block of sources. A new diagonal word MUST name its
+  cell. The `×→×` replace cell has two operand kinds: the **source**,
+  fed `{}` and owning what the platform gives, and the **derivation** (`derivation @l
   f`, `{ | model } → { l :: a }`, a read function owning a field). A
   block of derivations is the merge computed once per feed, released as
-  one row; `derived` is its diagonal (`onFields` in, the derived labels deleted out),
+  one row; `derived` is its diagonal (the block beside the wire in, the
+  derived labels deleted out),
   so the lines inside read the derived fields by label and nothing
   derived reaches the knot or the seed. A derivation is a **shared
   read**, never copy (L17): admitted 2026-11-25 for Diner's Statystyki,

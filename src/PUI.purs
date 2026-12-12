@@ -150,7 +150,7 @@ import Data.Profunctor.Keyed.Gathering (class Gathering)
 import Data.Profunctor.Choice (class Choice, left)
 import Data.Profunctor.Cochoice (class Cochoice)
 import Data.Profunctor.Costrong (class Costrong)
-import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, onFields, recordToRecord)
+import Data.Profunctor.Row.RecordToRecord (class RecordToRecord, recordToRecord)
 -- the words a view writes beside the leaves, re-exported so demos need the
 -- row modules only for the `.do` merges. The optics `prop`/`_case` and the adopters
 -- (`atField`/`atCase`, `toField`) are deliberately absent: every vocabulary
@@ -179,7 +179,7 @@ import Data.Profunctor.Coretaining (class Coretaining)
 import Data.Profunctor.Retaining (class Retaining)
 import Data.Profunctor.Row.VariantToRecord (class VariantToRecord, unshown)
 import Data.Lens.Variant (_case)
-import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, onCases, variantToVariant)
+import Data.Profunctor.Row.VariantToVariant (class VariantToVariant, variantToVariant)
 import Data.Profunctor.Strong (class Strong)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Traversable (for, sequence_, traverse, traverse_)
@@ -271,8 +271,8 @@ recordToRecordLeaf leaf prop = do
 -- | `cancels` fires — the cancel button — it `close`s and releases
 -- | nothing, forgetting the row; `dismissed` fires when the platform
 -- | closes it by itself (Escape, the scrim), releasing nothing.
--- | `acknowledged` drops the release (`onCases`, the case consumed) and
--- | has no cancel; `confirmed` re-emits it (`_case (Proxy @l)`). The feed's
+-- | `acknowledged` drops the release (beside the wire, the case consumed)
+-- | and has no cancel; `confirmed` re-emits it (`_case (Proxy @l)`). The feed's
 -- | **answer** is the whole of the dialog: over when it has been decided,
 -- | cancelled or dismissed and what its release started has finished, so
 -- | the emitter that opened it is withheld until then. `reports` takes
@@ -503,30 +503,30 @@ strictNumber s =
 -- | keeps the lens editor in a `looped` row, where the knot re-feeds the
 -- | field's current value and a reset lands as a feed of the whole row.
 -- |
--- | It is two stages: `onFields` over `derivation @l init` — the pure
--- | insertion, the derivation merged with the wire — and the editor under `keepingEdits
--- | @l`, the carrier's part: in a chain of such editors an upstream edit
--- | re-feeds every editor below it, which the insertion alone would
--- | re-show each init over the user's value. Consequences, accepted with
--- | the word (2026-10-17): a state the row does not show, an init typed at
--- | the row the editors above it have built (screen order in the view
--- | model's signatures), and no introducing editor under a pane — a pane
--- | is `{ | r } → { | r }`, so a field whose editor exists sometimes is
--- | model state.
+-- | It is two stages: `derivation @l init` merged with the wire
+-- | (`recordToRecord … identity`), the pure insertion, and the editor
+-- | under `keepingEdits @l`, the carrier's part: in a chain of such
+-- | editors an upstream edit re-feeds every editor below it, which the
+-- | insertion alone would re-show each init over the user's value.
+-- | Consequences, accepted with the word (2026-10-17): a state the row
+-- | does not show, an init typed at the row the editors above it have
+-- | built (screen order in the view model's signatures), and no
+-- | introducing editor under a pane — a pane is `{ | r } → { | r }`, so a
+-- | field whose editor exists sometimes is model state.
 -- |
 -- | **The square of trailing words.** `introduced` takes its label, the
 -- | editor's own, because the editor is open on the rest of its row; a
 -- | label can be read off a closed row only, which is how its three
 -- | siblings take none, and stand over any number of fields or cases:
--- | `supplied` (`onFields` over a source out of `{}`,
--- | the init no function names — the source gives it), `continued`
--- | (`onCases` over a leaf closed on its input, the mirror: an **exit**
--- | `[ | s ] → [ | b ]` after the leaf where `init :: { | b } → a` stands
--- | before the editor — the case leaving as one of the rest, the field
--- | computed from the rest) and `acknowledged` (the exit into `[]`, which
--- | no function need name: a stage typed at `[]` emits nothing, where an
--- | init out of `{}` is still a value somebody has to give — a record must
--- | be whole, an event may end).
+-- | `supplied` (a source out of `{}` beside the wire, the init no function
+-- | names — the source gives it), `continued` (a leaf closed on its input
+-- | beside the wire, the mirror: an **exit** `[ | s ] → [ | b ]` after
+-- | the leaf where `init :: { | b } → a` stands before the editor — the
+-- | case leaving as one of the rest, the field computed from the rest)
+-- | and `acknowledged` (the exit into `[]`, which no function need name: a
+-- | stage typed at `[]` emits nothing, where an init out of `{}` is still
+-- | a value somebody has to give — a record must be whole, an event may
+-- | end).
 introduced
   :: forall @l m a b r s sl bl
    . Applicative m
@@ -537,7 +537,7 @@ introduced
   => ({ | b } -> a)
   -> PUI m { | r } { | r }
   -> PUI m { | b } { | r }
-introduced init editor = onFields (derivation @l init) >>> keepingEdits @l editor
+introduced init editor = recordToRecord (derivation @l init) identity >>> keepingEdits @l editor
 
 -- | Fields **supplied**: the source it follows is fed nothing and what
 -- | it releases is put beside the row — `{ | b } → { | s + b }`, every
@@ -554,15 +554,15 @@ introduced init editor = onFields (derivation @l init) >>> keepingEdits @l edito
 -- | `RecordToRecord.do`, and such a block may stand under `supplied` as
 -- | well, each source owning its field. It takes no label: the source it
 -- | follows is closed on its output, so its fields are read off its row
--- | (the square, at `introduced`). It is `onFields` over the source fed
--- | `{}`.
+-- | (the square, at `introduced`). It is the source fed `{}`, merged with
+-- | the wire.
 supplied
   :: forall m b r s sl bl
    . Applicative m
   => OwnedRecordOutputs s b r sl bl
   => PUI m {} { | s }
   -> PUI m { | b } { | r }
-supplied leaf = onFields (lcmap (const {}) leaf)
+supplied leaf = recordToRecord (lcmap (const {}) leaf) identity
 
 -- | An editor that **keeps the user's value of field `l`** across feeds
 -- | that bring nothing new for it: a feed whose `l` equals the last fed
@@ -1453,8 +1453,9 @@ derivation f = toField @l (lcmap f identity)
 -- | fields are computed at each feed and put beside the row for the
 -- | lines inside, which read them by label like any field, and taken off
 -- | again on the way out, so nothing derived reaches the knot or the
--- | seed. `onFields` in, the lines, the derived labels deleted out — refinement at
--- | `×→×` as re-presentation under the diagonal. Laws: **computed at the
+-- | seed. The block merged with the wire in, the lines, the derived labels
+-- | deleted out — refinement at `×→×` as re-presentation under the
+-- | diagonal. Laws: **computed at the
 -- | feed** — every feed reaches the lines with the block's fields as
 -- | they are then, in one row; **the row leaves** — what the lines
 -- | release, a feed answered or an edit, leaves without them. A station
@@ -1467,7 +1468,7 @@ derived
   => PUI m { | r } { | d }
   -> PUI m { | v } { | v }
   -> PUI m { | r } { | r }
-derived block inner = rmap forget (onFields block >>> inner)
+derived block inner = rmap forget (recordToRecord block identity >>> inner)
   where
   forget :: { | v } -> { | r }
   forget v = unsafeCoerce (foldl (\row l -> unsafeDelete l row :: { | v }) v (rowLabels (Proxy @dl)))
@@ -1810,16 +1811,16 @@ modalOver modal content = toCase @l $ atCase @l $ modal
 -- | read off its row (the square, at `introduced`) — one modal's, or a
 -- | `VariantToVariant.do` block's, each modal owning its case (`(
 -- | VariantToVariant.do { modal @"Station offline" $ …; modal @"Station
--- | under maintenance" $ … } ) # acknowledged`, weather). It is `onCases`
--- | over the leaf with its exit into `[]`: `silent`, placed by `rmap
--- | case_`.
+-- | under maintenance" $ … } ) # acknowledged`, weather). It is the leaf
+-- | with its exit into `[]` (`silent`, placed by `rmap case_`), merged
+-- | with the wire.
 acknowledged
   :: forall m b v s x sl bl
    . Applicative m
   => OwnedVariantInputs s b v sl bl
   => PUI m [ | s ] x
   -> PUI m [ | v ] [ | b ]
-acknowledged leaf = onCases $ leaf >>> rmap case_ silent
+acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
 
 -- | A case **continued**: the leaf it follows is handed its cases, and
 -- | what the leaf releases leaves as the case `exit` names among the
@@ -1836,8 +1837,8 @@ acknowledged leaf = onCases $ leaf >>> rmap case_ silent
 -- | exactly the cases the stages after it handle. Closing a modal any
 -- | other way than its "OK" releases nothing, so nothing goes on. It takes
 -- | no label, like `acknowledged`: the leaf it follows is closed on its
--- | input (the square, at `introduced`). It is `onCases` over the leaf
--- | with `exit` after it.
+-- | input (the square, at `introduced`). It is the leaf with `exit` after
+-- | it, merged with the wire.
 continued
   :: forall m b v s sl bl
    . Applicative m
@@ -1845,7 +1846,7 @@ continued
   => ([ | s ] -> [ | b ])
   -> PUI m [ | s ] [ | s ]
   -> PUI m [ | v ] [ | b ]
-continued exit leaf = onCases $ rmap exit leaf
+continued exit leaf = variantToVariant (rmap exit leaf) identity
 
 -- | The carrier's **silent component**: fed anything, emitting nothing —
 -- | the one stage into `[]`, the variant with no case, and the point's

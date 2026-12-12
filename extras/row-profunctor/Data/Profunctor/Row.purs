@@ -79,9 +79,8 @@
 -- | ```
 -- |
 -- | This is **every function the four shape modules export** beside their
--- | merge, its `do` sugar and the diagonal introducers `onFields`/`onCases`
--- | (the bracketed focus optics are the ecosystem's, below), and each
--- | empty cell is a fact:
+-- | merge and its `do` sugar (the bracketed focus optics are the
+-- | ecosystem's, below), and each empty cell is a fact:
 -- |
 -- |   * **focus** — the pure shapes' strength optic at one label (`Lens`,
 -- |     `Prism`), the one column no shape module exports: the ecosystem's
@@ -331,14 +330,14 @@
 -- | the algebra offers two operations, and they relate to this order
 -- | differently:
 -- |
--- |   * **Composition refines.** `>>>` along a diagonal, over the words
--- |     the shape modules export, is monotone in definiteness: a focus
--- |     (`prop`, `_case`) keeps it, an introducer raises it —
--- |     `onFields` adds the fields a block computes to the row, `onCases`
--- |     eliminates the cases a block handles from it, the same move read
--- |     in the two row forms. Nothing
--- |     here lowers it: dropping a field or admitting a case is a free
--- |     map (`lcmap`/`rmap` of a row function), no component.
+-- |   * **Composition refines.** `>>>` along a diagonal, over the stages
+-- |     that pass the row, is monotone in definiteness: a focus (`prop`,
+-- |     `_case`) keeps it, a block merged with the wire raises it —
+-- |     `recordToRecord block identity` adds the fields the block computes
+-- |     to the row, `variantToVariant block identity` eliminates the cases
+-- |     the block handles from it, the same move read in the two row
+-- |     forms. Nothing here lowers it: dropping a field or admitting a case
+-- |     is a free map (`lcmap`/`rmap` of a row function), no component.
 -- |   * **A merge re-presents.** The pairing at a record input yields a
 -- |     record of whatever its operands produce from the shared row; the
 -- |     copairing at a variant input yields a variant of whatever its arms
@@ -349,11 +348,11 @@
 -- | from every arm, so a bare variant-input merge loses nothing. A
 -- | pairing's output is owned, so a bare record-input merge yields the
 -- | owned labels and not the fed row; the row rides beside such a block
--- | only as the merge's residual operand — the block merged with the
--- | wire, which is `Strong`'s `first` under the diagonal. `onFields` is
--- | exactly that, and refinement at
--- | `×→×` is re-presentation beside the wire. On the mixed shapes neither operation has a
--- | reading: an arrow between the row forms is a replacement by kind.
+-- | only as the merge's residual operand, `recordToRecord block
+-- | identity`, which is `Strong`'s `first` under the diagonal: refinement
+-- | at `×→×` is re-presentation beside the wire. On the mixed shapes
+-- | neither operation has a reading: an arrow between the row forms is a
+-- | replacement by kind.
 -- |
 -- | ## The shared floor
 -- |

@@ -14,14 +14,18 @@
 -- |     r)`, and with nothing left to carry `≈ f`, so `identity` is the
 -- |     merge's unit without the class naming one.
 -- |
--- | The one word this module adds is that strength at row granularity,
--- | `onFields`. The rest of the shape
--- | lives where it is not this shape's to coin: the strength at one label
--- | is the ecosystem's lens `Data.Lens.Record.prop`; the co-strength
--- | `Costrong` ties the knot, which at this shape is the carrier's
--- | whole-row `looped`; the one-sided halves `atField`/`toField` and
--- | `settled` are on the floor (`Data.Profunctor.Row`), where `prop
--- | (Proxy @l) = toField @l <<< atField @l` at the closed singleton.
+-- | The strength at row granularity needs no word of its own: it is the
+-- | merge written with the wire, `recordToRecord block identity`, the
+-- | fields the block computes from the row put beside it (a feed of `r`
+-- | the block answers with `d` releases `Record.union d r`; a field the
+-- | row already has is a compile error), under `PUI.introduced`,
+-- | `supplied` and `derived`. The rest of the shape lives where it is not
+-- | this shape's to coin: the strength at one label is the ecosystem's
+-- | lens `Data.Lens.Record.prop`; the co-strength `Costrong` ties the
+-- | knot, which at this shape is the carrier's whole-row `looped`; the
+-- | one-sided halves `atField`/`toField` and `settled` are on the floor
+-- | (`Data.Profunctor.Row`), where `prop (Proxy @l) = toField @l <<<
+-- | atField @l` at the closed singleton.
 -- |
 -- | ## What the shape models
 -- |
@@ -140,11 +144,10 @@ module Data.Profunctor.Row.RecordToRecord
   , recordToRecord
   , bind
   , discard
-  , onFields
   )
   where
 
-import Control.Category (class Category, identity)
+import Control.Category (class Category)
 import Data.Profunctor (class Profunctor)
 import Data.Profunctor.Row (class OwnedRecordOutputs, class SharedRecordInputs)
 import Data.Unit (Unit, unit)
@@ -177,16 +180,3 @@ discard
   -> (Unit -> p { | i2 } { | o2 })
   -> p { | i } { | o }
 discard first cont = bind first (\_ -> cont unit)
-
--- | The strength at row granularity: the fields a **block** computes from
--- | the row put beside it, the row **plus the block's fields** leaving —
--- | the block merged with the wire. A field the row already has is a
--- | compile error. Law: a feed of `r` the block answers with `d` releases
--- | `Record.union d r`.
-onFields
-  :: forall p d r v dl rl
-   . RecordToRecord p
-  => OwnedRecordOutputs d r v dl rl
-  => p { | r } { | d }
-  -> p { | r } { | v }
-onFields block = recordToRecord block identity

@@ -21,7 +21,7 @@
 -- | maps `{}` into `[]` — so its unit is the carrier's silent component
 -- | (below), named by no class. The one word this module adds is
 -- | `joined`, the record strength at this shape: `Strong`'s `first` under
--- | the diagonal, as `RecordToRecord.onFields` is, the fed row riding
+-- | the diagonal, as `recordToRecord f identity` is, the fed row riding
 -- | beside the emitter into its case. The co-strength `Coresolving` and
 -- | the optics `Data.Lens.Shutter`/`Coshutter` mention no row and live
 -- | outside; a row form of either is deliberately absent
