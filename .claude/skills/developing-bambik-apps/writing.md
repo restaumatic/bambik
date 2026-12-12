@@ -47,7 +47,10 @@ whichever twin matches your design system.
 - **pane** — a component that exists only while the model is in one
   case (`# provided @"bookable" bookingState`).
 - **ocular** — a wrapper that shows content and changes no data: an
-  element, a surface, typography (`card`, `headline4`, `div`).
+  element, a surface, typography (`card`, `headline4`, `div`), around a
+  component typed at rows. A container with one role takes only that
+  shape: `cardActions`, `menu` and `dialog` hold emitters, `chipSet` and
+  `fieldset` editors.
 - **copy function** — a pure function in the view model module from the
   row to the words on screen (`countLine`).
 - **view model module** — the module beside the view holding the seed
@@ -390,8 +393,11 @@ line of its own (photo-gallery).
   **Structure that varies with the data** is `dynamic`, which rebuilds
   per value, with `each` for a constant list built once
   (markdown-previewer).
-- **Editing in place and joint choice** are one word, `acted @"id"`:
-  the whole array comes back once every element has answered — at once
+- **Editing in place and joint choice** are one word, `acted @"id"`,
+  written `actedAt @"id" @"Guests"` inside a container, which wraps the
+  row holding the array and never the array itself (`list $ listItem
+  (…) # actedAt @"name" @"Guests"`, potluck): the whole array comes back
+  once every element has answered — at once
   for editors, after every choice for selectors still unpicked. An
   element cannot change its own key; add, remove and reorder are
   sibling stages over the enclosing model.

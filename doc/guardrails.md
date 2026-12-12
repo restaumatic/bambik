@@ -119,11 +119,27 @@ where it started none.
   option it shows, so it is an editor — a `×→+` picker plus a completing
   stage misread a stored value as an occurrence (2026-09-26); its
   `…Unpicked` and `…Optional` siblings share a view model and differ in
-  behaviour, which is why they are two words. **Decorators** and oculars
-  are outside the rule: `clWhen`/`attrWith` read the row to style the
-  element just built and keep whatever shape they decorate. A bare
+  behaviour, which is why they are two words. **Decorators** are outside
+  the rule: `clWhen`/`attrWith` read the row to style the element just
+  built and keep whatever shape they decorate. A bare
   `i`/`a`/`Maybe a` side on an exported word is a violation (HTML's
   scalar `radioButton`, 2026-09-23; `dynamic`, fed the row).
+- **An ocular is typed at rows**, and here the type does enforce the
+  table: `Ocular p` is `p a b -> p a b` for every record or variant
+  `a`, `b` (`RowShaped`, a named compile error elsewhere), and a
+  container whose content has one role is the ocular of that shape
+  (`PresentationOcular` for `chipSet` and `fieldset`,
+  `InteractionOcular` for `cardActions`, `dialog`, `menu`), so buttons
+  in a form's field container do not compile. A wrapper at any type is a
+  `Decoration` (`el`, `cl`, `attr`): what a design system builds its
+  leaves from, at a `String` before the label, and never exports. A
+  keyed collection is wrapped once a container has made it a row again
+  (`list $ item # actedAt @k @l`), its elements one by one (`listItem`).
+  Admission is a law, stated in `PUI`'s
+  header and tested at all four merges: an ocular slides past each
+  shape's merge beside an operand that builds nothing, `ocular (merge w
+  v) = merge (ocular w) v` (with `v = identity` on the diagonals, the
+  strength law); a decorator that observes the flow fails it.
 - The four shapes are the four arrows of an application's **cycle**, and
   the rows between them are named by it — model, view model, view event,
   model event ([CLAUDE.md](../CLAUDE.md), *Core Type*). Documentation
