@@ -31,7 +31,6 @@ to generate this file without the comments in this block.
   , "ordered-collections"
   , "prelude"
   , "profunctor"
-  , "profunctor-lenses"
   , "qualified-do"
   , "random"
   , "record"
@@ -42,6 +41,8 @@ to generate this file without the comments in this block.
   , "unsafe-coerce"
   , "variant"
   ]
+  -- the tests' own: the lens family at `(->)`, beside extras/lenses
+  # [ "profunctor-lenses" ]
 , packages = ./packages.dhall
 , sources =
   [ "src/**/*.purs"

@@ -3,15 +3,19 @@
 -- | other case passing through. Not a new optic — a `Prism` built from the
 -- | variant's own `inj` and `on` — but the module `profunctor-lenses`
 -- | would hold had it a `Variant` dependency, written in stock syntax and
--- | liftable unchanged; hence the `extras/lenses` root.
+-- | liftable unchanged; hence the `extras/lenses` root. Its type is
+-- | `Data.Lens.Prism`'s spelled out over `Choice`, so it is that prism to
+-- | every lens-family consumer while needing only `profunctor`.
 module Data.Lens.Variant
   ( _case
   )
   where
 
+import Control.Category (identity)
 import Control.Semigroupoid ((<<<))
-import Data.Either (Either(..))
-import Data.Lens.Prism (Prism, prism)
+import Data.Either (Either(..), either)
+import Data.Profunctor (dimap)
+import Data.Profunctor.Choice (class Choice, right)
 import Data.Symbol (class IsSymbol)
 import Data.Variant (Variant, inj, on)
 import Prim.Row as Row
@@ -32,8 +36,8 @@ _case
   => Row.Cons l a r r1
   => Row.Cons l b r r2
   => Proxy l
-  -> Prism (Variant r1) (Variant r2) a b
-_case l = prism (inj l) (on l Right (Left <<< background))
+  -> (forall p. Choice p => p a b -> p (Variant r1) (Variant r2))
+_case l = dimap (on l Right (Left <<< background)) (either identity (inj l)) <<< right
   where
   -- a background value is one of `r2`'s cases other than `l`, which
   -- `Cons l b r r2` states; `expand` would say the same under a

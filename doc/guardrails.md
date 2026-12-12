@@ -351,11 +351,15 @@ where it started none.
   the diagonal strengths carry no state of their own, and no ecosystem
   optic runs on the carrier: a `Lens`, `Prism` or affine traversal
   applied to a `PUI` is a type error (no `Strong (PUI m)`, no `Choice
-  (PUI m)`), and an instance of either MUST NOT be added back. Checkable
-  form: `grep -rEn "^import Data\.(Lens|Profunctor\.(Strong|Choice))\b"
-  src/ demo/ extras/*/Data/Profunctor/` is empty; the ecosystem optics
-  stay below the UI, on plain functions (extras/lenses and the tests at
-  `(->)`).
+  (PUI m)`), and an instance of either MUST NOT be added back. Nor does
+  anything an application compiles depend on the optics ecosystem:
+  `profunctor-lenses` is the tests' dependency only, outside the
+  library's list, and extras/lenses builds `_case` over `Choice` alone.
+  Checkable forms: `grep -rEn "^import Data\.Profunctor\.(Strong|Choice)\b"
+  src/ demo/ extras/*/Data/Profunctor/` is empty, and `npm run
+  check-optics-free` compiles src/, extras/*/Data/ and every demo
+  without `profunctor-lenses`. The ecosystem optics stay below the UI,
+  on plain functions, in the tests at `(->)`.
   The mixed shapes have no residual operand a component can be:
   `retain f` is the `+→×` merge of `f` and a bystander (known to the
   merge, never heard from), `×→+` has none, and the wire MUST NOT be
@@ -652,7 +656,8 @@ Three floors, each greppable:
 - **Algebra layer** (`PUI`, `Data.Profunctor.Row.*`,
   `Data.Profunctor.Keyed.*`, the optics) — the **only** importer of the
   ecosystem's `Data.Profunctor` and its `.Costrong`/`.Cochoice`
-  siblings (never `.Strong`/`.Choice`, L4); the instances live here, so it is forced. `PUI.Web`, the web
+  siblings (`PUI` and the row and keyed
+  modules never `.Strong`/`.Choice`, L4); the instances live here, so it is forced. `PUI.Web`, the web
   carrier, sits with it for its internals and may import the ecosystem's
   `Data.Profunctor` for the few reshapings it writes bare.
 - **Vocabulary layer** (the design-system modules, `PUI.Web.HTML`,

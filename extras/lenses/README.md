@@ -10,6 +10,12 @@ existing optic, `Data.Lens.Variant`, the variant counterpart of
 `Data.Lens.Record`: `_case (Proxy @l)` is the `Prism` onto one case as
 `prop (Proxy @l)` is the `Lens` onto one field.
 
+None of it imports `profunctor-lenses`: each type is spelled out over
+its generating class, `_case`'s too (`Data.Lens.Prism`'s `Prism`, over
+`Choice`), so the package compiles on `profunctor` alone and its optics
+are the lens family's to every consumer that has it. Only the tests use
+`profunctor-lenses` itself.
+
 Nothing here mentions `PUI`, a row, or a carrier. Every optic is
 `p a b -> p s t` quantified over its generating class. The row layer
 has the pure shapes' optics at one label only, and writes them over its
