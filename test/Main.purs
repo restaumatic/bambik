@@ -17,10 +17,10 @@ import Data.Lens.Reel (reel)
 import Data.Lens.Shutter (shutter)
 import Data.Profunctor.Coresolving (coresolve)
 import Data.Profunctor.Coretaining (coretain)
-import Data.Tuple (Tuple(..), fst)
+import Data.Tuple (Tuple(..))
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
-import Data.Profunctor.Row (atCase, atField, copaired, focusCase, focusField, joined, ownedCases, recordToRecord, toCase, toField, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (atCase, atField, copaired, focusCase, focusField, joined, ownedCases, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
 import Data.Profunctor.Keyed.Gathering (gathering)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Retaining (retain)
@@ -30,7 +30,7 @@ import Effect.Aff (Aff, delay, launchAff_)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import Test.Observing (fromHandles, handles)
+import Test.Observing (Handles, fromHandles, handles)
 import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
@@ -45,7 +45,8 @@ assertEqual msg expected actual =
     void $ throw (msg <> ": expected " <> show expected <> " but got " <> show actual)
 
 -- The diagonal strengths at `Tuple`/`Either`, which `PUI` has no instance
--- for: each is its merge with the wire as the residual operand, the
+-- for, kept for the co-strengths' retraction laws, which are stated at
+-- them: each is its merge with the wire as the residual operand, the
 -- component boxed into one field (case) and the bystander into another.
 firstBeside :: forall a b c. PUI Effect a b -> PUI Effect (Tuple a c) (Tuple b c)
 firstBeside f = dimap (\(Tuple a c) -> { focus: a, rest: c }) (\r -> Tuple r.focus r.rest) $ recordToRecord
@@ -173,6 +174,91 @@ displayProbe builds roster = fromHandles do
         Ref.read propR >>= traverse_ (_ $ i)
     , fromUser: \prop -> Ref.write (Just prop) propR
     }
+
+-- One placement of an ocular for the admission law: what the merge
+-- emitted, shown, and how many times the ocular counted. The second
+-- operand `v` is a probe too, so it builds nothing: a faceless operand.
+type Placement = { outs :: Ref.Ref (Array String), n :: Ref.Ref Int }
+
+type Placements = { inside :: Placement, outside :: Placement }
+
+type Ocularity = forall a b. Ref.Ref Int -> PUI Effect a b -> PUI Effect a b
+
+type Prop e = Ref.Ref (Maybe (e -> Effect Unit))
+
+placed
+  :: forall i o e f
+   . Show o
+  => (Ref.Ref Int -> Prop e -> Prop f -> PUI Effect i o)
+  -> (Handles i o -> Prop e -> Prop f -> Effect Unit)
+  -> Effect Placement
+placed build script = do
+  n <- Ref.new 0
+  wProp <- Ref.new Nothing
+  vProp <- Ref.new Nothing
+  outs <- Ref.new []
+  m <- handles (build n wProp vProp)
+  m.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
+  script m wProp vProp
+  pure { outs, n }
+
+observedAt :: Placement -> Effect { os :: Array String, n :: Int }
+observedAt p = { os: _, n: _ } <$> Ref.read p.outs <*> Ref.read p.n
+
+-- ocular (merge w v) against merge (ocular w) v, at one merge.
+placements
+  :: forall i o e f
+   . Show o
+  => Ocularity
+  -> ((forall a b. PUI Effect a b -> PUI Effect a b) -> Prop e -> Prop f -> PUI Effect i o)
+  -> (Handles i o -> Prop e -> Prop f -> Effect Unit)
+  -> Effect Placements
+placements o merged script = do
+  inside <- placed (\n w v -> merged (o n) w v) script
+  outside <- placed (\n w v -> o n (merged identity w v)) script
+  pure { inside, outside }
+
+type Shown = Variant (s :: String, t :: Boolean)
+
+-- ×→×: w's emission before v is heard is what the record gate withholds.
+presentationPlacements :: Ocularity -> Effect Placements
+presentationPlacements o = placements o
+  (\inner w v -> recordToRecord (inner (probe w :: PUI Effect { n :: Int } { s :: String })) (probe v :: PUI Effect { n :: Int } { t :: Boolean }))
+  \m w v -> do
+    m.toUser { n: 1 }
+    fire w { s: "a" }
+    fire w { s: "b" }
+    fire v { t: true }
+
+-- ×→+: v's cases are what the merge passes by w.
+interactionPlacements :: Ocularity -> Effect Placements
+interactionPlacements o = placements o
+  (\inner w v -> recordToVariant (inner (probe w :: PUI Effect { n :: Int } Shown)) (probe v :: PUI Effect { n :: Int } Shown))
+  \m w v -> do
+    m.toUser { n: 1 }
+    fire w (inj (Proxy @"s") "a")
+    fire v (inj (Proxy @"t") true)
+    fire w (inj (Proxy @"s") "b")
+
+-- +→+: likewise, v owning its own case of the input.
+interpretationPlacements :: Ocularity -> Effect Placements
+interpretationPlacements o = placements o
+  (\inner w v -> variantToVariant (inner (probe w :: PUI Effect (Variant (n :: Int)) Shown)) (probe v :: PUI Effect (Variant (m :: Int)) Shown))
+  \m w v -> do
+    m.toUser (inj (Proxy @"m") 1)
+    fire w (inj (Proxy @"s") "a")
+    fire v (inj (Proxy @"t") true)
+    fire w (inj (Proxy @"s") "b")
+
+-- +→×: w's emissions before v is heard are what the record gate
+-- withholds, the last of them kept.
+transitionPlacements :: Ocularity -> Effect Placements
+transitionPlacements o = placements o
+  (\inner w v -> variantToRecord (inner (probe w :: PUI Effect (Variant (n :: Int)) { s :: String })) (probe v :: PUI Effect (Variant (m :: Int)) { t :: Boolean }))
+  \_ w v -> do
+    fire w { s: "a" }
+    fire w { s: "b" }
+    fire v { t: true }
 
 fireElem :: forall i o. Ref.Ref (Array (ElemHandle i o)) -> Int -> o -> Effect Unit
 fireElem roster n o = do
@@ -812,38 +898,7 @@ main = do
     fire p2Prop (.err "e")
     Ref.read outs >>= assertEqual "+→+ dispatch: outputs may overlap, both exit" [ .ok 1, .err "e" ]
 
-  -- == The diagonal strengths as merges beside the wire, tested directly, ==
-  -- == and the retraction laws that hold outright (the ungated + channel). ==
-
-  -- first (the record merge beside the wire): emissions are withheld
-  -- until a first input pairs them
-  -- (the gating principle all stateful instances share); thereafter each
-  -- emission is paired with the retained pair state.
-  do
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array (Tuple String Boolean))
-    m <- handles (firstBeside (probe gProp :: PUI Effect Int String))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    fire gProp "early"
-    Ref.read outs >>= assertEqual "first: emission withheld before pair state" []
-    m.toUser (Tuple 1 true)
-    fire gProp "b"
-    Ref.read outs >>= assertEqual "first: emission paired with retained state" [ Tuple "b" true ]
-
-  -- left (the variant merge beside the wire): Left feeds the UI component, Right passes through (after
-  -- registration), UI component emissions exit as Left.
-  do
-    ins <- Ref.new ([] :: Array Int)
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array (Either String Boolean))
-    m <- handles (leftBeside (probeIO ins gProp :: PUI Effect Int String))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (Left 1)
-    Ref.read ins >>= assertEqual "left: Left feeds the UI component" [ 1 ]
-    m.toUser (Right true)
-    Ref.read outs >>= assertEqual "left: Right passes through" [ Right true ]
-    fire gProp "b"
-    Ref.read outs >>= assertEqual "left: UI component emission exits as Left" [ Right true, Left "b" ]
+  -- == The retraction laws that hold outright (the ungated + channel). ==
 
   -- Retraction law, the + channel: unleft (left g) = g — the + channel
   -- tied back shut is the identity on g, and (unlike the gated × channel)
@@ -1477,26 +1532,26 @@ main = do
   -- == equivalence, and the gated merges break interchange — ==
   -- == one-directionally. ==
 
-  -- The strength law `lmap fst = rmap fst <<< first`, the strength being
-  -- the merge beside the wire (`firstBeside`) — the gated side DROPS a
+  -- The merge beside the wire against the bare operand: `rmap _.s
+  -- (recordToRecord w identity)` and `rmap _.s w` — the gated side DROPS a
   -- pre-feed emission (a permanent prefix difference, not a delay); the
   -- residuals after priming agree.
   do
     lProp <- Ref.new Nothing
     outsL <- Ref.new ([] :: Array String)
-    l <- handles (lcmap (fst :: Tuple Int Boolean -> Int) (probe lProp :: PUI Effect Int String))
+    l <- handles (rmap _.s (probe lProp :: PUI Effect { n :: Int } { s :: String }))
     l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
     rProp <- Ref.new Nothing
     outsR <- Ref.new ([] :: Array String)
-    r <- handles (rmap fst (firstBeside (probe rProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
+    r <- handles (rmap _.s (recordToRecord (probe rProp :: PUI Effect { n :: Int } { s :: String }) identity))
     r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
-    fire lProp "early" *> fire rProp "early"
-    Ref.read outsL >>= assertEqual "strength deviation: lmap fst passes the pre-feed emission" [ "early" ]
-    Ref.read outsR >>= assertEqual "strength deviation: the gated side drops it — a prefix, not a delay" []
-    l.toUser (Tuple 1 true) *> r.toUser (Tuple 1 true)
-    fire lProp "b" *> fire rProp "b"
-    Ref.read outsL >>= assertEqual "strength deviation: primed residuals agree (ungated side)" [ "early", "b" ]
-    Ref.read outsR >>= assertEqual "strength deviation: primed residuals agree (gated side)" [ "b" ]
+    fire lProp { s: "early" } *> fire rProp { s: "early" }
+    Ref.read outsL >>= assertEqual "merge deviation: the bare operand passes the pre-feed emission" [ "early" ]
+    Ref.read outsR >>= assertEqual "merge deviation: the gated side drops it — a prefix, not a delay" []
+    l.toUser { n: 1 } *> r.toUser { n: 1 }
+    fire lProp { s: "b" } *> fire rProp { s: "b" }
+    Ref.read outsL >>= assertEqual "merge deviation: primed residuals agree (ungated side)" [ "early", "b" ]
+    Ref.read outsR >>= assertEqual "merge deviation: primed residuals agree (gated side)" [ "b" ]
 
   -- Interchange: (f ⊗ g) >>> (h ⊗ k) vs (f >>> h) ⊗ (g >>> k) — the
   -- merged-first side synchronizes at the middle gate, so it fails on the
@@ -1758,12 +1813,12 @@ main = do
         gProp <- Ref.new Nothing
         m <- handles (p gProp >>> probeIO qIns qProp)
         m.fromUser \_ -> pure unit
-        fire gProp "early"
-        m.toUser (Tuple 1 true)
-        fire gProp "b"
+        fire gProp { s: "early" }
+        m.toUser { n: 1 }
+        fire gProp { s: "b" }
         Ref.read qIns
-      gated gProp = rmap fst (firstBeside (probe gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean))
-      ungated gProp = lcmap (fst :: Tuple Int Boolean -> Int) (probe gProp :: PUI Effect Int String)
+      gated gProp = rmap _.s (recordToRecord (probe gProp :: PUI Effect { n :: Int } { s :: String }) identity)
+      ungated gProp = rmap _.s (probe gProp :: PUI Effect { n :: Int } { s :: String })
     lower <- run gated
     upper <- run ungated
     assertEqual "monotonicity of >>>: p ⊑ p' ⇒ p >>> q ⊑ p' >>> q" true (isSubsequence lower upper)
@@ -1956,63 +2011,33 @@ main = do
       [ { k: "b", v: 20 } ] oneStage.q1Ins
     assertEqual "acted laxity: the boundary agrees" oneStage.os twoStage.os
 
-  -- == The Ocular admission law (PUI's header): ocular (first w) = first ==
-  -- == (ocular w) for a node-wrapping ocular; a capturing decorator breaks ==
-  -- == it before priming. ==
-  -- (The two placements instantiate the ocular at different types — inside
-  -- the gate at `Int → String`, outside at the pairs — so each side builds
-  -- its own from the shared counter rather than sharing one polymorphic
-  -- argument, which a let-bound parameter cannot be.)
+  -- == The ocular admission law (PUI's header): ocular (merge w v) = ==
+  -- == merge (ocular w) v for a faceless v, at each shape's merge. A ==
+  -- == node-wrapping ocular passes all four; a capturing decorator, ==
+  -- == which sees inside what the gate withholds and outside what v ==
+  -- == emits, breaks each. ==
   do
     let
-      script m gProp = do
-        fire gProp "early"
-        m.toUser (Tuple 1 true)
-        fire gProp "x"
-    inside <- do
-      builds <- Ref.new 0
-      gProp <- Ref.new Nothing
-      outs <- Ref.new ([] :: Array (Tuple String Boolean))
-      m <- handles (firstBeside (wrappingOcular builds (probe gProp :: PUI Effect Int String)) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean))
-      m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-      script m gProp
-      os <- Ref.read outs
-      n <- Ref.read builds
-      pure { os, n }
-    outside <- do
-      builds <- Ref.new 0
-      gProp <- Ref.new Nothing
-      outs <- Ref.new ([] :: Array (Tuple String Boolean))
-      m <- handles (wrappingOcular builds (firstBeside (probe gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
-      m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-      script m gProp
-      os <- Ref.read outs
-      n <- Ref.read builds
-      pure { os, n }
-    assertEqual "ocular admission: ocular (first w) = first (ocular w) — streams and builds agree" inside outside
-    assertEqual "ocular admission: the script's stream" { os: [ Tuple "x" true ], n: 1 } inside
-  do
-    let
-      script m gProp = do
-        fire gProp "early"
-        m.toUser (Tuple 1 true)
-        fire gProp "x"
-    inside <- do
-      seen <- Ref.new 0
-      gProp <- Ref.new Nothing
-      m <- handles (firstBeside (capturingDecorator seen (probe gProp :: PUI Effect Int String)) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean))
-      m.fromUser \_ -> pure unit
-      script m gProp
-      Ref.read seen
-    outside <- do
-      seen <- Ref.new 0
-      gProp <- Ref.new Nothing
-      m <- handles (capturingDecorator seen (firstBeside (probe gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
-      m.fromUser \_ -> pure unit
-      script m gProp
-      Ref.read seen
-    assertEqual "capturing decorator: inside the gate it sees the dropped emission too" 2 inside
-    assertEqual "capturing decorator: outside the gate it does not — the admission law fails, so it is not an ocular" 1 outside
+      admitted shape expected ps = do
+        inside <- observedAt ps.inside
+        outside <- observedAt ps.outside
+        assertEqual ("ocular admission at " <> shape <> ": streams and builds agree") inside outside
+        assertEqual ("ocular admission at " <> shape <> ": the stream") { os: expected, n: 1 } inside
+      refused shape ps = do
+        inside <- observedAt ps.inside
+        outside <- observedAt ps.outside
+        when (inside.n == outside.n) $ void $ throw
+          ("capturing decorator at " <> shape <> ": inside and outside the merge it should count differently, counted "
+            <> show inside.n <> " both times")
+      cases = [ show (inj (Proxy @"s") "a" :: Shown), show (inj (Proxy @"t") true :: Shown), show (inj (Proxy @"s") "b" :: Shown) ]
+    presentationPlacements wrappingOcular >>= admitted "×→×" [ show { s: "b", t: true } ]
+    interactionPlacements wrappingOcular >>= admitted "×→+" cases
+    interpretationPlacements wrappingOcular >>= admitted "+→+" cases
+    transitionPlacements wrappingOcular >>= admitted "+→×" [ show { s: "b", t: true } ]
+    presentationPlacements capturingDecorator >>= refused "×→×"
+    interactionPlacements capturingDecorator >>= refused "×→+"
+    interpretationPlacements capturingDecorator >>= refused "+→+"
+    transitionPlacements capturingDecorator >>= refused "+→×"
 
   -- announce's naturality: rmap f (announce a) = announce (f a).
   do

@@ -150,7 +150,7 @@ import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (gestures, integral, numeral, Decoration, PUI(..), gatheredOf, Ocular, static, optionLeaf, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (gestures, integral, numeral, Decoration, PUI(..), gatheredOf, InteractionOcular, Ocular, PresentationOcular, static, optionLeaf, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, table, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, removeAttribute, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
@@ -1298,7 +1298,7 @@ card content =
 
 -- | The card's **action row**: the buttons belonging to the card, side by
 -- | side at their natural width instead of stretched down its column.
-cardActions :: Ocular (PUI Web)
+cardActions :: InteractionOcular (PUI Web)
 cardActions = div >>> cl "mdc-card__actions"
 
 -- | A **labelled model group**: `group @l w` renders `w` on a `card` headed
@@ -1341,7 +1341,7 @@ group w = PUI do
 -- | and the decision both dismisses the dialog and travels on. So put only
 -- | deciding controls at the end of its content — something that reports
 -- | without the user deciding would dismiss the dialog as it opens.
-dialog :: String -> Ocular (PUI Web)
+dialog :: String -> InteractionOcular (PUI Web)
 dialog title content = PUI do
   titleId <- liftEffect uniqueId
   contentId <- liftEffect uniqueId
@@ -1516,7 +1516,7 @@ banner content =
 -- | A **menu**: a labelled button that opens a short list of `menuItem`
 -- | actions and closes again when one is picked. For actions; for choosing
 -- | a value the model keeps, use `select`.
-menu :: String -> Ocular (PUI Web)
+menu :: String -> InteractionOcular (PUI Web)
 menu anchorCaption content = div >>> cl "mdc-menu-surface--anchor" >>> "style" := "display: inline-block;" $ PUI do
   chrome $ el "button" >>> cl "mdc-button" >>> cl "mdc-button--outlined" >>> "aria-label" := anchorCaption $ Semigroupoid.do
     static (span >>> cl "mdc-button__ripple")
@@ -1532,7 +1532,7 @@ menu anchorCaption content = div >>> cl "mdc-menu-surface--anchor" >>> "style" :
 
 -- | The wrapping row a group of `filterChip`s sits in — chips are a set,
 -- | never a lone control.
-chipSet :: Ocular (PUI Web)
+chipSet :: PresentationOcular (PUI Web)
 chipSet content =
   div >>> cl "mdc-chip-set" >>> cl "mdc-chip-set--filter" >>> "role" := "grid" $ content
 

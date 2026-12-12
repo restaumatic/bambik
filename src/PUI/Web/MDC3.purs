@@ -170,7 +170,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (gestures, integral, static, PUI(..), gatheredOf, numeral, Ocular, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (gestures, integral, static, PUI(..), gatheredOf, numeral, InteractionOcular, Ocular, PresentationOcular, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, table, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
@@ -1111,7 +1111,7 @@ cardCss = """
 
 -- | The card's **action row**: the buttons belonging to the card, side by
 -- | side at their natural width instead of stretched down its column.
-cardActions :: Ocular (PUI Web)
+cardActions :: InteractionOcular (PUI Web)
 cardActions = div >>> "style" := "display: flex; gap: 8px; align-items: center;"
 
 -- | A **labelled model group** — see `PUI.Web.MDC2.group` for the
@@ -1141,7 +1141,7 @@ group w = PUI do
 -- | and the decision both dismisses the dialog and travels on. So put only
 -- | deciding controls at the end of its content — something that reports
 -- | without the user deciding would dismiss the dialog as it opens.
-dialog :: String -> Ocular (PUI Web)
+dialog :: String -> InteractionOcular (PUI Web)
 dialog title content =
   el "md-dialog" >>> init pure showDialog closeDialog $ PUI do
     chrome (div >>> "slot" := "headline" $ staticText title)
@@ -1249,7 +1249,7 @@ snackbarCss = """
 -- | A **menu**: a labelled button that opens a short list of `menuItem`
 -- | actions and closes again when one is picked. For actions; for choosing
 -- | a value the model keeps, use `select`.
-menu :: String -> Ocular (PUI Web)
+menu :: String -> InteractionOcular (PUI Web)
 menu anchorCaption content =
   span >>> "style" := "position: relative; display: inline-block;" $ PUI do
     chrome $ el "md-outlined-button" >>> "trailing-icon" := "" $ Semigroupoid.do
@@ -1263,7 +1263,7 @@ menu anchorCaption content =
 
 -- | The wrapping row a group of `filterChip`s sits in — chips are a set,
 -- | never a lone control.
-chipSet :: Ocular (PUI Web)
+chipSet :: PresentationOcular (PUI Web)
 chipSet = el "md-chip-set"
 
 -- | A **list**: rows of `listItem`s, with Material's row rhythm and

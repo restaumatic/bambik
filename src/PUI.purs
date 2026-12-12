@@ -41,6 +41,10 @@ module PUI
   , Ocular
   , class RowShaped
   , Decoration
+  , PresentationOcular
+  , InteractionOcular
+  , InterpretationOcular
+  , TransitionOcular
   , PUI(..)
   , Hooks
   , Logged
@@ -1853,26 +1857,31 @@ type Action s t a b = forall m. MonadEffect m => PUI m a b -> PUI m s t
 -- | and you gain access to the carrier — a shape-preserving decorator, a
 -- | design system's chrome, which by parametricity cannot read or produce
 -- | a value flowing through it. The data is quantified over **rows**
--- | only (`RowShaped`: a record or a variant), the types
--- | every component of a vocabulary is typed at; a leaf built at a
--- | `String` is decorated before it meets its label, with a `Decoration`
--- | (`el`, `cl`, `attr`), which a design system never exports. It is the endomorphism monoid of `p`
--- | (`identity` and `<<<`), so every ocular commutes with the `dimap`-only
--- | adopters for free. Commuting with the *strengths* — on `PUI` the
--- | diagonal merges beside the wire, `first w ≈ recordToRecord w
--- | identity` and `left w ≈ variantToVariant w identity` boxed, of which
--- | `focusField`/`focusCase` are the one-label forms — is the extra law,
--- | and the admission test for anything called an ocular:
+-- | only (`RowShaped`: a record or a variant), the types every component
+-- | of a vocabulary is typed at; a leaf built at a `String` is decorated
+-- | before it meets its label, with a `Decoration` (`el`, `cl`, `attr`),
+-- | which a design system never exports. It is the endomorphism monoid of
+-- | `p` (`identity` and `<<<`), so every ocular commutes with the `dimap`-only
+-- | adopters for free. Sliding past the **merges** is the extra law, and
+-- | the admission test for anything called an ocular, one equation at
+-- | each shape's merge, for every operand `v` that builds nothing:
 -- |
 -- | ```
--- | ocular (first w) = first (ocular w)
--- | ocular (left w)  = left (ocular w)
+-- | ocular (merge w v) = merge (ocular w) v
 -- | ```
 -- |
--- | It holds for everything that merely wraps nodes, which is why chrome
--- | slides freely past `focusField @l`; a decorator that captures —
--- | buffers, replays or withholds a feed — breaks it and needs a stated
--- | protocol instead (a modal, say). Both halves are tested in
+-- | On the diagonals `v = identity`, the residual operand, makes it the
+-- | strength law (`ocular (first w) = first (ocular w)`, `left` likewise),
+-- | which is why chrome slides freely past `focusField @l`. At `+→×` the
+-- | wire under a map is such a `v` (a faceless fold); at `×→+` no
+-- | operand from the algebra is, since one answering a feed in its own
+-- | step breaks the shape's arming, so there `v` is a faceless source of
+-- | the carrier's (`ticks`). An `Ocular` owes all four equations, a
+-- | shape's ocular (below) the one at its shape. They hold for everything
+-- | that merely wraps nodes; a decorator that observes the flow — counts,
+-- | buffers, replays or withholds it — breaks them, since inside the merge
+-- | it sees what a gate withholds and outside what `v` emits, and needs a
+-- | stated protocol instead (a modal, say). Both halves are tested in
 -- | test/Main.purs.
 type Ocular :: (Type -> Type -> Type) -> Type
 type Ocular p = forall a b. RowShaped a => RowShaped b => p a b -> p a b
@@ -1887,6 +1896,25 @@ class RowShaped a
 instance RowShaped (Record r)
 else instance RowShaped (Variant r)
 else instance Fail (Text "An ocular wraps a component typed at rows: a Record or a Variant on each side") => RowShaped a
+
+-- | An ocular that serves **one shape**, named by its arrow of the app's
+-- | cycle: a container whose content has one role — a form's fields
+-- | (presentation, `×→×`), a row of buttons (interaction, `×→+`), a
+-- | dialog's decision (interpretation, `+→+`), a status area (transition,
+-- | `+→×`). Every `Ocular` is each of them; one of these wrapped around
+-- | content of another shape is a type error, and it owes the admission
+-- | law at its own shape only.
+type PresentationOcular :: (Type -> Type -> Type) -> Type
+type PresentationOcular p = forall r s. p { | r } { | s } -> p { | r } { | s }
+
+type InteractionOcular :: (Type -> Type -> Type) -> Type
+type InteractionOcular p = forall r s. p { | r } (Variant s) -> p { | r } (Variant s)
+
+type InterpretationOcular :: (Type -> Type -> Type) -> Type
+type InterpretationOcular p = forall r s. p (Variant r) (Variant s) -> p (Variant r) (Variant s)
+
+type TransitionOcular :: (Type -> Type -> Type) -> Type
+type TransitionOcular p = forall r s. p (Variant r) { | s } -> p (Variant r) { | s }
 
 -- | What an ocular is built from: a shape-preserving decorator at any
 -- | types, a leaf's `String` included. A design system builds its leaves
