@@ -16,7 +16,7 @@ reorder =
   body $ Semigroupoid.do
     group @"Setlist" $ list $
       ( listItem $ Semigroupoid.do
-        static (el "input" >>> "type" := "checkbox")
+        static (el "input" >>> "type" := "checkbox" >>> "aria-label" := "Mark track")
         filledTextField @"Title" ) # acted @"id"
     ( Semigroupoid.do
       RecordToVariant.do

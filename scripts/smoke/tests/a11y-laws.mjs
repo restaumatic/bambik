@@ -37,10 +37,6 @@ export const run = async ({ ev, assertEq, sleep, page }) => {
   // scanning the page chrome instead would test the harness, not the library
   for (let i = 0; i < 25 && !(await ev(`!!document.querySelector('#demo-column')`)); i++) await sleep(200)
   assertEq(await ev(`!!document.querySelector('#demo-column')`), true, `[${page}] the running demo is collected into #demo-column`)
-  // reorder's bare checkbox (`static (el "input" …)`, the node whose tick
-  // follows its track) is unlabelled by design, so reorder gets the group
-  // check only
-  if (page.startsWith('reorder-')) return groupCheck({ ev, assertEq, page })
   await ev(axeSource + '; !!window.axe')
   const violations = await ev(`axe.run(document.querySelector('#demo-column'),
       { runOnly: { type: 'rule', values: ${JSON.stringify(rules)} } })

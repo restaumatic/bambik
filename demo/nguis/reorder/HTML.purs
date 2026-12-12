@@ -18,7 +18,7 @@ reorder =
     dl $
       ( Semigroupoid.do
         dt $ Semigroupoid.do
-          static (el "input" >>> "type" := "checkbox")
+          static (el "input" >>> "type" := "checkbox" >>> "aria-label" := "Mark track")
           textAt @"Title"
         dd $ label $ Semigroupoid.do
           staticText "Title "
