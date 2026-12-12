@@ -52,12 +52,11 @@ import Data.Number.Format (toString)
 import Data.Variant (match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
-import Data.Newtype (un)
-import PUI (Ocular, PUI(..), recordToRecordLeaf, statusOver, eventLeaf)
+import PUI (Ocular, PUI, afterFeed, beforeFeed, displayOver, editorOver, emitsOn, indicatorOver, inPlace, placed, statusOver, eventLeaf)
 import Data.Profunctor.Row (focusCase, focusField)
 import PUI.Web.HTML (div, h5, label, span)
 import PUI.Web.HTML (body, mounted, option) as HTML
-import PUI.Web (chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=))
+import PUI.Web (chrome, fedChrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=))
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
 import Data.Variant (inj)
@@ -93,7 +92,7 @@ textField' :: forall @l r b. IsSymbol l => Cons l String b r => { hint :: String
 textField' { hint } = fieldLeaf @l $ inputLeaf (reflectSymbol (Proxy @l)) hint
 
 inputLeaf :: String -> String -> PUI Web String String
-inputLeaf lbl hint = el "div" >>> "style" := "width: 100%;" $ PUI do
+inputLeaf lbl hint = el "div" >>> "style" := "width: 100%;" $ editorOver do
   hintId <- liftEffect uniqueId
   chrome ((label $ staticText lbl) # cl "form-label")
   element "input" (pure unit)
@@ -101,15 +100,14 @@ inputLeaf lbl hint = el "div" >>> "style" := "width: 100%;" $ PUI do
   attribute "class" "form-control"
   when (hint /= "") $ attribute "aria-describedby" hintId
   node <- gets _.sibling
-  wiring <- pure $ recordToRecordLeaf
+  when (hint /= "") $
+    chrome ((div >>> "id" := hintId $ staticText hint) # cl "form-text")
+  pure
     { show: setValue node
     , held: isFocused node
     , reports: listenNode node "input"
     , read: \_ -> getValue node
     }
-  when (hint /= "") $
-    chrome ((div >>> "id" := hintId $ staticText hint) # cl "form-text")
-  pure wiring
 
 -- | The **live slider** (`.form-range`): a quantity chosen by feel. The
 -- | field is the bounded quantity `{ current, min, max, step }`, one
@@ -128,24 +126,22 @@ sliderLive' :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: N
 sliderLive' config = fieldLeaf @l $ rangeLeaf (reflectSymbol (Proxy @l)) config.unit
 
 rangeLeaf :: String -> String -> PUI Web { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] }
-rangeLeaf lbl measure = div >>> "style" := "width: 100%;" $ PUI do
-  readoutReg <- un PUI $ (label $ PUI do
+rangeLeaf lbl measure = div >>> "style" := "width: 100%;" $ editorOver do
+  readout <- fedChrome $ (label $ placed do
       chrome (span $ staticText lbl)
-      un PUI ((span $ text _.readout) # cl "text-body-secondary")
+      inPlace ((span $ text _.readout) # cl "text-body-secondary")
     ) # cl "form-label" # cl "d-flex" # cl "justify-content-between"
-  -- the readout is written, never listened to
-  readout <- liftEffect $ readoutReg \_ -> pure (pure unit)
   element "input" (pure unit)
   attribute "type" "range"
   attribute "class" "form-range"
   node <- gets _.sibling
-  pure $ recordToRecordLeaf
+  pure
     { show: \q -> do
         setAttribute node "min" (show q.min)
         setAttribute node "max" (show q.max)
         setAttribute node "step" (Variant.match { discrete: show, continuous: \_ -> "any" } q.step)
         setValue node (show q.current)
-        void $ readout { readout: measured q.current }
+        readout { readout: measured q.current }
     , held: pure false
     , reports: listenNode node "input"
     , read: \q -> getValue node <#> \value -> q { current = fromMaybe q.current (Number.fromString value) }
@@ -181,16 +177,15 @@ selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (fo
 -- feed so a case no option owns shows nothing picked; `blank` leads with an
 -- empty option, the one a cleared optional select shows.
 selectGroupOf :: forall @l w. IsSymbol l => Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
-selectGroupOf blank options = div >>> "style" := "width: 100%;" $ PUI do
+selectGroupOf blank options = div >>> "style" := "width: 100%;" $ placed do
   chrome ((label $ staticText (reflectSymbol (Proxy @l))) # cl "form-label")
-  un PUI $ el "select" >>> "class" := "form-select" $ PUI do
+  inPlace $ el "select" >>> "class" := "form-select" $ placed do
     selectNode <- gets _.parent
     when blank do
       element "option" (pure unit)
       noneNode <- gets _.sibling
       liftEffect $ setAttribute noneNode "value" ""
-    reg <- un PUI options
-    pure \prop -> reg prop <#> \leg fed -> setValue selectNode "" *> leg fed
+    beforeFeed (\_ -> setValue selectNode "") <$> inPlace options
 
 -- | One option of a `select`: the native `<option>` showing its case.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
@@ -198,21 +193,16 @@ option = HTML.option @c
 
 -- The clearing of an optional select: picking the empty option emits `n`.
 blankEmits :: forall @n b v. IsSymbol n => Cons n {} b v => PUI Web [ | v ] [ | v ] -> PUI Web [ | v ] [ | v ]
-blankEmits options = PUI do
+blankEmits options = placed do
   selectNode <- gets _.parent
-  reg <- un PUI options
-  pure \prop -> do
-    leg <- reg prop
-    listenNode selectNode "change" do
-      value <- getValue selectNode
-      when (value == "") $ void $ prop (inj (Proxy @n) {})
-    pure leg
+  let cleared k = listenNode selectNode "change" (getValue selectNode >>= \value -> when (value == "") k)
+  emitsOn (\emit -> cleared (void (emit (inj (Proxy @n) {})))) <$> inPlace options
 
 -- | The **switch** (`.form-check.form-switch`): a Boolean setting that
 -- | takes effect the moment it is flipped. The label is part of the
 -- | target, so clicking the words toggles it too.
 toggleSwitch :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Web { | r } { | r }
-toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (el "div" $ PUI do
+toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (el "div" $ editorOver do
   inputId <- liftEffect uniqueId
   element "input" (pure unit)
   node <- gets _.sibling
@@ -222,7 +212,7 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
     setAttribute node "role" "switch"
     setAttribute node "id" inputId
   chrome ((label >>> "for" := inputId $ staticText config.label) # cl "form-check-label")
-  pure $ recordToRecordLeaf
+  pure
     { show: setChecked node
     , held: pure false
     , reports: listenNode node "change"
@@ -236,7 +226,7 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 progress
   :: forall r
    . ({ | r } -> Number) -> PUI Web { | r } { | r }
-progress f = PUI do
+progress f = displayOver do
   barNode <- element "div" do
     element "div" (pure unit)
     bar <- gets _.sibling
@@ -247,7 +237,7 @@ progress f = PUI do
     setAttribute node "class" "progress"
     setAttribute node "role" "progressbar"
     setAttribute node "style" "width: 100%; min-width: 200px;"
-  pure $ recordToRecordLeaf { show: \r -> setAttribute barNode "style" ("width: " <> show (round (f r * 100.0)) <> "%;"), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure \r -> setAttribute barNode "style" ("width: " <> show (round (f r * 100.0)) <> "%;")
 
 -- | The **toast** (`.toast` fixed at the bottom, dismissed after a few
 -- | seconds by the hand-wired `autoDismiss` timer): a brief message that
@@ -264,13 +254,13 @@ toast
 toast = statusOver @l toastFace
 
 toastFace :: forall a r. String -> PUI Web a { | r }
-toastFace caseLabel = PUI do
-  reg <- un PUI $ (el "div" >>> "role" := "status"
+toastFace caseLabel = placed do
+  toast' <- inPlace $ (el "div" >>> "role" := "status"
     >>> "style" := "position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000;" $
       (el "div" $ statusText caseLabel) # cl "toast-body")
     # cl "toast" # cl "text-bg-primary" # cl "border-0"
   node <- gets _.sibling
-  pure \prop -> reg prop <#> \leg i -> leg i <* autoDismiss node "show" 5000
+  pure $ afterFeed (\_ -> autoDismiss node "show" 5000) toast'
 
 -- UIOculars
 
@@ -297,9 +287,9 @@ group
   => Cons l f' b t
   => PUI Web f f'
   -> PUI Web { | s } { | t }
-group w = PUI do
+group w = placed do
   headingId <- liftEffect uniqueId
-  un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ card $
+  inPlace $ "role" := "group" $ "aria-labelledby" := headingId $ card $
     ("id" := headingId $ h5 >>> cl "card-title" $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
 
 -- | A **list group** (`.list-group`): rows of `listGroupItem`s sharing
@@ -337,7 +327,7 @@ mounted = HTML.mounted
 -- | and shown between them (`indeterminateLinearProgress # action @l
 -- | f`). No label: it names no field and no case.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
-indeterminateLinearProgress = PUI do
+indeterminateLinearProgress = indicatorOver do
   _ <- element "div" do
     element "div" (pure unit)
     bar <- gets _.sibling
@@ -347,7 +337,7 @@ indeterminateLinearProgress = PUI do
     setAttribute node "class" "progress"
     setAttribute node "role" "progressbar"
     setAttribute node "style" hiddenStyle
-  pure \_ -> pure $ (_ $> pure unit) <<< Variant.match
+  pure $ Variant.match
     { started: \_ -> setAttribute node "style" visibleStyle
     , ended: \_ -> setAttribute node "style" hiddenStyle }
   where

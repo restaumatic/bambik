@@ -61,6 +61,8 @@ module PUI.Web
   , onClosed
   , fieldLeaf
   , chrome
+  , fedChrome
+  , mountIn
   , listenNode
   , listenNodeDeferred
   , afterTask
@@ -150,8 +152,9 @@ import Prelude
 import Control.Monad.State (class MonadState, StateT, gets, modify_, runStateT)
 import ConvertableOptions (class ConvertOption)
 import Data.Symbol (class IsSymbol, reflectSymbol)
+import Data.Profunctor (lcmap)
 import Data.Profunctor.Row (focusField)
-import Data.Variant (inj, match)
+import Data.Variant (case_, inj, match)
 import Type.Proxy (Proxy(..))
 import Data.Foldable (fold, for_, traverse_)
 import Data.Traversable (for)
@@ -162,7 +165,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Interacting, Gesture(..), cue, reading, recordToRecordLeaf, stamping, stampingEdits, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (class Interacting, Gesture(..), afterEmission, beforeFeed, besideUnheard, cue, displayOver, emitsOn, inPlace, placed, reading, unheard, stamping, stampingEdits, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -502,7 +505,22 @@ fieldLeaf leaf = focusField @l $ "name" := reflectSymbol (Proxy @l) $ leaf
 -- | vocabulary places a component it does not wire: built, and never
 -- | registered.
 chrome :: forall a b. PUI Web a b -> Web Unit
-chrome (PUI w) = void w
+chrome w = void (inPlace w)
+
+-- | Build a display inside a leaf's builder as **chrome the leaf feeds**:
+-- | placed where the builder stands, never listened to, and written by the
+-- | face — a slider's readout of the number it shows.
+fedChrome :: forall a b. PUI Web a b -> Web (a -> Effect Unit)
+fedChrome (PUI w) = do
+  reg <- w
+  liftEffect $ reg (\_ -> pure (pure unit)) <#> \leg a -> void (leg a)
+
+-- | Run an application closed at both ends in `node`: registered once,
+-- | listened to with `case_`, so nothing it could emit is discarded.
+mountIn :: Node -> PUI Web [] [] -> Effect Unit
+mountIn node (PUI ui) = runDomInNode node do
+  reg <- ui
+  liftEffect $ void $ reg case_
 
 -- | Listen for an event on a node, the remover discarded: a leaf's node is
 -- | detached whole with its listeners, never unwired.
@@ -545,12 +563,11 @@ unpickAll members = members >>= traverse_ _.unpick
 -- arrow-key move never clears; the clear runs after the element's own
 -- click handling, which re-checks a radio.
 clearedByRepress :: forall @n b v. IsSymbol n => Cons n {} b v => (Node -> Effect Unit -> Effect Unit) -> PUI Web [ | v ] [ | v ] -> PUI Web [ | v ] [ | v ]
-clearedByRepress beforeClick (PUI options) = PUI do
+clearedByRepress beforeClick options = placed do
   container <- gets _.parent
   members <- gets _.group <#> maybe (pure []) Ref.read
-  reg <- options
-  pure \prop -> do
-    members >>= traverse_ \m -> do
+  let
+    repressed emit = members >>= traverse_ \m -> do
       pressedRef <- Ref.new false
       beforeClick container (m.picked >>= flip Ref.write pressedRef)
       listenNode m.node "click" do
@@ -558,8 +575,8 @@ clearedByRepress beforeClick (PUI options) = PUI do
         Ref.write false pressedRef
         when pressed $ afterTask do
           unpickAll members
-          void $ prop (inj (Proxy @n) {})
-    reg prop
+          void $ emit (inj (Proxy @n) {})
+  emitsOn repressed <$> inPlace options
 
 -- The element-neutral vocabulary (see the module header).
 
@@ -577,14 +594,14 @@ clearedByRepress beforeClick (PUI options) = PUI do
 -- | (meeting-booker: no rule above an absent slider). Every vocabulary's
 -- | `divider`, and HTML's `hr`, is `separating` over its own rule.
 separating :: forall a b. PUI Web {} {} -> PUI Web a b -> PUI Web a b
-separating rule (PUI w) = PUI do
+separating rule w = placed do
   parentNode <- gets _.parent
   sc <- gets _.scope
   start <- liftEffect $ createCommentNode "separator"
   liftEffect $ appendChild start parentNode
   chrome rule
   ruleEnd <- liftEffect $ lastChild parentNode
-  reg <- w
+  reg <- inPlace w
   end <- liftEffect $ createCommentNode "/separator"
   liftEffect $ appendChild end parentNode
   disconnect <- liftEffect $ separatorRule start ruleEnd end
@@ -601,9 +618,9 @@ separating rule (PUI w) = PUI do
 -- | channel. A text written again as it was moves nothing, and so does
 -- | whatever is already in view.
 revealing :: forall a b. PUI Web a b -> PUI Web a b
-revealing (PUI w) = PUI do
+revealing w = placed do
   sc <- gets _.scope
-  reg <- w
+  reg <- inPlace w
   node <- gets _.sibling
   disconnect <- liftEffect $ revealRule node
   liftEffect $ onCancel sc disconnect
@@ -616,17 +633,15 @@ revealing (PUI w) = PUI do
 -- | @"Forecast requested" fetchReport` (weather). The caption is static
 -- | copy: it names no field and no case, and the slot is fed as before.
 captioned :: String -> PUI Web [ started :: {}, ended :: {} ] {} -> PUI Web [ started :: {}, ended :: {} ] {}
-captioned caption (PUI slot) = PUI do
+captioned caption indicator = placed do
   reg <- element "div" do
     chrome $ el "div" $ staticText caption
-    slot
+    inPlace indicator
   node <- gets _.sibling
   attribute "style" hiddenStyle
-  pure \prop -> reg prop <#> \leg run -> do
-    match
-      { started: \_ -> setAttribute node "style" ""
-      , ended: \_ -> setAttribute node "style" hiddenStyle } run
-    leg run
+  pure $ flip beforeFeed reg $ match
+    { started: \_ -> setAttribute node "style" ""
+    , ended: \_ -> setAttribute node "style" hiddenStyle }
   where
   hiddenStyle = "visibility: hidden;"
 
@@ -656,13 +671,10 @@ textAt = text (Record.get (Proxy @l))
 -- | whole shared row, so the leaf's echo is swallowed here and the output
 -- | is typed at every row, as the silent component's is.
 statusText :: forall a r. String -> PUI Web a { | r }
-statusText caption = PUI do
-  let PUI leaf = textLeaf (const caption)
-  reg <- leaf
-  pure \_ -> reg \_ -> pure (pure unit)
+statusText caption = placed (unheard <$> inPlace (textLeaf (const caption)))
 
 textLeaf :: forall a. (a -> String) -> PUI Web a a
-textLeaf f = PUI do
+textLeaf f = displayOver do
   parentNode <- gets _.parent
   newNode <- liftEffect $ do
     -- a text node carries no attributes, so under host diagnostics a bare
@@ -680,7 +692,7 @@ textLeaf f = PUI do
   -- stage after it is fed it (`confirmed`'s confirm replays what its
   -- content last answered). Nothing at registration, since an answer
   -- needs a feed. Every display follows this protocol (`recordToRecordLeaf` with nothing reported).
-  pure $ recordToRecordLeaf { show: \s -> setTextNodeValue node (f s), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure \s -> setTextNodeValue node (f s)
 
 -- | **Static copy**: text that is part of the structure — on screen before,
 -- | and regardless of, any model value — a value, never a label, since it
@@ -703,7 +715,7 @@ staticText content = built do
 -- | attribute that follows the data (a colour, a coordinate, a width), use
 -- | `attrWith`.
 attr :: String -> String -> Decoration (PUI Web)
-attr name value (PUI w) = PUI (w <* attribute name value)
+attr name value w = placed (inPlace w <* attribute name value)
 
 -- | `attr` written infix: `"src" := url $ img $ …`.
 infixr 10 attr as :=
@@ -712,7 +724,7 @@ infixr 10 attr as :=
 -- | system's stylesheet is applied. For a class that comes and goes with the
 -- | data, use `clWhen`.
 cl :: String -> Decoration (PUI Web)
-cl name (PUI w) = PUI (w <* clazz name)
+cl name w = placed (inPlace w <* clazz name)
 
 -- | Hand the element just built to a third-party component library and run
 -- | its hooks around the traffic: the first function receives the element
@@ -721,13 +733,11 @@ cl name (PUI w) = PUI (w <* clazz name)
 -- | design-system vocabulary attaches an off-the-shelf component — a
 -- | dialog's show and close, a ripple. Application code has no use for it.
 init :: forall a. (Node -> Effect a) -> (a -> Effect Unit) -> (a -> Effect Unit) -> Decoration (PUI Web)
-init nodeInitializer pre post (PUI w) = PUI do
-  reg <- w
+init nodeInitializer pre post w = placed do
+  reg <- inPlace w
   node <- gets _.sibling
   ctx <- liftEffect $ nodeInitializer node
-  pure \prop -> do
-    leg <- reg \change -> prop change <* post ctx
-    pure \new -> pre ctx *> leg new
+  pure $ afterEmission (\_ -> post ctx) $ beforeFeed (\_ -> pre ctx) reg
 
 -- | An attribute that marks the "nothing to show yet" state. The function
 -- | is told whether the element has been given a value yet, and its answer
@@ -735,13 +745,11 @@ init nodeInitializer pre post (PUI w) = PUI do
 -- | until its data arrives. Written infix as `:=>`. For an attribute
 -- | computed from the data itself, use `attrWith`.
 attrDyn :: String -> (Maybe {} -> Maybe String) -> Decoration (PUI Web)
-attrDyn name valueFunction (PUI w) = PUI do
-  reg <- w
+attrDyn name valueFunction w = placed do
+  reg <- inPlace w
   node <- gets _.sibling
   liftEffect $ updateAttribute node Nothing
-  pure \prop -> reg prop <#> \leg mch -> do
-    updateAttribute node $ Just mch
-    leg mch
+  pure $ beforeFeed (updateAttribute node <<< Just) reg
     where
       updateAttribute node mnewa = case valueFunction (mnewa $> {}) of
         Just value -> setAttribute node name value
@@ -757,12 +765,10 @@ infixr 10 attrDyn as :=>
 -- | disappear*, use a pane. Applies to the last element built, not to a
 -- | group of siblings.
 clWhen :: forall r a. ({ | r } -> Boolean) -> String -> PUI Web { | r } a -> PUI Web { | r } a
-clWhen pred name (PUI w) = PUI do
-  reg <- w
+clWhen pred name w = placed do
+  reg <- inPlace w
   node <- gets _.sibling
-  pure \prop -> reg prop <#> \leg fed -> do
-    (if pred fed then addClass else removeClass) node name
-    leg fed
+  pure $ beforeFeed (\fed -> (if pred fed then addClass else removeClass) node name) reg
 
 -- | An attribute computed from the data being shown — a swatch's colour, a
 -- | circle's centre, a bar's width, a cell's inline style
@@ -773,12 +779,10 @@ clWhen pred name (PUI w) = PUI do
 -- | selection, focus and scrolling survive every update. Pair it with
 -- | `actedOf` for a collection whose elements are never torn down.
 attrWith :: forall r a. String -> ({ | r } -> String) -> PUI Web { | r } a -> PUI Web { | r } a
-attrWith name valueOf (PUI w) = PUI do
-  reg <- w
+attrWith name valueOf w = placed do
+  reg <- inPlace w
   node <- gets _.sibling
-  pure \prop -> reg prop <#> \leg fed -> do
-    setAttribute node name (valueOf fed)
-    leg fed
+  pure $ beforeFeed (\fed -> setAttribute node name (valueOf fed)) reg
 
 -- | `attrWith` of one field set as it is stored, the field named by its
 -- | label before the attribute's name: `circle >>> attrAt @"x" "cx"`.
@@ -811,13 +815,10 @@ onContextMenuXY :: forall @l r a v. IsSymbol l => Cons l { x :: Number, y :: Num
 onContextMenuXY = pointedAt @l "contextmenu"
 
 pointedAt :: forall @l r a v. IsSymbol l => Cons l { x :: Number, y :: Number } () v => String -> PUI Web { | r } a -> PUI Web { | r } [ | v ]
-pointedAt eventType (PUI content) = PUI do
-  reg <- content
+pointedAt eventType content = placed do
+  reg <- inPlace content
   node <- gets _.parent
-  pure \prop -> do
-    leg <- reg \_ -> pure (pure unit)
-    onPointerXY eventType node \x y -> void $ prop (inj (Proxy @l) { x, y })
-    pure leg
+  pure $ emitsOn (\emit -> onPointerXY eventType node \x y -> void $ emit (inj (Proxy @l) { x, y })) (unheard reg)
 
 -- | Build a UI component per element from a function — for a list whose elements
 -- | differ in *shape*, not just in value: the blocks of a rendered markdown
@@ -851,12 +852,10 @@ foreachWith build = PUI do
 -- | depends on the data. `div $ dynamic renderSwatch`. Owns the element it
 -- | sits in.
 dynamic :: forall r. ({ | r } -> PUI Web {} {}) -> PUI Web { | r } { | r }
-dynamic build = PUI do
-  let PUI drawn = foreachWith build
-  reg <- drawn
-  pure \prop -> do
-    leg <- reg \_ -> pure (pure unit)
-    pure \value -> (<>) <$> leg [ value ] <*> prop value
+dynamic build = placed do
+  drawn <- inPlace (lcmap pure (foreachWith build))
+  wire <- inPlace identity
+  pure $ besideUnheard wire drawn
 
 -- | Lay out a list that is known up front and never changes — the courses
 -- | on a menu, a row of preset swatches: `ul $ each courses renderCourse`.
@@ -874,7 +873,7 @@ each items build = built do
 -- A static is the wire with something built at registration: what `built`
 -- builds is on screen before any feed, and every feed passes through it.
 built :: forall a r. Web a -> PUI Web { | r } { | r }
-built build = PUI (build $> pure)
+built build = placed (build *> inPlace identity)
 
 -- Facts beside the model
 
@@ -1150,10 +1149,9 @@ windowFocused = cue windowFocusWatch
 -- | — the element stands where the word does, which is the head of its
 -- | chain, since nothing can be fed to it.
 sentinel :: Ocular (PUI Web) -> PUI Web [] {}
-sentinel ocular = ocular $ PUI do
+sentinel ocular = ocular $ placed do
   node <- gets _.parent
-  let PUI watched = cue (sentinelWatch node)
-  watched
+  inPlace (cue (sentinelWatch node))
 
 foreign import pageReadyWatch :: Effect Unit -> Effect (Effect Unit)
 foreign import pageShownWatch :: Effect Unit -> Effect (Effect Unit)
@@ -1166,4 +1164,4 @@ foreign import sentinelWatch :: Node -> Effect Unit -> Effect (Effect Unit)
 -- | for a tag computed at runtime (`el ("h" <> show level)`). The named
 -- | oculars above are all `el` at a fixed tag.
 el :: String -> Decoration (PUI Web)
-el tagName (PUI w) = PUI (element tagName w)
+el tagName w = placed (element tagName (inPlace w))

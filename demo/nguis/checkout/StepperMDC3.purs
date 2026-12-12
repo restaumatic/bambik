@@ -1,6 +1,6 @@
 module Checkout.StepperMDC3 (stepper, step) where
 
-import Prelude (Unit, bind, discard, identity, negate, pure, show, unless, ($), (*>), (<*), (+), (-), (<), (<#>), (<>), (>=), (>>=), (>>>))
+import Prelude (Unit, bind, discard, identity, negate, pure, show, unless, ($), (*>), (+), (-), (<), (<#>), (<>), (>=), (>>=), (>>>))
 
 import Control.Monad.State (gets)
 import Data.Array (findIndex, index, length)
@@ -11,8 +11,7 @@ import Data.Traversable (traverse)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Prim.Row (class Cons)
-import Data.Newtype (un)
-import PUI (static, PUI(..), optionLeaf)
+import PUI (PUI, afterEmission, afterFeed, inPlace, optionOver, placed, static)
 import PUI.Web (Node, Web, addClass, appendChild, clazz, createTextNode, grouping, member, unpickAll, element, ensureStyle, chrome, el, cl, staticText, fieldLeaf, getValue, hasClass, invokeMethod, listenNode, removeAttribute, removeClass, setAttribute, setTextNodeValue, (:=))
 import PUI.Web.HTML (div, span)
 import Type.Proxy (Proxy(..))
@@ -26,7 +25,7 @@ stepper steps = fieldLeaf @l $ "aria-label" := reflectSymbol (Proxy @l) $ steppe
 
 -- | One step of a `stepper`: a dot, current while the field holds case `c`.
 step :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-step = PUI do
+step = optionOver @c do
   chrome (static (el "data" >>> cl "md3-stepper__dot" >>> "aria-hidden" := "true" >>> "value" := reflectSymbol (Proxy @c)))
   dot <- lastBuilt
   steps <- member
@@ -38,7 +37,7 @@ step = PUI do
     current = do
       unpickAll steps
       addClass dot "md3-stepper__dot--current"
-  pure $ optionLeaf @c
+  pure
     { show: current
     , reports: \k -> listenNode dot "click" do
         already <- hasClass "md3-stepper__dot--current" dot
@@ -48,11 +47,11 @@ step = PUI do
 
 stepperGroup :: forall w. PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 stepperGroup steps =
-  div >>> cl "md3-stepper" >>> "role" := "group" $ PUI do
+  div >>> cl "md3-stepper" >>> "role" := "group" $ placed do
     liftEffect $ ensureStyle "md3-stepper" stepperCss
     back <- navButton "chevron_left" "Back"
     { dots, inner, caption } <- element "div" do
-      { result: inner, members: dots } <- element "div" (grouping (un PUI steps))
+      { result: inner, members: dots } <- element "div" (grouping (inPlace steps))
       clazz "md3-stepper__dots"
       caption <- liftEffect $ createTextNode ""
       chrome (static (span >>> cl "md3-stepper__caption" >>> "aria-live" := "polite"))
@@ -86,9 +85,7 @@ stepperGroup steps =
     liftEffect do
       listenNode back "click" (moveBy (-1))
       listenNode next "click" (moveBy 1)
-    pure \prop -> do
-      leg <- inner \a -> prop a <* refresh
-      pure \a -> leg a <* refresh
+    pure $ afterFeed (\_ -> refresh) $ afterEmission (\_ -> refresh) inner
 
 navButton :: String -> String -> Web Node
 navButton icon caption = do

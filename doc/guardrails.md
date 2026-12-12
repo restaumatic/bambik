@@ -675,13 +675,30 @@ Three floors, each greppable:
   siblings (`PUI` and the row and keyed
   modules never `.Strong`/`.Choice`, L4); the instances live here, so it is forced. `PUI.Web`, the web
   carrier, sits with it for its internals and may import the ecosystem's
-  `Data.Profunctor` for the few reshapings it writes bare.
+  `Data.Profunctor` for the few reshapings it writes bare. Inside it, the
+  **kernel** is the short list of definitions that hold the `PUI` or
+  `Slot` constructor — the carrier's instances, its primitives (the knot,
+  time, sources, the panes, a run), the slots and the leaf protocols —
+  each listed with the test that proves it (scripts/check-kernel.mjs,
+  the protocols against their specifications in test/Leaves.purs); every
+  other word, here and above, is built from it, so what is proven of the
+  kernel holds of the word by construction. A word joins the kernel only
+  when no merge, strength or slot expresses it, and with its test.
 - **Vocabulary layer** (the design-system modules, `PUI.Web.HTML`,
-  `PUI.Web.SVG`, packaged controls) — builds from the carrier
-  (the `PUI` constructor, the leaf protocols, `PUI.Web`, FFI) plus the row vocabulary, and
-  never imports the ecosystem algebra: a design-system module proves the
-  vocabulary complete by being its first customer. Checkable form: `grep
-  "import Data.Profunctor (" src/PUI/Web/ demo/` is empty. **The floor is
+  `PUI.Web.SVG`, packaged controls) — builds from the carrier's lifted
+  leaf protocols (`editorOver`, `displayOver`, `optionOver`,
+  `dialogOver`, `indicatorOver`, `eventLeaf`, `statusOver`), the slots
+  (`inPlace`/`placed` and the transformers that pass every feed and
+  emission whole: `beforeFeed`, `afterFeed`, `afterEmission`, `emitsOn`,
+  `unheard`, `besideUnheard`), `PUI.Web`, FFI and the row vocabulary — **never the
+  `PUI` constructor**, so it holds no leg and no continuation, and what
+  the protocols guarantee (one answer per feed, the echo, no report
+  before a feed, one release per dialog) holds of every leaf it builds.
+  It never imports the ecosystem algebra: a design-system module proves
+  the vocabulary complete by being its first customer. Checkable form:
+  `grep "import Data.Profunctor (" src/PUI/Web/ demo/` is empty, and
+  `npm run check-kernel` finds no constructor outside the kernel but in
+  demo/laws/LawBench.purs, the harness that feeds a leaf from outside. **The floor is
   the namespace**: every web vocabulary is a submodule of its carrier,
   `PUI.Web.*`.
 - **Application layer** — vocabulary only: no `Data.Profunctor`, no
@@ -847,7 +864,8 @@ addressed to the library, never a reason to import one floor down.
   from a bare element (the twelve twins deleted with `clicked`,
   2026-10-15).
 - Every vocabulary MUST keep the leaf protocols identical, each leaf
-  built over the shared leaf protocols, and is entered through its own `body`
+  built over the shared leaf protocols (L16: it has no other way to build
+  one), and is entered through its own `body`
   or, headed by a cue, its own `mounted`, each of the plain one's type
   and each doing that catalogue's page setup at mount (L11).
 - **Checkable form**: twins share their view model module verbatim, so a

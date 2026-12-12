@@ -80,6 +80,20 @@ module PUI
   , recordToRecordLeaf
   , variantToVariantLeaf
   , optionLeaf
+  , Slot
+  , inPlace
+  , placed
+  , beforeFeed
+  , afterFeed
+  , afterEmission
+  , emitsOn
+  , unheard
+  , besideUnheard
+  , editorOver
+  , displayOver
+  , optionOver
+  , dialogOver
+  , indicatorOver
   , numeral
   , integral
   , replayed
@@ -361,6 +375,117 @@ optionLeaf leaf prop = do
     leaf.show
     Ref.write false busyRef
     emit
+
+--------------------------------------------------------------------------------
+-- The leaf protocols, lifted: how a vocabulary builds
+--------------------------------------------------------------------------------
+
+-- | A component **built in place** inside a vocabulary's builder, its
+-- | registration held where the vocabulary cannot call it: a builder can
+-- | only place it (`placed`), hand it to a protocol (`dialogOver`'s
+-- | content) or pass it through the law-keeping transformers below. A
+-- | vocabulary that holds no constructor holds no leg, so every feed it
+-- | builds over reaches the component whole, once, and every emission
+-- | leaves once — the component laws of what it wraps are kept by
+-- | construction, not by review.
+newtype Slot i o = Slot ((o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit)))
+
+-- | Build `w` here, in the builder's place.
+inPlace :: forall m i o. Functor m => PUI m i o -> m (Slot i o)
+inPlace (PUI w) = Slot <$> w
+
+-- | The component a builder made of its slot: everything else the builder
+-- | did is chrome around it. `placed (inPlace w) = w`.
+placed :: forall m i o. Functor m => m (Slot i o) -> PUI m i o
+placed build = PUI (build <#> \(Slot reg) -> reg)
+
+-- | A host effect before each feed reaches the slot — a container cleared
+-- | before its options show the fed case. The feed and its answer pass
+-- | unchanged.
+beforeFeed :: forall i o. (i -> Effect Unit) -> Slot i o -> Slot i o
+beforeFeed f (Slot reg) = Slot \prop -> reg prop <#> \leg i -> f i *> leg i
+
+-- | A host effect after each feed has reached the slot — a list re-laid out
+-- | once its rows are. The feed and its answer pass unchanged.
+afterFeed :: forall i o. (i -> Effect Unit) -> Slot i o -> Slot i o
+afterFeed f (Slot reg) = Slot \prop -> reg prop <#> \leg i -> leg i <* f i
+
+-- | A host effect after each emission of the slot has left — a stepper's
+-- | caption re-read once a dot is picked. The emission and its answer pass
+-- | unchanged.
+afterEmission :: forall i o. (o -> Effect Unit) -> Slot i o -> Slot i o
+afterEmission f (Slot reg) = Slot \prop -> reg \o -> prop o <* f o
+
+-- | More occurrences the slot emits, from sources outside its feeds: `sources`
+-- | is handed the emitter once, at registration, and wires it to what the
+-- | platform reports — an optional selector's empty option picked, a click
+-- | on the drawing, a cue. Each emission's answer is returned to the
+-- | source, so a gesture is withheld while what it started runs. Nothing
+-- | the slot is fed fires a source.
+emitsOn :: forall i o. ((o -> Effect (Aff Unit)) -> Effect Unit) -> Slot i o -> Slot i o
+emitsOn sources (Slot reg) = Slot \prop -> do
+  leg <- reg prop
+  sources prop
+  pure leg
+
+-- | The slot with its emissions unheard: content whose echoes have no row
+-- | to land in — a display inside a gesture's host, a status face's copy.
+unheard :: forall i o x. Slot i o -> Slot i x
+unheard (Slot reg) = Slot \_ -> reg \_ -> pure (pure unit)
+
+-- | Two slots fed alike, the first's emissions leaving, the second's
+-- | unheard: content beside a navigation that speaks for both.
+besideUnheard :: forall i o x. Slot i o -> Slot i x -> Slot i o
+besideUnheard (Slot heard) (Slot beside) = Slot \prop -> do
+  heardLeg <- heard prop
+  besideLeg <- beside \_ -> pure (pure unit)
+  pure \i -> (<>) <$> heardLeg i <*> besideLeg i
+
+-- | The **`×→×` leaf** over the face a builder makes: `recordToRecordLeaf`.
+editorOver
+  :: forall m a
+   . Functor m
+  => m { show :: a -> Effect Unit, held :: Effect Boolean, reports :: Effect Unit -> Effect Unit, read :: a -> Effect a }
+  -> PUI m a a
+editorOver build = PUI (recordToRecordLeaf <$> build)
+
+-- | A **display**: the `×→×` leaf the user never changes, its face only
+-- | what it shows.
+displayOver :: forall m a. Functor m => m (a -> Effect Unit) -> PUI m a a
+displayOver build = editorOver $ build <#> \show -> { show, held: pure false, reports: \_ -> pure unit, read: pure }
+
+-- | The **option leaf** over the face a builder makes: `optionLeaf`.
+optionOver
+  :: forall @c m v b o
+   . Functor m
+  => IsSymbol c
+  => Cons c {} () v
+  => Cons c {} b o
+  => m { show :: Effect Unit, reports :: Effect Unit -> Effect Unit, picked :: Effect Boolean }
+  -> PUI m [ | v ] [ | o ]
+optionOver build = PUI (optionLeaf @c <$> build)
+
+-- | The **`+→+` leaf** over the face a builder makes, its content a slot:
+-- | `variantToVariantLeaf`.
+dialogOver
+  :: forall m a
+   . Functor m
+  => m
+       { open :: Effect Unit
+       , close :: Effect Unit
+       , content :: Slot a a
+       , reports :: Effect (Aff Unit) -> Effect Unit
+       , cancels :: Effect Unit -> Effect Unit
+       , dismissed :: Effect Unit -> Effect Unit
+       }
+  -> PUI m a a
+dialogOver build = PUI $ build <#> \face ->
+  let Slot content = face.content in variantToVariantLeaf (face { content = content })
+
+-- | An **indicator**: fed occurrences it shows, and emitting nothing — an
+-- | action slot's progress bar, fed `started` and `ended`.
+indicatorOver :: forall m i o. Functor m => m (i -> Effect Unit) -> PUI m i o
+indicatorOver build = PUI $ build <#> \show _ -> pure \i -> show i $> pure unit
 
 -- | Register with the input leg in scope of the continuation: a feedback
 -- | re-entering the component from its own emission. A re-entry fired
@@ -762,9 +887,7 @@ instance Applicative m => Category (PUI m) where
 -- | merge units are *not* pointed: the record gates ignore a contribution
 -- | of zero fields — pointing is this word's business alone.
 announce :: forall m a. Applicative m => a -> PUI m {} a
-announce a = PUI $ pure \prop -> do
-    _ <- prop a
-    pure mempty
+announce a = placed $ emitsOn (\emit -> void (emit a)) <$> inPlace (indicatorOver (pure \_ -> pure unit))
 
 -- | The **seeded echo wire**: `identity`'s pass-through plus the point,
 -- | derived through the `+→+` merge — the point owns one case, the wire
@@ -1471,14 +1594,15 @@ derived block inner = rmap forget (recordToRecord block identity >>> inner)
 -- | registration and ended with the scope; a cue in a suspended scope is
 -- | not passed on. Plumbing.
 cue :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
-cue watch = PUI do
+cue watch = placed do
   sc <- scope
-  pure \prop -> do
-    stop <- watch do
-      active <- scopeActive sc
-      when active $ void $ prop {}
-    onCancel sc stop
-    pure case_
+  let
+    cued emit = do
+      stop <- watch do
+        active <- scopeActive sc
+        when active $ void $ emit {}
+      onCancel sc stop
+  emitsOn cued <$> inPlace (indicatorOver (pure case_))
 
 -- | The cue of **having begun**: one `{}` at registration and none
 -- | after — the point of the terminal record entered from the empty
@@ -1647,14 +1771,11 @@ instance Interacting Effect where
 -- | on it dropped, for 300 ms and for as long as what its emission
 -- | started is still running (an `action`). Plumbing.
 occurrencesOn :: forall m a b. Interacting m => Gesture -> PUI m a b -> PUI m a [ occurred :: {} ]
-occurrencesOn gesture (PUI content) = PUI do
-  reg <- content
+occurrencesOn gesture content = placed do
+  -- the content is display-only: its echoes are unheard
+  reg <- inPlace content
   occurred <- gestures gesture
-  pure \prop -> do
-    -- content is display-only: give it a sink so echoes flow
-    leg <- reg \_ -> pure (pure unit)
-    occurred (prop (inj (Proxy @"occurred") {}))
-    pure leg
+  pure $ emitsOn (\emit -> occurred (emit (inj (Proxy @"occurred") {}))) (unheard reg)
 
 -- | The gestures of the element last built, as an emitter hears them:
 -- | each runs `emit` and withholds the element as `gesturing` says. For a
@@ -1701,11 +1822,10 @@ doubleClickQuantum = Milliseconds 300.0
 -- | `span $ input @k "text" >>> replayed @l identity departures`
 -- | (`PUI.Web.HTML.inPlaceInput`). Plumbing.
 departures :: forall m a. Interacting m => PUI m a [ occurred :: {} ]
-departures = PUI do
+departures = placed do
   container <- focused
-  pure \prop -> do
-    container.onDeparture (void $ prop (inj (Proxy @"occurred") {}))
-    pure \_ -> container.focusInside $> pure unit
+  emitsOn (\emit -> container.onDeparture (void $ emit (inj (Proxy @"occurred") {})))
+    <$> inPlace (indicatorOver (pure \_ -> container.focusInside))
 
 -- | The click-emitter protocol over any `{}`-output element chrome: replay
 -- | the row last fed on click, as case `l` (a click before any value
@@ -1847,7 +1967,7 @@ continued exit leaf = variantToVariant (rmap exit leaf) identity
 -- | `closed` composes after an application. Private: a view reaches `[]`
 -- | by `closed` or `acknowledged`.
 silent :: forall m a. Applicative m => PUI m a (Variant ())
-silent = PUI $ pure \_ -> pure mempty
+silent = indicatorOver (pure \_ -> pure unit)
 
 -- Optics
 
@@ -2349,9 +2469,9 @@ inCase f (PUI content) = PUI do
 -- | it emits leaves. Until then nothing of it is on screen and its scope
 -- | is suspended, so it is silent as a detached pane is.
 awaited :: forall m node a b. Hosting m node => PUI m a b -> PUI m a b
-awaited (PUI content) = PUI do
-  { result: reg, ensureAttached } <- attachable content
-  pure \prop -> reg prop <#> \leg a -> ensureAttached *> leg a
+awaited content = placed do
+  { result: reg, ensureAttached } <- attachable (inPlace content)
+  pure $ beforeFeed (\_ -> ensureAttached) reg
 
 -- | `inCase` over a variant the model stores: the editor exists in case `c`
 -- | of field `l`, both named by label (`# inCaseAt @"return flight" @"Flight type"`).

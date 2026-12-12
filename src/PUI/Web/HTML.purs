@@ -81,15 +81,14 @@ import Data.Traversable (for)
 import Data.Maybe (Maybe(..), fromMaybe, isNothing)
 import Data.Number (fromString) as Number
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Variant (case_, inj, match)
+import Data.Variant (inj, match)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
-import Data.Newtype (un)
-import PUI (Gesture(..), gestures, begun, eventLeaf, CollectionOcular, Ocular, PresentationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
-import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
+import PUI (CollectionOcular, Gesture(..), Ocular, PUI, PresentationOcular, beforeFeed, begun, confirmedOver, confirmedOver', departures, dialogOver, displayOver, editorOver, emitsOn, eventLeaf, gestures, inPlace, indicatorOver, modalOver, optionOver, placed, replayed, source, statusOver)
+import PUI.Web (Web, adoptHostDiagnostics, attribute, chrome, documentBody, el, element, fieldLeaf, getValue, invokeMethod, isFocused, listenNode, mountIn, onClosed, onFilePicked, separating, setAttribute, setValue, showModalOnce, staticHTML, staticText, statusText, (:=), (:=>))
 
 -- UIs
 
@@ -102,10 +101,10 @@ import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnosti
 -- | focus, values arriving from elsewhere are not written into it, and it
 -- | picks the model up again the moment it loses focus.
 input :: forall @l r b. IsSymbol l => Cons l String b r => String -> PUI Web { | r } { | r }
-input type_ = fieldLeaf @l $ "type" := type_ $ PUI do
+input type_ = fieldLeaf @l $ "type" := type_ $ editorOver do
   element "input" (pure unit)
   node <- gets _.sibling
-  pure $ recordToRecordLeaf
+  pure
     { show: setValue node
     , held: isFocused node
     , reports: listenNode node "input"
@@ -138,19 +137,19 @@ filePicked
    . IsSymbol l
   => Cons l [ picked :: { name :: String, size :: Number, mime :: String }, none :: {} ] () r
   => PUI Web {} { | r }
-filePicked = "name" := reflectSymbol (Proxy @l) $ "type" := "file" $ PUI do
+filePicked = "name" := reflectSymbol (Proxy @l) $ "type" := "file" $ placed do
   element "input" (pure unit)
   node <- gets _.sibling
-  un PUI (source @l (pure (inj (Proxy @"none") {})) \tell -> onFilePicked node (tell <<< inj (Proxy @"picked")))
+  inPlace (source @l (pure (inj (Proxy @"none") {})) \tell -> onFilePicked node (tell <<< inj (Proxy @"picked")))
 
 -- | The multi-line `input` — same citizenship (label-indexed, `name`
 -- | stamped) and same guarantee: typing is never interrupted by values
 -- | arriving from elsewhere.
 textArea :: forall @l r b. IsSymbol l => Cons l String b r => PUI Web { | r } { | r }
-textArea = fieldLeaf @l $ PUI do
+textArea = fieldLeaf @l $ editorOver do
   element "textArea" (pure unit)
   node <- gets _.sibling
-  pure $ recordToRecordLeaf
+  pure
     { show: setValue node
     , held: isFocused node
     , reports: listenNode node "input"
@@ -180,13 +179,13 @@ selectOptional options = fieldLeaf @l $ selectGroupOf true (blankEmits @n (focus
 
 -- | One option of a `select`: a native `<option>` showing its case.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-option = PUI do
+option = optionOver @c do
   let tag = reflectSymbol (Proxy @c)
   selectNode <- gets _.parent
   element "option" (chrome (staticText tag))
   optionNode <- gets _.sibling
   liftEffect $ setAttribute optionNode "value" tag
-  pure $ optionLeaf @c
+  pure
     { show: setValue selectNode tag
     , reports: listenNode selectNode "change"
     , picked: (_ == tag) <$> getValue selectNode
@@ -196,26 +195,21 @@ option = PUI do
 -- a case no option owns shows nothing picked; `blank` leads with an empty
 -- option, the one a cleared optional select shows.
 selectGroupOf :: forall w. Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
-selectGroupOf blank options = el "select" $ PUI do
+selectGroupOf blank options = el "select" $ placed do
   selectNode <- gets _.parent
   when blank do
     element "option" (pure unit)
     noneNode <- gets _.sibling
     liftEffect $ setAttribute noneNode "value" ""
-  reg <- un PUI options
-  pure \prop -> reg prop <#> \leg fed -> setValue selectNode "" *> leg fed
+  reg <- inPlace options
+  pure $ beforeFeed (\_ -> setValue selectNode "") reg
 
 -- The clearing of an optional select: picking the empty option emits `n`.
 blankEmits :: forall @n b v. IsSymbol n => Cons n {} b v => PUI Web [ | v ] [ | v ] -> PUI Web [ | v ] [ | v ]
-blankEmits options = PUI do
+blankEmits options = placed do
   selectNode <- gets _.parent
-  reg <- un PUI options
-  pure \prop -> do
-    leg <- reg prop
-    listenNode selectNode "change" do
-      value <- getValue selectNode
-      when (value == "") $ void $ prop (inj (Proxy @n) {})
-    pure leg
+  let cleared k = listenNode selectNode "change" (getValue selectNode >>= \value -> when (value == "") k)
+  emitsOn (\emit -> cleared (void (emit (inj (Proxy @n) {})))) <$> inPlace options
 
 -- | The native range slider (`<input type="range">`), with no chrome and no
 -- | readout of its own, reporting while the user drags. The range is part
@@ -223,10 +217,10 @@ blankEmits options = PUI do
 -- | so limits come from the data and can change while the app runs; `step`
 -- | is `.discrete n` or `.continuous {}`.
 rangeInput :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
-rangeInput = fieldLeaf @l $ "type" := "range" $ PUI do
+rangeInput = fieldLeaf @l $ "type" := "range" $ editorOver do
   element "input" (pure unit)
   node <- gets _.sibling
-  pure $ recordToRecordLeaf
+  pure
     { show: \q -> do
         setAttribute node "min" (show q.min)
         setAttribute node "max" (show q.max)
@@ -245,11 +239,11 @@ rangeInput = fieldLeaf @l $ "type" := "range" $ PUI do
 progress
   :: forall r
    . ({ | r } -> Number) -> PUI Web { | r } { | r }
-progress f = PUI do
+progress f = displayOver do
   element "progress" (pure unit)
   attribute "max" "1"
   node <- gets _.sibling
-  pure $ recordToRecordLeaf { show: \r -> setAttribute node "value" (show (f r)), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure \r -> setAttribute node "value" (show (f r))
 
 -- | What just happened, told in place — the native `<output>`, HTML's
 -- | element for the result of a user action: the floor's status, showing
@@ -316,17 +310,17 @@ modalFace
    . { title :: Maybe String, decide :: String, cancel :: Maybe String }
   -> PUI Web { | r } { | r }
   -> PUI Web { | r } { | r }
-modalFace { title, decide, cancel } content = PUI do
+modalFace { title, decide, cancel } content = dialogOver do
   { shown, cancelNode, decided } <- element "dialog" do
     for_ title \t -> chrome (h2 $ staticText t)
-    shown <- un PUI (div $ content)
+    shown <- inPlace (div $ content)
     cancelNode <- for cancel \c -> chrome (el "button" >>> "type" := "button" $ staticText c) *> gets _.sibling
     chrome (el "button" >>> "type" := "button" $ staticText decide)
     decided <- gestures Click
     pure { shown, cancelNode, decided }
   attribute "aria-label" (fromMaybe decide title)
   dialogNode <- gets _.sibling
-  pure $ variantToVariantLeaf
+  pure
     { open: showModalOnce dialogNode
     , close: invokeMethod "close" dialogNode
     , content: shown
@@ -568,20 +562,18 @@ mounted :: PUI Web [] [] -> Effect Unit
 mounted ui = do
   adoptHostDiagnostics
   node <- documentBody
-  runDomInNode node do
-    reg <- un PUI ui
-    liftEffect $ void $ reg case_
+  mountIn node ui
 
 -- | The **indeterminate progress bar**: a status fed a run's `started` and
 -- | `ended`, shown between them — what `PUI.action`'s slot dispatches
 -- | (`indeterminateLinearProgress # action submit`). No label: it names no
 -- | field and no case.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
-indeterminateLinearProgress = PUI do
+indeterminateLinearProgress = indicatorOver do
   element "progress" (pure unit)
   attribute "style" hiddenStyle
   node <- gets _.sibling
-  pure \_ -> pure $ (_ $> pure unit) <<< match
+  pure $ match
     { started: \_ -> setAttribute node "style" visibleStyle
     , ended: \_ -> setAttribute node "style" hiddenStyle }
   where

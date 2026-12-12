@@ -25,10 +25,11 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
-import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
+import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, Slot, inCase, provided, indicatorOver, afterEmission, afterFeed, beforeFeed, besideUnheard, emitsOn, inPlace, unheard, action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resolveFor, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
+import PUI (acknowledged, continued, introduced, modalOver, placed, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
+import Test.Leaves as Leaves
 import Test.Data.Profunctor.Keyed as KeyedTest
 import Test.Data.Profunctor.Keyed.Structural as StructuralTest
 import Test.Data.Variant.Case as CaseTest
@@ -2348,6 +2349,95 @@ main = do
     Ref.read outs >>= assertEqual "stampingEdits: a feed is answered as fed" [ { f: 0, n: 1 } ]
     fire prop { f: 0, n: 2 }
     Ref.read outs >>= assertEqual "stampingEdits: an edit is stamped" [ { f: 0, n: 1 }, { f: 1, n: 2 } ]
+
+  -- == A vocabulary's slots: what a builder may do with a component it ==
+  -- == built in place, each passing every feed and emission whole.     ==
+  do
+    let
+      slotted :: (Slot Int Int -> Effect (Slot Int Int)) -> Effect { log :: Ref.Ref (Array String), feed :: Int -> Effect Unit, emit :: Int -> Effect Unit }
+      slotted f = do
+        log <- Ref.new []
+        prop <- Ref.new Nothing
+        let
+          note s = Ref.modify_ (_ <> [ s ]) log
+          inner = fromHandles $ pure
+            { toUser: \i -> note ("fed " <> show i)
+            , fromUser: \p -> Ref.write (Just p) prop
+            } :: PUI Effect Int Int
+          PUI built = PUI.placed (inPlace inner >>= f) :: PUI Effect Int Int
+        reg <- built
+        leg <- reg \o -> note ("out " <> show o) $> pure unit
+        pure
+          { log
+          , feed: \i -> void (leg i)
+          , emit: fire prop
+          }
+    plain <- slotted pure
+    plain.feed 1 *> plain.emit 2
+    Ref.read plain.log >>= assertEqual "slot: placed (inPlace w) = w" [ "fed 1", "out 2" ]
+    before <- slotted \sl -> pure (beforeFeed (\_ -> pure unit) sl)
+    before.feed 1 *> before.emit 2
+    Ref.read before.log >>= assertEqual "slot: beforeFeed passes the feed and the emission whole" [ "fed 1", "out 2" ]
+    noted <- Ref.new []
+    after <- slotted \sl -> pure (afterEmission (\o -> Ref.modify_ (_ <> [ "after out " <> show o ]) noted) (afterFeed (\i -> Ref.modify_ (_ <> [ "after fed " <> show i ]) noted) sl))
+    after.feed 1 *> after.emit 2
+    Ref.read after.log >>= assertEqual "slot: afterFeed and afterEmission pass the feed and the emission whole" [ "fed 1", "out 2" ]
+    Ref.read noted >>= assertEqual "slot: afterFeed runs after the feed, afterEmission after the emission" [ "after fed 1", "after out 2" ]
+    reportRef <- Ref.new (pure unit)
+    emitting <- slotted \sl -> pure (emitsOn (\emit -> Ref.write (void (emit 9)) reportRef) sl)
+    emitting.feed 1
+    Ref.read emitting.log >>= assertEqual "slot: emitsOn fires nothing on a feed" [ "fed 1" ]
+    join (Ref.read reportRef)
+    Ref.read emitting.log >>= assertEqual "slot: emitsOn emits its occurrence on a report" [ "fed 1", "out 9" ]
+    muted <- slotted \sl -> pure (unheard sl)
+    muted.feed 1 *> muted.emit 2
+    Ref.read muted.log >>= assertEqual "slot: unheard passes the feed and lets no emission out" [ "fed 1" ]
+    secondLog <- Ref.new []
+    secondProp <- Ref.new Nothing
+    let
+      second = fromHandles $ pure
+        { toUser: \i -> Ref.modify_ (_ <> [ "second fed " <> show i ]) secondLog
+        , fromUser: \p -> Ref.write (Just p) secondProp
+        } :: PUI Effect Int Int
+    besides <- slotted \sl -> besideUnheard sl <$> inPlace second
+    besides.feed 1
+    fire secondProp 5
+    besides.emit 2
+    Ref.read besides.log >>= assertEqual "slot: besideUnheard feeds both and lets the first's emissions out" [ "fed 1", "out 2" ]
+    Ref.read secondLog >>= assertEqual "slot: besideUnheard feeds the second too" [ "second fed 1" ]
+
+  -- == The panes and the indicator: kernel words that decide a feed. ==
+  do
+    let
+      parity :: { n :: Int } -> [ even :: {}, odd :: {} ]
+      parity r = if r.n `mod` 2 == 0 then .even {} else .odd {}
+      run :: forall o. Show o => PUI Effect { n :: Int } o -> Effect { feed :: Int -> Effect Unit, outs :: Ref.Ref (Array String) }
+      run w = do
+        h <- handles w
+        outs <- Ref.new []
+        h.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
+        pure { feed: \n -> h.toUser { n }, outs }
+    paneIns <- Ref.new []
+    paneProp <- Ref.new Nothing
+    pane <- run (inCase @"even" parity (echoProbe (\r -> r { n = r.n * 10 }) paneIns paneProp))
+    pane.feed 2 *> pane.feed 3 *> pane.feed 4
+    Ref.read paneIns >>= assertEqual "inCase: the content is fed on its case only" [ { n: 2 }, { n: 4 } ]
+    Ref.read pane.outs >>= assertEqual "inCase: one release per feed, the content's on its case, the wire's off it" [ "{ n: 20 }", "{ n: 3 }", "{ n: 40 }" ]
+    emitterIns <- Ref.new []
+    emitterProp <- Ref.new Nothing
+    emitterPane <- run (provided @"even" parity (probeIO emitterIns emitterProp :: PUI Effect { n :: Int } Int))
+    emitterPane.feed 2 *> emitterPane.feed 3
+    Ref.read emitterIns >>= assertEqual "provided: the content is fed on its case only" [ { n: 2 } ]
+    fire emitterProp 7
+    Ref.read emitterPane.outs >>= assertEqual "provided: a feed answers nothing; the content's emission leaves" [ "7" ]
+    shown <- Ref.new []
+    indicator <- run (indicatorOver (pure \r -> Ref.modify_ (_ <> [ r.n ]) shown) :: PUI Effect { n :: Int } Int)
+    indicator.feed 1 *> indicator.feed 2
+    Ref.read shown >>= assertEqual "indicatorOver: every feed is shown" [ 1, 2 ]
+    Ref.read indicator.outs >>= assertEqual "indicatorOver: nothing leaves" []
+
+  -- == The kernel's leaf protocols against their specifications — test/Leaves.purs. ==
+  Leaves.run
 
   -- == Every script to a bound, exhaustively — test/Exhaustive.purs. ==
   Exhaustive.run
