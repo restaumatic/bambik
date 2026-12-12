@@ -170,8 +170,8 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (gestures, integral, static, PUI(..), gatheredOf, numeral, InteractionOcular, Ocular, PresentationOcular, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
-import PUI.Web.HTML (div, h1, h2, h3, img, p, span, table, tbody, td, th, thead, tr)
+import PUI (gestures, integral, static, PUI(..), gatheredOf, numeral, CollectionOcular, InteractionOcular, Ocular, PresentationOcular, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -1269,7 +1269,7 @@ chipSet = el "md-chip-set"
 -- | A **list**: rows of `listItem`s, with Material's row rhythm and
 -- | keyboard navigation. For a list built from data, and clickable, use
 -- | `listOf`.
-list :: Ocular (PUI Web)
+list :: CollectionOcular (PUI Web)
 list = el "md-list"
 
 -- | One **list row**, taking any content — so a label beside a control sits
@@ -1419,7 +1419,7 @@ md-list-item.md3-list-item--selected { background: var(--md-sys-color-secondary-
 -- | assistive technology announces the table as (`dataTable "Cart"`); the
 -- | body is `dataRow`s of `dataCell`s, usually one row per element of a
 -- | collection.
-dataTable :: String -> PUI Web {} {} -> Ocular (PUI Web)
+dataTable :: String -> PUI Web {} {} -> CollectionOcular (PUI Web)
 dataTable tableName = dataTable' tableName { fullWidth: false }
 
 -- | `dataTable` with options: `fullWidth: true` stretches the table across
@@ -1427,11 +1427,11 @@ dataTable tableName = dataTable' tableName { fullWidth: false }
 -- | hugging its content (`dataTable' "Statystyki" { fullWidth: true }`,
 -- | diner), and given less than 600px it tightens its cells, as
 -- | `layoutGrid` folds its columns. `fullWidth: false` is `dataTable`.
-dataTable' :: String -> { fullWidth :: Boolean } -> PUI Web {} {} -> Ocular (PUI Web)
+dataTable' :: String -> { fullWidth :: Boolean } -> PUI Web {} {} -> CollectionOcular (PUI Web)
 dataTable' tableName { fullWidth } headerCells content = PUI do
   liftEffect $ ensureStyle "md3-data-table" dataTableCss
-  un PUI $ div >>> cl "md3-data-table" >>> (if fullWidth then cl "md3-data-table--full" else identity) $
-    table >>> "aria-label" := tableName $ PUI do
+  un PUI $ el "div" >>> cl "md3-data-table" >>> (if fullWidth then cl "md3-data-table--full" else identity) $
+    el "table" >>> "aria-label" := tableName $ PUI do
       chrome (thead $ tr $ headerCells)
       un PUI (tbody $ content)
 
@@ -1470,7 +1470,7 @@ dataCell = td >>> cl "md-typescale-body-medium"
 -- | An **image list**: pictures laid out in `columns` masonry columns, each
 -- | one an `imageListItem` — a gallery, where the pictures are the content
 -- | rather than an illustration of it.
-imageList :: Int -> Ocular (PUI Web)
+imageList :: Int -> CollectionOcular (PUI Web)
 imageList columns content = PUI do
   liftEffect $ ensureStyle "md3-image-list" imageListCss
   un PUI $ el "ul" >>> cl "md3-image-list" >>> "style" := ("column-count: " <> show columns <> "; column-gap: 16px; margin: 0;") $ content

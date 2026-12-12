@@ -394,10 +394,11 @@ line of its own (photo-gallery).
   per value, with `each` for a constant list built once
   (markdown-previewer).
 - **Editing in place and joint choice** are one word, `acted @"id"`,
-  written `actedAt @"id" @"Guests"` inside a container, which wraps the
-  row holding the array and never the array itself (`list $ listItem
-  (…) # actedAt @"name" @"Guests"`, potluck): the whole array comes back
-  once every element has answered — at once
+  under the labelled group of its field, its container between them
+  (`group @"Guests" $ list $ listItem (…) # acted @"name"`, potluck): a
+  collection's container (`list`, `dataTable`, `imageList`) wraps the
+  array, every other ocular only rows. The whole array comes back once
+  every element has answered — at once
   for editors, after every choice for selectors still unpicked. An
   element cannot change its own key; add, remove and reorder are
   sibling stages over the enclosing model.

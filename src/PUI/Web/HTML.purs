@@ -89,7 +89,7 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (Gesture(..), gestures, begun, eventLeaf, Ocular, PresentationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
+import PUI (Gesture(..), gestures, begun, eventLeaf, CollectionOcular, Ocular, PresentationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
 import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Node, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
@@ -458,12 +458,12 @@ a = el "a"
 
 -- | An unordered list of `li` items — a collection whose order carries no
 -- | meaning.
-ul :: Ocular (PUI Web)
+ul :: CollectionOcular (PUI Web)
 ul = el "ul"
 
 -- | An ordered list of `li` items — a collection where the numbering is
 -- | part of the content (steps, a ranking).
-ol :: Ocular (PUI Web)
+ol :: CollectionOcular (PUI Web)
 ol = el "ol"
 
 -- | One item of a `ul` or `ol`.
@@ -474,7 +474,7 @@ li = el "li"
 -- | `dt`/`dd` siblings — the one HTML list whose item is two elements
 -- | and nothing wrapping them (a keyed `actedOf` or `acted` over such an
 -- | item moves and detaches both nodes with the key; reorder-html).
-dl :: Ocular (PUI Web)
+dl :: CollectionOcular (PUI Web)
 dl = el "dl"
 
 -- | A term of a `dl`.
@@ -498,7 +498,7 @@ thead :: Ocular (PUI Web)
 thead = el "thead"
 
 -- | The table's body — the rows of data.
-tbody :: Ocular (PUI Web)
+tbody :: CollectionOcular (PUI Web)
 tbody = el "tbody"
 
 -- | One row of a table.

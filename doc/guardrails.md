@@ -133,8 +133,11 @@ where it started none.
   in a form's field container do not compile. A wrapper at any type is a
   `Decoration` (`el`, `cl`, `attr`): what a design system builds its
   leaves from, at a `String` before the label, and never exports. A
-  keyed collection is wrapped once a container has made it a row again
-  (`list $ item # actedAt @k @l`), its elements one by one (`listItem`).
+  collection's container (`list`, `dataTable`, `imageList`, HTML's `ul`,
+  `ol`, `dl`, `tbody`) is a `CollectionOcular`, wrapping rows or an array
+  of rows, so a labelled group holds its keyed collection whole (`group
+  @l $ list $ item # acted @k`); the array is the rows closed under `μ`
+  (above), and no other ocular takes it.
   Admission is a law, stated in `PUI`'s
   header and tested at all four merges: an ocular slides past each
   shape's merge beside an operand that builds nothing, `ocular (merge w

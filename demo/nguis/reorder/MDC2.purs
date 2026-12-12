@@ -5,21 +5,19 @@ import Prelude ((#), ($), (>>>), Unit)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
-import PUI (actedAt, action, capture, closed, fold, looped, static, stepped, with)
-import PUI.Web (el, staticText, (:=))
-import PUI.Web.MDC2 (body, button', card, filledTextField, indeterminateLinearProgress, list, listItem, subtitle1)
+import PUI (acted, action, capture, closed, fold, looped, static, stepped, with)
+import PUI.Web (el, (:=))
+import PUI.Web.MDC2 (body, button', filledTextField, group, indeterminateLinearProgress, list, listItem)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Reorder (openingSetlist, rotateSetlist, shuffleSetlist)
 
 reorder :: Effect Unit
 reorder =
   body $ Semigroupoid.do
-    card $ Semigroupoid.do
-      subtitle1 $ staticText "Setlist"
-      list $
-        ( listItem $ Semigroupoid.do
-          static (el "input" >>> "type" := "checkbox")
-          filledTextField @"Title" ) # actedAt @"id" @"Setlist"
+    group @"Setlist" $ list $
+      ( listItem $ Semigroupoid.do
+        static (el "input" >>> "type" := "checkbox")
+        filledTextField @"Title" ) # acted @"id"
     ( Semigroupoid.do
       RecordToVariant.do
         button' @"Rotate" { icon: "sync" }

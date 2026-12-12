@@ -150,8 +150,8 @@ import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (gestures, integral, numeral, Decoration, PUI(..), gatheredOf, InteractionOcular, Ocular, PresentationOcular, static, optionLeaf, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
-import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, table, tbody, td, th, thead, tr, ul)
+import PUI (gestures, integral, numeral, Decoration, PUI(..), gatheredOf, CollectionOcular, InteractionOcular, Ocular, PresentationOcular, static, optionLeaf, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, removeAttribute, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -1538,7 +1538,7 @@ chipSet content =
 
 -- | A **list**: rows of `listItem`s, with Material's row rhythm and keyboard
 -- | navigation. For a list built from data, and clickable, use `listOf`.
-list :: Ocular (PUI Web)
+list :: CollectionOcular (PUI Web)
 list content = PUI do
   w <- un PUI (ul >>> cl "mdc-deprecated-list" $ content)
   node <- gets _.sibling
@@ -1650,18 +1650,18 @@ listOfAt' provided = listOf' @l @k provided (Record.get (Proxy @t))
 -- | assistive technology announces the table as (`dataTable "Cart"`); the
 -- | body is `dataRow`s of `dataCell`s, usually one row per element of a
 -- | collection.
-dataTable :: String -> PUI Web {} {} -> Ocular (PUI Web)
+dataTable :: String -> PUI Web {} {} -> CollectionOcular (PUI Web)
 dataTable tableName = dataTable' tableName { fullWidth: false }
 
 -- | `dataTable` with options: `fullWidth: true` stretches the table across
 -- | the width its container gives it, its columns spread out, instead of
 -- | hugging its content (`dataTable' "Statystyki" { fullWidth: true }`,
 -- | diner). `fullWidth: false` is `dataTable`.
-dataTable' :: String -> { fullWidth :: Boolean } -> PUI Web {} {} -> Ocular (PUI Web)
+dataTable' :: String -> { fullWidth :: Boolean } -> PUI Web {} {} -> CollectionOcular (PUI Web)
 dataTable' tableName { fullWidth } headerCells content =
-  div >>> cl "mdc-data-table" >>> (if fullWidth then "style" := "display: flex; width: 100%; align-self: stretch;" else identity) $
-    div >>> cl "mdc-data-table__table-container" $
-      table >>> cl "mdc-data-table__table" >>> "aria-label" := tableName $ PUI do
+  el "div" >>> cl "mdc-data-table" >>> (if fullWidth then "style" := "display: flex; width: 100%; align-self: stretch;" else identity) $
+    el "div" >>> cl "mdc-data-table__table-container" $
+      el "table" >>> cl "mdc-data-table__table" >>> "aria-label" := tableName $ PUI do
         chrome (thead $ tr >>> cl "mdc-data-table__header-row" $ headerCells)
         un PUI (tbody >>> cl "mdc-data-table__content" $ content)
 
@@ -1688,7 +1688,7 @@ dataCell content = td >>> cl "mdc-data-table__cell" $ content
 -- | An **image list**: pictures laid out in `columns` masonry columns, each
 -- | one an `imageListItem` — a gallery, where the pictures are the content
 -- | rather than an illustration of it.
-imageList :: Int -> Ocular (PUI Web)
+imageList :: Int -> CollectionOcular (PUI Web)
 imageList columns content =
   ul >>> cl "mdc-image-list" >>> cl "mdc-image-list--masonry" >>> "style" := ("column-count: " <> show columns <> "; column-gap: 16px; margin: 0;") $ content
 

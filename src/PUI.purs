@@ -42,6 +42,8 @@ module PUI
   , class RowShaped
   , Decoration
   , PresentationOcular
+  , CollectionOcular
+  , class Collected
   , InteractionOcular
   , InterpretationOcular
   , TransitionOcular
@@ -1888,8 +1890,8 @@ type Ocular p = forall a b. RowShaped a => RowShaped b => p a b -> p a b
 
 -- | The two carriers of a row, a record (`×`) and a variant (`+`), and
 -- | nothing else, so an ocular is shape-preserving over rows only. A
--- | keyed collection is wrapped once a container has made it a row again
--- | (`list $ item # actedAt @k @t`), its elements one by one (`listItem`).
+-- | keyed collection is wrapped by a `CollectionOcular`, its elements
+-- | one by one (`listItem`).
 class RowShaped :: Type -> Constraint
 class RowShaped a
 
@@ -1915,6 +1917,23 @@ type InterpretationOcular p = forall r s. p (Variant r) (Variant s) -> p (Varian
 
 type TransitionOcular :: (Type -> Type -> Type) -> Type
 type TransitionOcular p = forall r s. p (Variant r) { | s } -> p (Variant r) { | s }
+
+-- | A **collection's container** — a list, a table body, an image grid —
+-- | wraps rows like any ocular, and a keyed collection too: the array the
+-- | collection words give (`group @"Guests" $ list $ item # acted
+-- | @"name"`), its elements rows. The array is the rows closed under `μ`,
+-- | not a fifth shape, so only the words that hold a collection take it.
+type CollectionOcular :: (Type -> Type -> Type) -> Type
+type CollectionOcular p = forall a b. Collected a => Collected b => p a b -> p a b
+
+-- | A row, or an array of rows: what a `CollectionOcular` wraps.
+class Collected :: Type -> Constraint
+class Collected a
+
+instance Collected (Record r)
+else instance Collected (Variant r)
+else instance RowShaped a => Collected (Array a)
+else instance Fail (Text "A collection's container wraps a component typed at rows or at an array of rows") => Collected a
 
 -- | What an ocular is built from: a shape-preserving decorator at any
 -- | types, a leaf's `String` included. A design system builds its leaves
