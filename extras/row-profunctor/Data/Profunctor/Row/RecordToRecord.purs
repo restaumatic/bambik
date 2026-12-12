@@ -151,13 +151,13 @@ module Data.Profunctor.Row.RecordToRecord
   where
 
 import Control.Category (class Category, identity)
-import Data.Profunctor (class Profunctor, rmap)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class SharedRecordInputs, atField, toField)
+import Data.Profunctor (class Profunctor, dimap, rmap)
+import Data.Profunctor.Row (class OwnedRecordOutputs, class SharedRecordInputs)
 import Data.Symbol (class IsSymbol)
 import Data.Function (($))
 import Data.Unit (Unit, unit)
 import Prim.Row (class Cons)
-import Record (set) as Record
+import Record (get, set) as Record
 import Type.Proxy (Proxy(..))
 
 class (Profunctor p, Category p) <= RecordToRecord p where
@@ -205,5 +205,5 @@ focusField
   => p a a'
   -> p { | r } { | r' }
 focusField w = rmap (\o -> Record.set (Proxy @l) o.focus o.rest) $ recordToRecord
-  (toField @"focus" (atField @l w))
-  (toField @"rest" identity)
+  (dimap (Record.get (Proxy @l)) { focus: _ } w)
+  (rmap { rest: _ } identity)

@@ -83,12 +83,13 @@ module Data.Profunctor.Row.VariantToVariant
   )
   where
 import Control.Category (class Category, identity)
-import Data.Profunctor (class Profunctor, lcmap, rmap)
-import Data.Profunctor.Row (class OwnedVariantInputs, class SharedVariantOutputs, atCase, toCase)
+import Control.Semigroupoid ((<<<))
+import Data.Profunctor (class Profunctor, dimap, lcmap)
+import Data.Profunctor.Row (class OwnedVariantInputs, class SharedVariantOutputs)
 import Data.Symbol (class IsSymbol)
 import Data.Function (($))
 import Data.Unit (Unit, unit)
-import Data.Variant (Variant, inj, on)
+import Data.Variant (inj, match, on)
 import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
@@ -125,8 +126,9 @@ discard first cont = bind first (\_ -> cont unit)
 -- | The strength at one case: a handler of case `l`'s payload lifted to
 -- | the whole row, every other case passed by — the merge of the
 -- | handler, owning `l` and answering as `l`, with the wire owning every
--- | other case. Law: at the closed singleton `focusCase @l ≈ toCase @l
--- | <<< atCase @l`.
+-- | other case, coerced into the output row (`Cons l a' b v'` places `b`
+-- | there; `expand` would need the `Union` the two `Cons` imply). Law: at
+-- | the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
 focusCase
   :: forall @l p a a' b v v'
    . VariantToVariant p
@@ -135,11 +137,6 @@ focusCase
   => Cons l a' b v'
   => p a a'
   -> p [ | v ] [ | v' ]
-focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest"))) $ variantToVariant
-  (atCase @"focus" (toCase @l w))
-  (atCase @"rest" (rmap background identity))
-  where
-  -- a passed case is one of `v'`'s other than `l`, which `Cons l a' b v'`
-  -- states; `expand` would need a `Union` the two `Cons` imply
-  background :: Variant b -> Variant v'
-  background = unsafeCoerce
+focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <<< unsafeCoerce)) $ variantToVariant
+  (dimap (match { focus: identity }) (inj (Proxy @l)) w)
+  (lcmap (match { rest: identity }) identity)

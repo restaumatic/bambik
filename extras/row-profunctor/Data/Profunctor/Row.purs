@@ -169,8 +169,8 @@
 -- | symmetric in form and asymmetric in reach: a label-indexed leaf
 -- | already emits its labelled row and reads its input through its own
 -- | read function, so applications meet no bare record side to adopt and
--- | `atField` stands under `focusField` alone, while the carrier's own
--- | words stand on the other three halves: a bare value leaves as a field or a case
+-- | `atField` is law-tested only, while the carrier's own words stand on
+-- | the other three halves: a bare value leaves as a field or a case
 -- | (`toField` under `PUI.derivation`, `toCase` naming the step of
 -- | `stepped` and the edit of `editsOf`) and a case's bare payload is
 -- | handed to a component (`atCase` placing a status face at its case
