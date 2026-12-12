@@ -151,7 +151,7 @@ import Prelude
 import Control.Monad.State (class MonadState, StateT, gets, modify_, runStateT)
 import ConvertableOptions (class ConvertOption)
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Profunctor.Row.RecordToRecord (focusField)
+import Data.Lens.Record (prop)
 import Data.Variant (inj, match)
 import Type.Proxy (Proxy(..))
 import Data.Foldable (fold, for_, traverse_)
@@ -492,12 +492,12 @@ instance ConvertOption OptSelected sym a a where
   convertOption _ _ = identity
 
 -- | The editor of field `l` over its leaf: the leaf lifted by
--- | `focusField @l`, so it is a whole-row citizen, and its host stamped
+-- | `prop (Proxy @l)`, so it is a whole-row citizen, and its host stamped
 -- | with the label as its `name` (the stamp invariant, `OptCaption`).
 -- | Every vocabulary's editors and selectors are this over their own leaf
 -- | (`textField = fieldLeaf @l $ inputLeaf …`).
 fieldLeaf :: forall @l a b r. IsSymbol l => Cons l a b r => PUI Web a a -> PUI Web { | r } { | r }
-fieldLeaf leaf = focusField @l $ "name" := reflectSymbol (Proxy @l) $ leaf
+fieldLeaf leaf = prop (Proxy @l) $ "name" := reflectSymbol (Proxy @l) $ leaf
 
 -- | Build a component inside a leaf's builder as **chrome**: placed where
 -- | the builder stands and never fed or listened to — a caption, a ripple,

@@ -1,21 +1,31 @@
--- | `Record → Variant` (× → +) row profunctors:
+-- | `Record → Variant` (× → +) row profunctors. Unlike the diagonals the
+-- | shape class has no `Category` above it: an emitter's output is not
+-- | its input, so there is no wire of this shape and no `>>>` within it.
+-- | Two structures meet here:
 -- |
--- |   * **strength** — `Resolving` (`Data.Profunctor.Resolving`; `PUI m`
--- |     instances only, no `(->)`): a loop/iteration step. Its co-strength
--- |     is `Data.Profunctor.Coresolving`, their optics `Data.Lens.Shutter`
--- |     and `Data.Lens.Coshutter`; none mentions a row, so none lives here.
--- |   * **shape class** — `RecordToVariant`, the binary **merge**
--- |     (input shared, output shared), and `ownedCases`, that merge with
--- |     its cases owned, which the qualified-do sugar (`bind`/`discard`)
--- |     is written in. It carries no unit, like the
--- |     other merge classes; this one, which no wire reaches, is the
--- |     carrier's silent component, named by no class.
--- |   * **free functions** — over `Strong`: `joined` (a source's cases
--- |     joined with the row its emitter was fed; replay is this at the
--- |     empty payload, `PUI.Web`'s click source dropping the `{}` event).
--- |     No strength or co-strength row form: a stage is typed at one row,
--- |     and a fold's state is a model field (`Data.Profunctor.Row`, *What
--- |     is deliberately not here*).
+-- |   * **The merge**, `RecordToVariant`: two emitters side by side over
+-- |     one shared input row, emitting into one shared output row —
+-- |     shared on both sides, the record copied and the variant collapsed.
+-- |     The block form is `ownedCases`, the merge with each operand's
+-- |     cases owned, which `RecordToVariant.do` (`bind`/`discard`) is
+-- |     written in: an emitter block lists the events that can occur.
+-- |   * **The strength**, `Resolving` (`Data.Profunctor.Resolving`, `PUI`
+-- |     instances only): `p a b -> p (Tuple a c) (Either b c)`, one step
+-- |     of a loop answering with a decision. The merge has its type with a
+-- |     second component in the bystander's place (the tensor law), but
+-- |     the strength is not a merge: no component is a residual operand
+-- |     here, and what `resolve` needs beyond plain functions is time —
+-- |     it resolves at quiescence, which the carrier supplies.
+-- |
+-- | Without a wire the merge has no unit a component can be — nothing
+-- | maps `{}` into `[]` — so its unit is the carrier's silent component
+-- | (below), named by no class. The one word this module adds is
+-- | `joined`, the record strength at this shape: `Strong`'s `first` under
+-- | the diagonal, as `RecordToRecord.onFields` is, the fed row riding
+-- | beside the emitter into its case. The co-strength `Coresolving` and
+-- | the optics `Data.Lens.Shutter`/`Coshutter` mention no row and live
+-- | outside; a row form of either is deliberately absent
+-- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 -- |
 -- | ## Laws at `×→+`
 -- |
@@ -82,8 +92,7 @@
 -- | the probe carrier). Only removing the component silences it, and
 -- | removal is `Hosting`'s — the DOM's — not the algebra's. So `provided`
 -- | stays a carrier primitive, and the silent component is the *value* of
--- | what it removes, not an operand it is built from (deleted and restored
--- | on this argument, 2026-09-11).
+-- | what it removes, not an operand it is built from.
 module Data.Profunctor.Row.RecordToVariant
   ( class RecordToVariant
   , recordToVariant
@@ -112,22 +121,6 @@ class Profunctor p <= RecordToVariant p where
     -> p { | i2 } [ | o2 ]
     -> p { | i } [ | o ]
 
--- | The merge with its **cases owned**: each operand closed to the cases
--- | it emits, injected into the union — the form an emitter block is
--- | written in, for what ownership checks.
-ownedCases
-  :: forall p i1 i2 i o1 o2 o o1l o2l
-   . RecordToVariant p
-  => OwnedVariantOutputs o1 o2 o o1l o2l
-  => SharedRecordInputs i1 i2 i
-  => p { | i1 } [ | o1 ]
-  -> p { | i2 } [ | o2 ]
-  -> p { | i } [ | o ]
-ownedCases a b = recordToVariant (rmap widened a) (rmap widened b)
-  where
-  widened :: forall v1. [ | v1 ] -> [ | o ]
-  widened = unsafeCoerce
-
 bind
   :: forall p i1 i2 i o1 o2 o o1l o2l
    . RecordToVariant p
@@ -148,6 +141,22 @@ discard
   -> p { | i } [ | o ]
 discard first cont = bind first (\_ -> cont unit)
 
+-- | The merge with its **cases owned**: each operand closed to the cases
+-- | it emits, injected into the union — the form an emitter block is
+-- | written in, for what ownership checks.
+ownedCases
+  :: forall p i1 i2 i o1 o2 o o1l o2l
+   . RecordToVariant p
+  => OwnedVariantOutputs o1 o2 o o1l o2l
+  => SharedRecordInputs i1 i2 i
+  => p { | i1 } [ | o1 ]
+  -> p { | i2 } [ | o2 ]
+  -> p { | i } [ | o ]
+ownedCases a b = recordToVariant (rmap widened a) (rmap widened b)
+  where
+  widened :: forall v1. [ | v1 ] -> [ | o ]
+  widened = unsafeCoerce
+
 -- | **Case `l` joined with the row its emitter was fed** (`×→+`): the
 -- | lens whose getter is `identity` — `Strong`'s `first` under the
 -- | diagonal, the fed row riding the state channel — and whose setter
@@ -162,7 +171,7 @@ discard first cont = bind first (\_ -> cont unit)
 -- | meets the event at its fold (`PUI`'s `foldInto`, `kept`). The label
 -- | **closes the source** to case `l`, and the joined case leaves closed
 -- | to it too, so the source stands in an emitter block as the one
--- | emitter of `l` (closed since 2026-11-15); a source of several
+-- | emitter of `l`; a source of several
 -- | outcomes names them all, `joined @(l1 + l2)`. A click is the
 -- | degenerate case where the occurrence carries nothing of its own:
 -- | `PUI.replayed` is this with the `{}` event dropped and the case

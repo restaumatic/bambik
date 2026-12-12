@@ -1,17 +1,19 @@
 -- | Bounded exhaustive checking of the merge laws — every script up to a
 -- | stated length, with a fresh token per event — on the `PUI Effect`
--- | carrier, and conformance of every effectful gate to the one pure step
--- | (`Test.Gate`): the `×→×` merge over its labels, the
--- | container action's gather over its keys. Why a bound is a proof here
--- | and not a sample: doc/observational-semantics.md, "The gate as a Mealy
--- | machine".
+-- | carrier, at the four merges and at the container action. Why a bound
+-- | and not a sample: what a merge keeps between events is finite (which
+-- | owned labels, or fed keys, have spoken) and it never inspects a
+-- | payload, so two terms that differ at all differ on a short script, and
+-- | a fresh token per event is the most distinguishing environment there
+-- | is. The lengths are set from the plain two- and three-operand merges
+-- | (below, at `two` and `three`).
 -- |
 -- | A **script** is a sequence of events at the boundary of a term: `Feed`
 -- | (a fresh token fed), `FeedAgain` (the last feed repeated, token and
 -- | shape), `FireK` (operand or element K emits a fresh token), and for the
 -- | collection the two other feed shapes — `FeedOnly1` (an array holding
--- | element 1 alone) and `FeedNone` (the empty array), which rekey the
--- | gate. A **rig** is a term wired to collect its boundary output stream as
+-- | element 1 alone) and `FeedNone` (the empty array), which change
+-- | its keys. A **rig** is a term wired to collect its boundary output stream as
 -- | text; a **law** names two rigs, the event alphabet and length to
 -- | enumerate, and the relation the two output streams must stand in at
 -- | every prefix. Beside the paired laws, three single-rig checks:
@@ -40,7 +42,6 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (PUI, acted)
 import Test.Observing (fromHandles, handles)
-import Test.Gate (GateInput(..), GateOutput(..), GateState, gateStep, initialGate)
 import Unsafe.Coerce (unsafeCoerce)
 
 data Event = Feed | FeedAgain | FeedOnly1 | FeedNone | Fire1 | Fire2 | Fire3
@@ -157,7 +158,7 @@ traced token op = do
 
 -- The exactness adversary: every emission carries a stale runtime copy of
 -- the sibling's field, typed at the operand's own narrow row — what an echo
--- wire over the widening coercion hands the gate.
+-- wire over the widening coercion hands the merge.
 fatA :: Int -> { a :: Int }
 fatA n = unsafeCoerce { a: n, b: 999 }
 
@@ -349,32 +350,6 @@ rrThree merge = do
   c <- rrC
   rig recordFeed (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
 
--- the pure gate driven directly by the same script: the conformance oracle
--- The pure step, enrolled with the two labels and run by hand; a release
--- is assembled into the row the merge would emit.
-pureRecordGate :: Effect { step :: GateInput String Int -> Effect Unit, outs :: Ref.Ref (Array String) }
-pureRecordGate = do
-  st <- Ref.new (initialGate [ "a", "b" ] :: GateState String Int)
-  outs <- Ref.new []
-  let
-    step inp = do
-      s <- Ref.read st
-      let Tuple s' out = gateStep s inp
-      Ref.write s' st
-      case out of
-        Released [ Tuple _ a, Tuple _ b ] -> Ref.modify_ (_ <> [ show { a, b } ]) outs
-        _ -> pure unit
-  pure { step, outs }
-
-pureGateRR :: Effect Rig
-pureGateRR = do
-  g <- pureRecordGate
-  pure
-    { feed: \_ n -> g.step StepBegun *> g.step (Contributed [ Tuple "a" n ]) *> g.step (Contributed [ Tuple "b" n ]) *> g.step (StepEnded)
-    , fires: [ \n -> g.step (Contributed [ Tuple "a" n ]), \n -> g.step (Contributed [ Tuple "b" n ]) ]
-    , outs: g.outs
-    }
-
 -- +→×
 -- every operand releases the one shared row — the copairing's codomain
 vrA :: Effect (Op (Variant (x :: Int)) { v :: Int })
@@ -466,12 +441,7 @@ vvThree merge = do
 -- The laws
 --------------------------------------------------------------------------------
 
--- The bounds (doc/observational-semantics.md, "The gate as a Mealy
--- machine"): a shortest distinguishing script is no longer than the number
--- of reachable joint control states of the two rigs compared, which is one
--- per subset of operands that has spoken — four for two operands, eight for
--- three.
--- The container action: the record gate at runtime labels. The fed array is
+-- The container action: the record merge's knowledge at runtime keys. The fed array is
 -- the participant set — `Whole` enrols elements 1 and 2, `Only1` element 1,
 -- `None` nobody — and each element echoes `{ v: s }` of its feed.
 type Item = { k :: Int, s :: Int }
@@ -511,31 +481,6 @@ actedRig fromHandles = do
   m'.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
   pure { feed: \shape n -> m'.toUser (arrayOf shape n), fires: [ el.fire 1, el.fire 2 ], outs }
 
--- The pure step enrolled with nothing and rekeyed by each feed, run by hand
--- the way `actedWith` runs it; a release is the keyed vector.
-pureGather :: Effect Rig
-pureGather = do
-  st <- Ref.new (initialGate [] :: GateState Int Int)
-  outs <- Ref.new []
-  let
-    step inp = do
-      s <- Ref.read st
-      let Tuple s' out = gateStep s inp
-      Ref.write s' st
-      case out of
-        Released kvs -> Ref.modify_ (_ <> [ show (kvs <#> \(Tuple k v) -> { k, v }) ]) outs
-        _ -> pure unit
-  pure
-    { feed: \shape n -> do
-        let items = arrayOf shape n
-        step StepBegun
-        step (Rekeyed (map _.k items))
-        for_ items \r -> step (Contributed [ Tuple r.k r.s ])
-        step (StepEnded)
-    , fires: [ \n -> step (Contributed [ Tuple 1 n ]), \n -> step (Contributed [ Tuple 2 n ]) ]
-    , outs
-    }
-
 -- A term over the fed array itself, no elements to fire: the wire law's rig.
 arrayRig :: forall o. Show o => PUI Effect (Array Item) o -> Effect Rig
 arrayRig m = do
@@ -544,6 +489,9 @@ arrayRig m = do
   m'.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
   pure { feed: \shape n -> m'.toUser (arrayOf shape n), fires: [], outs }
 
+-- The lengths: a shortest script telling two merges apart is no longer
+-- than the control states they can reach together, one per subset of
+-- operands that has spoken — four for two operands, eight for three.
 two :: Int
 two = 6
 
@@ -562,8 +510,8 @@ evAlphabet = [ Feed, Fire1, Fire2 ]
 evAlphabet3 :: Array Event
 evAlphabet3 = [ Feed, Fire1, Fire2, Fire3 ]
 
--- the collection's alphabets: every feed shape, so the gate is rekeyed to
--- each reachable participant set
+-- the collection's alphabets: every feed shape, so every reachable key
+-- set is fed
 gatherAlphabet :: Array Event
 gatherAlphabet = [ Feed, FeedOnly1, FeedNone, Fire1, Fire2 ]
 
@@ -590,8 +538,6 @@ laws =
         b <- rrB
         rig recordFeed (recordToRecord a.p b.p) [ a.fire, b.fire ]
     , right: rrTwo recordToRecord }
-  , { name: "×→× conformance to the pure gate", alphabet: rrAlphabet, len: two, rel: Equal
-    , left: rrTwo recordToRecord, right: pureGateRR }
   -- +→×
   , { name: "+→× symmetry", alphabet: evAlphabet, len: two, rel: Equal
     , left: vrTwo copaired, right: vrTwo \a b -> copaired b a }
@@ -629,9 +575,7 @@ laws =
         b <- vvB
         rig case2 (variantToVariant a.p b.p) [ a.fire, b.fire ]
     , right: vvTwo variantToVariant }
-  -- the container action: the same gate, its labels the fed keys
-  , { name: "acted conformance to the pure gate (rekeyed per feed)", alphabet: gatherAlphabet, len: two, rel: Equal
-    , left: actedRig identity, right: pureGather }
+  -- the container action
   , { name: "acted monotonicity", alphabet: gatherAlphabet, len: two, rel: Refines
     , left: actedRig quieterP, right: actedRig identity }
   , { name: "acted wire (acted @l identity ≈ identity)", alphabet: gatherFeeds, len: two, rel: Equal

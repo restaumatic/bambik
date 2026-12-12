@@ -204,8 +204,8 @@ index from the line you need to the word and a demo that writes it.
 | a line that shows the time, or time passed: the time is not a model field | `( titleMedium $ text clockLine ) # timestamped @"time" clockPeriod`, `clockLine` typed at the line's row with `time` added; on a row of a list, the element's row | punch-clock, incident-report, here-and-now; diner |
 | an event stamped with the time it happened | `button @"Punch in" # timestamping @"time"`, folded by `foldInto @"Punch in" punchIn`, the time a field of the event; a beat stamped is `ticks @"Clock ticked" clockPeriod # timestamping @"time"` | punch-clock, incident-report, departures; diner |
 | content that waits for the user to confirm | `confirmed @"Refund a customer" $ …`, between the emitters and the folds, its fold among the folds; `confirmed' @l { cancel: "…" }` to caption its Cancel | cashbox, inbox; diner |
-| a message the user must close | `( modal @"Total missing" $ … ) # acknowledged` | order-form, incident-report |
-| a notice, then the flow goes on | `( modal @"Weather warning" $ … text warningLine ) # continued asForecast`, `asForecast :: Report -> [ "Forecast fetched" :: Report ]` | weather |
+| a message the user must close | `( modal @"Total missing" $ … ) # acknowledged`; several, one modal per case, `( VariantToVariant.do { modal @"Station offline" $ …; modal @"Station under maintenance" $ … } ) # acknowledged` | order-form, incident-report, weather |
+| a notice, then the flow goes on | `( VariantToVariant.do { modal @"Weather warning" $ …; modal @"Heat warning" $ … } ) # continued asForecast`, `asForecast :: [ "Heat warning" :: Report, "Weather warning" :: Report ] -> [ "Forecast fetched" :: Report ]`; one modal alone for one case | weather |
 | the event path, one line of the body | `( Semigroupoid.do { button @"Count"; fold @"Count" increment } ) # stepped`; several emitters and folds are a `RecordToVariant.do` and a `VariantToRecord.do` inside it, the dialogs between | counter; crud, cashbox |
 | an event folded into the model it lands on | `fold @"Add" addTodo`, `addTodo :: Todos -> Todos` | todo-list, counter |
 | an event whose payload the fold needs | `foldInto @"Person picked" pick`, `pick :: { event :: Int, model :: Catalogue } -> Catalogue` | crud, inbox, cells |
@@ -367,7 +367,9 @@ are in the [Stages](#stages) table: `confirmed @l` re-emits its case
 with the content's row, folded like any event, its Cancel consuming it;
 `( modal @l $ … ) # acknowledged` ends the case there whichever way the
 dialog closes; `( modal @l $ … ) # continued exit` lets it go on as the
-case `exit` names, and nothing goes on if closed another way. The bare
+case `exit` names, and nothing goes on if closed another way. Either
+word may follow a `VariantToVariant.do` block of modals, one per case,
+ending or continuing each (weather). The bare
 `dialog` ocular remains for a dialog built by hand: it opens when fed
 and closes when its content emits. A drawer feeds its navigation and
 its content the same row; the navigation's pick is folded on an event

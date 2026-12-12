@@ -72,19 +72,22 @@
 -- | ```
 -- | shape        focus       unit     retention
 -- | -----------  ----------  -------  -----------------
--- | p {|a} {|b}  focusField
--- | p [|a] [|b]  focusCase
+-- | p {|a} {|b}  (prop)
+-- | p [|a] [|b]  (_case)
 -- | p {|a} [|b]                       joined
 -- | p [|a] {|b}              unshown
 -- | ```
 -- |
 -- | This is **every function the four shape modules export** beside their
--- | merge, its `do` sugar and the diagonal introducers `onField`/`onFields`/`onCase`/`onCases`,
--- | and each empty cell is a fact:
+-- | merge, its `do` sugar and the diagonal introducers `onFields`/`onCases`
+-- | (the bracketed focus optics are the ecosystem's, below), and each
+-- | empty cell is a fact:
 -- |
 -- |   * **focus** — the pure shapes' strength optic at one label (`Lens`,
--- |     `Prism`): `focusField`, the leaf lift making every label-indexed
--- |     editor a whole-row citizen, and `focusCase`, the dialog's. The
+-- |     `Prism`), the one column no shape module exports: the ecosystem's
+-- |     `Data.Lens.Record.prop`, the leaf lift making every label-indexed
+-- |     editor a whole-row citizen, and its variant counterpart
+-- |     `Data.Lens.Variant._case` (extras/lenses), the dialog's. The
 -- |     mixed strengths' optics (`Shutter`, `Reel`) and every co-strength
 -- |     optic have **no row form** (below).
 -- |   * **unit** — one shape only: no merge class carries a unit, and the
@@ -133,7 +136,8 @@
 -- | case) is **subsumed** by a model field under `looped` (guardrails L14).
 -- | Each of these had a word once and went on exactly those grounds
 -- | (2026-10-14); the optics they encoded stay stated in extras/lenses at
--- | arbitrary `s t a b`, as business optics (test/BusinessOptics.purs).
+-- | arbitrary `s t a b`, as business optics
+-- | (extras/lenses/test/BusinessOptics.purs).
 -- | A reshape *drops* the complement — chrome placed with `lcmap (const
 -- | {})` reads none of the row — while a focus *threads* it
 -- | (`Strong`/`Choice`); neither reshape is a word of the floor.
@@ -147,8 +151,8 @@
 -- |                 both sides,     input side   output side
 -- |                 rest threaded
 -- | --------------  --------------  -----------  -----------
--- | records  ×→×    focusField      atField      toField
--- | variants +→+    focusCase       atCase       toCase
+-- | records  ×→×    prop            atField      toField
+-- | variants +→+    _case           atCase       toCase
 -- | ```
 -- |
 -- | The halves are open where the tensor gives a map for free and closed
@@ -157,7 +161,7 @@
 -- | the projection and the injection, `Cons l a b r`), while a record is
 -- | **built** and a variant **eliminated** only at the singleton
 -- | (`toField`, `atCase`: `Cons l a () r`). At the closed singleton the
--- | focus is its two halves, `focusField @l = toField @l <<< atField @l`
+-- | focus is its two halves, `prop (Proxy @l) = toField @l <<< atField @l`
 -- | and likewise over cases; the halves are not derivable from the focus
 -- | (a two-sided wrap does not split), so the two `Profunctor` words per
 -- | shape are generators. None takes a function: business functions are
@@ -277,16 +281,30 @@
 -- | each field's last value and releases the row once every field has
 -- | been heard from, which is what makes `Retaining` a Mealy step.
 -- |
--- | **Strength and merge.** Each merge has an identity of its own, and
--- | where it has one the shape's strength is the merge of a component
--- | with it. At `+→+` it is `Category`'s `identity`, and the two are
--- | interchangeable: the merge is `left f >>> right g`, and `left f` is
--- | the merge of `f` and the wire. Wherever the output is a record it is
--- | a **bystander** — a value the merge knows and never hears from — and
--- | not the wire, which speaks on every feed and would release a row:
--- | `first f` is the `×→×` merge of `f` and a bystander, `retain f` the
--- | `+→×` merge of `f` and one. At `×→+` there is none: the merge
--- | passes every event at once, and `Resolving` is derived from time.
+-- | **Strength and merge: the residual operand.** On the two diagonals
+-- | a merge is a `Category`'s (`RecordToRecord` and `VariantToVariant`
+-- | have it for a superclass), and its **residual operand** is the wire:
+-- |
+-- |   * `recordToRecord f identity ≈ first f` and
+-- |     `variantToVariant f identity ≈ left f`, the wire at the part of
+-- |     the row `f` leaves alone;
+-- |   * at the empty part it is the merge's unit,
+-- |     `merge f identity ≈ f`, the first law at an empty residual with
+-- |     the strength's own unit law.
+-- |
+-- | So one operand, `identity`, turns a diagonal merge into its strength
+-- | and, with nothing to carry, changes nothing; `PUI` defines `Strong`
+-- | and `Choice` that way. At `+→+` this holds of
+-- | any dispatch. At `×→×` it is a statement about when a feed is
+-- | answered: a feed releases when **every** owning operand answered it,
+-- | so beside the wire, which always answers, the release is `f`'s to
+-- | give or withhold, as under `first`. The mixed shapes have no such
+-- | operand: no part of a row is at once a record's and a variant's
+-- | empty one, so there a unit and a residual are different things —
+-- | `retain f` is the `+→×` merge of `f` and a **bystander**, a value
+-- | the merge knows and never hears from, which no component is; at
+-- | `×→+` the merge passes every event at once, and `Resolving` is
+-- | derived from time.
 -- |
 -- | The constraint vocabulary below spells the two obligations out per
 -- | side — on an **input** side, where each label's value comes from; on
@@ -315,9 +333,10 @@
 -- |
 -- |   * **Composition refines.** `>>>` along a diagonal, over the words
 -- |     the shape modules export, is monotone in definiteness: a focus
--- |     (`focusField`, `focusCase`) keeps it, an introducer raises it —
--- |     `onField @l` adds a field to the row, `onCase @l` eliminates a
--- |     case from it, the same move read in the two row forms. Nothing
+-- |     (`prop`, `_case`) keeps it, an introducer raises it —
+-- |     `onFields` adds the fields a block computes to the row, `onCases`
+-- |     eliminates the cases a block handles from it, the same move read
+-- |     in the two row forms. Nothing
 -- |     here lowers it: dropping a field or admitting a case is a free
 -- |     map (`lcmap`/`rmap` of a row function), no component.
 -- |   * **A merge re-presents.** The pairing at a record input yields a
@@ -330,10 +349,10 @@
 -- | from every arm, so a bare variant-input merge loses nothing. A
 -- | pairing's output is owned, so a bare record-input merge yields the
 -- | owned labels and not the fed row; the row rides beside such a block
--- | only under the diagonal — `Strong`'s `first` with the fed row as the
--- | background, the lens whose getter is identity. `onField @l` is exactly
--- | that over one producer, and refinement at `×→×` is re-presentation
--- | under the diagonal. On the mixed shapes neither operation has a
+-- | only as the merge's residual operand — the block merged with the
+-- | wire, which is `Strong`'s `first` under the diagonal. `onFields` is
+-- | exactly that, and refinement at
+-- | `×→×` is re-presentation beside the wire. On the mixed shapes neither operation has a
 -- | reading: an arrow between the row forms is a replacement by kind.
 -- |
 -- | ## The shared floor
@@ -399,8 +418,9 @@
 -- | own cases at a variant input.
 -- |
 -- |   3. **Symmetry and associativity.** `merge w1 w2 ≈ merge w2 w1`;
--- |      `merge (merge w1 w2) w3 ≈ merge w1 (merge w2 w3)`. No unit law
--- |      is stated: a merge is a commutative semigroup.
+-- |      `merge (merge w1 w2) w3 ≈ merge w1 (merge w2 w3)`. A merge is a
+-- |      commutative semigroup; the unit and the strength are the
+-- |      residual operand's two laws, on the diagonals (above).
 -- |   4. **Projection.** Each operand sees exactly its projection and
 -- |      counts exactly at its declared labels: the inner feed stream of
 -- |      `w_k` under `m` is `π_k` of `m`'s boundary input stream — a
@@ -448,7 +468,7 @@
 -- | display is a stage that answers with the row it shows.
 -- |
 -- | **What is not a law here.** That an emitted `{ | o }` is whole is the
--- | type. That `focusField @l` re-attaches the background, that an emitter
+-- | type. That `prop (Proxy @l)` re-attaches the background, that an emitter
 -- | replays the row last fed (`joined`), that `settled`'s normalizer is
 -- | idempotent are laws of those words, stated at them. That an occurrence
 -- | twice is two, that a handler answers any number of times, that a fold
@@ -485,16 +505,17 @@
 -- | field (`with`, `seeded`, or a source, pointed by construction).
 -- |
 -- | **Coverage.** Laws 3, 4's input half and 6 at every shape, 4's `exact`
--- | at `×→×` (the one shape where it is not the identity) and the gate's
--- | conformance to its pure step are checked over every script to a bound
--- | in test/Exhaustive.purs — complete, since the gate is a
--- | data-independent machine with finite control; so is 5 wherever it has
+-- | at `×→×` (the one shape where it is not the identity) are checked
+-- | over every script to a bound in test/Exhaustive.purs — a bound, not a
+-- | sample, since a merge keeps finite control and inspects no payload;
+-- | so is 5 wherever it has
 -- | content (repetition and the one untorn release per feed at `×→×`;
 -- | repetition and arming at `×→+`, over `joined` emitters). The
 -- | component laws at each shape's own wire or source, the `{}` clauses
 -- | and the `looped` contrast are named probes in test/Main.purs, each
 -- | carrying its law and shape (`repetition ×→×`, `answer ×→+`,
--- | `projection +→+`, `monotonicity at +→×`).
+-- | `projection ×→×`); the pure shapes' words on `(->)` are tested beside
+-- | this module (extras/row-profunctor/test).
 module Data.Profunctor.Row
   ( class ExclusiveRows
   , class DispatchableVariants
@@ -826,7 +847,7 @@ class
   , DisjointLabels o1l o2l o1l o2l
   , ExclusiveRows o1 o2 o
   , MergeableRecords o1 o2 o1l o2l
-  ) <= OwnedRecordOutputs o1 o2 o o1l o2l
+  ) <= OwnedRecordOutputs o1 o2 o o1l o2l | o1 -> o1l, o2 -> o2l
 
 instance
   ( RowToList o1 o1l

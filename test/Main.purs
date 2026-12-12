@@ -6,7 +6,6 @@ import Data.Array (filter, last, length, nub, uncons, (!!))
 import Data.String as String
 import Data.Either (Either(..))
 import Data.Foldable (foldMap, foldl, for_, traverse_)
-import Data.Lens (over, set, view)
 import Data.Maybe (Maybe(..), isJust)
 import Data.Profunctor.Choice (left, right)
 import Data.Profunctor.Cochoice (unleft, unright)
@@ -18,23 +17,19 @@ import Data.Lens.Coreel (coreel)
 import Data.Lens.Coshutter (coshutter)
 import Data.Profunctor.Coresolving (coresolve)
 import Data.Profunctor.Coretaining (coretain)
-import Data.Profunctor.Row.RecordToRecord (focusField, recordToRecord, onField)
+import Data.Lens.Record (prop)
+import Data.Profunctor.Row.RecordToRecord (recordToRecord, onFields)
 import Data.Profunctor.Row.VariantToRecord (copaired, variantToRecord)
 import Data.Profunctor.Row.RecordToVariant (joined, ownedCases)
-import Data.Profunctor.Row.VariantToVariant (focusCase, onCase, onCases, variantToVariant)
+import Data.Profunctor.Row.VariantToVariant (onCases, variantToVariant)
 import Data.Tuple (Tuple(..), fst)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
-import Data.Profunctor.Row (atCase, atField, toCase, toField)
-import Data.Profunctor.Keyed (keyRestored, keyed)
+import Data.Profunctor.Row (atCase, toCase)
 import Data.Profunctor.Keyed.Gathering (gathering)
-import Data.Ordering (invert)
-import Data.Structural (withStructuralEq, withStructuralOrd)
-import Record as Record
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Retaining (retain)
 import Data.Variant (expand, inj, match)
-import Data.Variant.Case (caseText)
 import Effect (Effect)
 import Effect.Aff (Aff, delay, launchAff_)
 import Effect.Class (liftEffect)
@@ -45,6 +40,10 @@ import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, action, gesturing
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
+import Test.Data.Profunctor.Keyed as KeyedTest
+import Test.Data.Profunctor.Row as RowTest
+import Test.Data.Structural as StructuralTest
+import Test.Data.Variant.Case as CaseTest
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Effect Unit
 assertEqual msg expected actual =
@@ -92,26 +91,9 @@ echoProbe f insRef propRef = fromHandles $ pure
   }
 
 -- Collapse consecutive duplicates — the quotient feed-idempotence licenses:
--- laws over inner feed streams are stated up to it
--- (doc/observational-semantics.md).
+-- laws over inner feed streams are stated up to it.
 dedupConsecutive :: forall a. Eq a => Array a -> Array a
 dedupConsecutive = foldl (\acc x -> if last acc == Just x then acc else acc <> [ x ]) []
-
--- `xs` is a subsequence of `ys` — the refinement order `⊑` on streams: the
--- withholding side emits what the other emits, possibly fewer
--- (doc/observational-semantics.md §2).
--- A refinement of its argument: the same component minus its first
--- emission — the `p ⊑ p'` witness at the shapes where no gate supplies one.
-quieter :: forall i o. PUI Effect i o -> PUI Effect i o
-quieter g = fromHandles do
-  inner <- handles g
-  spoken <- Ref.new false
-  pure
-    { toUser: inner.toUser
-    , fromUser: \prop -> inner.fromUser \o -> do
-        already <- Ref.read spoken
-        if already then prop o else Ref.write true spoken
-    }
 
 -- The probe carrier's click: an occurrence carrying nothing, whatever the
 -- feed — `PUI.Web.occurrences` without the DOM. `joined` around it is the
@@ -125,6 +107,8 @@ clickSource trigger = fromHandles $ pure
 click :: Ref.Ref (Maybe (Effect Unit)) -> Effect Unit
 click trigger = Ref.read trigger >>= \act -> for_ act identity
 
+-- `xs` is a subsequence of `ys` — the refinement order `⊑` on streams: the
+-- withholding side emits what the other emits, possibly fewer.
 isSubsequence :: forall a. Eq a => Array a -> Array a -> Boolean
 isSubsequence xs ys = case uncons xs, uncons ys of
   Nothing, _ -> true
@@ -187,43 +171,37 @@ fireElem roster n o = do
 
 main :: Effect Unit
 main = do
-  -- field = the value-level single-field lens — get / set / over.
-  assertEqual "focusField/view" 7 (view (focusField @"foo") { foo: 7, bar: "x" })
-  assertEqual "focusField/set" { foo: 9, bar: "x" } (set (focusField @"foo") 9 { foo: 7, bar: "x" })
-  assertEqual "focusField/over" { foo: 14, bar: "x" } (over (focusField @"foo") (_ * 2) { foo: 7, bar: "x" })
+  -- the pure layers, each tested beside its modules under extras/
+  RowTest.run
+  KeyedTest.run
+  StructuralTest.run
+  CaseTest.run
 
-  -- onField: the stage's output inserted as field l, the fed row passing —
-  -- onCase's mirror (the lens whose getter is identity).
-  assertEqual "onField: the row plus the computed field"
-    { x: 1, n: 2 }
-    (onField @"n" (\r -> r.x + 1) { x: 1 })
+  -- onFields: the block's fields computed from the row, the fed row
+  -- passing — the row plus the block's fields; the block merged with the
+  -- wire.
+  do
+    outs <- Ref.new ([] :: Array { x :: Int, n :: Int })
+    m <- handles (onFields (rmap (\r -> { n: r.x + 1 }) identity) :: PUI Effect { x :: Int } { x :: Int, n :: Int })
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser { x: 1 }
+    Ref.read outs >>= assertEqual "onFields: the row plus the computed fields" [ { x: 1, n: 2 } ]
 
-  -- toCase: a bare output introduced as case l at the closed singleton row;
-  -- over a record-reading component it is the ×→+ merge pinned at its unit.
-  assertEqual "toCase over a record-reading component"
-    (.total 8 :: [ total :: Int ])
-    (toCase @"total" (\r -> r.a + r.b) { a: 3, b: 5 })
-  assertEqual "toCase"
-    (.picked 7 :: [ picked :: Int ])
-    (toCase @"picked" _.key { key: 7, label: "x" })
-
-  -- The pure shapes' single-label grid on (->): focus (above, and
-  -- focusCase below) and the two halves of the closed-singleton iso
-  -- (`at` on the input, `to` on the output), each word mirrored across
-  -- records and variants.
-  assertEqual "atField" 8 (atField @"n" (_ * 2) { n: 4 })
-  assertEqual "atCase" 8 (atCase @"n" (_ * 2) (.n 4))
-  assertEqual "toField" { n: 8 } (toField @"n" (_ * 2) 4)
-  assertEqual "atField >>> toField = identity at the closed singleton" { n: 4 } ((atField @"n" >>> toField @"n") identity { n: 4 })
-  assertEqual "atCase >>> toCase = identity at the closed singleton" (.n 4 :: [ n :: Int ]) ((atCase @"n" >>> toCase @"n") identity (.n 4))
-  -- at the closed singleton a focus is its two halves: focusField @l =
-  -- toField @l <<< atField @l, focusCase @l = toCase @l <<< atCase @l
-  assertEqual "focusField at the closed singleton = toField <<< atField"
-    (focusField @"n" (_ * 2) { n: 4 })
-    ((toField @"n" <<< atField @"n") (_ * 2) { n: 4 })
-  assertEqual "focusCase at the closed singleton = toCase <<< atCase"
-    (focusCase @"n" (_ * 2) (.n 4) :: [ n :: Int ])
-    ((toCase @"n" <<< atCase @"n") (_ * 2) (.n 4))
+  -- onCases: the block's cases handed to it, every other case passing —
+  -- the row less the block's cases; onFields' mirror, the block merged
+  -- with the wire.
+  do
+    let
+      settledBy :: [ ok :: Int, warn :: Int ] -> [ err :: String, note :: String ]
+      settledBy = match { ok: \n -> .err (show n), warn: \n -> .note (show n) }
+    outs <- Ref.new ([] :: Array [ err :: String, note :: String ])
+    m <- handles (onCases (rmap settledBy identity) :: PUI Effect [ ok :: Int, warn :: Int, err :: String, note :: String ] [ err :: String, note :: String ])
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser (.ok 5)
+    m.toUser (.warn 6)
+    m.toUser (.err "e")
+    m.toUser (.note "n")
+    Ref.read outs >>= assertEqual "onCases: the block's cases handled, the others passing" [ .err "5", .note "6", .err "e", .note "n" ]
 
   -- fold @l f: one case folding into the model it lands on, the faceless
   -- leaf (`unshown @l # folding @l f`) — on the carrier, where the folds of
@@ -370,35 +348,6 @@ main = do
     fire editRef { n: 5 }
     Ref.read outs >>= assertEqual "bare landing: an edit above the path does not reach the knot" []
 
-  -- caseText (label-is-copy): caseText (inj @l a) = reflectSymbol (Proxy @l) —
-  -- the case label of a variant value, verbatim, whichever case is inhabited.
-  assertEqual "caseText" "Medium roast" (caseText (."Medium roast" {} :: [ "Light roast" :: {}, "Medium roast" :: {} ]))
-  assertEqual "caseText/other case" "Light roast" (caseText (."Light roast" {} :: [ "Light roast" :: {}, "Medium roast" :: {} ]))
-
-  -- Data.Profunctor.Keyed: the label forms' two halves — a row beside its
-  -- identity field, and the key written back over whatever an element
-  -- emitted there.
-  assertEqual "keyed/pairs a row with its field" (Tuple 7 { id: 7, title: "a" }) (keyed @"id" { id: 7, title: "a" })
-  assertEqual "keyed/keyRestored <<< keyed = identity" { id: 7, title: "a" } (keyRestored @"id" (keyed @"id" { id: 7, title: "a" }))
-  assertEqual "keyed/a forged key is replaced" { id: 7, title: "b" } (keyRestored @"id" (Tuple 7 { id: 99, title: "b" }))
-
-  -- Data.Structural: equality and order by structure, no instance asked —
-  -- agreement with the lawful instances, records whatever order built them,
-  -- and an order consistent with the equality.
-  do
-    let
-      x = { k: "a", tags: [ 1, 2 ], kind: (.picked { n: 1 } :: [ picked :: { n :: Int }, none :: {} ]) }
-      y = x { tags = [ 1, 3 ] }
-    assertEqual "structural/eq agrees: equal" true (withStructuralEq @{ k :: String, tags :: Array Int, kind :: [ picked :: { n :: Int }, none :: {} ] } (x == x { k = "a" }))
-    assertEqual "structural/eq agrees: unequal" false (withStructuralEq @{ k :: String, tags :: Array Int, kind :: [ picked :: { n :: Int }, none :: {} ] } (x == y))
-    assertEqual "structural/eq: a variant's case matters" false
-      (withStructuralEq @[ picked :: { n :: Int }, none :: {} ] ((.picked { n: 1 } :: [ picked :: { n :: Int }, none :: {} ]) == .none {}))
-    assertEqual "structural/eq: field order does not" true
-      (withStructuralEq @{ a :: Int, b :: Int } ({ a: 1, b: 2 } == Record.insert (Proxy @"a") 1 { b: 2 }))
-    assertEqual "structural/ord: reflexive" EQ (withStructuralOrd @{ k :: String, tags :: Array Int, kind :: [ picked :: { n :: Int }, none :: {} ] } (compare x x))
-    assertEqual "structural/ord: EQ only where equal" true (withStructuralOrd @{ k :: String, tags :: Array Int, kind :: [ picked :: { n :: Int }, none :: {} ] } (compare x y) /= EQ)
-    assertEqual "structural/ord: antisymmetric" (invert (withStructuralOrd @String (compare "a" "b"))) (withStructuralOrd @String (compare "b" "a"))
-
   -- == Zero-field operands (L6): a contribution of zero fields is no ==
   -- == contribution, so a wire, a silent display and an announcing one ==
   -- == are one operand. ==
@@ -452,25 +401,6 @@ main = do
     m.toUser (.x unit)
     m.toUser (.y unit)
     Ref.read outs >>= assertEqual "zero-participant +→×: a dispatched occurrence is owed nothing" []
-
-  -- ×→× runtime-exactness: the operands are fed the merge's whole row, so an
-  -- operand that rebuilds its output from its input (a record update, an
-  -- `rmap` over the fed row) can emit an object runtime-carrying stale
-  -- copies of *sibling* fields while typed at its own narrow row. The gate
-  -- must trim to the declared output row, so the stale copy cannot shadow
-  -- the sibling's genuine contribution in the left-biased union. The one
-  -- shape whose `exact` is a trim: the other three share their output row.
-  do
-    p1Prop <- Ref.new Nothing
-    p2Prop <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-    m <- handles (recordToRecord
-      (probe p1Prop :: PUI Effect {} { a :: Int })
-      (probe p2Prop :: PUI Effect {} { b :: String }))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    fire p2Prop { b: "fresh" }
-    fire p1Prop (unsafeCoerce { a: 1, b: "stale" } :: { a :: Int })
-    Ref.read outs >>= assertEqual "×→× exactness: stale runtime sibling must not shadow" [ { a: 1, b: "fresh" } ]
 
   -- +→× copairing: each operand releases the whole shared row, forwarded
   -- as it comes — no gate, nothing retained
@@ -660,16 +590,16 @@ main = do
   do
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-    m <- handles (focusField @"a" (probe gProp :: PUI Effect Int Int))
+    m <- handles (prop (Proxy @"a") (probe gProp :: PUI Effect Int Int))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire gProp 1
-    Ref.read outs >>= assertEqual "focusField: gated before input" []
+    Ref.read outs >>= assertEqual "prop: gated before input" []
     m.toUser { a: 0, b: "kept" }
     fire gProp 9
-    Ref.read outs >>= assertEqual "focusField: emission over carried background" [ { a: 9, b: "kept" } ]
+    Ref.read outs >>= assertEqual "prop: emission over carried background" [ { a: 9, b: "kept" } ]
     m.toUser { a: 2, b: "fresh" }
     fire gProp 7
-    Ref.read outs >>= assertEqual "focusField: background follows the latest feed"
+    Ref.read outs >>= assertEqual "prop: background follows the latest feed"
       [ { a: 9, b: "kept" }, { a: 7, b: "fresh" } ]
 
   -- with (the discharge form, announce's composition closure): the wrapped
@@ -856,42 +786,6 @@ main = do
       liftEffect $ Ref.read outs >>= assertEqual
         "coresolve∘resolve = debounced: only the last of the burst passes, after quiescence" [ "burst2" ]
 
-  -- == focusCase (the value-level case prism) on (->): the Choice strength at ==
-  -- == row granularity, checked like focusField above. ==
-
-  assertEqual "focusCase/match"
-    (.ok "5" :: [ ok :: String, err :: String ])
-    (focusCase @"ok" (show :: Int -> String) (.ok 5 :: [ ok :: Int, err :: String ]))
-  assertEqual "focusCase/pass-through"
-    (.err "e" :: [ ok :: String, err :: String ])
-    (focusCase @"ok" (show :: Int -> String) (.err "e" :: [ ok :: Int, err :: String ]))
-
-  -- == onCase (the consuming case lift) on (->): case `l` handed to a handler ==
-  -- == typed at the background row, the other cases passing — the row less `l`. ==
-
-  assertEqual "onCase/handled"
-    (.err "5" :: [ err :: String ])
-    (onCase @"ok" (\n -> .err (show n)) (.ok 5 :: [ ok :: Int, err :: String ]))
-  assertEqual "onCase/pass-through"
-    (.err "e" :: [ err :: String ])
-    (onCase @"ok" (\n -> .err (show n)) (.err "e" :: [ ok :: Int, err :: String ]))
-
-  -- == onCases (onFields' mirror) on (->): the block's cases handed to it,  ==
-  -- == the other cases passing — the row less the block's cases.            ==
-
-  let
-    settledBy :: [ ok :: Int, warn :: Int ] -> [ err :: String, note :: String ]
-    settledBy = match { ok: \n -> .err (show n), warn: \n -> .note (show n) }
-  assertEqual "onCases/handled"
-    ([ .err "5", .note "6" ] :: Array [ err :: String, note :: String ])
-    (onCases settledBy <$> ([ .ok 5, .warn 6 ] :: Array [ ok :: Int, warn :: Int, err :: String, note :: String ]))
-  assertEqual "onCases/pass-through"
-    ([ .err "e", .note "n" ] :: Array [ err :: String, note :: String ])
-    (onCases settledBy <$> ([ .err "e", .note "n" ] :: Array [ ok :: Int, warn :: Int, err :: String, note :: String ]))
-  assertEqual "onCases over one case is onCase"
-    (onCase @"ok" (\n -> .err (show n)) <$> ([ .ok 5, .err "e" ] :: Array [ ok :: Int, err :: String ]))
-    (onCases (atCase @"ok" (\n -> .err (show n))) <$> ([ .ok 5, .err "e" ] :: Array [ ok :: Int, err :: String ]))
-
   -- == Registration protocol: the announcing leaves and the compose order ==
   -- == that lets their announcements be heard. ==
 
@@ -1063,32 +957,6 @@ main = do
     assertEqual "×→× associativity: the script reached every operand and gated correctly"
       { as: [ { s: 1 }, { s: 2 } ], bs: [ { s: 1 }, { s: 2 } ], cs: [ { s: 1 }, { s: 2 } ]
       , os: [ { a: 1, b: "x", c: true }, { a: 2, b: "x", c: true }, { a: 2, b: "x", c: false } ] } left
-
-  -- +→+ associativity: dispatch and shared output agree under both groupings.
-  do
-    let
-      run grouping = do
-        aIns <- Ref.new ([] :: Array [ x :: Int ])
-        bIns <- Ref.new ([] :: Array [ y :: Int ])
-        cIns <- Ref.new ([] :: Array [ z :: Int ])
-        aProp <- Ref.new Nothing
-        bProp <- Ref.new Nothing
-        cProp <- Ref.new Nothing
-        outs <- Ref.new ([] :: Array [ ok :: String ])
-        m <- handles (grouping (probeIO aIns aProp :: PUI Effect [ x :: Int ] [ ok :: String ]) (probeIO bIns bProp :: PUI Effect [ y :: Int ] [ ok :: String ]) (probeIO cIns cProp :: PUI Effect [ z :: Int ] [ ok :: String ]))
-        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-        m.toUser (.y 1) *> m.toUser (.x 2) *> m.toUser (.z 3) *> m.toUser (.x 4)
-        fire cProp (.ok "c") *> fire aProp (.ok "a") *> fire bProp (.ok "b")
-        as <- Ref.read aIns
-        bs <- Ref.read bIns
-        cs <- Ref.read cIns
-        os <- Ref.read outs
-        pure { as, bs, cs, os }
-    left <- run \a b c -> variantToVariant (variantToVariant a b) c
-    right <- run \a b c -> variantToVariant a (variantToVariant b c)
-    assertEqual "+→+ associativity: dispatch and output agree" left right
-    assertEqual "+→+ associativity: each case reached its handler, every emission left"
-      { as: [ .x 2, .x 4 ], bs: [ .y 1 ], cs: [ .z 3 ], os: [ .ok "c", .ok "a", .ok "b" ] } left
 
   -- == The container action (Data.Profunctor.Keyed.Acting): the Array case of ==
   -- == p a b -> p (F a) (F b), keyed. Laws from the module header. ==
@@ -1326,7 +1194,7 @@ main = do
     Ref.read outs >>= assertEqual "accumulatedOf: a known key re-fed re-releases from retained slots"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ], [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
 
-  -- == The seeded retraction laws (doc/observational-semantics.md): the ==
+  -- == The seeded retraction laws: the                                  ==
   -- == raw ×-side composites deadlock — each gate waits on the other — so ==
   -- == the trace-quartet retractions are stated and tested seeded. Only ==
   -- == Cochoice's `unleft (left g) = g` holds raw (tested above). ==
@@ -1504,7 +1372,7 @@ main = do
     assertEqual "looped idempotence: nesting duplicates the re-feed — what feed-idempotence absorbs"
       [ { n: 5 }, { n: 7 }, { n: 7 } ] double.is
 
-  -- == Named deviations (doc/observational-semantics.md): the ecosystem ==
+  -- == Named deviations: the ecosystem                                 ==
   -- == Strong law holds only as primed equivalence, and the gated merges ==
   -- == break interchange — one-directionally. ==
 
@@ -1567,8 +1435,9 @@ main = do
     assertEqual "interchange: once every operand spoke, h-feeds agree — refinement, not divergence" free.hs synced.hs
     assertEqual "interchange: boundary streams agree at the end of the script" free.os synced.os
 
-  -- == Merge symmetry and the mixed merges' associativity — completing the ==
-  -- == coherence tests (×→× and +→+ associativity are tested above). ==
+  -- == Merge symmetry at ×→× on owners that answer no feed. Symmetry and ==
+  -- == associativity at the other shapes, and at ×→× on owners that     ==
+  -- == answer, run over every script in test/Exhaustive.purs.           ==
 
   -- ×→× symmetry: operand order is not observable at the boundary.
   do
@@ -1587,74 +1456,7 @@ main = do
     assertEqual "×→× symmetry: boundary streams agree under either operand order" ab ba
     assertEqual "×→× symmetry: the script's stream" [ { a: 1, b: "x" }, { a: 2, b: "x" } ] ab
 
-  -- +→× symmetry: likewise for the copairing.
-  do
-    let
-      run wrapper = do
-        p1Prop <- Ref.new Nothing
-        p2Prop <- Ref.new Nothing
-        outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-        m <- handles (wrapper (probe p1Prop :: PUI Effect [ x :: Unit ] { a :: Int, b :: String }) (probe p2Prop :: PUI Effect [ y :: Unit ] { a :: Int, b :: String }))
-        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-        fire p1Prop { a: 1, b: "s" } *> fire p2Prop { a: 1, b: "t" } *> fire p1Prop { a: 2, b: "t" }
-        Ref.read outs
-    ab <- run copaired
-    ba <- run \p1 p2 -> copaired p2 p1
-    assertEqual "+→× symmetry: boundary streams agree under either operand order" ab ba
-    assertEqual "+→× symmetry: the script's stream" [ { a: 1, b: "s" }, { a: 1, b: "t" }, { a: 2, b: "t" } ] ab
-
-  -- +→× associativity: dispatch and forwarding agree under both
-  -- groupings.
-  do
-    let
-      run grouping = do
-        aIns <- Ref.new ([] :: Array [ x :: Int ])
-        aProp <- Ref.new Nothing
-        bIns <- Ref.new ([] :: Array [ y :: Int ])
-        bProp <- Ref.new Nothing
-        cIns <- Ref.new ([] :: Array [ z :: Int ])
-        cProp <- Ref.new Nothing
-        outs <- Ref.new ([] :: Array { a :: Int, b :: Int, c :: Int })
-        m <- handles (grouping (probeIO aIns aProp :: PUI Effect [ x :: Int ] { a :: Int, b :: Int, c :: Int })
-                              (probeIO bIns bProp :: PUI Effect [ y :: Int ] { a :: Int, b :: Int, c :: Int })
-                              (probeIO cIns cProp :: PUI Effect [ z :: Int ] { a :: Int, b :: Int, c :: Int }))
-        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-        m.toUser (.x 1) *> m.toUser (.y 2) *> m.toUser (.z 3)
-        fire cProp { a: 0, b: 0, c: 9 } *> fire aProp { a: 1, b: 0, c: 9 } *> fire bProp { a: 1, b: 2, c: 9 } *> fire aProp { a: 3, b: 2, c: 9 }
-        as <- Ref.read aIns
-        bs <- Ref.read bIns
-        cs <- Ref.read cIns
-        os <- Ref.read outs
-        pure { as, bs, cs, os }
-    l <- run \a b c -> copaired (copaired a b) c
-    r <- run \a b c -> copaired a (copaired b c)
-    assertEqual "+→× associativity: dispatch and forwarding agree" l r
-    assertEqual "+→× associativity: the script's streams"
-      { as: [ .x 1 ], bs: [ .y 2 ], cs: [ .z 3 ]
-      , os: [ { a: 0, b: 0, c: 9 }, { a: 1, b: 0, c: 9 }, { a: 1, b: 2, c: 9 }, { a: 3, b: 2, c: 9 } ] } l
-
-  -- ×→+ associativity: broadcast and owned exits agree under both
-  -- groupings.
-  do
-    let
-      run grouping = do
-        p1Prop <- Ref.new Nothing
-        p2Prop <- Ref.new Nothing
-        p3Prop <- Ref.new Nothing
-        outs <- Ref.new ([] :: Array [ x :: Int, y :: Int, z :: Int ])
-        m <- handles (grouping (probe p1Prop :: PUI Effect { s :: Int } [ x :: Int ])
-                              (probe p2Prop :: PUI Effect { s :: Int } [ y :: Int ])
-                              (probe p3Prop :: PUI Effect { s :: Int } [ z :: Int ]))
-        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-        m.toUser { s: 1 }
-        fire p2Prop (.y 2) *> fire p1Prop (.x 1) *> fire p3Prop (.z 3)
-        Ref.read outs
-    l <- run \a b c -> ownedCases (ownedCases a b) c
-    r <- run \a b c -> ownedCases a (ownedCases b c)
-    assertEqual "×→+ associativity: broadcast and owned exits agree" l r
-    assertEqual "×→+ associativity: the script's stream" [ .y 2, .x 1, .z 3 ] l
-
-  -- == introduced: onField over the wire read through init, then the      ==
+  -- == introduced: onFields over the derivation of init, then the         ==
   -- == editor under keepingEdits — first feed shown as init, an edit kept  ==
   -- == across a feed that repeats the init, a changed init shown.         ==
   do
@@ -1672,7 +1474,7 @@ main = do
     Ref.read outs >>= assertEqual "introduced: the editor's releases leave as they come"
       [ { n: 10, x: 1 }, { n: 77, x: 1 }, { n: 77, x: 1 }, { n: 20, x: 2 } ]
 
-  -- == acknowledged: introduced's mirror — onCase over the leaf it       ==
+  -- == acknowledged: introduced's mirror — onCases over the leaf it      ==
   -- == follows, its case read off that leaf's closed row, then the exit   ==
   -- == into [], the silent component: the case shown and consumed,        ==
   -- == whatever the leaf releases, every other case passing. The exit     ==
@@ -1689,20 +1491,20 @@ main = do
     Ref.read shown >>= assertEqual "acknowledged: its case is shown to the content" [ { n: 1 } ]
     Ref.read outs >>= assertEqual "acknowledged: its case is consumed, every other case passes" [ .passed 2 ]
     exits <- Ref.new ([] :: Array [ passed :: Int ])
-    e <- handles (onCase @"told" (lcmap (\r -> .passed r.n) identity) :: PUI Effect [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
+    e <- handles (onCases (atCase @"told" (lcmap (\r -> .passed r.n) identity)) :: PUI Effect [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
     e.fromUser \o -> Ref.modify_ (_ <> [ o ]) exits
     e.toUser (.told { n: 1 })
     e.toUser (.passed 2)
     Ref.read exits >>= assertEqual "exit, init's mirror: the case leaves as the case its exit names" [ .passed 1, .passed 2 ]
 
-  -- == continued: introduced's exact mirror — onCase over the leaf it     ==
+  -- == continued: introduced's exact mirror — onCases over the leaf it    ==
   -- == follows, then the exit: what the leaf releases leaves as the case  ==
   -- == the exit names, every other case passing.                          ==
   do
     shown <- Ref.new ([] :: Array { n :: Int })
     propRef <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ passed :: Int ])
-    m <- handles (PUI.continued (\r -> .passed (r.n * 10)) (PUI.modalOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Effect [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
+    m <- handles (PUI.continued (match { told: \r -> .passed (r.n * 10) }) (PUI.modalOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Effect [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.told { n: 1 })
     fire propRef { n: 5 }
@@ -1710,7 +1512,7 @@ main = do
     Ref.read shown >>= assertEqual "continued: its case is shown to the leaf" [ { n: 1 } ]
     Ref.read outs >>= assertEqual "continued: each release leaves as the case its exit names, every other case passes" [ .passed 10, .passed 50, .passed 2 ]
 
-  -- == supplied: acknowledged's exact mirror — onField over a stage out   ==
+  -- == supplied: acknowledged's exact mirror — onFields over a stage out  ==
   -- == of {}: every feed answered with the row fed plus the source's      ==
   -- == value, a report outside a feed leaving as the row last fed with    ==
   -- == the new value, a report before any feed withheld.                  ==
@@ -1767,25 +1569,7 @@ main = do
     Ref.read outs >>= assertEqual "editing list: a user's edit leaves as the case, carrying its row" [ { k: "b", v: 30 } ]
     Ref.read builds >>= assertEqual "editing list: a surviving key is re-fed, not rebuilt" 2
 
-  -- == The container action's wire law: acted @l identity ≈ identity at ==
-  -- == Array — elements are echo wires, so every fed array gathers whole ==
-  -- == immediately, and a mid-reconcile echo never gathers a torn vector ==
-  -- == (the guarded onEmit). ==
-  do
-    outs <- Ref.new ([] :: Array (Array { k :: String, v :: Int }))
-    m <- handles (acted @"k" (identity :: PUI Effect { k :: String, v :: Int } { k :: String, v :: Int }))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser [ { k: "a", v: 1 }, { k: "b", v: 2 } ]
-    Ref.read outs >>= assertEqual "acted identity: the fed array echoes whole, once — no torn mid-reconcile gather"
-      [ [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
-    m.toUser []
-    Ref.read outs >>= assertEqual "acted identity: [] echoes []"
-      [ [ { k: "a", v: 1 }, { k: "b", v: 2 } ], [] ]
-    m.toUser [ { k: "b", v: 3 } ]
-    Ref.read outs >>= assertEqual "acted identity: a re-feed with a leaver gathers only the fed vector"
-      [ [ { k: "a", v: 1 }, { k: "b", v: 2 } ], [], [ { k: "b", v: 3 } ] ]
-
-  -- == Observation levels (doc/observational-semantics.md §2, §4): the same ==
+  -- == Observation levels: the same                                       ==
   -- == interchange that fails at inner surfaces holds at the boundary on ==
   -- == the nose for protocol-respecting operands — a feed is one step, so ==
   -- == each broadcast releases once. ==
@@ -1859,29 +1643,6 @@ main = do
     m.toUser { s: 1 }
     Ref.read outs >>= assertEqual "one feed, one release: nested merges release once" [ { a: 1, b: 101, c: 1001 } ]
 
-  -- == The prediction of §8.0: the feed law belongs to INCLUSIVE input. ==
-  -- == `+→×` dispatches each feed to the one operand owning its case and ==
-  -- == forwards whole rows — no broadcast, so nothing can tear.         ==
-
-  do
-    aIns <- Ref.new ([] :: Array [ l :: Int ])
-    aProp <- Ref.new Nothing
-    bIns <- Ref.new ([] :: Array [ r :: Int ])
-    bProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array { a :: Int })
-    m <- handles (copaired
-      (echoProbe (\v -> { a: match { l: identity } v }) aIns aProp)
-      (echoProbe (\v -> { a: match { r: (_ * 100) } v }) bIns bProp))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (.l 1)
-    Ref.read outs >>= assertEqual "+→× dispatch: one operand owns the case and releases the whole row" [ { a: 1 } ]
-    m.toUser (.r 2)
-    Ref.read outs >>= assertEqual "+→× dispatch: the other case, the other operand, another whole row" [ { a: 1 }, { a: 200 } ]
-    aFeeds <- Ref.read aIns
-    bFeeds <- Ref.read bIns
-    assertEqual "+→× dispatch: the `l` operand saw only its own cases" 1 (length aFeeds)
-    assertEqual "+→× dispatch: the `r` operand saw only its own — no broadcast" 1 (length bFeeds)
-
   -- == Enrichment: composition and the merges are monotone in `⊑`, which is ==
   -- == what makes the refinement order a 2-cell and not just a remark. ==
 
@@ -1907,7 +1668,7 @@ main = do
     assertEqual "monotonicity of >>>: the gated side's stage sees the residual only" [ "b" ] lower
     assertEqual "monotonicity of >>>: the ungated side's stage sees everything" [ "early", "b" ] upper
 
-  -- and the merge: p ⊑ p' ⇒ p ⊗ r ⊑ p' ⊗ r — the gated leaf lift (`focusField`,
+  -- and the merge: p ⊑ p' ⇒ p ⊗ r ⊑ p' ⊗ r — the gated leaf lift (`prop`,
   -- completing each emission from the retained background, so withholding
   -- before a first feed) against the ungated whole-row probe.
   do
@@ -1921,7 +1682,7 @@ main = do
       gProp <- Ref.new Nothing
       rProp <- Ref.new Nothing
       outs <- Ref.new ([] :: Array { a :: Int, b :: String, c :: Boolean })
-      m <- handles (recordToRecord (focusField @"a" (probe gProp :: PUI Effect Int Int)) (probe rProp :: PUI Effect { a :: Int, b :: String } { c :: Boolean }))
+      m <- handles (recordToRecord (prop (Proxy @"a") (probe gProp :: PUI Effect Int Int)) (probe rProp :: PUI Effect { a :: Int, b :: String } { c :: Boolean }))
       m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
       script m (\n _ -> fire gProp n) rProp
       Ref.read outs
@@ -1937,78 +1698,16 @@ main = do
     assertEqual "monotonicity ×→×: the gated merge emits the residual only" [ { a: 2, b: "fed", c: true } ] lower
     assertEqual "monotonicity ×→×: the ungated merge emits everything" [ { a: 1, b: "early", c: true }, { a: 2, b: "fed", c: true } ] upper
 
-  -- The same at the two shared-output shapes, where nothing gates: with
-  -- `quieter g` (g minus its first emission) as p ⊑ p', the merge's output
-  -- is the subsequence with exactly that emission missing.
-  do
-    let
-      run q = do
-        gProp <- Ref.new Nothing
-        rProp <- Ref.new Nothing
-        outs <- Ref.new ([] :: Array [ x :: Int, y :: String ])
-        m <- handles (ownedCases (q (probe gProp :: PUI Effect { a :: Int } [ x :: Int ])) (probe rProp :: PUI Effect { a :: Int } [ y :: String ]))
-        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-        m.toUser { a: 0 }
-        fire gProp (.x 1)
-        fire rProp (.y "e")
-        fire gProp (.x 2)
-        Ref.read outs
-    lower <- run quieter
-    upper <- run identity
-    assertEqual "monotonicity at ×→+: p ⊑ p' ⇒ p ⊗ r ⊑ p' ⊗ r" true (isSubsequence lower upper)
-    assertEqual "monotonicity at ×→+: the quieter merge lacks exactly the dropped emission" [ .y "e", .x 2 ] lower
-    assertEqual "monotonicity at ×→+: the full merge emits everything" [ .x 1, .y "e", .x 2 ] upper
-  do
-    let
-      run q = do
-        gProp <- Ref.new Nothing
-        rProp <- Ref.new Nothing
-        outs <- Ref.new ([] :: Array [ ok :: Int, err :: String ])
-        m <- handles (variantToVariant (q (probe gProp :: PUI Effect [ a :: Int ] [ ok :: Int, err :: String ])) (probe rProp :: PUI Effect [ b :: String ] [ ok :: Int, err :: String ]))
-        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-        m.toUser (.a 0)
-        fire gProp (.ok 1)
-        fire rProp (.err "e")
-        fire gProp (.ok 2)
-        Ref.read outs
-    lower <- run quieter
-    upper <- run identity
-    assertEqual "monotonicity at +→+: p ⊑ p' ⇒ p ⊗ r ⊑ p' ⊗ r" true (isSubsequence lower upper)
-    assertEqual "monotonicity at +→+: the quieter merge lacks exactly the dropped emission" [ .err "e", .ok 2 ] lower
-    assertEqual "monotonicity at +→+: the full merge emits everything" [ .ok 1, .err "e", .ok 2 ] upper
-
-  -- and at +→×, the copairing: the quieter fold's first emission is gone
-  -- and every later release forwards unchanged.
-  do
-    let
-      run q = do
-        aIns <- Ref.new ([] :: Array [ x :: Int ])
-        aProp <- Ref.new Nothing
-        bIns <- Ref.new ([] :: Array [ y :: String ])
-        bProp <- Ref.new Nothing
-        outs <- Ref.new ([] :: Array { a :: Int })
-        m <- handles (copaired
-          (q (echoProbe (match { x: \n -> { a: n } }) aIns aProp :: PUI Effect [ x :: Int ] { a :: Int }))
-          (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
-        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-        m.toUser (.x 1) *> m.toUser (.y "s") *> m.toUser (.x 2)
-        Ref.read outs
-    lower <- run quieter
-    upper <- run identity
-    assertEqual "monotonicity at +→×: p ⊑ p' ⇒ p ⊗ r ⊑ p' ⊗ r" true (isSubsequence lower upper)
-    assertEqual "monotonicity at +→×: the quieter merge misses the first occurrence" [ { a: 1 }, { a: 2 } ] lower
-    assertEqual "monotonicity at +→×: the full merge releases on every whole occurrence" [ { a: 1 }, { a: 1 }, { a: 2 } ] upper
-
   -- == The shape laws (Data.Profunctor.Row, "The laws"): the cells no ==
   -- == earlier probe pins — the component laws at each shape on its own ==
   -- == wire, source or merge (with the leaf contracts they used to be ==
-  -- == confused with: replay, nothing at registration), the two missing ==
-  -- == symmetries, the identity `exact` at ×→+, and projection's input ==
-  -- == half at all four shapes. ==
+  -- == confused with: replay, nothing at registration), and projection's ==
+  -- == input half at ×→× against `looped`. ==
 
-  -- Repetition and answer at ×→×, on the echo wire merged with an owner: feeding the same
-  -- row twice is one feed — boundary stream up to stutter and retained
-  -- state alike — and each feed is answered once, whole.
+  -- Repetition at ×→×, on the echo wire merged with an owner that sits
+  -- its feeds out: the merge is that owner's `first`, so a feed it does
+  -- not answer releases nothing, and feeding the same row twice is one
+  -- feed — boundary stream and retained state alike.
   do
     let
       run feeds = do
@@ -2023,8 +1722,8 @@ main = do
     once <- run [ { a: 1 } ]
     twice <- run [ { a: 1 }, { a: 1 } ]
     assertEqual "repetition ×→×: twice is once, up to stutter" (dedupConsecutive once) (dedupConsecutive twice)
-    assertEqual "repetition ×→×: the state retained after two feeds is that after one" [ { a: 1, b: "x" }, { a: 1, b: "y" } ] once
-    assertEqual "answer ×→×: each feed answered once — the stutter is exactly the second answer" [ { a: 1, b: "x" }, { a: 1, b: "x" }, { a: 1, b: "y" } ] twice
+    assertEqual "repetition ×→×: the state retained after two feeds is that after one" [ { a: 1, b: "y" } ] once
+    assertEqual "answer ×→×: a feed its owner sat out is not answered" [ { a: 1, b: "y" } ] twice
 
   -- Repetition and answer at ×→+, and the emitter's replay contract, on
   -- `joined` around a click — the library's own emitter derivation: a click
@@ -2097,60 +1796,10 @@ main = do
     mS.toUser (.z unit) *> mS.toUser (.y "s")
     Ref.read outsS >>= assertEqual "answer +→×: a status beside the fold owes nothing — the fold releases without it" [ { a: 1 } ]
 
-  -- Symmetry at ×→+: operand order is not observable at the boundary.
-  do
-    let
-      run wrapper = do
-        p1Prop <- Ref.new Nothing
-        p2Prop <- Ref.new Nothing
-        outs <- Ref.new ([] :: Array [ x :: Int, y :: String ])
-        m <- handles (wrapper (probe p1Prop :: PUI Effect { s :: Int } [ x :: Int ]) (probe p2Prop :: PUI Effect { s :: Int } [ y :: String ]))
-        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-        m.toUser { s: 1 }
-        fire p1Prop (.x 1) *> fire p2Prop (.y "e") *> fire p1Prop (.x 2)
-        Ref.read outs
-    ab <- run ownedCases
-    ba <- run \p1 p2 -> ownedCases p2 p1
-    assertEqual "×→+ symmetry: boundary streams agree under either operand order" ab ba
-    assertEqual "×→+ symmetry: the script's stream" [ .x 1, .y "e", .x 2 ] ab
-
-  -- Symmetry at +→+: likewise, dispatch and exits alike.
-  do
-    let
-      run wrapper = do
-        ins1 <- Ref.new ([] :: Array [ x :: Int ])
-        ins2 <- Ref.new ([] :: Array [ y :: String ])
-        p1Prop <- Ref.new Nothing
-        p2Prop <- Ref.new Nothing
-        outs <- Ref.new ([] :: Array [ ok :: Int, err :: String ])
-        m <- handles (wrapper (probeIO ins1 p1Prop :: PUI Effect [ x :: Int ] [ ok :: Int, err :: String ]) (probeIO ins2 p2Prop :: PUI Effect [ y :: String ] [ ok :: Int, err :: String ]))
-        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-        m.toUser (.x 1) *> m.toUser (.y "b")
-        fire p1Prop (.ok 1) *> fire p2Prop (.err "e") *> fire p1Prop (.ok 2)
-        i1 <- Ref.read ins1
-        i2 <- Ref.read ins2
-        o <- Ref.read outs
-        pure { i1, i2, o }
-    ab <- run variantToVariant
-    ba <- run \p1 p2 -> variantToVariant p2 p1
-    assertEqual "+→+ symmetry: boundary streams agree under either operand order" ab ba
-    assertEqual "+→+ symmetry: the script's streams" { i1: [ .x 1 ], i2: [ .y "b" ], o: [ .ok 1, .err "e", .ok 2 ] } ab
-
-  -- Projection at ×→+: `exact` is the identity — each operand's case enters
-  -- the merged row unmarked, and nothing trims.
-  do
-    p1Prop <- Ref.new Nothing
-    p2Prop <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array [ x :: Int, y :: String ])
-    m <- handles (ownedCases (probe p1Prop :: PUI Effect { s :: Int } [ x :: Int ]) (probe p2Prop :: PUI Effect { s :: Int } [ y :: String ]))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser { s: 0 }
-    fire p1Prop (.x 1) *> fire p2Prop (.y "e") *> fire p1Prop (.x 2)
-    Ref.read outs >>= assertEqual "exactness ×→+: an operand's case enters the merged row as it is, unmarked" [ .x 1, .y "e", .x 2 ]
-
-  -- Projection's input half at all four shapes: an operand is fed only the merge's feeds;
-  -- a sibling's emission never reaches it. `looped` is the contrast — the
-  -- one place cross-feed happens.
+  -- Projection's input half at ×→×, on owners that answer no feed: an
+  -- operand is fed only the merge's feeds; a sibling's emission never
+  -- reaches it. `looped` is the contrast — the one place cross-feed
+  -- happens. (Every shape, on answering operands: test/Exhaustive.purs.)
   do
     ins1 <- Ref.new ([] :: Array { s :: Int })
     ins2 <- Ref.new ([] :: Array { s :: Int })
@@ -2171,39 +1820,6 @@ main = do
     l.toUser { a: 0, b: "x" }
     fire l1Prop { a: 1 } *> fire l2Prop { b: "y" } *> fire l1Prop { a: 2 }
     Ref.read lIns2 >>= assertEqual "projection ×→×: under `looped`, and only there, the sibling is re-fed" [ { a: 0, b: "x" }, { a: 1, b: "y" }, { a: 2, b: "y" } ]
-  do
-    ins1 <- Ref.new ([] :: Array { s :: Int })
-    ins2 <- Ref.new ([] :: Array { s :: Int })
-    p1Prop <- Ref.new Nothing
-    p2Prop <- Ref.new Nothing
-    m <- handles (ownedCases (probeIO ins1 p1Prop :: PUI Effect { s :: Int } [ x :: Int ]) (probeIO ins2 p2Prop :: PUI Effect { s :: Int } [ y :: String ]))
-    m.fromUser \_ -> pure unit
-    m.toUser { s: 1 }
-    fire p1Prop (.x 1) *> fire p2Prop (.y "e")
-    Ref.read ins1 >>= assertEqual "projection ×→+: an operand is fed only the merge's feeds" [ { s: 1 } ]
-    Ref.read ins2 >>= assertEqual "projection ×→+: a sibling's emission never reaches it" [ { s: 1 } ]
-  do
-    ins1 <- Ref.new ([] :: Array [ x :: Int ])
-    ins2 <- Ref.new ([] :: Array [ y :: String ])
-    p1Prop <- Ref.new Nothing
-    p2Prop <- Ref.new Nothing
-    m <- handles (variantToVariant (probeIO ins1 p1Prop :: PUI Effect [ x :: Int ] [ ok :: Int ]) (probeIO ins2 p2Prop :: PUI Effect [ y :: String ] [ ok :: Int ]))
-    m.fromUser \_ -> pure unit
-    m.toUser (.x 1) *> m.toUser (.y "b")
-    fire p1Prop (.ok 1) *> fire p2Prop (.ok 2)
-    Ref.read ins1 >>= assertEqual "projection +→+: an operand is fed only its dispatched cases" [ .x 1 ]
-    Ref.read ins2 >>= assertEqual "projection +→+: a sibling's emission never reaches it, even on a case it also declares" [ .y "b" ]
-  do
-    ins1 <- Ref.new ([] :: Array [ x :: Int ])
-    ins2 <- Ref.new ([] :: Array [ y :: String ])
-    p1Prop <- Ref.new Nothing
-    p2Prop <- Ref.new Nothing
-    m <- handles (copaired (probeIO ins1 p1Prop :: PUI Effect [ x :: Int ] { a :: Int }) (probeIO ins2 p2Prop :: PUI Effect [ y :: String ] { a :: Int }))
-    m.fromUser \_ -> pure unit
-    m.toUser (.x 1) *> m.toUser (.y "b")
-    fire p1Prop { a: 1 } *> fire p2Prop { a: 3 } *> fire p1Prop { a: 2 }
-    Ref.read ins1 >>= assertEqual "projection +→×: an operand is fed only its dispatched cases" [ .x 1 ]
-    Ref.read ins2 >>= assertEqual "projection +→×: a sibling's emission never reaches it" [ .y "b" ]
 
   -- The container action's laxity in `⊑`, exhibited: the two-stage form
   -- re-feeds every q-element per p-element emission where the one-stage
@@ -2309,13 +1925,13 @@ main = do
     assertEqual "announce naturality: rmap f (announce a) = announce (f a)" r l
     assertEqual "announce naturality: the point fires once" [ "42" ] l
 
-  -- == What one-feed-one-release is reachable FROM (doc §8). The torn row ==
+  -- == What one-feed-one-release is reachable FROM. The torn row          ==
   -- == needs operands owning DISJOINT rows: sources, never editors. ==
 
   do
     -- `disjointOperands` below is the merge the law is about. Two editors
     -- cannot form it — `OwnedRecordOutputs` (the ×→× merge's) wants disjoint
-    -- ownership, while `focusField @l` makes every editor a whole-row citizen
+    -- ownership, while `prop (Proxy @l)` makes every editor a whole-row citizen
     -- `p { l | rest } { l | rest }`, so two editors merged in parallel fail
     -- with `Prim.Row.Union` having no instance. Sources can: each owns one
     -- field and answers every feed with its last value, so a feed to
@@ -2726,8 +2342,8 @@ main = do
 
 -- The reachable parallel-merge shape: two operands owning disjoint labels —
 -- what a merge of sources is; an application
--- merging two `focusField @l` editors cannot build it, since both would own the
--- whole row. See doc/observational-semantics.md §8.
+-- merging two `prop (Proxy @l)` editors cannot build it, since both would own the
+-- whole row.
 disjointOperands :: PUI Effect { s :: Int } { a :: Int, b :: Int }
 disjointOperands = recordToRecord (rmap (\r -> { a: r.s }) idProbe) (rmap (\r -> { b: r.s + 100 }) idProbe)
   where

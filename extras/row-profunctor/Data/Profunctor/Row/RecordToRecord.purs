@@ -1,35 +1,35 @@
--- | `Record → Record` (× → ×) row profunctors:
+-- | `Record → Record` (× → ×) row profunctors. Three structures meet at
+-- | this shape, each built on the one before:
 -- |
--- |   * **strength** — `Strong` (ecosystem, with a `(->)` instance): the
--- |     field lens. Its co-strength is the ecosystem's `Costrong` (gated
--- |     on `PUI`, so the knot at this shape is the whole-row `looped`, the
--- |     carrier's, primed by its first feed); their optics are
--- |     `Data.Lens.Lens` and `Data.Lens.Colens`. None of them mentions a
--- |     row, so none lives here.
--- |   * **shape class** — `RecordToRecord`, the binary **merge**, with its
--- |     qualified-do sugar (`bind`/`discard`).
--- |   * **free functions** — over the strength: `focusField` (the leaf
--- |     lift, making every label-indexed editor a whole-row citizen),
--- |     `onField` (a field computed from the row and added to it, the
--- |     mirror of `VariantToVariant.onCase`) and `onFields` (the fields a
--- |     block computes, united with the row: the merge under the
--- |     diagonal), with `forgetFields` taking them off again. No
--- |     co-strength row form: a
--- |     loop's state is a model field the whole-row `looped` carries
--- |     (`Data.Profunctor.Row`, *What is deliberately not here*). The
--- |     one-sided words of this shape — `atField`/`toField` and `settled`
--- |     — live on the floor (`Data.Profunctor.Row`, the single-label grid,
--- |     with `focusField @l = toField @l <<< atField @l` at the closed
--- |     singleton law-tested in test/Main.purs); the knot's closure `with`
--- |     is the carrier's (`PUI`).
+-- |   * **`Category`** — `identity`, the wire, and `>>>`, a pipeline of
+-- |     stages each passing the row it is fed. A superclass of the merge.
+-- |   * **The merge**, `RecordToRecord`: two components side by side over
+-- |     one shared input row, each owning its part of the output — the
+-- |     pairing `⟨f, g⟩` of the product, written as a `RecordToRecord.do`
+-- |     block (`bind`/`discard`).
+-- |   * **The strength**, `Strong`: a component acting on part of a row,
+-- |     the rest carried past it. Here it is the merge with `identity` as
+-- |     its residual operand, the wire owning every field `f` does not:
+-- |     `recordToRecord f identity ≈ first f` under the diagonal `r ↦ (r,
+-- |     r)`, and with nothing left to carry `≈ f`, so `identity` is the
+-- |     merge's unit without the class naming one.
+-- |
+-- | The one word this module adds is that strength at row granularity,
+-- | `onFields`. The rest of the shape
+-- | lives where it is not this shape's to coin: the strength at one label
+-- | is the ecosystem's lens `Data.Lens.Record.prop`; the co-strength
+-- | `Costrong` ties the knot, which at this shape is the carrier's
+-- | whole-row `looped`; the one-sided halves `atField`/`toField` and
+-- | `settled` are on the floor (`Data.Profunctor.Row`), where `prop
+-- | (Proxy @l) = toField @l <<< atField @l` at the closed singleton.
 -- |
 -- | ## What the shape models
 -- |
 -- | A `×→×` row is the **view model**: the one row the screen and the
 -- | app share, the row the loop re-enters whole through `looped` and
 -- | the seed's signature states. Everything typed at this shape holds,
--- | shows, edits or normalizes it — editors and selectors (`focusField
--- | @l` over a leaf), displays (fed the row, releasing the row they
+-- | shows, edits or normalizes it — editors and selectors (`prop
+-- | (Proxy @l)` over a leaf), displays (fed the row, releasing the row they
 -- | show), sources (each owning the field it knows) and `settled` (a
 -- | correction of the row by a function of it: a bid raised to the top,
 -- | a selection the filter hid dropped). Every field has the type the
@@ -79,7 +79,7 @@
 -- |      renderings, exactly one. The row downstream is therefore always
 -- |      whole and current, never torn and never stale. A **leaf** law:
 -- |      leaves answer on the nose (`identity` is the echo wire,
--- |      `focusField @l` the echo with its background), a display
+-- |      `prop (Proxy @l)` the echo with its background), a display
 -- |      answers with the row it shows, and a stage built from them
 -- |      without a variant keeps it — by `>>>`, by 5, by the `×→×`
 -- |      words — refining the liveness half at most in time (the gather
@@ -110,15 +110,18 @@
 -- |      `recordToRecord w1 w2 ≈ recordToRecord (rmap exactRow w1) w2`.
 -- |   5. **Preservation** — if `w1` and `w2` obey 1 and 2, `m` does: one
 -- |      release per feed, the union of both answers, so a feed changing
--- |      several fields never emits a torn row; a one-sided emission is
--- |      completed from the sibling's last contribution. The no-torn
--- |      clause holds of every operand; the one-release clause needs
--- |      both to answer.
+-- |      several fields never emits a torn row; a one-sided emission
+-- |      between feeds is completed from the sibling's last
+-- |      contribution. The no-torn clause holds of every operand; a
+-- |      feed is released when both answered it, and one an operand sat
+-- |      out releases nothing — what it learnt is kept for the next
+-- |      release. Read at the wire, which always answers, the release is
+-- |      the other operand's to give: the strength above.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `recordToRecord w1 w2 ⊑ recordToRecord w1' w2`.
 -- |
 -- | On `PUI`: broadcast in one step, gate out (written out in the
--- | instance; the pure step it conforms to is the tests' `Test.Gate`) — the
+-- | instance) — the
 -- | participants are the owned field labels, each retaining its last
 -- | value; the merge releases once every owned field is known, withholds
 -- | and drops before. An operand owning no field enrols nothing, so it is
@@ -137,32 +140,16 @@ module Data.Profunctor.Row.RecordToRecord
   , recordToRecord
   , bind
   , discard
-  , focusField
-  , onField
   , onFields
-  , class ForgetFields
-  , forgetFields
   )
   where
 
-import Control.Category (identity)
-import Data.Lens.Lens (lens)
-import Data.Lens.Record (prop)
-import Data.Profunctor (class Profunctor, dimap)
+import Control.Category (class Category, identity)
+import Data.Profunctor (class Profunctor)
 import Data.Profunctor.Row (class OwnedRecordOutputs, class SharedRecordInputs)
-import Data.Profunctor.Strong (class Strong, first)
-import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Tuple (Tuple(..))
 import Data.Unit (Unit, unit)
-import Prim.Row (class Cons, class Lacks, class Union)
-import Prim.RowList (RowList)
-import Prim.RowList as RL
-import Record (insert, union) as Record
-import Record.Unsafe (unsafeDelete)
-import Type.Proxy (Proxy(..))
-import Unsafe.Coerce (unsafeCoerce)
 
-class Profunctor p <= RecordToRecord p where
+class (Profunctor p, Category p) <= RecordToRecord p where
   recordToRecord
     :: forall i1 i2 i o1 o2 o o1l o2l
      . OwnedRecordOutputs o1 o2 o o1l o2l
@@ -191,64 +178,15 @@ discard
   -> p { | i } { | o }
 discard first cont = bind first (\_ -> cont unit)
 
--- | The field lens: lift a component editing field `l` into a whole-row citizen that retains the rest of the row.
-focusField
-  :: forall @l p f f' b r r1
-   . IsSymbol l
-  => Cons l f b r
-  => Cons l f' b r1
-  => Strong p
-  => p f f'
-  -> p { | r } { | r1 }
-focusField = prop (Proxy @l)
-
--- | Field `l` computed by a stage that reads the row, every other field
--- | passing through: the row **plus `l`** leaves — the `×→×` stage that
--- | introduces a field, and the mirror of `VariantToVariant.onCase`,
--- | which eliminates a case. As `onCase` is the prism whose builder is
--- | `identity`, this is the lens whose getter is `identity`: `Strong`'s
--- | `first` under the diagonal, the fed row riding beside the stage and
--- | the stage's output inserted into it. Law: at `(->)`, `onField @l f r
--- | = Record.insert l (f r) r`. `PUI.introduced` is this over the wire
--- | read through its init, followed by its editor.
-onField
-  :: forall @l p a b r
-   . IsSymbol l
-  => Lacks l b
-  => Cons l a b r
-  => Strong p
-  => p { | b } a
-  -> p { | b } { | r }
-onField = lens identity (\b a -> Record.insert (Proxy @l) a b)
-
--- | The fields a **block** computes from the row, every other field
--- | passing through: the row **plus the block's fields** leaves. The
--- | block is a `×→×` merge of producers each owning its field, typed
--- | `{ | r } → { | d }`, so bare it yields only `d` — the pairing's
--- | output is owned, never the fed row; this is the pairing **under the
--- | diagonal**, `Strong`'s `first` with the fed row as the background,
--- | united with what the block produced. `onField @l` is it over one
--- | producer whose field is inserted rather than united; its mirror is
--- | `VariantToVariant.onCases`, the copairing under the codiagonal. Law: at `(->)`,
--- | `onFields f r = Record.union (f r) r`.
+-- | The strength at row granularity: the fields a **block** computes from
+-- | the row put beside it, the row **plus the block's fields** leaving —
+-- | the block merged with the wire. A field the row already has is a
+-- | compile error. Law: a feed of `r` the block answers with `d` releases
+-- | `Record.union d r`.
 onFields
-  :: forall p d r v
-   . Union d r v
-  => Strong p
+  :: forall p d r v dl rl
+   . RecordToRecord p
+  => OwnedRecordOutputs d r v dl rl
   => p { | r } { | d }
   -> p { | r } { | v }
-onFields block = dimap (\r -> Tuple r r) (\(Tuple d r) -> Record.union d r) (first block)
-
--- | The row **without the fields of `d`**: what `onFields` put on it,
--- | taken off again — the free map that lowers definiteness, written for
--- | the one place a stage needs it, the way back out of a row
--- | re-presented beside itself (`PUI.derived`). Label-driven, so it walks
--- | `d`'s row list.
-class ForgetFields (dl :: RowList Type) where
-  forgetFields :: forall v r. Proxy dl -> { | v } -> { | r }
-
-instance ForgetFields RL.Nil where
-  forgetFields _ = unsafeCoerce
-
-instance (IsSymbol l, ForgetFields rest) => ForgetFields (RL.Cons l a rest) where
-  forgetFields _ v = forgetFields (Proxy @rest) (unsafeDelete (reflectSymbol (Proxy @l)) v)
+onFields block = recordToRecord block identity

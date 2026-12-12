@@ -57,8 +57,8 @@ import Data.Variant (match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
-import Data.Profunctor.Row.RecordToRecord (focusField)
-import Data.Profunctor.Row.VariantToVariant (focusCase)
+import Data.Lens.Record (prop)
+import Data.Lens.Variant (_case)
 import Data.Newtype (un)
 import PUI (Gesture(..), gestures, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div)
@@ -206,13 +206,13 @@ dropdown options = fieldLeaf @l $ dropdownOf @l false options
 -- | whose case `c` is the made choice, seeded at an unpicked case; nothing
 -- | is checked until the user picks, and a pick cannot be taken back.
 dropdownUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-dropdownUnpicked options = fieldLeaf @l $ dropdownOf @l false (focusCase @c options)
+dropdownUnpicked options = fieldLeaf @l $ dropdownOf @l false (_case (Proxy @c) options)
 
 -- | `dropdown` for a choice the user may leave unmade: field `l` is a variant
 -- | whose case `c` is the made choice and case `n` none, seeded at `n`;
 -- | an empty first option clears it, storing `n` again.
 dropdownOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-dropdownOptional options = fieldLeaf @l $ dropdownOf @l true (blankEmits @n (focusCase @c options))
+dropdownOptional options = fieldLeaf @l $ dropdownOf @l true (blankEmits @n (_case (Proxy @c) options))
 
 -- A selector group in three forms, over one clearing of its options:
 -- every feed first shows nothing picked, then the one option owning the
@@ -265,13 +265,13 @@ radioGroup options = fieldLeaf @l $ radioGroupOf @l options
 -- | whose case `c` is the made choice, seeded at an unpicked case; nothing
 -- | is checked until the user picks, and a pick cannot be taken back.
 radioGroupUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-radioGroupUnpicked options = fieldLeaf @l $ radioGroupOf @l (focusCase @c options)
+radioGroupUnpicked options = fieldLeaf @l $ radioGroupOf @l (_case (Proxy @c) options)
 
 -- | `radioGroup` for a choice the user may leave unmade: field `l` is a variant
 -- | whose case `c` is the made choice and case `n` none, seeded at `n`;
 -- | pressing the checked option again clears it, storing `n` again.
 radioGroupOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-radioGroupOptional options = fieldLeaf @l $ radioGroupOf @l (clearedByRepress @n radioBeforeClick (focusCase @c options))
+radioGroupOptional options = fieldLeaf @l $ radioGroupOf @l (clearedByRepress @n radioBeforeClick (_case (Proxy @c) options))
 
 -- The group's value setter is the sanctioned selection path, and it needs
 -- the group bound (its bind-time sync would clear earlier per-radio
@@ -396,11 +396,12 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 
 -- | The **modal** — see `PUI.Web.MDC2.modal`; over `<fluent-dialog>`.
 modal
-  :: forall @l r v
+  :: forall @l r v b o
    . IsSymbol l
   => Cons l { | r } () v
+  => Cons l { | r } b o
   => PUI Web { | r } { | r }
-  -> PUI Web [ | v ] [ | v ]
+  -> PUI Web [ | v ] [ | o ]
 modal = modalOver @l modalFace
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
@@ -460,7 +461,7 @@ card content = PUI do
 -- | The **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
 -- | `w` on a `card` headed by the label verbatim (`title3`), its model
 -- | nested under field `l`, the label the accessible group name.
--- | Derived: `group @l w = card (heading >>> focusField @l w)` plus the
+-- | Derived: `group @l w = card (heading >>> prop (Proxy @l) w)` plus the
 -- | a11y stamp.
 group
   :: forall @l f f' b s t
@@ -472,7 +473,7 @@ group
 group w = PUI do
   headingId <- liftEffect uniqueId
   un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ card $
-    ("id" := headingId $ title3 $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
+    ("id" := headingId $ title3 $ staticText (reflectSymbol (Proxy @l))) >>> prop (Proxy @l) w
 
 cardCss :: String
 cardCss = """

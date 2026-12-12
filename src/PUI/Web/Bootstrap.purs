@@ -54,14 +54,14 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Data.Newtype (un)
 import PUI (Ocular, PUI(..), recordToRecordLeaf, statusOver, eventLeaf)
-import Data.Profunctor.Row.RecordToRecord (focusField)
+import Data.Lens.Record (prop)
 import PUI.Web.HTML (div, h5, label, span)
 import PUI.Web.HTML (body, mounted, option) as HTML
 import PUI.Web (chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=))
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
 import Data.Variant (inj)
-import Data.Profunctor.Row.VariantToVariant (focusCase)
+import Data.Lens.Variant (_case)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 
 -- Implementation notes — the reference above is the contract.
@@ -170,13 +170,13 @@ select options = fieldLeaf @l $ selectGroupOf @l false options
 -- | whose case `c` is the made choice, seeded at an unpicked case; nothing
 -- | is checked until the user picks, and a pick cannot be taken back.
 selectUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (focusCase @c options)
+selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (_case (Proxy @c) options)
 
 -- | `select` for a choice the user may leave unmade: field `l` is a variant
 -- | whose case `c` is the made choice and case `n` none, seeded at `n`;
 -- | an empty first option clears it, storing `n` again.
 selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (focusCase @c options))
+selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (_case (Proxy @c) options))
 
 -- The label and the `.form-select` around the options, cleared before every
 -- feed so a case no option owns shows nothing picked; `blank` leads with an
@@ -289,7 +289,7 @@ card content =
 -- | The **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
 -- | `w` on a `card` headed by the label verbatim as its `card-title`, its
 -- | model nested under field `l`, the label the accessible group name.
--- | Derived: `group @l w = card (heading >>> focusField @l w)` plus the
+-- | Derived: `group @l w = card (heading >>> prop (Proxy @l) w)` plus the
 -- | a11y stamp.
 group
   :: forall @l f f' b s t
@@ -301,7 +301,7 @@ group
 group w = PUI do
   headingId <- liftEffect uniqueId
   un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ card $
-    ("id" := headingId $ h5 >>> cl "card-title" $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
+    ("id" := headingId $ h5 >>> cl "card-title" $ staticText (reflectSymbol (Proxy @l))) >>> prop (Proxy @l) w
 
 -- | A **list group** (`.list-group`): rows of `listGroupItem`s sharing
 -- | one bordered surface — a readout of figures, a set of related lines.

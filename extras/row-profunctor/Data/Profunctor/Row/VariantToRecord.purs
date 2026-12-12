@@ -1,20 +1,30 @@
--- | `Variant → Record` (+ → ×) row profunctors:
+-- | `Variant → Record` (+ → ×) row profunctors. As at `×→+`, the shape
+-- | class has no `Category` above it: a fold's output is not its input,
+-- | so there is no wire of this shape and no `>>>` within it. Two
+-- | structures meet here:
 -- |
--- |   * **strength** — `Retaining` (`Data.Profunctor.Retaining`; `PUI m`
--- |     instances only, no `(->)`): a Mealy/coroutine step. Its
--- |     co-strength is `Data.Profunctor.Coretaining`, their optics
--- |     `Data.Lens.Reel` and `Data.Lens.Coreel`; none mentions a row, so
--- |     none lives here.
--- |   * **shape class** — `VariantToRecord`, the binary **merge** (cases
--- |     owned in, fields owned out). Its qualified-do sugar
--- |     (`bind`/`discard`) is not it but `copaired`, the fold block's
--- |     merge: `+→+`'s merge at a one-case variant.
--- |   * **free functions** — over `Category`: `unshown @l` (the faceless
--- |     leaf owning case `l`, the status a silent fold opens with). The
--- |     fold itself is `PUI`'s, an optic over its status. No strength or
--- |     co-strength row form: a stage is typed at one row, and an
--- |     unfold's state is a model field (`Data.Profunctor.Row`, *What is
--- |     deliberately not here*).
+-- |   * **The merge**, `VariantToRecord`: two operands side by side, each
+-- |     owning its cases of the input and its fields of the output —
+-- |     owned on both sides, the shape's tensor with nothing shared.
+-- |   * **The strength**, `Retaining` (`Data.Profunctor.Retaining`, `PUI`
+-- |     instances only): `p a b -> p (Either a c) (Tuple b c)`, a Mealy
+-- |     step receiving one case at a time and remembering the rest. It is
+-- |     the merge of `f` and a **bystander**, an operand known to the
+-- |     merge and never heard from — the nearest this shape has to a
+-- |     residual operand, since no component can be one; what it needs
+-- |     beyond plain functions is memory, which the merge supplies.
+-- |
+-- | A loop's folds share their output — each releases the step to the
+-- | whole next model — which this merge does not allow, so the fold
+-- | block is `copaired`, `+→+`'s merge at a one-case variant, and
+-- | `VariantToRecord.do` (`bind`/`discard`) is written in it. Its unit is
+-- | the wire entered from the empty variant. The one word this module
+-- | adds is the leaf `unshown @l`, the faceless status owning case `l`,
+-- | built from the carrier's own `identity`; the fold itself is `PUI`'s,
+-- | an optic over its status. The co-strength `Coretaining` and the
+-- | optics `Data.Lens.Reel`/`Coreel` mention no row and live outside; a
+-- | row form of either is deliberately absent (`Data.Profunctor.Row`,
+-- | *What is deliberately not here*).
 -- |
 -- | ## Laws at `+→×`
 -- |
@@ -74,8 +84,8 @@
 -- | from what it remembers of the others. On `PUI` it keeps each field's
 -- | last value and releases the whole row once every field has been heard
 -- | from, withholding before; an operand owning no field contributes
--- | nothing. `Retaining`'s `retain f` is this merge of `f` and a
--- | bystander. It is not for a loop's folds — a fold that has not fired
+-- | nothing; `retain f` is it with a bystander (above). It is not for a
+-- | loop's folds — a fold that has not fired
 -- | has released nothing, and two folds commonly write one field — which
 -- | is why their block is `copaired`. Probes in test/Main.purs.
 module Data.Profunctor.Row.VariantToRecord
@@ -107,6 +117,24 @@ class Profunctor p <= VariantToRecord p where
     -> p [ | i2 ] { | o2 }
     -> p [ | i ] { | o }
 
+bind
+  :: forall p i1 i2 i o i1l i2l
+   . VariantToVariant p
+  => OwnedVariantInputs i1 i2 i i1l i2l
+  => p [ | i1 ] o
+  -> (p [ | i1 ] o -> p [ | i2 ] o)
+  -> p [ | i ] o
+bind first cont = copaired first (cont first)
+
+discard
+  :: forall p i1 i2 i o i1l i2l
+   . VariantToVariant p
+  => OwnedVariantInputs i1 i2 i i1l i2l
+  => p [ | i1 ] o
+  -> (Unit -> p [ | i2 ] o)
+  -> p [ | i ] o
+discard first cont = bind first (\_ -> cont unit)
+
 -- | The fold block's merge: `+→+`'s copairing at a **one-case variant**.
 -- | Each operand's release is wrapped as the case `released`, the
 -- | operands are merged over that shared one-case row, and the case is
@@ -126,23 +154,6 @@ copaired a b = rmap unwrapped (variantToVariant (rmap wrapped a) (rmap wrapped b
   unwrapped :: [ released :: o ] -> o
   unwrapped = on (Proxy @"released") identity case_
 
-bind
-  :: forall p i1 i2 i o i1l i2l
-   . VariantToVariant p
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => p [ | i1 ] o
-  -> (p [ | i1 ] o -> p [ | i2 ] o)
-  -> p [ | i ] o
-bind first cont = copaired first (cont first)
-
-discard
-  :: forall p i1 i2 i o i1l i2l
-   . VariantToVariant p
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => p [ | i1 ] o
-  -> (Unit -> p [ | i2 ] o)
-  -> p [ | i ] o
-discard first cont = bind first (\_ -> cont unit)
 
 -- | Case `l`, **unshown**: the faceless `+→×` leaf owning case `l` and
 -- | showing nothing of it — `blank` with a name — wherever the case came

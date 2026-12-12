@@ -5,14 +5,18 @@ Modules here claim names in **`Data.Lens.*`**, the namespace of
 because they belong in that library's family — beside `Data.Lens.Lens` and
 `Data.Lens.Prism` — and follow its layout: **one optic per module**, each
 carrying its type, its collapsed constructor and its `*E` existential
-encoding, at arbitrary `s t a b`.
+encoding, at arbitrary `s t a b` — and one module that builds an
+existing optic, `Data.Lens.Variant`, the variant counterpart of
+`Data.Lens.Record`: `_case (Proxy @l)` is the `Prism` onto one case as
+`prop (Proxy @l)` is the `Lens` onto one field.
 
 Nothing here mentions `PUI`, a row, or a carrier. Every optic is
 `p a b -> p s t` quantified over its generating class. The row layer
-reaches only the pure shapes' optics (`focusField` a `Lens`, `focusCase`
-a `Prism`); the coined and co- optics have no row form, by the row
+reaches only the pure shapes' optics at one label (`prop`, the
+ecosystem's, and `_case`); the coined and co- optics have no row form, by the row
 discipline stated in `Data.Profunctor.Row` (*What is deliberately not
-here*), and are exercised as business optics in test/BusinessOptics.purs.
+here*), and are exercised as business optics in
+extras/lenses/test/BusinessOptics.purs.
 
 Optics follow from their generating classes by **Pastro–Street**, so what
 had to be invented here is the actions, not the technique.
@@ -25,8 +29,9 @@ had to be invented here is the actions, not the technique.
 | `Data.Lens.Coshutter` | `Coshutter` — the fold state as a reader | `Coresolving` (coined) | travels with its class |
 | `Data.Lens.Reel` | `Reel` — a wound transport that never finishes | `Retaining` (coined) | travels with its class |
 | `Data.Lens.Coreel` | `Coreel` — a generator, producing every step | `Coretaining` (coined) | travels with its class |
+| `Data.Lens.Variant` | `_case` — the `Prism` onto one case of a `Variant` | `Choice` (ecosystem) | no: needs `variant`, a dependency `profunctor-lenses` does not take |
 
-`Colens` and `Coprism` are the purest complements of the six: their classes
+`Colens` and `Coprism` are the purest complements of the six optics: their classes
 are **already** the ecosystem's (`Data.Profunctor.Costrong`/`.Cochoice`) —
 `profunctor-lenses` simply never built the optics. The other four are coined
 class and optic alike, so each would travel upstream with its class from

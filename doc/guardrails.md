@@ -134,9 +134,9 @@ where it started none.
   Rows are ordered by **definiteness**: a record is more definite with
   more fields, a variant with fewer cases. Along a diagonal shape
   (`×→×`, `+→+`) composition is monotone in it — a line passes the row
-  with its shape unchanged, or makes it more definite: `onField @l`
-  (`introduced @l`, `supplied`) adds a field, `onCase @l`
-  (`acknowledged @l`) eliminates a case, both with a user supplying the
+  with its shape unchanged, or makes it more definite: `introduced
+  @l`, `supplied` add a field, `acknowledged`, `continued` eliminate a
+  case (`onFields`, `onCases` beneath), both with a user supplying the
   information. A view line MUST NOT lower definiteness (drop a field,
   admit a case): those are free maps with no component, and a view
   narrows nowhere (2026-10-13). A merge is the other operation: the
@@ -148,25 +148,28 @@ where it started none.
 
   | | pass | refine | replace |
   | --- | --- | --- | --- |
-  | `×→×` | editors, displays, `group @l`, `inCase`, `actedOf`, `keepingEdits`, `stepped` | `introduced @l`, `supplied`, `onField @l`, `derived` over a block | sources (`filePicked`), derivations (`derivation @l f`), `with`, `landed` on the `{}` a load fills |
-  | `+→+` | `confirmed @l`, the option leaves, `modal @l` under a trailing word | `acknowledged @l`, `onCase @l`, `onCases` over a block | `action @l`, `continued @l`, `joined @l`, `expanded` |
+  | `×→×` | editors, displays, `group @l`, `inCase`, `actedOf`, `keepingEdits`, `stepped` | `introduced @l`, `supplied`, `onFields`, `derived` over a block | sources (`filePicked`), derivations (`derivation @l f`), `with`, `landed` on the `{}` a load fills |
+  | `+→+` | `confirmed @l`, the option leaves, `modal @l` under a trailing word | `acknowledged`, `onCases` over a block | `action @l`, `continued @l`, `joined @l`, `expanded` |
 
   Refine at `×→×` is replace **under the diagonal**: a record-input
   merge yields only what its operands own, so its fed row leaves a bare
   block only where it is `{}` (sources opening a flow), and otherwise
-  rides beside the block through a lens whose getter is identity
-  (`Strong`'s `first`): `supplied` over a source, `onField` over one
-  producer, `stepped` over an emitter block (through `landed`). The
+  rides beside the block as the merge's residual operand, the wire
+  (`recordToRecord block identity`, which is `first block` under the
+  diagonal, L4): `onFields` over a block, `supplied` over a source;
+  `stepped` rides it over an emitter block
+  through `landed`, the lens whose getter is identity. The
   variant-input merges share their output, one row from every arm, so
   a block already stands beside the wire there (`variantToVariant block
-  identity`); `onCases` is that stage over the strength alone, the
-  mirror of `onFields` under the codiagonal, kept for the symmetry of
-  the grid and reached by its law test only. A new diagonal word MUST name its cell. The `×→×`
+  identity`); `onCases` is that stage, the mirror of `onFields` under
+  the codiagonal, beneath `acknowledged` and `continued` over a leaf
+  closed on its input, one modal or a block of them, as `supplied` is
+  `onFields` over a source or a block of sources. A new diagonal word MUST name its cell. The `×→×`
   replace cell has two operand kinds: the **source**, fed `{}` and
   owning what the platform gives, and the **derivation** (`derivation @l
   f`, `{ | model } → { l :: a }`, a read function owning a field). A
   block of derivations is the merge computed once per feed, released as
-  one row; `derived` is its diagonal (`onFields` in, `forgetFields` out),
+  one row; `derived` is its diagonal (`onFields` in, the derived labels deleted out),
   so the lines inside read the derived fields by label and nothing
   derived reaches the knot or the seed. A derivation is a **shared
   read**, never copy (L17): admitted 2026-11-25 for Diner's Statystyki,
@@ -260,15 +263,16 @@ where it started none.
   component, not an ocular — its label is the sub-record it nests,
   doubling as heading copy and accessible group name, an anchor doing
   work. The **leaf-fusion criterion**: `@l` fuses onto a wrapper exactly
-  where the label does work a trailing `# focusField @l` cannot (the
+  where the label does work a trailing `# prop (Proxy @l)` cannot (the
   floor's `input @l`/`textArea @l` fused for their `name` stamp). The
   blind `card` stays for surfaces that edit nothing; around editors
   (which share a card only by sharing a sub-record) and around the whole
   app (`body $ …`, never `body $ card $ …`) it is wrong. With every
-  public editor lifted inside its vocabulary, `focusField` left the
+  public editor lifted inside its vocabulary, the field lens left the
   application surface: a nesting no mechanism fits is a
   missing-vocabulary signal (L16), never a reason for the lens.
-  Checkable form: `grep "focusField @" demo/` is empty, always.
+  Checkable form: `grep "Data.Lens.Record\|Data.Lens.Variant" demo/` is
+  empty, always.
 
 ### L4. The merge law: sharing is open, responsibility is exclusive.
 
@@ -335,12 +339,18 @@ where it started none.
   whose instance on a carrier is another shape's instance is that other
   shape's merge at a different payload, and MUST NOT be admitted as its
   own.
-- **Strength and merge.** Where a merge has an identity of its own, the
-  shape's strength is the merge of a component with it: `Category`'s
-  `identity` at `+→+`, a **bystander** (known to the merge, never
-  heard from) wherever the output is a record, none at `×→+`. The wire
-  MUST NOT be taken for the identity of a record-output merge: it
-  speaks on every feed, and the merge would release a row.
+- **Strength and merge: the residual operand** (2026-12-12). On the
+  diagonals the merge classes have `Category` for a superclass and the
+  wire is the merge's residual operand: `recordToRecord f identity ≈
+  first f`, `variantToVariant f identity ≈ left f`, and at the empty
+  part of the row `≈ f`, the unit of L5. Both MUST hold on every
+  carrier of those classes; on `PUI` they are how `Strong` and `Choice`
+  are defined, so the diagonal strengths carry no state of their own
+  and the law needs no test there.
+  The mixed shapes have no residual operand a component can be:
+  `retain f` is the `+→×` merge of `f` and a bystander (known to the
+  merge, never heard from), `×→+` has none, and the wire MUST NOT be
+  taken for either.
 - The `+→×` merge, `variantToRecord`, keeps each field's last value and
   withholds until every field has been heard from. It is the shape's
   tensor and it is not for folds: a fold that has not fired has released
@@ -353,8 +363,10 @@ where it started none.
 ### L5. Units are forced, not designed.
 
 - A merge MUST NOT carry a unit of its own where a wire fits. The merge
-  laws make a merge a commutative semigroup, no more (`Data.Profunctor.Row`,
-  "The laws"; 2026-10-17); where `p` is a `Category` the wire at the unit
+  laws make a merge a commutative semigroup (`Data.Profunctor.Row`,
+  "The laws"; 2026-10-17), and on the diagonals, whose classes have
+  `Category` above them, the unit is the residual operand of L4 with
+  nothing to carry; where `p` is a `Category` the wire at the unit
   object is the unit by construction — `lcmap (const {}) identity` at
   `×→×`, `identity @(Variant ())` at `+→+`, `lcmap case_ identity` at
   `+→×` — because a record gate MUST treat a contribution of zero fields
@@ -381,16 +393,21 @@ where it started none.
   neither open nor re-fire the gate), so a wire, a silent display and an
   announcing one are one operand and the `{}` wire is the unit exactly —
   which is what makes a display-side operand unable to starve its
-  siblings. There is **one gating rule**, written out where it runs: the
+  siblings. A step MUST release at its end when every participant
+  answered in it, or when it restated who the participants are, and
+  otherwise release nothing and keep what it learnt (2026-12-12; before,
+  one answer was enough): the first clause is the record merge's and is
+  what makes the wire its residual operand (L4), the second the
+  collection's, whose feed is its participant sequence. There is **one gating rule**, written out where it runs: the
   `×→×` merge over its owned labels and the container action's gather
   over the fed keys each keep their knowledge in refs on the core type
   (the `+→×` merge keeps its fields the same way, without the step: a
   dispatched input feeds one operand), with no machine between them and
-  `PUI`. Both MUST conform to the one pure step the
-  tests hold (`Test.Gate`), checked over every script
-  (test/Exhaustive.purs), so a rule proved on the step holds for both. A merge whose operands own no field enrols no
+  `PUI`, and no second statement of the rule to keep in step with them:
+  its laws are checked on the carrier over every script
+  (test/Exhaustive.purs). A merge whose operands own no field enrols no
   participant, so each step that broadcast a shared record input MUST
-  release it once (`StepEnded`): a `{}`-output merge answers every
+  release it once: a `{}`-output merge answers every
   feed, and a dispatched `+→×` step, owed nothing, stays quiet (before
   this clause `imagePane`'s merge of two displays never answered; the
   leaf-law bench found it).

@@ -87,8 +87,8 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
-import Data.Profunctor.Row.RecordToRecord (focusField)
-import Data.Profunctor.Row.VariantToVariant (focusCase)
+import Data.Lens.Record (prop)
+import Data.Lens.Variant (_case)
 import Data.Newtype (un)
 import PUI (Gesture(..), gestures, begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
 import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Node, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
@@ -172,13 +172,13 @@ select options = fieldLeaf @l $ selectGroupOf false options
 -- | whose case `c` is the made choice, seeded at an unpicked case; nothing
 -- | is checked until the user picks, and a pick cannot be taken back.
 selectUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectUnpicked options = fieldLeaf @l $ selectGroupOf false (focusCase @c options)
+selectUnpicked options = fieldLeaf @l $ selectGroupOf false (_case (Proxy @c) options)
 
 -- | `select` for a choice the user may leave unmade: field `l` is a variant
 -- | whose case `c` is the made choice and case `n` none, seeded at `n`;
 -- | an empty first option clears it, storing `n` again.
 selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectOptional options = fieldLeaf @l $ selectGroupOf true (blankEmits @n (focusCase @c options))
+selectOptional options = fieldLeaf @l $ selectGroupOf true (blankEmits @n (_case (Proxy @c) options))
 
 -- | One option of a `select`: a native `<option>` showing its case.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
@@ -271,7 +271,7 @@ outputFace :: forall a r. String -> PUI Web a { | r }
 outputFace caseLabel = el "output" $ statusText caseLabel
 
 -- TODO disable button after click?
--- | The **witness rung** — see `PUI.Web.MDC2.confirmed`: `focusCase @l`
+-- | The **witness rung** — see `PUI.Web.MDC2.confirmed`: `_case (Proxy @l)`
 -- | over the modal, the `+→+` stage of case `l`, its confirm button
 -- | captioned by the case and re-emitting it with the row its content
 -- | answered, a cancel consuming it, every other case passing. Over the native `<dialog>`, opened with `showModal`.
@@ -300,11 +300,12 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 -- | closes it with its "OK", which releases the case again; followed on
 -- | an event path by `# acknowledged`. Over the native `<dialog>`.
 modal
-  :: forall @l r v
+  :: forall @l r v b o
    . IsSymbol l
   => Cons l { | r } () v
+  => Cons l { | r } b o
   => PUI Web { | r } { | r }
-  -> PUI Web [ | v ] [ | v ]
+  -> PUI Web [ | v ] [ | o ]
 modal = modalOver @l modalFace
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
@@ -410,7 +411,7 @@ legend = el "legend"
 -- | fieldset by its legend, so nothing is stamped. Derived, not primitive:
 -- |
 -- | ```
--- | group @l w = fieldset (legend >>> focusField @l w)
+-- | group @l w = fieldset (legend >>> prop (Proxy @l) w)
 -- | ```
 group
   :: forall @l f f' b s t
@@ -419,7 +420,7 @@ group
   => Cons l f' b t
   => PUI Web f f'
   -> PUI Web { | s } { | t }
-group w = fieldset $ (legend $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
+group w = fieldset $ (legend $ staticText (reflectSymbol (Proxy @l))) >>> prop (Proxy @l) w
 
 -- | A picture. The source and alternative text are attributes:
 -- | `"src" := url $ "alt" := "Cover" $ img …`.

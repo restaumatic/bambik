@@ -2,7 +2,9 @@
 // (flight-booker) the case ends with the dialog; under `continued`
 // (weather) the dialog's "OK" lets the case go on as the one its exit
 // names — the storm warning, once read, is folded as the forecast — and a
-// dialog closed any other way lets nothing go on.
+// dialog closed any other way lets nothing go on. Both words also stand
+// over a block of modals (weather: two warnings continued, two station
+// notices acknowledged).
 import { byName } from '../../demos.mjs'
 
 export const demos = ['flight-booker-mdc3', 'weather-mdc3']
@@ -75,4 +77,27 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
   assertEq(await ev(openTitled), [], `[${page}] continued: the OK closes it`)
   assertEq(await has('Thunderstorm in Singapore'), true, `[${page}] continued: the warning goes on as the forecast its exit names`)
   assertEq(await has('3 reports served'), true, `[${page}] continued: and is folded once`)
+
+  // the same two words over a block of modals: `continued` over the storm
+  // and the heat warning, one exit for either; `acknowledged` over the two
+  // station notices, each ending with its dialog
+  assertEq(await ev(city('Cairo')), true, `[${page}] Cairo is listed`)
+  await sleep(1300)
+  assertEq(await ev(openTitled), ['Heat warning'], `[${page}] continued over a block: the heat warning opens its own modal`)
+  assertEq(await has('in Cairo. Drink water'), true, `[${page}] continued over a block: the modal shows its payload`)
+  assertEq(await ev(ok), true, `[${page}] continued over a block: the modal has its OK`)
+  await sleep(500)
+  assertEq(await ev(openTitled), [], `[${page}] continued over a block: the OK closes it`)
+  assertEq(await has('Clear sky in Cairo') && await has('4 reports served'), true, `[${page}] continued over a block: the heat warning goes on as the forecast`)
+
+  for (const [name, title, line] of [['Nuuk', 'Station offline', 'Nuuk is not reporting'], ['Ushuaia', 'Station under maintenance', 'Ushuaia is under maintenance']]) {
+    assertEq(await ev(city(name)), true, `[${page}] ${name} is listed`)
+    await sleep(1300)
+    assertEq(await ev(openTitled), [title], `[${page}] acknowledged over a block: ${name}'s notice opens its own modal`)
+    assertEq(await has(line), true, `[${page}] acknowledged over a block: the modal shows its payload`)
+    assertEq(await ev(ok), true, `[${page}] acknowledged over a block: the modal has its OK`)
+    await sleep(500)
+    assertEq(await ev(openTitled), [], `[${page}] acknowledged over a block: the OK closes it`)
+    assertEq(await has('Clear sky in Cairo') && await has('4 reports served'), true, `[${page}] acknowledged over a block: the case ends there, nothing folded`)
+  }
 }

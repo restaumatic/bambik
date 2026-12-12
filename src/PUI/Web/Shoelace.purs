@@ -51,8 +51,8 @@ import Data.Maybe (Maybe, fromMaybe, isNothing)
 import Data.Variant (inj, match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
-import Data.Profunctor.Row.RecordToRecord (focusField)
-import Data.Profunctor.Row.VariantToVariant (focusCase)
+import Data.Lens.Record (prop)
+import Data.Lens.Variant (_case)
 import Data.Foldable (for_)
 import Data.Newtype (un)
 import PUI (Gesture(..), gestures, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
@@ -215,13 +215,13 @@ select options = fieldLeaf @l $ selectGroupOf @l false options
 -- | nothing is checked until the user picks, and a pick cannot be taken
 -- | back.
 selectUnpicked :: forall @l @c w b1 v b r. IsSymbol l => IsSymbol c => Cons c [ | w ] b1 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (focusCase @c options)
+selectUnpicked options = fieldLeaf @l $ selectGroupOf @l false (_case (Proxy @c) options)
 
 -- | `select` for a choice the user may leave unmade: field `l` is a variant
 -- | whose case `c` holds the made choice and case `n` none, seeded at `n`;
 -- | its clear button clears it, storing `n` again.
 selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsSymbol n => Cons c [ | w ] b1 v => Cons n {} b2 v => Cons l [ | v ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
-selectOptional options = fieldLeaf @l $ selectGroupOf @l true (clearEmits @n (focusCase @c options))
+selectOptional options = fieldLeaf @l $ selectGroupOf @l true (clearEmits @n (_case (Proxy @c) options))
 
 selectGroupOf :: forall @l a. IsSymbol l => Boolean -> PUI Web a a -> PUI Web a a
 selectGroupOf clearable options = el "sl-select" >>> "label" := reflectSymbol (Proxy @l) >>> clearing >>> "style" := "min-width: 240px;" $ PUI do
@@ -322,11 +322,12 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 
 -- | The **modal** — see `PUI.Web.MDC2.modal`; over `<sl-dialog>`.
 modal
-  :: forall @l r v
+  :: forall @l r v b o
    . IsSymbol l
   => Cons l { | r } () v
+  => Cons l { | r } b o
   => PUI Web { | r } { | r }
-  -> PUI Web [ | v ] [ | v ]
+  -> PUI Web [ | v ] [ | o ]
 modal = modalOver @l modalFace
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
@@ -371,7 +372,7 @@ cardBodyStyle = "display: flex; flex-direction: column; align-items: flex-start;
 -- | The **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
 -- | `w` on an `<sl-card>` whose `header` slot holds the label verbatim,
 -- | its model nested under field `l`, the label the accessible group
--- | name. Derived: `group @l w = card (heading >>> focusField @l w)` plus
+-- | name. Derived: `group @l w = card (heading >>> prop (Proxy @l) w)` plus
 -- | the a11y stamp.
 group
   :: forall @l f f' b s t
@@ -384,7 +385,7 @@ group w = PUI do
   headingId <- liftEffect uniqueId
   un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ el "sl-card" $
     (div >>> "slot" := "header" >>> "id" := headingId $ staticText (reflectSymbol (Proxy @l)))
-      >>> (div >>> "style" := cardBodyStyle $ focusField @l w)
+      >>> (div >>> "style" := cardBodyStyle $ prop (Proxy @l) w)
 
 -- statics (chrome with a face, the wire at any row)
 

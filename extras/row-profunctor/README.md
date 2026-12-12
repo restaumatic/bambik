@@ -37,8 +37,8 @@ how the `spago test` suite exercises them without a DOM.
 | Module | Holds |
 |---|---|
 | `Data.Profunctor.Row` | the shared floor: the row-constraint vocabulary (`JoinedCases` and its label list `+` among it), the split `splitVariant` and `exactRow`, and every one-sided word — `atField`/`toField`, `atCase`/`toCase`, `settled` — so no shape module imports another |
-| `Data.Profunctor.Row.RecordToRecord` | the `× → ×` merge, `focusField`, `onField` |
-| `Data.Profunctor.Row.VariantToVariant` | the `+ → +` merge, `focusCase`, `onCase`, `onCases` |
+| `Data.Profunctor.Row.RecordToRecord` | the `× → ×` merge, `onFields` |
+| `Data.Profunctor.Row.VariantToVariant` | the `+ → +` merge, `onCases` |
 | `Data.Profunctor.Row.RecordToVariant` | the `× → +` merge, `joined` |
 | `Data.Profunctor.Row.VariantToRecord` | the `+ → ×` merge, `unshown` |
 
@@ -50,9 +50,11 @@ knowing before cutting a package:
 1. **The carrier instances stay behind.** The merge instances live in `PUI`. That
    split is already enforced (this root has no `PUI` import), so extraction is
    a move, not a disentangling.
-2. **No sibling root comes along.** `focusField` and `focusCase` stand on
-   the ecosystem's own `Data.Lens.Record.prop` and `Data.Lens.Prism.prism`,
-   and none of `extras/lenses`, `extras/profunctor`, `extras/structural` or
+2. **No sibling root comes along.** The optics at one label are not this
+   root's: the field lens is the ecosystem's `Data.Lens.Record.prop`, the
+   case prism `Data.Lens.Variant._case` in
+   [`extras/lenses`](../lenses/README.md), which only this root's tests
+   import (the single-label grid's law), and none of `extras/lenses`, `extras/profunctor`, `extras/structural` or
    `extras/keyed-profunctor` is imported here: the row layer has no row form of
    the coined strengths, co-strengths or their optics. (Each root here is
    named after the upstream package it belongs to or would become.)

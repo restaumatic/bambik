@@ -259,7 +259,7 @@ check before the structural one would make unchanged rows nearly free
 where a read returns the same records. It helps long unpaged lists only
 and leaves finding 2 as it is.
 
-**B. The same rule on the field lens.** `focusField` — behind `group @l`
+**B. The same rule on the field lens.** `prop (Proxy @l)` — behind `group @l`
 and every label-indexed editor — would skip its inner stage while the
 field is the reference it was last fed and the stage has not emitted
 since; A is then the keyed case of one rule, *a strength does not re-feed

@@ -185,7 +185,7 @@ in  upstream
 { name = "<app>"
 , dependencies = [ "bambik" ] # <library dependency list>
 , packages = ./packages.dhall
-, sources = [ "src/**/*.purs", ".spago/bambik/<tag>/extras/**/*.purs" ]
+, sources = [ "src/**/*.purs", ".spago/bambik/<tag>/extras/*/Data/**/*.purs" ]
 }
 ```
 
