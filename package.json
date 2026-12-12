@@ -15,8 +15,7 @@
     "deploy-diner": "ssh xyz mkdir -p /var/www/html/diner && scp demo/diner/index.html demo/diner/bundle.js xyz:/var/www/html/diner/",
     "deploy-demos": "scp -r demo/index.html demo/workflow.html demo/page.js demo/7guis/ demo/nguis/ demo/diner/ xyz:/var/www/html/bambik/demo/",
     "check-view-model": "node scripts/check-view-model.mjs",
-    "check-determined": "node scripts/check-determined.mjs",
-    "check-optics-free": "node scripts/check-optics-free.mjs"
+    "check-determined": "node scripts/check-determined.mjs"
   },
   "dependencies": {
     "@fluentui/web-components": "^3.0.2",

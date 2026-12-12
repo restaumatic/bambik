@@ -39,7 +39,6 @@ In the browser, `window.__bambikTrace = true` (or `localStorage.setItem("bambik-
 | `npm run smoke` | scripts/smoke/: a headless-Chrome CDP harness for only what the laws cannot reach — the leaf-law bench over demo/laws/, the mount check (every registered demo mounts with no exception or warning past the watchdog), the container action's identity in the real DOM, the axe-core stamp audit, and one file per carrier-only behaviour in scripts/smoke/tests/. Bundle first; `npm run smoke -- <name>` filters |
 | `npm run check-view-model` | no `Maybe` and no `Boolean` off the Boolean-editor allow-list in any demo's view model, no accessor section `_.l` in any demo view |
 | `npm run check-determined` | guardrail L18 made mechanical: every demo's view compiled with a typed hole for every imported value, each exported signature checked to be its hint with the tails filled; `node scripts/check-determined.mjs <demo> …` names demos, `--write` writes the signatures (about a minute for all) |
-| `npm run check-optics-free` | guardrail L4's independence: src/, extras/*/Data/ and every demo compiled without `profunctor-lenses` (about 10 s) |
 | `npm run bench` | scripts/bench/: the library measured on Diner (doc/benchmark-plan.md) — the view model's reads in node, real input per station at full and quarter speed with a CPU profile attributed to layers, days of 1× to 64× the standard load, a seeded random walk checked step by step against the view model run in node, races, a soak sampled for leaks, synthetic applications of 6 to 48 stations. Not part of the L15 gate: about half an hour, and its numbers are this machine's. `-- quick`, `-- <scenario> …`, `-- compare`; results in bench/results/, the committed run in bench/baseline.json |
 
 ## Building & Deploying Demos
@@ -168,7 +167,6 @@ Conventions:
 
 ## Key Dependencies
 
-- `profunctor-lenses` — the tests' only: the lens family at `(->)` beside extras/lenses; outside the library's dependency list, so an application never gets it from bambik
 - `foreign` — reads a plain value's structure for the structural `Eq`/`Ord` (`Data.Structural`)
 - `qualified-do` — the `do` sugar for composition and the merges
 - `material-components-web` (MDC2), `@material/web` (MDC3), `@shoelace-style/shoelace` (Shoelace; pages link its light theme from the matching CDN release), `@fluentui/web-components` (Fluent; theme tokens ship in the bundle)

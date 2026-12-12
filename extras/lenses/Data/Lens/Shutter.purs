@@ -50,5 +50,17 @@ shutter view build escape g = shutterE (\s -> Tuple (view s) s) (either build es
 -- | existential; `resolve` is the carrier that threads `c`. `shutter` is this at
 -- | the co-Yoneda witness `c := s` (`decon = \s -> Tuple (view s) s`,
 -- | `recon = either build escape`).
+-- |
+-- | A business shutter names its residual. Submitting an order keeps the
+-- | draft id aside: the order is placed, or the shutter snaps shut to the
+-- | saved draft.
+-- |
+-- | ```purescript
+-- | data OrderResult = Placed Confirmation | SavedDraft DraftId
+-- |
+-- | submitOrder
+-- |   :: Shutter { items :: Array String, draftId :: DraftId } OrderResult (Array String) Confirmation
+-- | submitOrder = shutterE (\form -> Tuple form.items form.draftId) (either Placed SavedDraft)
+-- | ```
 shutterE :: forall s t a b c. (s -> Tuple a c) -> (Either b c -> t) -> Shutter s t a b
 shutterE decon recon g = dimap decon recon (resolve g)

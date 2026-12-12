@@ -94,9 +94,10 @@
 -- |     the merge: `focusField @l`, the component merged with the wire
 -- |     and re-joined by setting `l` — the leaf lift making every
 -- |     label-indexed editor a whole-row citizen — and its variant
--- |     mirror `focusCase @l`, the dialog's. They are the ecosystem's
--- |     `prop`/`_case` at a carrier of the merge rather than of
--- |     `Strong`/`Choice`, which `PUI` does not instantiate. The mixed
+-- |     mirror `focusCase @l`, the dialog's. They are the field lens
+-- |     (the ecosystem's `prop`) and the case prism at a carrier of the
+-- |     merge rather than of `Strong`/`Choice`, which `PUI` does not
+-- |     instantiate. The mixed
 -- |     strengths' optics (`Shutter`, `Reel`) and every co-strength
 -- |     optic have **no row form** (below).
 -- |   * **unit** — one shape only: no merge class carries a unit, and the
@@ -144,7 +145,7 @@
 -- | accumulator, an unfold's resume case) is **subsumed** by a model field
 -- | under `looped` (guardrails L14). The optics they would encode are
 -- | stated in extras/lenses at arbitrary `s t a b`, as business optics
--- | (extras/lenses/test/BusinessOptics.purs). Nor is any coercion a word:
+-- | (`Data.Lens.Shutter`'s and `Data.Lens.Reel`'s examples). Nor is any coercion a word:
 -- | the one reshape the library needs is bare `lcmap (const {})` where
 -- | chrome is placed at a row, which *drops* the complement, where a focus
 -- | *threads* it.

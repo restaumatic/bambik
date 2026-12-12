@@ -36,7 +36,6 @@ import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
 import Test.Data.Profunctor.Keyed as KeyedTest
-import Test.Data.Lens.Variant as LensVariantTest
 import Test.Data.Structural as StructuralTest
 import Test.Data.Variant.Case as CaseTest
 
@@ -184,7 +183,6 @@ main :: Effect Unit
 main = do
   -- the pure layers, each tested beside its modules under extras/
   KeyedTest.run
-  LensVariantTest.run
   StructuralTest.run
   CaseTest.run
 

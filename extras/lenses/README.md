@@ -5,26 +5,22 @@ Modules here claim names in **`Data.Lens.*`**, the namespace of
 because they belong in that library's family — beside `Data.Lens.Lens` and
 `Data.Lens.Prism` — and follow its layout: **one optic per module**, each
 carrying its type, its collapsed constructor and its `*E` existential
-encoding, at arbitrary `s t a b` — and one module that builds an
-existing optic, `Data.Lens.Variant`, the variant counterpart of
-`Data.Lens.Record`: `_case (Proxy @l)` is the `Prism` onto one case as
-`prop (Proxy @l)` is the `Lens` onto one field.
+encoding, at arbitrary `s t a b`.
 
-None of it imports `profunctor-lenses`: each type is spelled out over
-its generating class, `_case`'s too (`Data.Lens.Prism`'s `Prism`, over
-`Choice`), so the package compiles on `profunctor` alone and its optics
-are the lens family's to every consumer that has it. Only the tests use
-`profunctor-lenses` itself.
+None of it imports `profunctor-lenses`, and nothing in the repo does: each
+type is spelled out over its generating class, so the package compiles on
+`profunctor` alone and its optics are the lens family's to every consumer
+that has it.
 
 Nothing here mentions `PUI`, a row, or a carrier. Every optic is
 `p a b -> p s t` quantified over its generating class. The row layer
 has the pure shapes' optics at one label only, and writes them over its
 merges rather than its strengths (`focusField`, `focusCase`: `PUI` has no
-`Strong` or `Choice` instance), so `prop` and `_case` are what they are at a
-`Strong`/`Choice` carrier such as `(->)`; the coined and co- optics have no row form, by the row
-discipline stated in `Data.Profunctor.Row` (*What is deliberately not
-here*), and are exercised as business optics in
-extras/lenses/test/BusinessOptics.purs.
+`Strong` or `Choice` instance); the coined and co- optics have no row form,
+by the row discipline stated in `Data.Profunctor.Row` (*What is
+deliberately not here*). They are optics on business data, as the examples
+in `Data.Lens.Shutter` and `Data.Lens.Reel` show, and `test/Main.purs`
+checks each on the `PUI` carrier.
 
 Optics follow from their generating classes by **Pastro–Street**, so what
 had to be invented here is the actions, not the technique.
@@ -37,7 +33,6 @@ had to be invented here is the actions, not the technique.
 | `Data.Lens.Coshutter` | `Coshutter` — the fold state as a reader | `Coresolving` (coined) | travels with its class |
 | `Data.Lens.Reel` | `Reel` — a wound transport that never finishes | `Retaining` (coined) | travels with its class |
 | `Data.Lens.Coreel` | `Coreel` — a generator, producing every step | `Coretaining` (coined) | travels with its class |
-| `Data.Lens.Variant` | `_case` — the `Prism` onto one case of a `Variant` | `Choice` (ecosystem) | no: needs `variant`, a dependency `profunctor-lenses` does not take |
 
 `Colens` and `Coprism` are the purest complements of the six optics: their classes
 are **already** the ecosystem's (`Data.Profunctor.Costrong`/`.Cochoice`) —

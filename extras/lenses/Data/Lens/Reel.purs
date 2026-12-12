@@ -39,5 +39,20 @@ reel dispatch g = reelE dispatch (\(Tuple b f) -> f b) g
 -- | is exactly the eliminator of that existential; `retain` is the carrier. `reel`
 -- | is this at the co-Yoneda witness `c := b → t` (`recon = \(Tuple b f) -> f b`,
 -- | i.e. evaluation).
+-- |
+-- | A business reel names its residual. A cart prices each added item and
+-- | folds the line into the cart it carries; a restored cart is that state
+-- | resumed.
+-- |
+-- | ```purescript
+-- | data CartMsg = AddItem Item | RestoreCart Cart
+-- |
+-- | cartReel :: Reel CartMsg Cart Item PricedLine
+-- | cartReel = reelE
+-- |   ( case _ of
+-- |       AddItem item -> Left item
+-- |       RestoreCart cart -> Right cart )
+-- |   (\(Tuple line cart) -> cart { lines = cart.lines <> [ line ], total = cart.total + line.price })
+-- | ```
 reelE :: forall @a @c s t b. (s -> Either a c) -> (Tuple b c -> t) -> Reel s t a b
 reelE decon recon g = dimap decon recon (retain g)

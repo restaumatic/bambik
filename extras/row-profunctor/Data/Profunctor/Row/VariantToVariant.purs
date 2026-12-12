@@ -18,9 +18,9 @@
 -- | identity`, the block handed its cases and every other case released
 -- | unchanged (a case in both is a compile error), under `PUI.acknowledged`
 -- | and `PUI.continued` over a modal or a block of modals. The strength
--- | at one label is `focusCase`, the case prism (`Data.Lens.Variant._case`
--- | at a carrier of the merge rather than of `Choice`, which `PUI` does
--- | not instantiate): the dialog's lift, as `focusField` is the editor's,
+-- | at one label is `focusCase`, the case prism at a carrier
+-- | of the merge rather than of `Choice`, which `PUI` does not
+-- | instantiate. It is the dialog's lift, as `focusField` is the editor's,
 -- | and at the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
 -- | The class, the merge and the words are stated in
 -- | `Data.Profunctor.Row`; this module is the shape's reading and its

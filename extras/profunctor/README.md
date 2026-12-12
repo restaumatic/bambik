@@ -28,8 +28,8 @@ one row, and a loop's state is a model field, so the row layer reaches only
 `Lens` and `Prism` at one label, written over its merges (`focusField`,
 `focusCase`). `PUI.debounced` is the one
 library word standing on `Resolving`/`Coresolving`; the rest are law-tested
-on the `PUI` carrier and exercised as business optics in
-extras/lenses/test/BusinessOptics.purs.
+on the `PUI` carrier. `Shutter`'s and `Reel`'s headers show their optics
+on business data.
 
 ## Building
 

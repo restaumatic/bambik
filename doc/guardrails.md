@@ -352,14 +352,11 @@ where it started none.
   optic runs on the carrier: a `Lens`, `Prism` or affine traversal
   applied to a `PUI` is a type error (no `Strong (PUI m)`, no `Choice
   (PUI m)`), and an instance of either MUST NOT be added back. Nor does
-  anything an application compiles depend on the optics ecosystem:
-  `profunctor-lenses` is the tests' dependency only, outside the
-  library's list, and extras/lenses builds `_case` over `Choice` alone.
-  Checkable forms: `grep -rEn "^import Data\.Profunctor\.(Strong|Choice)\b"
-  src/ demo/ extras/*/Data/Profunctor/` is empty, and `npm run
-  check-optics-free` compiles src/, extras/*/Data/ and every demo
-  without `profunctor-lenses`. The ecosystem optics stay below the UI,
-  on plain functions, in the tests at `(->)`.
+  the repo depend on the optics ecosystem: `profunctor-lenses` is in no
+  dependency list, tests included, so importing it fails the build.
+  Checkable form: `grep -rEn "^import Data\.Profunctor\.(Strong|Choice)\b"
+  src/ demo/ extras/*/Data/Profunctor/` is empty. The ecosystem's optics
+  belong to plain functions, outside the library.
   The mixed shapes have no residual operand a component can be:
   `retain f` is the `+→×` merge of `f` and a bystander (known to the
   merge, never heard from), `×→+` has none, and the wire MUST NOT be
