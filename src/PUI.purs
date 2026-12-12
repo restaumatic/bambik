@@ -138,7 +138,7 @@ module PUI
   )
   where
 
-import Data.Structural (withStructuralEq)
+import Data.Profunctor.Keyed.Structural (withStructuralEq)
 import Prelude
 
 import Data.Array as Array

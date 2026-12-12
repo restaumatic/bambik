@@ -755,7 +755,7 @@ addressed to the library, never a reason to import one floor down.
   outcomes (its own `Union t b o` was stuck on a hole's `t` until
   2026-10-16); a `joined` source is closed by the labels it names.
 - **No `Eq`/`Ord` a business type must close.** Options and keys are
-  compared structurally (`Data.Structural`, read through `Foreign`), so a
+  compared structurally (`Data.Profunctor.Keyed.Structural`, read through `Foreign`), so a
   type only a logic function names leaves nothing to solve. The rule
   tightens the library: an exported signature MUST NOT carry a
   constraint only a concrete row or type can discharge (`listOf` once

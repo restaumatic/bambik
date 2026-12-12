@@ -30,7 +30,7 @@ import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
 import Test.Data.Profunctor.Keyed as KeyedTest
-import Test.Data.Structural as StructuralTest
+import Test.Data.Profunctor.Keyed.Structural as StructuralTest
 import Test.Data.Variant.Case as CaseTest
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Effect Unit

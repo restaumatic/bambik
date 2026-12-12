@@ -46,7 +46,7 @@
 -- | form names the field (`acted @"id"`) and no envelope is written. `Ord
 -- | k` is the carrier's Map-indexing requirement — identity semantics
 -- | remain equality — supplied structurally by the label forms
--- | (`Data.Structural`), so no instance is asked of the key's type. Keys
+-- | (`Data.Profunctor.Keyed.Structural`), so no instance is asked of the key's type. Keys
 -- | must be unique; a key may be shown where it is itself business copy,
 -- | but identity is never read back from what an element shows.
 -- |

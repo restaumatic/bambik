@@ -1,9 +1,9 @@
-module Test.Data.Structural (run) where
+module Test.Data.Profunctor.Keyed.Structural (run) where
 
 import Prelude
 
 import Data.Ordering (invert)
-import Data.Structural (withStructuralEq, withStructuralOrd)
+import Data.Profunctor.Keyed.Structural (withStructuralEq, withStructuralOrd)
 import Effect (Effect)
 import Effect.Exception (throw)
 import Record as Record
@@ -16,7 +16,7 @@ assertEqual msg expected actual =
 
 run :: Effect Unit
 run = do
-  -- Data.Structural: equality and order by structure, no instance asked —
+  -- Data.Profunctor.Keyed.Structural: equality and order by structure, no instance asked —
   -- agreement with the lawful instances, records whatever order built them,
   -- and an order consistent with the equality.
   do

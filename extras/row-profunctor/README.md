@@ -63,8 +63,7 @@ knowing before cutting a package:
    a move, not a disentangling.
 2. **No sibling root comes along.** The optics at one label are this
    root's, written over the merges (`focusField`, `focusCase`), and none
-   of `extras/profunctor`, `extras/structural` or `extras/keyed-profunctor`
-   is imported here: the row layer has no row form of the coined strengths
+   of `extras/profunctor` or `extras/keyed-profunctor` is imported here: the row layer has no row form of the coined strengths
    or the co-strengths. (Each root here is
    named after the upstream package it belongs to or would become.)
 3. **The toolchain pins come along, shallowly.** These modules import only

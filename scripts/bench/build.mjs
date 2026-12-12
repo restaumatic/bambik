@@ -102,7 +102,7 @@ export const layerOf = path => {
   if (mod) {
     if (/^(Diner|BenchMain)(\.|$)/.test(mod) && !/^Diner\.(View|Design)/.test(mod)) return 'view model'
     if (/^Diner\.(View|Design)/.test(mod)) return 'carrier'
-    if (/^(PUI|Data\.Profunctor|QualifiedDo|Data\.Structural|Data\.Variant\.Case)(\.|$)/.test(mod)) return 'carrier'
+    if (/^(PUI|Data\.Profunctor|QualifiedDo|Data\.Variant\.Case)(\.|$)/.test(mod)) return 'carrier'
     return 'libraries'
   }
   if (/node_modules\/(@material|lit|@lit|lit-html|lit-element|tslib)/.test(path)) return 'design system'

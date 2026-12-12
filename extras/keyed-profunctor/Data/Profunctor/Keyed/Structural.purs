@@ -21,9 +21,11 @@
 -- | Why it exists (guardrails L18): a keyed collection indexes its keys
 -- | and an introducing editor compares its initial values, and neither may
 -- | demand an instance, since the key's type is closed only by a business
--- | function a holey build does not have. It mentions no row and no
--- | profunctor, hence its own source root, and keeps no JavaScript.
-module Data.Structural (withStructuralEq, withStructuralOrd) where
+-- | function a holey build does not have. The keyed square is its main
+-- | client, hence its place under `Data.Profunctor.Keyed`; `PUI`'s
+-- | `introduced` uses its equality. It mentions no row and no profunctor,
+-- | and keeps no JavaScript.
+module Data.Profunctor.Keyed.Structural (withStructuralEq, withStructuralOrd) where
 
 import Prelude (class Eq, class Ord, compare, map, otherwise, show, (<>), (==), (||), (<<<))
 import Data.Array (sort)

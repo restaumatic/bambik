@@ -48,7 +48,7 @@ import Prelude
 
 import Data.Profunctor (class Profunctor, dimap, lcmap)
 import Data.Profunctor.Keyed (keyed)
-import Data.Structural (withStructuralOrd)
+import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple, snd)
 import Prim.Row (class Cons)
