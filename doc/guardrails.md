@@ -1,7 +1,8 @@
 # Guardrails
 
-*The normative document. [CLAUDE.md](../CLAUDE.md) tells the story
-(*Overview*, *The algebra in brief*); this states the rules. Every MUST
+*The normative document. [The talk](presentation-20min.md) tells the
+story and `Data.Profunctor.Row`'s header states the algebra; this states
+the rules. Every MUST
 and MUST NOT below is strict: a change that violates one is wrong even if
 it works, ships, and demos well. Each rule names its grounding — a law, a
 checkable form, or a precedent where the library already paid to learn
@@ -147,7 +148,8 @@ where it started none.
   strength law); a decorator that observes the flow fails it.
 - The four shapes are the four arrows of an application's **cycle**, and
   the rows between them are named by it — model, view model, view event,
-  model event ([CLAUDE.md](../CLAUDE.md), *Core Type*). Documentation
+  model event ([writing.md](../.claude/skills/developing-bambik-apps/writing.md),
+  *Terms*). Documentation
   MUST use these four names for these four positions and for nothing
   else; the **view model module** is the module holding the functions of
   all four arrows.

@@ -3,7 +3,7 @@
 
 This is a prototype of the idea of *profunctor user interfaces* for Web/Material Design Component-based UIs written in [PureScript](https://www.purescript.org/).
 
-[Why Bambik? — the idea and the algebra in brief](/CLAUDE.md#overview)
+[The algebra in brief — `Data.Profunctor.Row`'s header](/extras/row-profunctor/Data/Profunctor/Row.purs)
 
 [20 minutes-long presentation of the idea](/doc/presentation-20min.md)
 

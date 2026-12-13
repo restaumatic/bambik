@@ -7,7 +7,7 @@
 -- | that *duplicates* its input onward — which is what a gated display is
 -- | (render *and* forward), and why a display is a pass-through stage
 -- | precisely by its gate. The four shapes are the four arrows of an
--- | application's cycle, named in CLAUDE.md (*Core Type*); `looped`
+-- | application's cycle, named in writing.md (*Terms*); `looped`
 -- | closes it.
 -- |
 -- | **The carrier contract.** A `PUI` value denotes, per instantiation, one
