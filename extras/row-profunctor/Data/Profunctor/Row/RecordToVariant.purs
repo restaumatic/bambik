@@ -8,11 +8,9 @@
 -- | structures meet here:
 -- |
 -- |   * **The merge**, `RecordToVariant`: two emitters side by side over
--- |     one shared input row, emitting into one shared output row —
--- |     shared on both sides, the record copied and the variant collapsed.
--- |     The block form is `ownedCases`, the merge with each operand's
--- |     cases owned, which `RecordToVariant.do` (`bind`/`discard`) is
--- |     written in: an emitter block lists the events that can occur.
+-- |     one shared input row, each emitting its own cases — the record
+-- |     copied, the cases owned. `RecordToVariant.do` (`bind`/`discard`)
+-- |     is the merge: an emitter block lists the events that can occur.
 -- |   * **The strength**, `Resolving` (`Data.Profunctor.Resolving`, `PUI`
 -- |     instances only): `p a b -> p (Tuple a c) (Either b c)`, one step
 -- |     of a loop answering with a decision. It is the merge of `f`
@@ -25,7 +23,7 @@
 -- | on `PUI` it is the carrier's silent component (below). The shape's one word is `joined`, the
 -- | record strength at this shape: the `×→×` merge of the emitter with
 -- | the wire, `recordToRecord f identity`, the fed row riding beside the
--- | emitter into its case. The class, the merge, `ownedCases` and
+-- | emitter into its case. The class, the merge and
 -- | `joined` are stated in `Data.Profunctor.Row`; this module is the
 -- | shape's reading and its block form, `RecordToVariant.do`. The
 -- | strength `Resolving` and the co-strength `Coresolving` mention no
@@ -38,13 +36,11 @@
 -- | a component `w :: p { | i } [ | o ]` is an **emitter** fed a row;
 -- | the merge is `recordToVariant w1 w2`, inputs shared
 -- | (`SharedRecordInputs`, one row `i`: both operands fed the merge's
--- | whole row) and outputs shared (`SharedVariantOutputs`, one row every
--- | operand is typed at). An emitter block is written in the stricter
--- | `m = ownedCases w1 w2`, the merge with its **cases owned** (each
--- | operand is closed to the cases it emits, injected into the merged
--- | row, which is exactly their union, `OwnedVariantOutputs`: an emitter
--- | owns the case its label names, an action its outcomes), and the laws
--- | below are read at `m`. It is the **pairing**,
+-- | whole row) and **cases owned** (each operand is closed to the cases
+-- | it emits, injected into the merged row, which is exactly their
+-- | union, `OwnedVariantOutputs`: an emitter owns the case its label
+-- | names), and the laws below are read at `m = recordToVariant w1 w2`.
+-- | It is the **pairing**,
 -- | read at occurrences: an emitter's output is the occurrences of its
 -- | cases over time, and a record of occurrence sources is one stream
 -- | of tagged occurrences, so the product of the operands' outputs is
@@ -76,7 +72,7 @@
 -- |      no feed make a passage answering none, and a repeated feed is
 -- |      repeated to each and changes neither.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
--- |      `ownedCases w1 w2 ⊑ ownedCases w1' w2`.
+-- |      `recordToVariant w1 w2 ⊑ recordToVariant w1' w2`.
 -- |
 -- | On `PUI`: broadcast in, passage out — each emission exits as it
 -- | occurs, nothing retained, no state (`Applicative m` suffices). Law 2
@@ -108,24 +104,24 @@ module Data.Profunctor.Row.RecordToVariant
   )
   where
 
-import Data.Profunctor.Row (class OwnedVariantOutputs, class RecordToVariant, class SharedRecordInputs, ownedCases)
+import Data.Profunctor.Row (class OwnedVariantOutputs, class RecordToVariant, class SharedRecordInputs, recordToVariant)
 import Data.Unit (Unit, unit)
 
 bind
   :: forall p i1 i2 i o1 o2 o o1l o2l
    . RecordToVariant p
-  => OwnedVariantOutputs o1 o2 o o1l o2l
   => SharedRecordInputs i1 i2 i
+  => OwnedVariantOutputs o1 o2 o o1l o2l
   => p { | i1 } [ | o1 ]
   -> (p { | i1 } [ | o1 ] -> p { | i2 } [ | o2 ])
   -> p { | i } [ | o ]
-bind first cont = ownedCases first (cont first)
+bind first cont = recordToVariant first (cont first)
 
 discard
   :: forall p i1 i2 i o1 o2 o o1l o2l
    . RecordToVariant p
-  => OwnedVariantOutputs o1 o2 o o1l o2l
   => SharedRecordInputs i1 i2 i
+  => OwnedVariantOutputs o1 o2 o o1l o2l
   => p { | i1 } [ | o1 ]
   -> (Unit -> p { | i2 } [ | o2 ])
   -> p { | i } [ | o ]

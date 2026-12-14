@@ -4,9 +4,9 @@ import Prelude ((#), ($), Unit)
 
 import Counter (countLine, freshCount, increment)
 import Effect (Effect)
-import PUI (closed, fold, looped, stepped, with)
+import PUI (action, capture, closed, looped, stepped, with)
 import PUI.Web (text)
-import PUI.Web.MDC2 (body, button, headline4)
+import PUI.Web.MDC2 (body, button, headline4, indeterminateLinearProgress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 counter :: Effect Unit
@@ -15,5 +15,6 @@ counter =
     headline4 $ text countLine
     ( Semigroupoid.do
       button @"Count"
-      fold @"Count" increment ) # stepped
+      indeterminateLinearProgress # action @"Count" increment
+      capture @"Counted" ) # stepped
   # looped # with freshCount # closed

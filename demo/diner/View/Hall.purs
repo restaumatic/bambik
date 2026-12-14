@@ -2,12 +2,13 @@ module Diner.View.Hall (hall) where
 
 import Prelude (const, (#), ($), (>>>))
 
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
-import Diner (Diner, Offer, Seating, Standing, TableLine, addedLine, addUnit, browseState, clockPeriod, isAdded, isFirstPage, isLastPage, isLineSoldOut, isOffMenu, isSinglePortion, lineTotalLine, menuPage, nextPage, numberLine, offerLine, offerState, orderDish, orderTotalLine, pageLine, placeOrder, previousPage, quantityLine, removalLine, removeDish, returnUnit, searchState, seatings, sendToKitchen, servedLine, serveTable, standings, swatchFace, tableAvailability, tableFace, tableLines, tableName, tableState)
+import Diner (Diner, Offer, OnLine, Seating, Standing, TableLine, addUnit, addedLine, browseState, clockPeriod, isAdded, isFirstPage, isLastPage, isLineSoldOut, isOffMenu, isSinglePortion, lineTotalLine, menuPage, nextPage, numberLine, offerLine, offerState, orderDish, orderTotalLine, pageLine, placeOrder, previousPage, quantityLine, removalLine, removeDish, returnUnit, searchState, seatings, serveTable, servedLine, standings, swatchFace, tableAvailability, tableFace, tableLines, tableName, tableState)
 import Diner.Design (controls, entry, floor, glyph, heading, headline, legend, note, pager, scrolling, shelf, station, surfaceTile, tray)
-import PUI (actedOf, action, foldInto, gatheredOf, PUI, stepped)
+import PUI (PUI, actedOf, action, capture, gatheredOf, stepped)
 import PUI.Web (Web, attrWith, inCase, inCaseAt, provided, revealing, staticText, text, textAt, timestamped, timestamping)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC3 (bodyMedium, bodySmall, button', columnHeader, confirmed', dataCell, dataRow, dataTable', filledTextField', iconButton, iconButton', indeterminateLinearProgress, labelLarge, labelMedium, tab, tabBar, tile)
@@ -17,34 +18,36 @@ hall :: PUI Web Diner Diner
 hall =
   station $ Semigroupoid.do
     ( Semigroupoid.do
-      floor $ tableTile # gatheredOf @"number" seatings
-      foldInto @"Stolik wybrany" serveTable ) # stepped
+      floor $ tableTile # gatheredOf @"number" @"seating" seatings
+      indeterminateLinearProgress # action @"Stolik wybrany" serveTable
+      capture @"Stolik obsługiwany" ) # stepped
     legend $ standingEntry # actedOf @"name" (const standings)
     heading servedLine # timestamped @"time" clockPeriod
     ( Semigroupoid.do
       tray $ Semigroupoid.do
         note "Żadnych dań jeszcze nie wybrano" # inCase @"idle" tableState
         ( Semigroupoid.do
-          ( RecordToVariant.do
+          ( Interaction.do
             orderTable
             Semigroupoid.do
               headline $ Semigroupoid.do
                 labelLarge $ staticText "Łącznie"
                 labelLarge $ text orderTotalLine
-              button' @"Wyślij do kuchni" { icon: "restaurant" } ) # provided @"taking" tableState
+              button' @"Wyślij do kuchni" { icon: "restaurant" } # timestamping @"time" ) # provided @"taking" tableState
           confirmed' @"Usuń danie" { cancel: "Nie, nie usuwaj dania" } $ bodyMedium $ text removalLine
-          VariantToRecord.do
-            foldInto @"Zwrócono porcję" returnUnit
-            foldInto @"Dodano porcję" addUnit
-            foldInto @"Usuń danie" removeDish
-            ( Semigroupoid.do
-              indeterminateLinearProgress # action @"Wyślij do kuchni" placeOrder # timestamping @"time"
-              foldInto @"Zamówienie złożone" sendToKitchen ) ) # stepped
+          Transaction.do
+            indeterminateLinearProgress # action @"Zwrócono porcję" returnUnit
+            indeterminateLinearProgress # action @"Dodano porcję" addUnit
+            indeterminateLinearProgress # action @"Usuń danie" removeDish
+            indeterminateLinearProgress # action @"Wyślij do kuchni" placeOrder
+          Conclusion.do
+            capture @"Zamówienie zmienione"
+            capture @"Zamówienie złożone" ) # stepped
       menu ) # inCase @"free" tableAvailability
 
-tableTile :: PUI Web Seating [ "Stolik wybrany" :: Int ]
+tableTile :: PUI Web Seating [ "Stolik wybrany" :: Seating ]
 tableTile =
-  ( tile @"Stolik wybrany" @"number" $ Semigroupoid.do
+  ( tile @"Stolik wybrany" $ Semigroupoid.do
     text numberLine
     standingGlyph ) # attrWith "aria-label" tableName # attrWith "style" tableFace
 
@@ -60,13 +63,13 @@ standingGlyph = Semigroupoid.do
   glyph "skillet" # inCaseAt @"w kuchni" @"state"
   glyph "payments" # inCaseAt @"do zapłaty" @"state"
 
-orderTable :: PUI Web Diner [ "Dodano porcję" :: TableLine, "Usuń danie" :: TableLine, "Zwrócono porcję" :: TableLine ]
+orderTable :: PUI Web Diner [ "Dodano porcję" :: OnLine, "Usuń danie" :: OnLine, "Zwrócono porcję" :: OnLine ]
 orderTable =
   dataTable' "Zamówienie" { fullWidth: true }
     ( Semigroupoid.do
       columnHeader "Danie"
       columnHeader "Ilość" )
-    ( orderRow # gatheredOf @"dish" tableLines ) # scrolling # revealing
+    ( orderRow # gatheredOf @"dish" @"line" tableLines ) # scrolling # revealing
 
 orderRow :: PUI Web TableLine [ "Dodano porcję" :: TableLine, "Usuń danie" :: TableLine, "Zwrócono porcję" :: TableLine ]
 orderRow =
@@ -74,7 +77,7 @@ orderRow =
     dataCell $ Semigroupoid.do
       bodyMedium $ textAt @"dish"
       bodySmall $ text lineTotalLine
-    dataCell $ controls $ RecordToVariant.do
+    dataCell $ controls $ Interaction.do
       iconButton' @"Zwrócono porcję" "remove" { disabled: isSinglePortion }
       Semigroupoid.do
         text quantityLine
@@ -94,13 +97,14 @@ menu = Semigroupoid.do
   note "Nie ma takich dań" # inCase @"none" searchState
   ( Semigroupoid.do
     ( Semigroupoid.do
-      shelf $ menuTile # gatheredOf @"name" menuPage
-      foldInto @"Dodaj" orderDish ) # stepped
+      shelf $ menuTile # gatheredOf @"name" @"offer" menuPage
+      indeterminateLinearProgress # action @"Dodaj" orderDish
+      capture @"Danie zamówione" ) # stepped
     pager pageLine { isFirst: isFirstPage, isLast: isLastPage, next: nextPage, previous: previousPage } ) # inCase @"found" searchState
 
-menuTile :: PUI Web Offer [ "Dodaj" :: String ]
+menuTile :: PUI Web Offer [ "Dodaj" :: Offer ]
 menuTile =
-  surfaceTile @"Dodaj" @"name" { disabled: isOffMenu, marked: isAdded } $ Semigroupoid.do
+  surfaceTile @"Dodaj" { disabled: isOffMenu, marked: isAdded } $ Semigroupoid.do
     headline $ Semigroupoid.do
       labelLarge $ textAt @"name"
       ( labelLarge $ text addedLine ) # inCase @"added" offerState

@@ -1,6 +1,8 @@
 module Timer (Moment, Timed, Timer, TimerRow, elapsedFraction, progressLine, rerun, restarted, tenSecondFreshTimer, tickPeriod) where
 
-import Prelude ((*), (+), (-), (/), (<=), (<>), (==), (>=), min, show)
+import Prelude (pure, ($), (*), (+), (-), (/), (<=), (<>), (>=), min, show)
+
+import Effect.Aff (Aff)
 
 import Data.Int (floor, toNumber)
 
@@ -15,7 +17,6 @@ type TimerRow r =
       , min :: Number
       , step :: [ continuous :: {}, discrete :: Number ]
       }
-  , changed :: Moment
   , run :: { elapsed :: Number, limit :: Number, since :: Moment }
   | r
   )
@@ -25,20 +26,20 @@ type Moment = { ms :: Number }
 tenSecondFreshTimer :: Timer
 tenSecondFreshTimer =
   { "Duration": { current: 10.0, min: 0.0, max: 60.0, step: .discrete 1.0 }
-  , changed: { ms: 0.0 }
   , run: { elapsed: 0.0, limit: 10.0, since: { ms: 0.0 } }
   }
 
 tickPeriod :: { ms :: Number }
 tickPeriod = { ms: 100.0 }
 
-restarted :: { event :: Timed, model :: Timer } -> Timer
-restarted { event: { time }, model } = model { run = { elapsed: 0.0, limit: model."Duration".current, since: time } }
+type Done = [ "Duration set" :: Timer, "Timer restarted" :: Timer ]
 
-rerun :: Timer -> Timer
-rerun t@{ "Duration": duration, changed, run } =
-  if run.limit == duration.current then t
-  else t { run = { elapsed: elapsedAt changed run, limit: duration.current, since: changed } }
+restarted :: Timed -> Aff Done
+restarted { "Duration": duration, time } = pure $ ."Timer restarted" $ { "Duration": duration, run: { elapsed: 0.0, limit: duration.current, since: time } }
+
+rerun :: Timed -> Aff Done
+rerun { "Duration": duration, run, time } = pure $ ."Duration set" $
+  { "Duration": duration, run: { elapsed: elapsedAt time run, limit: duration.current, since: time } }
 
 elapsedFraction :: Timed -> Number
 elapsedFraction { run, time } =

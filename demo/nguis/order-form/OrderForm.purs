@@ -1,6 +1,6 @@
-module OrderForm (Distance, Estimate, Fulfillment, FulfillmentMode, Order, Payment, distanceLine, estimateDistance, fulfillmentMode, loadOrder, orderLine, payingLine, printReceipt, setDistance, staleDistanceForgotten, submitOrder, summaryLine) where
+module OrderForm (Distance, Estimate, Fulfillment, FulfillmentMode, Order, Payment, distanceLine, estimateDistance, fulfillmentMode, loadOrder, orderLine, payingLine, printReceipt, staleDistanceForgotten, submitOrder, summaryLine) where
 
-import Prelude ((<>), ($), (==), (/=), bind, const, discard, pure, show)
+import Prelude (pure, ($), (<>), (==), (/=), bind, const, discard, show)
 
 import Data.String (toLower)
 import Data.Variant (match)
@@ -34,22 +34,26 @@ type Estimate = { km :: Int, to :: String }
 
 type Payment = { "Method" :: [ "Card" :: {}, "Cash" :: {} ], "Paid" :: String, "Total" :: String }
 
-estimateDistance :: Order -> Aff [ "Distance estimated" :: Estimate ]
-estimateDistance { "Fulfillment": { "Address": address } } = do
+type Done =
+  [ "Distance estimated" :: Order
+  , "Total missing" :: {}
+  , "Order submitted" :: Order
+  , "Receipt printed" :: Order
+  ]
+
+estimateDistance :: Order -> Aff Done
+estimateDistance order@{ "Fulfillment": { "Address": address } } = do
   liftEffect $ log $ "estimating the distance to " <> address
   delay (Milliseconds 700.0)
   km <- liftEffect $ randomInt 1 6
   liftEffect $ log $ "estimated " <> show km <> " km"
-  pure $ ."Distance estimated" { km, to: address }
-
-setDistance :: { event :: Estimate, model :: Order } -> Order
-setDistance { event, model: order } = order { "Fulfillment" = order."Fulfillment" { distance = .estimated event } }
+  pure $ ."Distance estimated" order { "Fulfillment" = order."Fulfillment" { distance = .estimated { km, to: address } } }
 
 fulfillmentMode :: Order -> FulfillmentMode
 fulfillmentMode order = order."Fulfillment"."Mode"
 
-staleDistanceForgotten :: Fulfillment -> Fulfillment
-staleDistanceForgotten r@{ "Address": address, distance } = match
+staleDistanceForgotten :: Fulfillment -> Aff [ "Distance forgotten" :: Fulfillment ]
+staleDistanceForgotten r@{ "Address": address, distance } = pure $ ."Distance forgotten" $ match
   { estimated: \e -> if e.to /= address then r { distance = .unknown {} } else r
   , unknown: \_ -> r
   } distance
@@ -103,8 +107,8 @@ loadOrder _ = do
     , "Kitchen": { "Remarks": "Very spicy, please!" }
     }
 
-submitOrder :: Order -> Aff [ "Total missing" :: {}, "Order submitted" :: {} ]
-submitOrder { "Identifier": { "Unique ID": orderId }, "Payment": { "Total": total } } = do
+submitOrder :: Order -> Aff Done
+submitOrder order@{ "Identifier": { "Unique ID": orderId }, "Payment": { "Total": total } } = do
   liftEffect $ log $ "submitting order " <> orderId
   delay (Milliseconds 1000.0)
   if total == ""
@@ -113,11 +117,11 @@ submitOrder { "Identifier": { "Unique ID": orderId }, "Payment": { "Total": tota
       pure $ ."Total missing" {}
     else do
       liftEffect $ log "submitted order"
-      pure $ ."Order submitted" {}
+      pure $ ."Order submitted" order
 
-printReceipt :: Order -> Aff [ "Receipt printed" :: {} ]
-printReceipt { "Identifier": { "Unique ID": orderId } } = do
+printReceipt :: Order -> Aff Done
+printReceipt order@{ "Identifier": { "Unique ID": orderId } } = do
   liftEffect $ log $ "printing receipt for order " <> orderId
   delay (Milliseconds 2000.0)
   liftEffect $ log $ "printed receipt for order " <> orderId
-  pure $ ."Receipt printed" {}
+  pure $ ."Receipt printed" order

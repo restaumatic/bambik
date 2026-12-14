@@ -4,9 +4,9 @@ import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
 import PhotoGallery (albumChoices, albumShots, developedShot, favoriteShots, isOpen, landscapesOpen, openAlbum)
-import PUI (actedOf, closed, foldInto, looped, stepped, with)
+import PUI (actedOf, action, capture, closed, looped, stepped, with)
 import PUI.Web (each, staticText, textAt)
-import PUI.Web.MDC2 (body, divider, drawer, headline2, imageList, imageListItem, imagePane, list, listItem, listOf', overline, topAppBar)
+import PUI.Web.MDC2 (body, divider, drawer, headline2, imageList, imageListItem, imagePane, indeterminateLinearProgress, list, listItem, listOf', overline, topAppBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 photoGallery :: Effect Unit
@@ -16,8 +16,9 @@ photoGallery =
       ( drawer { title: "Darkroom", subtitle: "photos drawn on the spot" }
         ( Semigroupoid.do
           ( Semigroupoid.do
-            listOf' @"Album opened" @"name" { selected: isOpen } albumChoices $ textAt @"name"
-            foldInto @"Album opened" openAlbum ) # stepped
+            listOf' @"Album opened" @"name" @"opened" { selected: isOpen } albumChoices $ textAt @"name"
+            indeterminateLinearProgress # action @"Album opened" openAlbum
+            capture @"Album shown" ) # stepped
           divider $ Semigroupoid.do
             list $ Semigroupoid.do
               listItem $ staticText "Every photo is an SVG developed from its caption"

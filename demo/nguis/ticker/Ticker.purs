@@ -1,6 +1,6 @@
-module Ticker (Quote, Ticker, closedTicker, fetchQuote, phaseLine, quoteLine, recordQuote, stepAway, tick, tickLine, tickPeriod, watch) where
+module Ticker (Ticker, closedTicker, fetchQuote, phaseLine, quoteLine, stepAway, tick, tickLine, tickPeriod, watch) where
 
-import Prelude ((<>), (+), (/), (==), ($), bind, discard, pure, show)
+import Prelude (pure, ($), (<>), (+), (/), (==), bind, discard, show)
 
 import Data.Array (last, length, snoc)
 import Data.Int (toNumber)
@@ -12,8 +12,6 @@ import Effect.Class (liftEffect)
 import Effect.Random (randomInt)
 
 type Ticker = { phase :: [ away :: {}, watching :: {} ], quotes :: Array Number, ticks :: Int }
-
-type Quote = { price :: Number }
 
 closedTicker :: Ticker
 closedTicker = { phase: .away {}, quotes: [], ticks: 0 }
@@ -36,23 +34,22 @@ tickLine { ticks } = counted ticks "tick" "ticks" <> " while watching"
 quoteLine :: Ticker -> String
 quoteLine { quotes } = counted (length quotes) "quote" "quotes" <> " received" <> maybe "" (\p -> ", last " <> toStringWith (fixed 2) p) (last quotes)
 
-watch :: Ticker -> Ticker
-watch model = model { phase = .watching {} }
+type Done = [ "Watch switched" :: Ticker, "Clock advanced" :: Ticker ]
 
-stepAway :: Ticker -> Ticker
-stepAway model = model { phase = .away {} }
+watch :: Ticker -> Aff Done
+watch model = pure $ ."Watch switched" $ model { phase = .watching {} }
 
-tick :: Ticker -> Ticker
-tick model = model { ticks = model.ticks + 1 }
+stepAway :: Ticker -> Aff Done
+stepAway model = pure $ ."Watch switched" $ model { phase = .away {} }
 
-fetchQuote :: Ticker -> Aff [ "Quote fetched" :: Quote ]
-fetchQuote _ = do
+tick :: Ticker -> Aff Done
+tick model = pure $ ."Clock advanced" $ model { ticks = model.ticks + 1 }
+
+fetchQuote :: Ticker -> Aff [ "Quote fetched" :: Ticker ]
+fetchQuote model = do
   delay (Milliseconds quoteDelay.ms)
   cents <- liftEffect $ randomInt 9000 11000
-  pure $ ."Quote fetched" { price: toNumber cents / 100.0 }
-
-recordQuote :: { event :: Quote, model :: Ticker } -> Ticker
-recordQuote { event: { price }, model } = model { quotes = snoc model.quotes price }
+  pure $ ."Quote fetched" model { quotes = snoc model.quotes (toNumber cents / 100.0) }
 
 counted :: Int -> String -> String -> String
 counted n one many = show n <> " " <> if n == 1 then one else many

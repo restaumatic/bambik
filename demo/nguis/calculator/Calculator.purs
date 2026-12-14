@@ -1,21 +1,29 @@
-module Calculator (Condition, Input, Key, Operation, Tally, blankTally, isFunctionKey, isOperatorKey, keyPad, pressKey) where
+module Calculator (Condition, Input, Key, Operation, Pressed, Tally, TallyRow, blankTally, isFunctionKey, isOperatorKey, keyPad, pressKey) where
 
-import Prelude ((&&), (<$>), (<>), (==), (+), (-), (*), (/), not, otherwise, (||))
+import Prelude (pure, ($), (&&), (<$>), (<>), (==), (+), (-), (*), (/), not, otherwise, (||))
+
+import Effect.Aff (Aff)
 
 import Data.Array (elem)
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Number (fromString)
 import Data.Number.Format (precision, toStringWith)
+import Data.Record.Known (known)
 import Data.String (Pattern(..), contains, stripPrefix, stripSuffix)
 import Data.Variant (match)
 
-type Tally =
-  { condition :: Condition
+type Tally = { | TallyRow () }
+
+type Pressed = { | TallyRow ( pressed :: Key ) }
+
+type TallyRow r =
+  ( condition :: Condition
   , entry :: String
   , input :: Input
   , operation :: Operation
   , total :: Number
-  }
+  | r
+  )
 
 type Condition = [ faulty :: {}, sound :: {} ]
 
@@ -49,9 +57,12 @@ operatorKeys = [ "÷", "×", "−", "+", "=" ]
 functionKeys :: Array String
 functionKeys = [ "C", "±" ]
 
-pressKey :: { event :: String, model :: Tally } -> Tally
-pressKey { event: key, model: tally@{ entry, operation, input } }
-  | match { faulty: \_ -> true, sound: \_ -> false } tally.condition = pressKey { event: key, model: blankTally }
+pressKey :: Pressed -> Aff [ "Key pressed" :: Tally ]
+pressKey asked@{ pressed: { key } } = pure $ ."Key pressed" $ press key (known asked)
+
+press :: String -> Tally -> Tally
+press key tally@{ entry, operation, input }
+  | match { faulty: \_ -> true, sound: \_ -> false } tally.condition = press key blankTally
   | key == "C" = blankTally
   | key == "±" = tally { entry = negated entry, input = match { pending: \_ -> .entering {}, none: \_ -> input } operation }
   | key == "." && typing input =

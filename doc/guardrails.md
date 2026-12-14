@@ -68,8 +68,8 @@ where it started none.
   container actions); a bespoke concept is admitted only with a proof of
   irreducibility. *Precedents:* `Sequencing` rejected for the standard
   container action (`Acting`); `synced`/`latch` dissolved into `looped`;
-  the mixed strengths written as their merges beside the wire, not as
-  bodies of their own (`retain`, `resolve`). `looped` is the model
+  `resolve` written as its merge beside the wire, not as a body of its
+  own. `looped` is the model
   irreducibility proof
   (a gated `unfirst` cannot self-feed); `Resolving`/`Retaining` the model
   honest coinage.
@@ -107,9 +107,9 @@ where it started none.
   | Type | Shape | Sort |
   | --- | --- | --- |
   | `PUI Web { \| a } { \| b }` | `×→×` | editors (selectors included, each with `…Unpicked` and `…Optional` siblings), the introducing form (`introduced @l init`), the labelled group (`group @l`), displays, panes (`inCase`), lists of displays (`actedOf`, `actedAt`), the updatable selection (`actedWithin`), the event path as a line (`stepped`), sources (fed `{}`, owning one field) and a source below a line (`# supplied`), derivations (`derivation @l f`, owning one field read from the row) and the lines over them (`# derived block`), stages |
-  | `PUI Web { \| a } [ \| b ]` | `×→+` | emitters (`button`, `listOf`, `tile`, `onClickedXY`), `ticks @l`, `load f`, a source joined with its row (`joined @l`), the emitter pane `provided`, the emitting lists `gatheredOf` and `editsOf` |
-  | `PUI Web [ \| a ] ({ \| b } -> { \| b })` | `+→×` | the folds (`fold`, `foldInto`, `reset`, `capture`) and the statuses, each a fold with a face (`snackbar @l f`) — the record side written as the **step**, which `stepped` applies to the row its line was last fed (`landed` before the knot, free to change the row's type); the action slot owns `started`/`ended` only, so a status is never the slot |
-  | `PUI Web [ \| a ] [ \| b ]` | `+→+` | actions (`action @l f`), the dialogs — `confirmed @l`, and `modal @l` under `# acknowledged` or `# continued exit` |
+  | `PUI Web { \| a } [ \| b ]` | `×→+` | emitters (`button`, `listOf`, `tile`, `onClickedXY`), `ticks @l`, the feeds as a request (`feeds @l`), a source joined with its row (`joined @l`), an editor's edits (`edits @l`), the emitter pane `provided`, the emitting lists `gatheredOf` and `editsOf` |
+  | `PUI Web [ \| a ] { \| b }` | `+→×` | the conclusions: `capture @l` and the statuses, each a conclusion with a face (`snackbar @l`) — the record side is the **next model**, which is the case's payload, untouched: a `+→×` leaf decides nothing and takes no function but copy (`snackbar' @l line`); the action slot owns `started`/`ended` only, so a status is never the slot |
+  | `PUI Web [ \| a ] [ \| b ]` | `+→+` | the handlers — every one an action (`action @l f`, `f :: asked -> Aff [ | answers ]`), answering with a case of the one row its block shares, within the step that asked where its `Aff` is `pure`; the dialogs — `confirmed @l`, and `modal @l` under `# acknowledged` or `# continued exit`. The handler's payload is the row its emitter was shown with whatever the view added beside it, and its answer carries the next model: all of an app's business is here |
 
   A closed row (`{}`, `[ event :: String ]`) is a row. A word that would
   need two shapes is two words, each lawful at its own: a pane is
@@ -171,7 +171,7 @@ where it started none.
 
   | | pass | refine | replace |
   | --- | --- | --- | --- |
-  | `×→×` | editors, displays, `group @l`, `inCase`, `actedOf`, `keepingEdits`, `stepped` | `introduced @l`, `supplied`, `derived`, any block beside the wire | sources (`filePicked`), derivations (`derivation @l f`), `with`, `landed` on the `{}` a load fills |
+  | `×→×` | editors, displays, `group @l`, `inCase`, `actedOf`, `keepingEdits`, `stepped` | `introduced @l`, `supplied`, `derived`, any block beside the wire | sources (`filePicked`), derivations (`derivation @l f`), `with` |
   | `+→+` | `confirmed @l`, the option leaves, `modal @l` under a trailing word | `acknowledged`, any block beside the wire | `action @l`, `continued @l`, `joined @l`, `expanded` |
 
   Refine at `×→×` is replace **under the diagonal**: a record-input
@@ -180,8 +180,9 @@ where it started none.
   rides beside the block as the merge's residual operand, the wire
   (`recordToRecord block identity`, which is `first block` under the
   diagonal, L4): `supplied` over a source, `derived` over a block of
-  derivations; `stepped` rides it over an emitter block through
-  `landed`, the lens whose getter is identity. The variant-input merges
+  derivations; `stepped` rides it beside an event path, the fed row and
+  the path's release the two cases of one merge, either leaving as the
+  row. The variant-input merges
   share their output, one row from every arm, so a block already stands
   beside the wire there: `variantToVariant block identity`, its mirror
   under the codiagonal, is `acknowledged` and `continued` over a leaf
@@ -207,8 +208,8 @@ where it started none.
   (`imagePane developedShot` replaced a `{ src, label }` row). Business functions are arguments of leaves, never adopters: every
   leaf narrows its input and its output itself — a status or an action
   owns the case its label names, an emitter is closed to the case it
-  emits, an action is typed at exactly its outcomes and the folds and
-  statuses after it name them, a dialog intercepts the case that opens
+  emits, an action is typed at exactly the outcomes its label list names
+  and the conclusions after it own them, a dialog intercepts the case that opens
   it, an editor's release leaving as an event is `editsOf @l @k`'s to
   say — so a view places nothing at a row and `PUI` re-exports no
   adopter. The structural adopters (`atField`/`atCase`, `toField`) stay
@@ -241,7 +242,7 @@ where it started none.
   rows as much as at the leaf (a quoted label cannot be a record pun;
   bind explicitly). An emitter MUST NOT take a `label:`
   config (two buttons under one handler are two business actions, each
-  its own case and fold); an editor takes no caption config, its label
+  its own case and handler); an editor takes no caption config, its label
   MUST be only the field's name, and a format, example or unit rides the
   primed sibling (`filledTextField' @l { hint }`, `sliderLive' @l {
   unit }`); a case label is never shaped to fit a sentence elsewhere. A
@@ -272,7 +273,7 @@ where it started none.
   when read from data; a tooltip's text is always static; a display
   carries no label except as an accessible name (L17); no mechanism may
   leave a line's meaning in an anonymous position. *Precedents:* the
-  statuses (`snackbar @"Card charged" captured`, replacing a copy record
+  statuses (`snackbar @"Card charged"`, replacing a copy record
   and then a copy function); `modal @l` and `confirmed @l` telling their
   case as title and confirm caption, their dismiss captions dropped as
   chrome (`confirmed' { cancel }` keeps the one a screen in another
@@ -302,66 +303,95 @@ where it started none.
 - **One form.** Every merge MUST have the signature `p i1 o1 -> p i2 o2
   -> p i o`, each operand at its own input and output, and MUST relate
   the three on each side by that side's class and by nothing else:
-  **owned** (`OwnedVariantInputs`, `OwnedRecordOutputs`: disjoint parts,
-  the whole their union) or **shared** (`SharedRecordInputs`,
-  `SharedVariantOutputs`: the three are one row, memberless classes
+  **owned** (`OwnedVariantInputs`, `OwnedRecordOutputs`,
+  `OwnedVariantOutputs`: disjoint parts, the whole their union) or
+  **shared** (`SharedRecordInputs`, `SharedVariantOutputs`,
+  `SharedRecordOutputs`: the three are one row, memberless classes
   whose functional dependencies carry a view's type inference). A merge
   typed at one repeated row variable in place of a side's class MUST
   NOT be written.
-- **A side's kind is its position and its tensor, never its shape.** A
-  record input MUST be shared and a record output owned; a variant input
-  MUST be owned and a variant output shared:
+- **One side shared and one owned, decided by the input** (2026-12-14;
+  before, a side's kind was its position and its tensor, which left
+  `×→+` shared on both sides and `+→×` owned on both). A record input
+  MUST be shared and what a merge gives from it owned; a variant input
+  MUST be owned and what a merge gives from it shared:
 
   | | input | output |
   | --- | --- | --- |
   | `recordToRecord` (`×→×`) | shared | owned |
-  | `recordToVariant` (`×→+`) | shared | shared |
+  | `recordToVariant` (`×→+`) | shared | owned |
   | `variantToVariant` (`+→+`) | owned | shared |
-  | `variantToRecord` (`+→×`) | owned | owned |
+  | `variantToRecord` (`+→×`) | owned | shared |
 
-  A shared record input is **one row**: every operand is fed the merge's
-  whole row (an equality) and its business functions are typed at it
-  (L18). A shared variant output is one row every operand is typed at
-  (an inclusive union could not be split back out under a typed hole).
-- **A block may ask for more than its merge**, and two do.
-  `RecordToVariant.do` is `ownedCases`, the `×→+` merge with its cases
-  **owned** (`OwnedVariantOutputs`): an emitter is closed to the case
-  its label names, a `joined` source to the cases its label list names
-  (`joined @l`, `joined @(l1 + l2)`), the block's row is exactly the
-  union of its operands' cases — so an emitter block lists the events
-  that can occur, and a case emitted twice, a handler for a case nothing
-  emits and a case with no handler are all compile errors.
-  `VariantToRecord.do` is `copaired`, `+→+`'s merge at a one-case
-  variant: a loop's folds are one per event, each releasing the step to
-  the whole next model, so they share their output, which `+→×`'s own
-  merge does not allow. A block MUST be its shape's merge or that merge
-  under free maps (an injection, a one-case wrapping) with a constraint
-  added; it MUST NOT be a second carrier primitive.
+  A record is copied, so every operand is fed and every operand
+  answers: each gives a part of its own, a field or a case. A case has
+  one handler, so one operand is fed and one answers: what it gives is
+  the merge's whole output. A shared record input is **one row**: every
+  operand is fed the merge's whole row (an equality) and its business
+  functions are typed at it (L18). A shared output is one row every
+  operand is typed at. An owned variant output is the union of the
+  operands' cases, each operand closed to the cases its labels name, so
+  the union is solved under a typed hole.
+- **A block is its shape's merge**, with nothing added (2026-12-14;
+  before, three blocks asked for more: `ownedCases`, `summed`,
+  `copaired`). `RecordToVariant.do`, written `Interaction.do`, is
+  `recordToVariant`: an emitter is closed to the case its label names,
+  a `joined` source to the cases its label list names (`joined @l`,
+  `joined @(l1 + l2)`), and the block's row is exactly the union of its
+  operands' cases — so an emitter block lists the events that can
+  occur, and a case emitted twice, a handler for a case nothing emits
+  and a case with no handler are all compile errors. `Transaction.do`
+  is `variantToVariant`: a handler owns the case it is asked and
+  answers into the one row the block shares, which what follows the
+  block fixes, its conclusions and its dialogs. A handler is an
+  action typed at that row whole: its line names only the case it is
+  asked (`action @l f`) and its `Aff`'s signature the cases it answers
+  with, so two handlers may answer with one case, and a typed hole in a
+  handler's place is reported at every case the followers name.
+  A case handled twice, an answer nothing takes and a conclusion for a
+  case the handlers' row does not name are compile errors.
+  A case the row names and no handler answers with is **not**: a shared
+  output cannot say that each of its cases is given. That is the one
+  check the rule costs, and `summed`, the `+→+` merge with its outputs
+  owned too, is what has it; it stays in `Data.Profunctor.Row` and
+  binds no block. A selector's options and one `# acknowledged`'s
+  modals are the same merge under its shape's name,
+  `VariantToVariant.do`. `VariantToRecord.do`, written `Conclusion.do`,
+  is `variantToRecord`: a loop's conclusions are one per case answered,
+  each releasing the whole next model. A block MUST be its shape's
+  merge; it MUST NOT be a second carrier primitive, nor that merge
+  under a constraint of its own.
   Variant handling MUST be disjoint, and so MUST production where the
-  outputs are owned (a field at `×→×` and `+→×`, a case in an emitter
-  block). Runtime evidence
-  appears exactly where a merge's action is driven by labels (splitting
-  a variant input, assembling owned fields) and nowhere else: an emitter
-  block's owned cases are only forwarded, so `OwnedVariantOutputs` carries no
-  evidence, its disjointness checked at compile time (`DisjointLabels`).
-- **The tensor law** (2026-12-11; stated in `Data.Profunctor.Row`, *The
-  tensor law*). Each shape has a strength, and its merge has that
-  strength's type with a second component in the bystander's place —
-  the **tensor**, both sides owned — up to free maps and nothing else.
-  The strength fixes the merge's type and what it may share; it does
+  outputs are owned (a field at `×→×`, a case at `×→+`). Runtime
+  evidence appears exactly where a merge's action is driven by labels
+  (splitting a variant input, assembling owned fields) and nowhere
+  else: the `×→+` merge's owned cases are only forwarded, so
+  `OwnedVariantOutputs` carries no evidence, its disjointness checked
+  at compile time (`DisjointLabels`).
+- **The tensor law** (2026-12-11, restated 2026-12-14; stated in
+  `Data.Profunctor.Row`, *The tensor law*). A merge fed a record has
+  its strength's type with a second component in the bystander's place
+  — the **tensor**, its output owned — up to the one free map that
+  copies the record: `p (a × c) (b × d)` at `×→×`, `p (a × c) (b + d)`
+  at `×→+`. A merge fed a variant is the **copairing**: its operands
+  own their cases and share their output, `p (a + c) b`, the free map
+  being the collapse `b + b → b`, at a variant `b` and at a record `b`
+  alike. The strength fixes what a record-fed merge may share; it does
   not build it: composing two strengths is the merge only at `+→+`, and
   a merge that touches a record is a carrier primitive, which MUST NOT
-  be replaced by that composition. The free maps are two: a record is
-  copied, a variant of equal sides collapses. So a merge MAY share a
-  **record input** and a **variant output**, and MUST own a **variant
-  input** and a **record output**; ownership is allowed on any side. A
-  new merge, or a change to one, MUST be stated as its shape's tensor
-  with those maps, name the side it shares and the free map that pays
-  for it, and, where the tensor needs what plain functions lack, name
-  what the carrier supplies: time at `×→+`, memory at `+→×`. A merge
-  whose instance on a carrier is another shape's instance is that other
-  shape's merge at a different payload, and MUST NOT be admitted as its
-  own.
+  be replaced by that composition. A new merge, or a change to one,
+  MUST be stated in one of those two forms, name the side it shares and
+  the free map that pays for it, and, where it needs what plain
+  functions lack, name what the carrier supplies: time at `×→+`, which
+  decides the operand that answers. Memory is no merge's: the `+→×`
+  merge remembers nothing, which holds because what is known is whole
+  from the seed on (L7) and every conclusion releases all of it. The
+  `+→×` merge's instance on `PUI` is the `+→+` merge's body at a record
+  output, and the two stay two classes: a shape is its sides' types,
+  and a record is not a one-case variant in a view's rows. (Before
+  2026-12-14 a merge whose instance was another shape's was not
+  admitted as its own; that clause kept conclusions on `copaired` and
+  is withdrawn with it.)
 - **Strength and merge: the residual operand** (2026-12-12). On the
   diagonals the merge classes have `Category` for a superclass and the
   wire is the merge's residual operand: `recordToRecord f identity ≈
@@ -370,7 +400,7 @@ where it started none.
   carrier of those classes. `PUI` instantiates neither `Strong` nor
   `Choice`: every strength it needs is written over its merge — at one
   label `focusField @l` and `focusCase @l`, at a block the merge with
-  `identity` itself, retention `joined`, `landed` and the keyed `actedOf` — so
+  `identity` itself, retention `joined` and the keyed `actedOf` — so
   the diagonal strengths carry no state of their own, and no ecosystem
   optic runs on the carrier: a `Lens`, `Prism` or affine traversal
   applied to a `PUI` is a type error (no `Strong (PUI m)`, no `Choice
@@ -387,15 +417,20 @@ where it started none.
   a function over `Category` in `Data.Profunctor.Row` named at the
   label `rest`, never a class method; `focusField` and `focusCase` are
   written over the diagonal ones. `PUI`'s
-  `retain f` and `resolve f` MUST be the merges of `f` beside it, never
-  bodies of their own, and `Coresolving` MUST keep a loop answered
-  within its own feed rather than re-feed it, so the seeded retraction
-  is exact.
-- The `+→×` merge, `variantToRecord`, keeps each field's last value and
-  withholds until every field has been heard from; a contribution its
-  own release provoked is only known, never released again. It is the shape's
-  tensor and it is not for folds: a fold that has not fired has released
-  nothing. Fold blocks MUST stay on `copaired`.
+  `resolve f` MUST be the merge of `f` beside it, never a body of its
+  own. `retain f` cannot be: its pair of a release and the state last
+  told needs memory, and the `+→×` merge has none, so beside its
+  residual operand — the wire from the one-case row holding the whole
+  record — a component is a conclusion, not `retain`. `Retaining (PUI
+  m)` keeps a body of its own, the former `+→×` merge (`ownedFields`),
+  which no vocabulary word reaches. `Coresolving` MUST keep a loop
+  answered within its own feed rather than re-feed it, so the seeded
+  retraction is exact.
+- The `+→×` merge, `variantToRecord`, is stateless: a case reaches the
+  one operand owning it, and the row that operand releases leaves as it
+  is. An operand MUST release the whole row; nothing completes a
+  partial one, and nothing is withheld. It is the merge of a loop's
+  conclusions.
 - Merge operands' emissions MUST be runtime-exact: trimmed to their
   declared row before the gates combine them, so no stale sibling field
   can shadow a fresh value. Exactness is enforced by the merges, never
@@ -412,10 +447,10 @@ where it started none.
 - A unit's type is read off its merge's sides (L4), never chosen: a
   shared side is the partner's row, so the unit is polymorphic there,
   and an owned side carries only what the operand owns, so the unit's
-  is empty — `{|r} → {}` at `×→×`, `{|r} → [|o]` at `×→+`, `[] → [|r]`
-  at `+→+`, `[] → {}` at `+→×`. An owned side MUST stay empty: a unit
-  owning a field would never release it, and both record-output merges
-  wait for every owned field. A record gate MUST treat a contribution
+  is empty — `{|r} → {}` at `×→×`, `{|r} → []` at `×→+`, `[] → [|r]`
+  at `+→+`, `[] → {|o}` at `+→×`. An owned side MUST stay empty: a unit
+  owning a field would never release it, and the `×→×` merge waits for
+  every owned field. A record gate MUST treat a contribution
   of zero fields as no contribution (L6), which makes the `×→×` unit
   inert.
 - A unit belongs to its merge, as `mempty` to `Monoid`. On the
@@ -456,8 +491,8 @@ where it started none.
   collection's, whose feed is its participant sequence. There is **one gating rule**, written out where it runs: the
   `×→×` merge over its owned labels and the container action's gather
   over the fed keys each keep their knowledge in refs on the core type
-  (the `+→×` merge keeps its fields the same way, without the step: a
-  dispatched input feeds one operand), with no machine between them and
+  (the `+→×` merge keeps nothing: a dispatched input feeds one operand,
+  whose release is the whole row), with no machine between them and
   `PUI`, and no second statement of the rule to keep in step with them:
   its laws are checked on the carrier over every script
   (test/Exhaustive.purs). A merge whose operands own no field enrols no
@@ -488,8 +523,8 @@ where it started none.
   word over a variant, or a `body` free in its output, would compile a
   dead button.
   The knot MUST be primed by a term the caller supplies — a seed after it
-  (`# looped # with seed`) or a load before it landed on `body`'s `{}`
-  (`# landed`) — and an unprimed knot is a compile error at `body` naming
+  (`# looped # with seed`) or an action composed above it, asked by `body`'s `{}` (`feeds @l`)
+  — and an unprimed knot is a compile error at `body` naming
   the fields.
 - What feeds an application is a **cue** at its head, `PUI Web [] {}`:
   never fed, one `{}` per occasion. The host MUST NOT feed a mounted
@@ -497,7 +532,7 @@ where it started none.
   feeds nothing, and `body app` MUST be `mounted (begun >>> app)`,
   `begun` the cue given once at registration. A seed is no point:
   `with seed` MUST answer every feed with the seed, so an application
-  under a cue starts over on each, as a load before its knot lands again
+  under a cue starts over on each, as an opening action before its knot lands again
   on each. A cue MUST NOT stand anywhere but the head of its chain — its
   input is the empty variant, so the types hold this — and cues are
   merged by the `+→×` block, each owning no case.
@@ -507,16 +542,41 @@ where it started none.
   way of writing the loop with a state the rows did not show; 2026-10-06
   and 2026-10-14). Every line of the body MUST pass the row it is fed,
   so the event path MUST be written as one line, `( emitters; dialogs;
-  folds ) # stepped` — a bare `emitters >>> folds` answers no feed and
+  handlers; conclusions ) # stepped` — a bare path answers no feed and
   leaves the knot holding the row from before an edit above it. So no
   `looped` stands inside another, a body may hold several event lines,
-  and a path that primes the knot is `landed`, not `stepped`. The point's
+  and a path that primes the knot is a bare path above it — `feeds @l`,
+  its action, its conclusion — not
+  `stepped`. An event MUST carry the row its emitter was shown, and the
+  handler that takes it MUST answer with the whole model, so the
+  last answer wins and no handler reads a row other than its payload
+  (2026-12-13; a fold landing a step on the row last fed kept edits made
+  while an action ran, at the price of a second input the rows did not
+  show). **The business is in `+→+` alone**: a `×→+` and a `+→×` leaf
+  MUST NOT take a function that decides what becomes known — an emitter
+  names what was asked, a conclusion passes on what was done, and either
+  takes copy at most (2026-12-14; `fold @l f` and the statuses' fold
+  argument put a handler inside the conclusion, and went). **Every
+  handler is an action**: the vocabulary MUST NOT carry a second
+  handler word for an answer that need not wait — `pure` in the `Aff`
+  says it, and such a run is complete within the step that asked, its
+  indicator started and ended in it (2026-12-15; `transition @l f` and
+  `reset @l x`, the handlers that answered at once under their own
+  case, went, and with them the outcome labels on an action's line). An edit with consequences is such an event (`edits @l`), never
+  a function mapped over the editor's line (`settled`, deleted
+  2026-12-14). The point's
   *value* is row-forced (`announce a ≈ lcmap (const a) identity`); what
   the carrier adds is its *earliness*, so a proposal to derive `announce`
   from the wire is right about the value and wrong about the moment.
 - An emitter MUST NOT be primed — no canonical first occurrence exists;
-  an application's opening act is a model or `{}` into a load, never an
-  event. Record-carried, event-natured channels (`select` before its
+  an application's opening act is a model, or the feed itself read as a
+  request (`feeds @l`) and answered by an action, never an occurrence an
+  emitter is given. `feeds @l` MUST stand above the knot it primes and
+  MUST NOT stand inside one, where every conclusion would ask it again
+  (2026-12-15; `load f`, an action fed a row instead of a case, was the
+  one handler outside `+→+` and went, and with it its law that a newer
+  feed stops the run in flight: every run now answers, and the last
+  answer back wins). Record-carried, event-natured channels (`select` before its
   first pick, `acted`'s withheld aggregate) stay unpointed.
 
 ### L8. Values on the wire are plain business values.
@@ -601,7 +661,10 @@ where it started none.
   on a gesture, a tick or an `Aff` settling and never on a feed, so
   never on a repeated one — is **leaf protocol**, stated and checked as
   such (the leaf-law bench, the arming and repetition checks of
-  test/Exhaustive.purs) and never as a shape's law.
+  test/Exhaustive.purs) and never as a shape's law. `feeds @l` is the
+  one leaf outside the protocol: it is the shape's wire under a label,
+  so it echoes every feed, and that is why it stands only above a knot
+  (L7).
 - Wrong programs MUST fail with names, as early as possible: compile
   errors where the types can carry the judgment (an unclosed app at
   `body`, a duplicated label via `DisjointLabels`); named runtime
@@ -652,8 +715,7 @@ where it started none.
   preferred were sources until 2026-11-24. `PUI.Web` names each fact
   once per form — lines `timestamped`, `timed`, `geolocated`, `online`,
   `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`,
-  `timeZone`; events `timestamping`, `timing`, `geolocating`; the edit
-  `timingEdits` — and a form is named for a fact only where a demo
+  `timeZone`; events `timestamping`, `timing`, `geolocating` — and a form is named for a fact only where a demo
   reaches it. A moment or place the model keeps (a start, a lap, an
   edit, where a report was filed) is a field, carried in by the event
   that made it; what has passed since, or where the device is now, is
@@ -665,12 +727,12 @@ where it started none.
   **Unreachable by design** — a word whose only use another guardrail
   forbids is deleted even though it is lawful (a rename adopter, L3; an
   action on a `Maybe` field), and the catalogue exception does not apply.
-- **State the app needs is a model field; an event folds in the app's
+- **State the app needs is a model field; an event is handled in the app's
   loop.** A word MUST NOT keep application state the model does not hold,
-  nor fold events into a row beside the loop's folds: a choice whose
+  nor fold events into a row beside the loop's handlers: a choice whose
   cases carry fields is a selector field with those fields beside it
-  (order-form's Fulfillment); an event folds on the event path, landing
-  on the model as it is then (order-form's estimate); a keyed collection
+  (order-form's Fulfillment); an event is handled on the event path, its
+  answer the model (order-form's estimate); a keyed collection
   of editors is `acted` (reorder); a reusable sub-form is a sub-record
   under `group @l` (parcel). Each once had a word that kept the state or
   folded beside the loop, and lost edits on a re-broadcast (2026-10-11).
@@ -733,8 +795,8 @@ Three floors, each greppable:
 
 The consequence is the **mechanism-argument doctrine**: a projection is
 an argument of the mechanism that consumes it, never a loose
-`lcmap`/`rmap` stage (`provided @l classifierOf`, `actedOf @l rowsOf`,
-`settled normalize`). A shape none fits is a missing-vocabulary signal
+`lcmap`/`rmap` stage (`provided @l classifierOf`, `actedOf @l rowsOf`).
+A shape none fits is a missing-vocabulary signal
 addressed to the library, never a reason to import one floor down.
 
 ### L17. Copy is a function, not a field.
@@ -753,23 +815,26 @@ addressed to the library, never a reason to import one floor down.
   accessible name (a known gap; a name would come back as a String
   value, never a label). Quantity *editors* keep label-as-field.
 - A model field MUST exist because the app's state needs it, never
-  because a display wanted a `String` or a `Number`. `settled` therefore
-  maintains invariants among **edited** fields only; a `present<App>`
-  normalization feeding a display is a violation. A **shared read** is
+  because a display wanted a `String` or a `Number`. An invariant among
+  **edited** fields is kept by the handlers of the edits that can break it
+  (`edits @l`); a `present<App>` normalization feeding a display is a
+  violation. A **shared read** is
   no model field either: a value several lines derive from the row is
   derived once beside it (`# derived (derivation @l f)`, L3's `×→×`
   replace cell) and read by label inside, and taken off before the knot.
   A derivation with one reader is copy moved into a field and MUST stay
-  a read function at its display. Checkable forms: every
-  `# settled` in `demo/` sits on an editor stage; `npm run
+  a read function at its display. Checkable form: `npm run
   check-view-model` rejects any lambda in a `text` read.
-- A status **tells its case**: label-indexed at its business case, it
-  takes no copy function and its label is its whole copy (`snackbar
-  @"Card charged" captured`). Copy a status would compute from its
-  payload is either data the user must keep (a model field shown by a
-  display) or a reason (a sibling case with its own status); so an
-  action's outcome row names its outcomes as the words the user reads,
-  and a command straight from an emitter folds silently. Its face is
+- A status **tells its case**: label-indexed at its business case, the
+  plain word takes no function and its label is its whole copy
+  (`snackbar @"Card charged"`); its primed sibling tells a line of what
+  is now known instead (`snackbar' @l line`), copy being the one
+  function a `+→×` leaf may take. Data the user must keep is a model
+  field shown by a display, and a reason is a sibling case with its own
+  status; so a
+  handler's row names its outcomes as the words the user reads,
+  and an outcome that needs no telling is concluded silently
+  (`capture @l`). Its face is
   private to the vocabulary, adopted as its case by `atCase @l`. A
   message that stays while a state holds is a surface over a display
   under a pane (MDC2's `banner`), not a status; HTML's `output` is the
@@ -790,10 +855,12 @@ addressed to the library, never a reason to import one floor down.
   withdrawn — the hint never suggested the quantifier (2026-10-03). A
   name two lines call at different rows is generalized to what they
   share, and only then carries a `forall`. An emitter block's output is
-  the union of its operands' cases, so the folds after it must own
-  exactly those; an action widens nothing, its followers naming its
-  outcomes (its own `Union t b o` was stuck on a hole's `t` until
-  2026-10-16); a `joined` source is closed by the labels it names.
+  the union of its operands' cases, so the handlers after it must own
+  exactly those; an action widens nothing: it is typed at its block's
+  whole row, which the conclusions and dialogs after the block close,
+  so its hole is reported at every case they name (its own `Union t b
+  o` was stuck on a hole's `t` until 2026-10-16; a label list on its
+  line closed it for a day, 2026-12-14, and went on 2026-12-15); a `joined` source is closed by the labels it names.
 - **No `Eq`/`Ord` a business type must close.** Options and keys are
   compared structurally (`Data.Profunctor.Keyed.Structural`, read through `Foreign`), so a
   type only a logic function names leaves nothing to solve. The rule
@@ -846,10 +913,10 @@ addressed to the library, never a reason to import one floor down.
   words**: `uiElement # plumbing` (writing.md, *Formatting*). The library
   MUST make that form available for every word it publishes: the API is
   shaped by the line, not the line by the API.
-- A word that **draws nothing** — a pane, a collection, the path's
-  landing (`stepped`, `landed`), the knot and its seed (`looped`,
-  `with`), a normalizer (`settled`), an action over its progress face
-  (`action`, `load`), a join (`joined`), the four words of the square
+- A word that **draws nothing** — a pane, a collection, the event path
+  (`stepped`), the knot and its seed (`looped`, `with`), an editor's
+  edits (`edits`), an action over its progress face
+  (`action`), a join (`joined`), the four words of the square
   (`introduced`, `supplied`, `continued`, `acknowledged`) — MUST take the
   stage it acts on as its **last** argument and be written trailing,
   `stage # word …`, and MUST NOT be published in a form that can only

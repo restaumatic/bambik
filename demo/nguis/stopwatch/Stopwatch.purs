@@ -1,6 +1,8 @@
 module Stopwatch (Lap, Moment, Stopwatch, StopwatchRow, Timed, beginTiming, clearStopwatch, elapsedLine, haltTiming, lapLine, lapRows, recordLap, tickPeriod, zeroedStopwatch) where
 
-import Prelude ((+), (-), (/), (<), (<>), show)
+import Prelude (pure, ($), (+), (-), (/), (<), (<>), show)
+
+import Effect.Aff (Aff)
 
 import Data.Array (mapWithIndex, snoc)
 import Data.Int (floor, quot, rem)
@@ -29,17 +31,23 @@ tickPeriod = { ms: 100.0 }
 elapsedLine :: Timed -> String
 elapsedLine { phase, time } = formatTime (elapsedAt time phase)
 
-beginTiming :: { event :: Timed, model :: Stopwatch } -> Stopwatch
-beginTiming { event: { time }, model } = model { phase = .timing { since: { ms: time.ms - elapsedAt time model.phase } } }
+type Done =
+  [ "Timing switched" :: Stopwatch
+  , "Lap recorded" :: Stopwatch
+  , "Stopwatch cleared" :: Stopwatch
+  ]
 
-haltTiming :: { event :: Timed, model :: Stopwatch } -> Stopwatch
-haltTiming { event: { time }, model } = model { phase = .halted { elapsed: elapsedAt time model.phase } }
+beginTiming :: Timed -> Aff Done
+beginTiming { time, phase, laps } = pure $ ."Timing switched" $ { laps, phase: .timing { since: { ms: time.ms - elapsedAt time phase } } }
 
-recordLap :: { event :: Timed, model :: Stopwatch } -> Stopwatch
-recordLap { event: { time }, model } = model { laps = snoc model.laps (elapsedAt time model.phase) }
+haltTiming :: Timed -> Aff Done
+haltTiming { time, phase, laps } = pure $ ."Timing switched" $ { laps, phase: .halted { elapsed: elapsedAt time phase } }
 
-clearStopwatch :: Stopwatch -> Stopwatch
-clearStopwatch sw = sw { phase = .halted { elapsed: 0.0 }, laps = [] }
+recordLap :: Timed -> Aff Done
+recordLap { time, phase, laps } = pure $ ."Lap recorded" $ { phase, laps: snoc laps (elapsedAt time phase) }
+
+clearStopwatch :: Stopwatch -> Aff Done
+clearStopwatch sw = pure $ ."Stopwatch cleared" $ sw { phase = .halted { elapsed: 0.0 }, laps = [] }
 
 lapRows :: Stopwatch -> Array Lap
 lapRows { laps } = mapWithIndex (\i t -> { number: i + 1, elapsed: t }) laps

@@ -1,6 +1,8 @@
 module TodoList (Todo, Todos, addTodo, clearCompleted, isCompleted, itemsLeftLine, visibleEntries, weekendChores) where
 
-import Prelude ((+), (<), (<>), (==), const, not, show)
+import Prelude (pure, ($), (+), (<), (<>), (==), const, not, show)
+
+import Effect.Aff (Aff)
 
 import Data.Array (filter, foldl, length, snoc)
 import Data.String (trim)
@@ -25,13 +27,13 @@ weekendChores =
     ]
   }
 
-addTodo :: Todos -> Todos
-addTodo m@{ "Todo": entry, todos } =
+addTodo :: Todos -> Aff [ "Todo added" :: Todos ]
+addTodo m@{ "Todo": entry, todos } = pure $ ."Todo added" $
   if trim entry == "" then m
   else m { todos = snoc todos { id: nextId todos, title: trim entry, "Done": false }, "Todo" = "" }
 
-clearCompleted :: Todos -> Todos
-clearCompleted m@{ todos } = m { todos = filter (not isCompleted) todos }
+clearCompleted :: Todos -> Aff [ "Completed cleared" :: Todos ]
+clearCompleted m@{ todos } = pure $ ."Completed cleared" $ m { todos = filter (not isCompleted) todos }
 
 itemsLeftLine :: Todos -> String
 itemsLeftLine { todos } = case length (filter (not isCompleted) todos) of

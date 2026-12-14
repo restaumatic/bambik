@@ -6,8 +6,8 @@ import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import OrderDashboard (kitchenLoad, openingDay, orderFlow, ordersArrive, ordersCount, revenue, tickPeriod, topDishes)
 import OrderDashboard.ControlsMDC3 (board, gauge, leaderboard, rangePicker, statTile, trendChart)
-import PUI (closed, fold, looped, stepped, ticks, with)
-import PUI.Web.MDC3 (body, segment, topAppBar)
+import PUI (action, capture, closed, looped, stepped, ticks, with)
+import PUI.Web.MDC3 (body, indeterminateLinearProgress, segment, topAppBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 orderDashboard :: Effect Unit
@@ -25,5 +25,6 @@ orderDashboard =
       leaderboard "Top dishes" topDishes
     ( Semigroupoid.do
       ticks @"Orders arrived" tickPeriod
-      fold @"Orders arrived" ordersArrive ) # stepped
+      indeterminateLinearProgress # action @"Orders arrived" ordersArrive
+      capture @"Orders received" ) # stepped
   # looped # with openingDay # closed

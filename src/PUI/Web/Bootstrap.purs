@@ -39,6 +39,7 @@ module PUI.Web.Bootstrap
   , textField
   , textField'
   , toast
+  , toast'
   , toggleSwitch
   ) where
 
@@ -53,7 +54,7 @@ import Data.Variant (match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), recordToRecordLeaf, statusOver, eventLeaf)
+import PUI (Ocular, PUI(..), recordToRecordLeaf, statusOver, statusOver', eventLeaf)
 import Data.Profunctor.Row (focusCase, focusField)
 import PUI.Web.HTML (div, h5, label, span)
 import PUI.Web.HTML (body, mounted, option) as HTML
@@ -252,22 +253,29 @@ progress f = PUI do
 -- | The **toast** (`.toast` fixed at the bottom, dismissed after a few
 -- | seconds by the hand-wired `autoDismiss` timer): a brief message that
 -- | never interrupts. A status, it tells its case — the case label is its
--- | whole copy — and takes its fold, of the event and the model it lands
--- | on (`toast @"Application received" kept`; see
+-- | whole copy — and concludes it (`toast @"Application received"`;
+-- | `toast' @l line` tells a line of what is now known; see
 -- | `PUI.Web.MDC2.snackbar`).
 toast
-  :: forall @l a v i o
+  :: forall @l a v
    . IsSymbol l
   => Cons l a () v
-  => ({ event :: a, model :: i } -> o)
-  -> PUI Web [ | v ] (i -> o)
+  => PUI Web [ | v ] a
 toast = statusOver @l toastFace
 
-toastFace :: forall a r. String -> PUI Web a { | r }
-toastFace caseLabel = PUI do
+toast'
+  :: forall @l a v
+   . IsSymbol l
+  => Cons l a () v
+  => (a -> String)
+  -> PUI Web [ | v ] a
+toast' = statusOver' @l toastFace
+
+toastFace :: forall a r. (a -> String) -> PUI Web a { | r }
+toastFace line = PUI do
   reg <- un PUI $ (el "div" >>> "role" := "status"
     >>> "style" := "position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000;" $
-      (el "div" $ statusText caseLabel) # cl "toast-body")
+      (el "div" $ statusText line) # cl "toast-body")
     # cl "toast" # cl "text-bg-primary" # cl "border-0"
   node <- gets _.sibling
   pure \prop -> reg prop <#> \leg i -> leg i <* autoDismiss node "show" 5000

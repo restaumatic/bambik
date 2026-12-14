@@ -136,6 +136,7 @@ module PUI.Web.MDC3
   , sliderLive
   , sliderLive'
   , snackbar
+  , snackbar'
   , tabBar
   , radio
   , segment
@@ -170,7 +171,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (gestures, integral, static, PUI(..), gatheredOf, numeral, CollectionOcular, InteractionOcular, Ocular, PresentationOcular, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (CollectionOcular, Gesture(..), InteractionOcular, Ocular, PUI(..), PresentationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
@@ -1220,23 +1221,31 @@ modalFace { title, decide, cancel } content = PUI do
 -- | happened and needs no reply ("Order placed"). It never interrupts — for
 -- | something the user must acknowledge, use a `dialog`.
 -- |
--- | A status that **tells its case** and takes its fold — see
--- | `PUI.Web.MDC2.snackbar` (`snackbar @"Order placed" (const
--- | usualOrder)`). Hand-rolled over the tokens, since `@material/web` has
--- | no snackbar: it dismisses itself after 5 s.
+-- | A status that **tells its case** and concludes it — see
+-- | `PUI.Web.MDC2.snackbar` (`snackbar @"Card charged"`; `snackbar' @l
+-- | line` tells a line of what is now known). Hand-rolled over the
+-- | tokens, since `@material/web` has no snackbar: it dismisses itself
+-- | after 5 s.
 snackbar
-  :: forall @l a v i o
+  :: forall @l a v
    . IsSymbol l
   => Cons l a () v
-  => ({ event :: a, model :: i } -> o)
-  -> PUI Web [ | v ] (i -> o)
+  => PUI Web [ | v ] a
 snackbar = statusOver @l snackbarFace
 
-snackbarFace :: forall a r. String -> PUI Web a { | r }
-snackbarFace caseLabel = PUI do
+snackbar'
+  :: forall @l a v
+   . IsSymbol l
+  => Cons l a () v
+  => (a -> String)
+  -> PUI Web [ | v ] a
+snackbar' = statusOver' @l snackbarFace
+
+snackbarFace :: forall a r. (a -> String) -> PUI Web a { | r }
+snackbarFace line = PUI do
   liftEffect $ ensureStyle "md3-snackbar" snackbarCss
   w <- un PUI $ el "div" >>> cl "md3-snackbar" >>> cl "md-typescale-body-medium" >>> "role" := "status" $
-    statusText caseLabel
+    statusText line
   node <- gets _.sibling
   pure \prop -> w prop <#> \leg i -> leg i <* autoDismiss node "md3-snackbar--open" 5000
 
@@ -1280,9 +1289,11 @@ listItem = el "md-list-item"
 -- | A **list built from data**: one row per element of the collection the
 -- | projection names, each row drawn by the given UI component. Rows matching
 -- | `selected` take Material's selected styling — `listOf` selects
--- | nothing — and clicking a row reports *that row*, as case `l` carrying
--- | the row's key field `k` (`listOf @"opened" @"id" …`), so the list is
--- | both how a collection is shown and how the user picks from it.
+-- | nothing — and clicking a row reports *that row*: case `l` carrying the
+-- | row the list was shown with the picked element under field `p`
+-- | (`listOf @"Person picked" @"key" @"person" …`, `[ "Person picked" ::
+-- | { person :: Entry | Catalogue } ]`), so the list is both how a
+-- | collection is shown and how the user picks from it.
 -- |
 -- | The key is a field the projection builds into each row, named rather
 -- | than computed, and must be unique: matched keys are updated in place
@@ -1290,26 +1301,31 @@ listItem = el "md-list-item"
 -- | user without flicker. The row each item is drawn from is the
 -- | projection's signature, in the view model module.
 listOf
-  :: forall @l @k r i b2 o key v
+  :: forall @l @k @p r i ip b2 o key v
    . IsSymbol l
   => IsSymbol k
-  => Cons l key () v
+  => IsSymbol p
   => Cons k key b2 r
+  => Cons p { | r } i ip
+  => Cons l { | ip } () v
   => ({ | i } -> Array { | r })
   -> PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOf = listOf' @l @k {}
+listOf = listOf' @l @k @p {}
 
 
 -- | `listOf` with options: `selected` takes a predicate on a row, and the
 -- | rows it holds take the catalogue's selected styling (`listOf'
--- | @"Person picked" @"key" { selected: isSelected } entries item`).
+-- | @"Person picked" @"key" @"person" { selected: isSelected } entries
+-- | item`).
 listOf'
-  :: forall @l @k r provided i b2 o key v
+  :: forall @l @k @p r provided i ip b2 o key v
    . IsSymbol l
   => IsSymbol k
-  => Cons l key () v
+  => IsSymbol p
   => Cons k key b2 r
+  => Cons p { | r } i ip
+  => Cons l { | ip } () v
   => ConvertOptionsWithDefaults OptSelected { selected :: { | r } -> Boolean } { | provided } { selected :: { | r } -> Boolean }
   => { | provided }
   -> ({ | i } -> Array { | r })
@@ -1318,95 +1334,93 @@ listOf'
 listOf' provided f item = withStructuralOrd @key $ PUI do
   liftEffect $ ensureStyle "md3-list" listCss
   un PUI $ el "md-list" >>> "style" := "overflow-y: auto;" $
-    ( replayed @l (Record.get (Proxy @k)) $ occurrencesOn Click $ clWhen config.selected "md3-list-item--selected"
+    ( occurrencesOn Click $ clWhen config.selected "md3-list-item--selected"
         $ el "md-list-item" >>> "type" := "button" $ item
-    ) # gatheredOf @k f
+    ) # pickedOf @l @k @p f
   where
   config = convertOptionsWithDefaults OptSelected { selected: const false } provided
 
 -- | A **tile**: one clickable cell of a grid of them — a sheet's cell, a
 -- | keypad's key, a palette's swatch — showing the given display and
--- | reporting, as case `l`, field `k` of the row it was shown (`tile @"Key
--- | entered" @"key" $ textAt @"key"`, calculator; `tile @"Cell claimed"
--- | @"key"`, tic-tac-toe), its face styled outside like any
--- | leaf (`attrWith "style" keyFace $ tile …`). `listOf`'s pick at a
--- | single cell, built the same way — replay of the row last shown,
--- | `× → +` by shape as by behaviour — over a real `<button>`, so it has
--- | its role, its tab stop and Enter/Space without ARIA, and its content
--- | is its accessible name (a wordless swatch names itself with
--- | `attrAt @"name" "aria-label"`).
+-- | reporting, as case `l`, the row it was shown (`tile @"Key entered" $
+-- | textAt @"key"`, calculator; `tile @"Cell claimed"`, tic-tac-toe), its
+-- | face styled outside like any leaf (`attrWith "style" keyFace $ tile
+-- | …`). A button whose caption is its content: replay of the row last
+-- | shown, `× → +` by shape as by behaviour — over a real `<button>`, so
+-- | it has its role, its tab stop and Enter/Space without ARIA, and its
+-- | content is its accessible name (a wordless swatch names itself with
+-- | `attrAt @"name" "aria-label"`). In a grid of them the collection says
+-- | which one (`# gatheredOf @"key" @"pressed" keyPad`).
 tile
-  :: forall @l @k r o b1 key v
+  :: forall @l r o v
    . IsSymbol l
-  => IsSymbol k
-  => Cons k key b1 r
-  => Cons l key () v
+  => Cons l { | r } () v
   => PUI Web { | r } o
   -> PUI Web { | r } [ | v ]
-tile = tileOn @l @k Click
+tile = tileOn @l Click
 
 -- | `tile` reporting a **double click** — the cell a sheet edits in place
--- | (`doubleClickTile @"Cell double-clicked" @"key" $ textAt @"text"`,
--- | cells), a single click left to selection and focus.
+-- | (`doubleClickTile @"Cell double-clicked" $ textAt @"text"`, cells), a
+-- | single click left to selection and focus.
 doubleClickTile
-  :: forall @l @k r o b1 key v
+  :: forall @l r o v
    . IsSymbol l
-  => IsSymbol k
-  => Cons k key b1 r
-  => Cons l key () v
+  => Cons l { | r } () v
   => PUI Web { | r } o
   -> PUI Web { | r } [ | v ]
-doubleClickTile = tileOn @l @k DoubleClick
+doubleClickTile = tileOn @l DoubleClick
 
 tileOn
-  :: forall @l @k r o b1 key v
+  :: forall @l r o v
    . IsSymbol l
-  => IsSymbol k
-  => Cons k key b1 r
-  => Cons l key () v
+  => Cons l { | r } () v
   => Gesture
   -> PUI Web { | r } o
   -> PUI Web { | r } [ | v ]
 tileOn gesture content = PUI do
   liftEffect $ ensureStyle "md3-tile" tileCss
-  un PUI $ replayed @l (Record.get (Proxy @k)) $ occurrencesOn gesture $ el "button" >>> "type" := "button" >>> cl "md3-tile" $ content
+  un PUI $ replayed @l identity $ occurrencesOn gesture $ el "button" >>> "type" := "button" >>> cl "md3-tile" $ content
 
 tileCss :: String
 tileCss = ".md3-tile { display: block; width: 100%; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; box-sizing: border-box; }"
 
 -- | `listOf` over an array the model stores: the rows are field `t` of the
--- | fed row, named by its label after the key
--- | (`listOfAt @"Message opened" @"id" @"messages" item`). Rows derived
--- | from the row are a projection, `listOf`.
+-- | fed row, named by its label after the key, the picked element's field
+-- | last (`listOfAt @"Message opened" @"id" @"messages" @"message" item`).
+-- | Rows derived from the row are a projection, `listOf`.
 listOfAt
-  :: forall @l @k @t i r b2 b3 o key v
+  :: forall @l @k @t @p i ip r b2 b3 o key v
    . IsSymbol l
   => IsSymbol k
   => IsSymbol t
-  => Cons l key () v
+  => IsSymbol p
   => Cons k key b2 r
   => Cons t (Array { | r }) b3 i
+  => Cons p { | r } i ip
+  => Cons l { | ip } () v
   => PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOfAt = listOfAt' @l @k @t {}
+listOfAt = listOfAt' @l @k @t @p {}
 
 -- | `listOfAt` with options: `selected` takes a predicate on a row, and the
 -- | rows it holds take the catalogue's selected styling
--- | (`listOfAt' @"Message opened" @"id" @"messages" { selected:
--- | highlighted } item`).
+-- | (`listOfAt' @"Message opened" @"id" @"messages" @"message" {
+-- | selected: highlighted } item`).
 listOfAt'
-  :: forall @l @k @t provided i r b2 b3 o key v
+  :: forall @l @k @t @p provided i ip r b2 b3 o key v
    . IsSymbol l
   => IsSymbol k
   => IsSymbol t
-  => Cons l key () v
+  => IsSymbol p
   => Cons k key b2 r
   => Cons t (Array { | r }) b3 i
+  => Cons p { | r } i ip
+  => Cons l { | ip } () v
   => ConvertOptionsWithDefaults OptSelected { selected :: { | r } -> Boolean } { | provided } { selected :: { | r } -> Boolean }
   => { | provided }
   -> PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOfAt' provided = listOf' @l @k provided (Record.get (Proxy @t))
+listOfAt' provided = listOf' @l @k @p provided (Record.get (Proxy @t))
 
 listCss :: String
 listCss = """
@@ -1524,7 +1538,7 @@ topAppBarCss = """
 -- | The permanent **navigation drawer**: a titled nav panel pinned beside
 -- | the content, both fed what the drawer is fed. The nav is live, not a
 -- | static menu — it is the stage, so what it emits is the drawer's
--- | output: a selectable nav (a `listOf` of sections with its fold, `#
+-- | output: a selectable nav (a `listOf` of sections with its handler, `#
 -- | stepped`) lands its pick on the row, the app's knot feeds the drawer
 -- | again, and the content shows that model beside it
 -- | (photo-gallery).

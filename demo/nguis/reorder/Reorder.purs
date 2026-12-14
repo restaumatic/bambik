@@ -1,6 +1,6 @@
 module Reorder (Setlist, Track, openingSetlist, rotateSetlist, shuffleSetlist) where
 
-import Prelude (bind, compare, map, pure, (<$>))
+import Prelude (bind, compare, map, pure, ($), (<$>))
 
 import Data.Array (snoc, sortBy, uncons)
 import Data.Maybe (maybe)
@@ -25,11 +25,11 @@ openingSetlist =
     ]
   }
 
-rotateSetlist :: Setlist -> Setlist
-rotateSetlist setlist@{ "Setlist": tracks } = setlist { "Setlist" = rotate tracks }
+rotateSetlist :: Setlist -> Aff [ "Setlist reordered" :: Setlist ]
+rotateSetlist setlist@{ "Setlist": tracks } = pure $ ."Setlist reordered" $ setlist { "Setlist" = rotate tracks }
 
-shuffleSetlist :: Setlist -> Aff [ "Setlist shuffled" :: Setlist ]
-shuffleSetlist setlist@{ "Setlist": tracks } = (\ts -> ."Setlist shuffled" (setlist { "Setlist" = ts })) <$> liftEffect (shuffleOrder tracks)
+shuffleSetlist :: Setlist -> Aff [ "Setlist reordered" :: Setlist ]
+shuffleSetlist setlist@{ "Setlist": tracks } = (\ts -> ."Setlist reordered" (setlist { "Setlist" = ts })) <$> liftEffect (shuffleOrder tracks)
 
 rotate :: Array Track -> Array Track
 rotate tracks = maybe tracks (\{ head, tail } -> snoc tail head) (uncons tracks)

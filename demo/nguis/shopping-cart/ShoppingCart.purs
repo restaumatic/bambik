@@ -1,13 +1,17 @@
-module ShoppingCart (Cart, CartLine, Product, addUnit, cartLines, lineTotalLine, morningShelf, quantityLine, removeUnit, returnEverything, shelf, shelfLine, totalLine) where
+module ShoppingCart (Cart, CartLine, CartRow, Product, addUnit, cartLines, lineTotalLine, morningShelf, quantityLine, removeUnit, returnEverything, shelf, shelfLine, totalLine) where
 
-import Prelude ((&&), (*), (+), (-), (/), (<), (<>), (==), (>), map, mod, negate, otherwise, show)
+import Prelude (map, mod, negate, otherwise, pure, show, ($), (*), (+), (-), (/), (<), (<>), (==), (>))
+
+import Effect.Aff (Aff)
 
 import Data.Array (any, find, foldl, filter, mapMaybe, snoc)
 import Data.Maybe (Maybe(..), maybe)
 
 type Product = { name :: String, stock :: Int, unitPrice :: Int }
 
-type Cart = { order :: Array { product :: String, quantity :: Int }, products :: Array Product }
+type Cart = { | CartRow () }
+
+type CartRow r = ( order :: Array { product :: String, quantity :: Int }, products :: Array Product | r )
 
 type CartLine = { product :: String, quantity :: Int, unitPrice :: Int }
 
@@ -44,28 +48,28 @@ quantityLine { quantity } = show quantity
 lineTotalLine :: CartLine -> String
 lineTotalLine { unitPrice, quantity } = "$" <> formatMoney (quantity * unitPrice)
 
-addUnit :: { event :: String, model :: Cart } -> Cart
-addUnit { event: name, model: cart@{ order, products } }
-  | any (\p -> p.name == name && p.stock > 0) products = cart
-    { products = restocked name (-1) products
-    , order =
+addUnit :: { | CartRow ( added :: Product ) } -> Aff [ "Cart changed" :: Cart ]
+addUnit { added: { name, stock }, order, products }
+  | stock > 0 = pure $ ."Cart changed" $
+    { products: restocked name (-1) products
+    , order:
       if any (\l -> l.product == name) order then map (\l -> if l.product == name then l { quantity = l.quantity + 1 } else l) order
       else snoc order { product: name, quantity: 1 }
     }
-  | otherwise = cart
+  | otherwise = pure $ ."Cart changed" $ { order, products }
 
-removeUnit :: { event :: CartLine, model :: Cart } -> Cart
-removeUnit { event: { product: name }, model: cart@{ order, products } } = cart
-  { products = restocked name 1 products
-  , order = mapMaybe oneFewer order
+removeUnit :: { | CartRow ( removed :: CartLine ) } -> Aff [ "Cart changed" :: Cart ]
+removeUnit { removed: { product: name }, order, products } = pure $ ."Cart changed" $
+  { products: restocked name 1 products
+  , order: mapMaybe oneFewer order
   }
   where
   oneFewer l
     | l.product == name = if l.quantity == 1 then Nothing else Just l { quantity = l.quantity - 1 }
     | otherwise = Just l
 
-returnEverything :: Cart -> Cart
-returnEverything cart@{ order, products } = cart
+returnEverything :: Cart -> Aff [ "Cart changed" :: Cart ]
+returnEverything cart@{ order, products } = pure $ ."Cart changed" $ cart
   { products = map (\p -> p { stock = p.stock + maybe 0 _.quantity (find (\l -> l.product == p.name) order) }) products
   , order = []
   }

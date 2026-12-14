@@ -1,6 +1,8 @@
 module OrderDashboard (Day, Order, Window, kitchenLoad, openingDay, orderFlow, ordersArrive, ordersCount, revenue, tickPeriod, topDishes) where
 
-import Prelude (compare, min, mod, negate, show, (*), (+), (-), (/), (<$>), (==), (>), (>=))
+import Prelude (compare, min, mod, negate, pure, show, ($), (*), (+), (-), (/), (<$>), (==), (>), (>=))
+
+import Effect.Aff (Aff)
 
 import Data.Array (filter, index, length, mapMaybe, range, snoc, sortBy, take)
 import Data.Foldable (sum)
@@ -23,8 +25,8 @@ openingDay = { tick: 0, orders: mapMaybe arrival (range openingTick 0), "Showing
 tickPeriod :: { ms :: Number }
 tickPeriod = { ms: 1000.0 }
 
-ordersArrive :: Day -> Day
-ordersArrive day@{ tick, orders } = day
+ordersArrive :: Day -> Aff [ "Orders received" :: Day ]
+ordersArrive day@{ tick, orders } = pure $ ."Orders received" $ day
   { tick = tick + 1
   , orders = case arrival (tick + 1) of
     Just order -> snoc orders order

@@ -2,10 +2,10 @@ module Reorder.HTML (reorder) where
 
 import Prelude ((#), ($), (>>>), Unit)
 
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
 import Effect (Effect)
-import PUI (actedAt, action, capture, closed, fold, looped, static, stepped, with)
+import PUI (actedAt, action, capture, closed, looped, static, stepped, with)
 import PUI.Web (el, staticText, textAt, (:=))
 import PUI.Web.HTML (body, button, dd, div, dl, dt, h3, indeterminateLinearProgress, input, label)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -24,12 +24,11 @@ reorder =
           staticText "Title "
           input @"Title" "text" ) # actedAt @"id" @"Setlist"
     ( Semigroupoid.do
-      RecordToVariant.do
+      Interaction.do
         button @"Rotate"
         button @"Shuffle"
-      VariantToRecord.do
-        fold @"Rotate" rotateSetlist
-        ( Semigroupoid.do
-          indeterminateLinearProgress # action @"Shuffle" shuffleSetlist
-          capture @"Setlist shuffled" ) ) # stepped
+      Transaction.do
+        indeterminateLinearProgress # action @"Rotate" rotateSetlist
+        indeterminateLinearProgress # action @"Shuffle" shuffleSetlist
+      capture @"Setlist reordered" ) # stepped
   # looped # with openingSetlist # closed

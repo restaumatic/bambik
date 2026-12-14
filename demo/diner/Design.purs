@@ -25,13 +25,14 @@ module Diner.Design
 
 import Prelude ((#), ($), (<>), (>>>))
 
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
 import Data.Symbol (class IsSymbol)
-import PUI (fold, Ocular, PUI, stepped)
+import Effect.Aff (Aff)
+import PUI (Ocular, PUI, action, capture, stepped)
 import PUI.Web (Web, attrWith, staticText, text, (:=))
 import PUI.Web.HTML (div, span)
-import PUI.Web.MDC3 (bodyLarge, columnHeader, dataCell, filledTextField, icon, iconButton', labelLarge, tile, titleMedium)
+import PUI.Web.MDC3 (bodyLarge, columnHeader, dataCell, filledTextField, icon, iconButton', indeterminateLinearProgress, labelLarge, tile, titleMedium)
 import Prim.Row (class Cons)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
@@ -85,19 +86,17 @@ shelf :: Ocular (PUI Web)
 shelf = div >>> "style" := "display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px;"
 
 -- | A tile to tap, as wide as its cell: its content stacked on a tinted
--- | surface, reporting field `k` of its row as case `l`. While `disabled`
+-- | surface, reporting the row it shows as case `l`. While `disabled`
 -- | holds for the row it shows, it is drawn dimmed and takes no tap; while
 -- | `marked` holds, its surface is the colour of something picked.
 surfaceTile
-  :: forall @l @k r o b1 key v
+  :: forall @l r o v
    . IsSymbol l
-  => IsSymbol k
-  => Cons k key b1 r
-  => Cons l key () v
+  => Cons l { | r } () v
   => { disabled :: { | r } -> Boolean, marked :: { | r } -> Boolean }
   -> PUI Web { | r } { | o }
   -> PUI Web { | r } [ | v ]
-surfaceTile { disabled, marked } content = ( tile @l @k $ surface $ content ) # attrWith "aria-disabled" flag # attrWith "style" face
+surfaceTile { disabled, marked } content = ( tile @l $ surface $ content ) # attrWith "aria-disabled" flag # attrWith "style" face
   where
   surface = div >>> "style" :=
     ( "height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 2px; "
@@ -128,20 +127,21 @@ pager
    . ({ | r } -> String)
   -> { isFirst :: { | r } -> Boolean
      , isLast :: { | r } -> Boolean
-     , next :: { | r } -> { | r }
-     , previous :: { | r } -> { | r }
+     , next :: { | r } -> Aff [ "Strona odwrócona" :: { | r } ]
+     , previous :: { | r } -> Aff [ "Strona odwrócona" :: { | r } ]
      }
   -> PUI Web { | r } { | r }
 pager line { isFirst, isLast, next, previous } =
-  div >>> "style" := "display: flex; align-items: center; justify-content: flex-end; gap: 4px;" $ Semigroupoid.do
-    labelLarge $ text line
-    ( Semigroupoid.do
-      RecordToVariant.do
+  ( Semigroupoid.do
+    div >>> "style" := "display: flex; align-items: center; justify-content: flex-end; gap: 4px;" $ Semigroupoid.do
+      labelLarge $ text line
+      Interaction.do
         iconButton' @"Poprzednia strona" "chevron_left" { disabled: isFirst }
         iconButton' @"Następna strona" "chevron_right" { disabled: isLast }
-      VariantToRecord.do
-        fold @"Poprzednia strona" previous
-        fold @"Następna strona" next ) # stepped
+    Transaction.do
+      indeterminateLinearProgress # action @"Poprzednia strona" previous
+      indeterminateLinearProgress # action @"Następna strona" next
+    capture @"Strona odwrócona" ) # stepped
 
 -- | What a station shows where it has nothing to list.
 note :: forall r. String -> PUI Web { | r } { | r }

@@ -1,4 +1,4 @@
-module Weather (Bulletin, CityChoice, ForecastRequest, Report, Station, asForecast, cityLine, conditionLine, fetchReport, forecastRequests, heatLine, humidityWindLine, isCurrent, maintenanceLine, offlineLine, rememberReport, servedLine, temperatureLine, warningLine, warsawBulletin) where
+module Weather (Bulletin, BulletinRow, CityChoice, ForecastRequest, Report, Requested, Station, asForecast, cityLine, conditionLine, fetchReport, forecastRequests, heatLine, humidityWindLine, isCurrent, maintenanceLine, offlineLine, servedLine, temperatureLine, warningLine, warsawBulletin) where
 
 import Prelude (discard, mod, otherwise, pure, show, (*), (+), (-), (<#>), (<>), (==), (>=))
 
@@ -9,7 +9,11 @@ import Data.Number.Format (fixed, toStringWith)
 import Data.Variant (match)
 import Effect.Aff (Aff, Milliseconds(..), delay)
 
-type Bulletin = { report :: Report, servedReports :: Int }
+type Bulletin = { | BulletinRow () }
+
+type Requested = { | BulletinRow ( requested :: CityChoice ) }
+
+type BulletinRow r = ( report :: Report, servedReports :: Int | r )
 
 type Report =
   { city :: String
@@ -77,24 +81,25 @@ unknownTerritory :: Report
 unknownTerritory = { city: "Unknown", temperature: 0.0, condition: "No data", humidity: 0, wind: 0.0 }
 
 fetchReport
-  :: ForecastRequest
+  :: Requested
   -> Aff
-       [ "Forecast fetched" :: Report
-       , "Heat warning" :: Report
+       [ "Forecast fetched" :: Bulletin
+       , "Heat warning" :: Bulletin
        , "Station offline" :: Station
        , "Station under maintenance" :: Station
-       , "Weather warning" :: Report
+       , "Weather warning" :: Bulletin
        ]
-fetchReport { city, sample } = do
+fetchReport { requested: { request: { city, sample } }, servedReports } = do
   delay (Milliseconds serviceDelay.ms)
   pure (outcome (conditionsFor city sample))
   where
   outcome report
     | city `elem` offlineStations = ."Station offline" { city }
     | city `elem` maintainedStations = ."Station under maintenance" { city }
-    | report.condition == stormCondition = ."Weather warning" report
-    | report.temperature >= heatThreshold = ."Heat warning" report
-    | otherwise = ."Forecast fetched" report
+    | report.condition == stormCondition = ."Weather warning" (served report)
+    | report.temperature >= heatThreshold = ."Heat warning" (served report)
+    | otherwise = ."Forecast fetched" (served report)
+  served report = { report, servedReports: servedReports + 1 }
 
 stormCondition :: String
 stormCondition = "Thunderstorm"
@@ -102,11 +107,11 @@ stormCondition = "Thunderstorm"
 heatThreshold :: Number
 heatThreshold = 34.0
 
-warningLine :: Report -> String
-warningLine { city, condition } = condition <> " over " <> city <> ". Stay indoors if you can; the forecast follows."
+warningLine :: Bulletin -> String
+warningLine { report: { city, condition } } = condition <> " over " <> city <> ". Stay indoors if you can; the forecast follows."
 
-heatLine :: Report -> String
-heatLine { city, temperature } = toStringWith (fixed 0) temperature <> " °C in " <> city <> ". Drink water and keep to the shade; the forecast follows."
+heatLine :: Bulletin -> String
+heatLine { report: { city, temperature } } = toStringWith (fixed 0) temperature <> " °C in " <> city <> ". Drink water and keep to the shade; the forecast follows."
 
 offlineLine :: Station -> String
 offlineLine { city } = "The station in " <> city <> " is not reporting. Pick another city."
@@ -114,11 +119,9 @@ offlineLine { city } = "The station in " <> city <> " is not reporting. Pick ano
 maintenanceLine :: Station -> String
 maintenanceLine { city } = "The station in " <> city <> " is under maintenance. Its readings return tomorrow."
 
-asForecast :: [ "Heat warning" :: Report, "Weather warning" :: Report ] -> [ "Forecast fetched" :: Report ]
+asForecast :: [ "Heat warning" :: Bulletin, "Weather warning" :: Bulletin ] -> [ "Forecast fetched" :: Bulletin ]
 asForecast = match { "Heat warning": ."Forecast fetched", "Weather warning": ."Forecast fetched" }
 
-rememberReport :: { event :: Report, model :: Bulletin } -> Bulletin
-rememberReport { event: report, model: forecast } = forecast { report = report, servedReports = forecast.servedReports + 1 }
 
 forecastRequests :: Bulletin -> Array CityChoice
 forecastRequests { servedReports, report } = climateTable <#> \r ->

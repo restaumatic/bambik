@@ -57,8 +57,8 @@
     <code># stepped</code>. Three holes: the display's copy function, the
     action, the seed. The labels are not holes — <code>@"Pizza"</code> is the
     field, <code>@"Order"</code> the case the button emits and the action
-    owns, <code>@"Pizza ordered"</code> the outcome the snackbar tells, and
-    its words on the screen — and the model row is not written at all: it is
+    owns, <code>@"Pizza ordered"</code> the outcome the snackbar tells,
+    and its words on the screen — and the model row is not written at all: it is
     the seed's signature, still a hole.</p>
 
     <h3>src/MDC3.purs</h3>
@@ -67,7 +67,7 @@
 import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
-import PUI (action, captured, closed, looped, stepped, with)
+import PUI (action, closed, looped, stepped, with)
 import PUI.Web (text)
 import PUI.Web.MDC3 (body, button, filledTextField, headlineSmall, indeterminateLinearProgress, snackbar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -80,7 +80,7 @@ order =
     ( Semigroupoid.do
       button @"Order"
       indeterminateLinearProgress # action @"Order" ?placeOrder
-      snackbar @"Pizza ordered" captured ) # stepped
+      snackbar @"Pizza ordered" ) # stepped
   # looped # with ?start # closed
 </code></pre>
 
@@ -88,8 +88,8 @@ order =
     them together, every hole typed. The editor put <code>"Pizza"</code> in
     the row; <code>t0</code> is the rest of it, which only the model knows.
     The seed is that row, and the action's outcome is that row too, under the
-    case the snackbar names, because the snackbar folds it with
-    <code>captured</code>, the outcome taken as the next model:</p>
+    case the snackbar names, because the snackbar concludes it: the outcome
+    is the next model, passed on untouched:</p>
 
 <pre class="compiler">Error 1 of 4:
 
@@ -245,7 +245,7 @@ Error 3 of 3:
   ⋯</pre>
 
     <p>The action's outcome type is fixed by what consumes it, not by what
-    feeds it: the snackbar's fold takes the outcome as the next model, so the
+    feeds it: the snackbar passes the outcome on as the next model, so the
     action returns <code>{ "Pizza" :: String }</code> under the case the
     snackbar tells.</p>
 
@@ -300,7 +300,7 @@ import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
 import Order (orderLine, placeOrder, plainMargherita)
-import PUI (action, captured, closed, looped, stepped, with)
+import PUI (action, closed, looped, stepped, with)
 import PUI.Web (text)
 import PUI.Web.MDC3 (body, button, filledTextField, headlineSmall, indeterminateLinearProgress, snackbar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -313,7 +313,7 @@ order =
     ( Semigroupoid.do
       button @"Order"
       indeterminateLinearProgress # action @"Order" placeOrder
-      snackbar @"Pizza ordered" captured ) # stepped
+      snackbar @"Pizza ordered" ) # stepped
   # looped # with plainMargherita # closed
 </code></pre>
 
@@ -349,7 +349,7 @@ while trying to match type Variant t1
   with type { "Pizza" :: String
             }
 while checking that expression (discard ((applyFlipped indeterminateLinearProgress) ((...) placeOrder))) (\$__unused -&gt;
-                                                                                                            (snackbar) captured
+                                                                                                            snackbar
                                                                                                          )
   has type PUI Web
              { "Pizza" :: String

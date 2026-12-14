@@ -67,16 +67,18 @@
 -- | test/Exhaustive.purs.
 -- |
 -- | The shape keeps no pure leaf: a pure handling of an occurrence is
--- | applied where the occurrence is consumed, on the fold, and a
+-- | applied where the occurrence is consumed, on the handler, and a
 -- | closed-singleton case wrap is `w # atCase @l # toCase @l'`. Its leaves
--- | are the ones that **wait**: the `action`s, and the dialogs, which wait
+-- | are the handlers — the `action`s, which answer when their `Aff` does,
+-- | at once where it is `pure` — and the dialogs, which wait
 -- | for the user — `confirmed @l`, the strength at its case (`focusCase`) over
 -- | a modal whose content is a stage over the payload, confirm re-emitting
 -- | the case with the content's row and cancel consuming it; and a modal,
 -- | or a block of them, under `acknowledged` or `continued`, the merge
 -- | beside the wire, the cases ending there or going on as the exit
 -- | names. Either way a dialog among events names only its own cases, and
--- | the fold block stays typed at exactly the model-changing ones.
+-- | the handler block stays typed at exactly the model-changing ones. A
+-- | block of handlers is the merge as it is, written `Transaction.do`.
 module Data.Profunctor.Row.VariantToVariant
   ( bind
   , discard

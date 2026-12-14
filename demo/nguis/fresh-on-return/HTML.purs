@@ -5,7 +5,7 @@ import Prelude (Unit, (#), ($), (>>>))
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)
 import FreshOnReturn (fetchRates)
-import PUI (actedAt, captured, closed, landed, load)
+import PUI (actedAt, action, closed, feeds)
 import PUI.Web (pageReady, pageShown, staticText, textAt)
 import PUI.Web.HTML (div, h2, indeterminateLinearProgress, mounted, output, table, tbody, td, th, tr)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -18,8 +18,9 @@ freshOnReturn =
   >>> ( div $ Semigroupoid.do
     h2 $ staticText "Exchange rates"
     ( Semigroupoid.do
-      indeterminateLinearProgress # load fetchRates
-      output @"Rates fetched" captured ) # landed
+      feeds @"Page shown"
+      indeterminateLinearProgress # action @"Page shown" fetchRates
+      output @"Rates fetched" )
     table $ tbody $
       ( tr $ Semigroupoid.do
         th $ textAt @"pair"

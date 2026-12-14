@@ -3,13 +3,14 @@ module Cells.MDC3 (cells) where
 import Prelude (Unit, (#), ($), (>>>), const)
 
 import Cells (columnHeaders, commit, edit, orderSheet, sheetRows)
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Effect (Effect)
-import PUI (actedOf, closed, foldInto, gatheredAt, gatheredOf, looped, stepped, with)
+import PUI (actedOf, action, capture, closed, gatheredAt, gatheredOf, looped, stepped, with)
 import PUI.Web (providedAt, textAt, (:=))
 import PUI.Web.HTML (div, inPlaceInput, table, td, tr)
-import PUI.Web.MDC3 (body, doubleClickTile)
+import PUI.Web.MDC3 (body, doubleClickTile, indeterminateLinearProgress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 cells :: Effect Unit
@@ -20,12 +21,15 @@ cells =
         tr $ ( td >>> "style" := headerFace $ textAt @"text" ) # actedOf @"key" (const columnHeaders)
         ( tr $ Semigroupoid.do
           td >>> "style" := headerFace $ textAt @"rowKey"
-          ( td >>> "style" := cellFace $ RecordToVariant.do
-            ( doubleClickTile @"Cell double-clicked" @"key" $ textAt @"text" ) # providedAt @"shown" @"mode"
-            inPlaceInput @"Formula entered" @"Formula" # providedAt @"editing" @"mode" ) # gatheredAt @"key" @"cells" ) # gatheredOf @"rowKey" sheetRows
-    VariantToRecord.do
-      foldInto @"Cell double-clicked" edit
-      foldInto @"Formula entered" commit
+          ( td >>> "style" := cellFace $ Interaction.do
+            ( doubleClickTile @"Cell double-clicked" $ textAt @"text" ) # providedAt @"shown" @"mode"
+            inPlaceInput @"Formula entered" @"Formula" # providedAt @"editing" @"mode" ) # gatheredAt @"key" @"cells" @"cell" ) # gatheredOf @"rowKey" @"row" sheetRows
+    Transaction.do
+      indeterminateLinearProgress # action @"Cell double-clicked" edit
+      indeterminateLinearProgress # action @"Formula entered" commit
+    Conclusion.do
+      capture @"Cell opened"
+      capture @"Sheet recalculated"
   # stepped # looped # with orderSheet # closed
 
 headerFace :: String

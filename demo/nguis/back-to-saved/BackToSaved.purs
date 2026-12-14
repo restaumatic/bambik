@@ -1,6 +1,6 @@
 module BackToSaved (Booking, fetchBooking, oneFewer, oneMore, partyLine, saveBooking, savedLine) where
 
-import Prelude (bind, discard, max, pure, show, (+), (-), (<>), (==))
+import Prelude (bind, discard, max, pure, show, ($), (+), (-), (<>), (==))
 
 import BackToSaved.Service (fetchSize, saveSize)
 import Effect.Aff (Aff)
@@ -12,16 +12,18 @@ fetchBooking _ = do
   saved <- fetchSize
   pure (."Booking fetched" { saved, size: saved })
 
-saveBooking :: Booking -> Aff [ "Booking saved" :: Booking ]
+type Done = [ "Party resized" :: Booking, "Booking saved" :: Booking ]
+
+saveBooking :: Booking -> Aff Done
 saveBooking booking = do
   saveSize booking.size
   pure (."Booking saved" (booking { saved = booking.size }))
 
-oneMore :: Booking -> Booking
-oneMore booking = booking { size = booking.size + 1 }
+oneMore :: Booking -> Aff Done
+oneMore booking = pure $ ."Party resized" $ booking { size = booking.size + 1 }
 
-oneFewer :: Booking -> Booking
-oneFewer booking = booking { size = max 1 (booking.size - 1) }
+oneFewer :: Booking -> Aff Done
+oneFewer booking = pure $ ."Party resized" $ booking { size = max 1 (booking.size - 1) }
 
 partyLine :: Booking -> String
 partyLine { size } = "A table for " <> show size

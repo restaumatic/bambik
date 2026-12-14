@@ -11,7 +11,7 @@ import Diner.View.Report (report)
 import Diner.View.Statistics (statistics)
 import Diner.View.Stock (stock)
 import Effect (Effect)
-import PUI (capture, closed, landed, load, looped)
+import PUI (action, capture, closed, feeds, looped)
 import PUI.Web (awaited, inCaseAt)
 import PUI.Web.MDC3 (body, indeterminateLinearProgress, tab, tabBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -20,8 +20,9 @@ diner :: Effect Unit
 diner =
   body $ Semigroupoid.do
     ( Semigroupoid.do
-      indeterminateLinearProgress # load openService
-      capture @"Serwis otwarty" ) # landed
+      feeds @"Aplikacja otwarta"
+      indeterminateLinearProgress # action @"Aplikacja otwarta" openService
+      capture @"Serwis otwarty" )
     ( Semigroupoid.do
       tabBar @"Stanowisko" $ VariantToVariant.do
         tab @"Magazyn"

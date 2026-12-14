@@ -31,7 +31,7 @@ This file is a map. Each topic is stated once, in the document named below; read
 - **src/PUI/Web.purs** (+ .js): the DOM carrier and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
 - **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies.
-- **extras/**: the algebra under the carrier, in four packages (row-profunctor, keyed-profunctor, profunctor, variant), each with a README.md.
+- **extras/**: the algebra under the carrier, in five packages (row-profunctor, keyed-profunctor, profunctor, variant, record), each with a README.md.
 - **test/**: Main.purs (the laws), Exhaustive.purs (bounded exhaustive check of the merges), Observing.purs (probe handles).
 - **demo/7guis/**, **demo/nguis/**: the demo suites. **demo/laws/**: the leaf-law benches. **demo/diner/**: the Diner application.
 - **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark.

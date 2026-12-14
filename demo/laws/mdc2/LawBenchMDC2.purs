@@ -5,7 +5,7 @@ import Prelude
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import PUI (acknowledged, closed, PUI)
-import LawBench (bench, benchStep, runBench)
+import LawBench (bench, runBench)
 import PUI.Web (Web, text, staticText, textAt)
 import PUI.Web.MDC2 (body, confirmed, button, button', checkbox, debouncedTextField, fab, filledIntegerField, filledNumberField, filledTextArea, filledTextField, filterChip, group, iconButton, iconButton', iconToggle, imagePane, indeterminateCircularProgress, indeterminateLinearProgress, linearProgress, listOf, listOfAt, menuItem, option, outlinedButton, outlinedIntegerField, outlinedNumberField, outlinedTextField, radio, radioButton, radioButtonOptional, radioButtonUnpicked, rangeSlider, rangeSliderLive, segment, segmentedButton, segmentedButtonOptional, segmentedButtonUnpicked, select, select', selectOptional, selectUnpicked, slider, sliderLive, snackbar, tab, tab', tabBar, textButton, toggleSwitch, modal)
 
@@ -52,9 +52,9 @@ lawBenchMDC2 = do
     , bench "iconButton'" "×→+" rows (iconButton' @"Go" "add" { disabled: const false })
     , bench "button'" "×→+" rows (button' @"Go" { icon: "add", disabled: const false })
     , bench "menuItem" "×→+" rows (menuItem @"Go")
-    , bench "listOf" "×→+" lists (listOf @"picked" @"id" itemsOf (textAt @"title"))
-    , bench "listOfAt" "×→+" lists (listOfAt @"picked" @"id" @"items" (textAt @"title"))
-    , benchStep "snackbar" "+→×" events (snackbar @"event" (const {}))
+    , bench "listOf" "×→+" lists (listOf @"picked" @"id" @"item" itemsOf (textAt @"title"))
+    , bench "listOfAt" "×→+" lists (listOfAt @"picked" @"id" @"items" @"item" (textAt @"title"))
+    , bench "snackbar" "+→×" events (snackbar @"event")
     , bench "indeterminateLinearProgress" "+→×" runs (indeterminateLinearProgress)
     , bench "indeterminateCircularProgress" "+→×" runs (indeterminateCircularProgress)
     -- the dialogs last: a modal open traps the page's focus, so nothing is typed after them

@@ -1,21 +1,28 @@
-module Crud (Catalogue, Entry, Person, createPerson, deletePerson, entries, filterChanged, freshCatalogue, isSelected, personLine, pick, updatePerson) where
+module Crud (Catalogue, CatalogueRow, Entry, Person, Picked, createPerson, deletePerson, entries, filterChanged, freshCatalogue, isSelected, personLine, pick, updatePerson) where
 
-import Prelude ((<$>), (<>), (==))
+import Prelude (pure, ($), (<$>), (<>), (==))
 
-import Data.Array (any, deleteAt, filter, index, mapWithIndex, snoc, updateAt)
-import Data.Maybe (Maybe(..), fromMaybe, isJust)
+import Effect.Aff (Aff)
+
+import Data.Array (any, deleteAt, filter, mapWithIndex, snoc, updateAt)
+import Data.Maybe (fromMaybe, isJust)
 import Data.String (Pattern(..), stripPrefix)
 import Data.Variant (match)
 
 type Person = { "Name" :: String, "Surname" :: String }
 
-type Catalogue =
-  { "Surname prefix" :: String
+type Catalogue = { | CatalogueRow () }
+
+type Picked = { | CatalogueRow ( person :: Entry ) }
+
+type CatalogueRow r =
+  ( "Surname prefix" :: String
   , "Name" :: String
   , "Surname" :: String
   , people :: Array Person
   , selected :: [ none :: {}, picked :: { index :: Int } ]
-  }
+  | r
+  )
 
 type Entry =
   { "Name" :: String
@@ -37,31 +44,35 @@ freshCatalogue =
   , selected: .none {}
   }
 
-pick :: { event :: Int, model :: Catalogue } -> Catalogue
-pick { event: i, model: m@{ people } } = case index people i of
-  Just p -> m { selected = .picked { index: i }, "Name" = p."Name", "Surname" = p."Surname" }
-  Nothing -> m
+type Done = [ "Person selected" :: Catalogue, "People changed" :: Catalogue ]
 
-filterChanged :: Catalogue -> Catalogue
-filterChanged m@{ selected } = match
+pick :: Picked -> Aff Done
+pick { person, "Surname prefix": prefix, people } = pure $ ."Person selected" $
+  { "Surname prefix": prefix, "Name": person."Name", "Surname": person."Surname", people, selected: .picked { index: person.key } }
+
+filterChanged :: Catalogue -> Aff [ "Filter applied" :: Catalogue ]
+filterChanged m = pure $ ."Filter applied" $ refiltered m
+
+refiltered :: Catalogue -> Catalogue
+refiltered m@{ selected } = match
   { picked: \{ index: i } ->
       if any (\e -> e.key == i) (entries m) then m else m { selected = .none {} }
   , none: \_ -> m
   } selected
 
-createPerson :: Catalogue -> Catalogue
-createPerson m@{ "Name": name, "Surname": surname, people } =
+createPerson :: Catalogue -> Aff Done
+createPerson m@{ "Name": name, "Surname": surname, people } = pure $ ."People changed" $
   m { people = snoc people { "Name": name, "Surname": surname } }
 
-updatePerson :: Catalogue -> Catalogue
-updatePerson m@{ "Name": name, "Surname": surname, people, selected } = match
+updatePerson :: Catalogue -> Aff Done
+updatePerson m@{ "Name": name, "Surname": surname, people, selected } = pure $ ."People changed" $ match
   { picked: \{ index: i } ->
-      m { people = fromMaybe people (updateAt i { "Name": name, "Surname": surname } people) }
+      refiltered m { people = fromMaybe people (updateAt i { "Name": name, "Surname": surname } people) }
   , none: \_ -> m
   } selected
 
-deletePerson :: Catalogue -> Catalogue
-deletePerson m@{ people, selected } = match
+deletePerson :: Catalogue -> Aff Done
+deletePerson m@{ people, selected } = pure $ ."People changed" $ match
   { picked: \{ index: i } -> m { people = fromMaybe people (deleteAt i people), selected = .none {} }
   , none: \_ -> m
   } selected

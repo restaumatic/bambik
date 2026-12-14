@@ -4,7 +4,7 @@ import Prelude hiding (div)
 
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import LawBench (bench, benchStep, runBench)
+import LawBench (bench, runBench)
 import PUI (acknowledged, closed, PUI)
 import PUI.Web (Web, dynamic, each, inCase, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, provided, providedAt, staticText, text, textAt)
 import PUI.Web.HTML (confirmed, body, button, div, filePicked, group, inPlaceInput, indeterminateLinearProgress, input, output, option, progress, rangeInput, select, selectOptional, selectUnpicked, textArea, modal)
@@ -33,10 +33,10 @@ lawBenchHTML = do
     , bench "provided" "×→+" modes (provided @"on" modeOf (button @"Go"))
     , bench "providedAt" "×→+" modes (providedAt @"on" @"mode" (button @"Go"))
     , bench "button" "×→+" rows (button @"Go")
-    , bench "onClickedXY" "×→+" units (onClickedXY @"at" (div (staticText "canvas")))
-    , bench "onHoveredXY" "×→+" units (onHoveredXY @"at" (div (staticText "canvas")))
-    , bench "onContextMenuXY" "×→+" units (onContextMenuXY @"at" (div (staticText "canvas")))
-    , benchStep "output" "+→×" events (output @"event" (const {}))
+    , bench "onClickedXY" "×→+" units (onClickedXY @"at" @"point" (div (staticText "canvas")))
+    , bench "onHoveredXY" "×→+" units (onHoveredXY @"at" @"point" (div (staticText "canvas")))
+    , bench "onContextMenuXY" "×→+" units (onContextMenuXY @"at" @"point" (div (staticText "canvas")))
+    , bench "output" "+→×" events (output @"event")
     , bench "filePicked" "×→×" units (filePicked @"Photo")
     , bench "inPlaceInput" "×→+" texts (inPlaceInput @"entered" @"Name")
     -- the dialogs last: a modal open traps the page's focus, so nothing is typed after them

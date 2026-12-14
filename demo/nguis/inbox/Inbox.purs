@@ -1,6 +1,8 @@
-module Inbox (Inbox, Message, Reading, composeMessage, deleteMessage, deletionLine, fromLine, highlighted, inboxState, messageLine, mondayMail, openMessage, openMessages, sortBySender, sortBySubject, sortUnreadFirst, unreadLine) where
+module Inbox (Inbox, Message, Picked, Reading, composeMessage, deleteMessage, deletionLine, fromLine, highlighted, inboxState, messageLine, mondayMail, openMessage, openMessages, sortBySender, sortBySubject, sortUnreadFirst, unreadLine) where
 
-import Prelude ((<<<), (<>), (+), (/=), (==), comparing, const, map, max, otherwise, show)
+import Prelude (pure, ($), (<<<), (<>), (+), (/=), (==), comparing, const, map, max, otherwise, show)
+
+import Effect.Aff (Aff)
 
 import Data.Array (filter, foldl, length, null, snoc, sortBy)
 import Data.Variant (match)
@@ -10,6 +12,8 @@ type Reading = [ open :: {}, read :: {}, unread :: {} ]
 type Message = { body :: String, id :: Int, sender :: String, status :: Reading, subject :: String }
 
 type Inbox = { messages :: Array Message }
+
+type Picked = { message :: Message, messages :: Array Message }
 
 mondayMail :: Inbox
 mondayMail =
@@ -39,36 +43,38 @@ openMessages { messages } = filter (isOpen <<< _.status) messages
 fromLine :: Message -> String
 fromLine { sender } = "From: " <> sender
 
-deletionLine :: Message -> String
-deletionLine { sender, subject } = "“" <> subject <> "” from " <> sender <> " will be gone for good."
+deletionLine :: Picked -> String
+deletionLine { message: { sender, subject } } = "“" <> subject <> "” from " <> sender <> " will be gone for good."
 
 inboxState :: Inbox -> [ empty :: {}, filled :: {} ]
 inboxState { messages } = if null messages then .empty {} else .filled {}
 
-openMessage :: { event :: Int, model :: Inbox } -> Inbox
-openMessage { event: id, model: m@{ messages } } = m { messages = map opened messages }
+type Done = [ "Message read" :: Inbox, "Mailbox changed" :: Inbox, "Messages sorted" :: Inbox ]
+
+openMessage :: Picked -> Aff Done
+openMessage { message, messages } = pure $ ."Message read" $ { messages: map opened messages }
   where
   opened g
-    | g.id == id = g { status = .open {} }
+    | g.id == message.id = g { status = .open {} }
     | isOpen g.status = g { status = .read {} }
     | otherwise = g
 
-deleteMessage :: { event :: Message, model :: Inbox } -> Inbox
-deleteMessage { event: { id }, model: m@{ messages } } = m { messages = filter (\g -> g.id /= id) messages }
+deleteMessage :: Picked -> Aff Done
+deleteMessage { message, messages } = pure $ ."Mailbox changed" $ { messages: filter (\g -> g.id /= message.id) messages }
 
-composeMessage :: Inbox -> Inbox
-composeMessage m@{ messages } = m { messages = snoc messages { id, sender: "Me", subject: "Draft " <> show id, body: "A freshly composed note, still looking for its recipient.", status: .unread {} } }
+composeMessage :: Inbox -> Aff Done
+composeMessage m@{ messages } = pure $ ."Mailbox changed" $ m { messages = snoc messages { id, sender: "Me", subject: "Draft " <> show id, body: "A freshly composed note, still looking for its recipient.", status: .unread {} } }
   where
   id = foldl max 0 (map _.id messages) + 1
 
-sortBySender :: Inbox -> Inbox
-sortBySender m@{ messages } = m { messages = sortBy (comparing _.sender) messages }
+sortBySender :: Inbox -> Aff Done
+sortBySender m@{ messages } = pure $ ."Messages sorted" $ m { messages = sortBy (comparing _.sender) messages }
 
-sortBySubject :: Inbox -> Inbox
-sortBySubject m@{ messages } = m { messages = sortBy (comparing _.subject) messages }
+sortBySubject :: Inbox -> Aff Done
+sortBySubject m@{ messages } = pure $ ."Messages sorted" $ m { messages = sortBy (comparing _.subject) messages }
 
-sortUnreadFirst :: Inbox -> Inbox
-sortUnreadFirst m@{ messages } = m { messages = sortBy (comparing (readRank <<< _.status)) messages }
+sortUnreadFirst :: Inbox -> Aff Done
+sortUnreadFirst m@{ messages } = pure $ ."Messages sorted" $ m { messages = sortBy (comparing (readRank <<< _.status)) messages }
 
 isUnread :: Reading -> Boolean
 isUnread = match { unread: const true, read: const false, open: const false }

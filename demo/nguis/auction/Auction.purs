@@ -1,6 +1,8 @@
 module Auction (Auction, Bid, bidLine, openingBid, raiseTop, topLine) where
 
-import Prelude (max, (<>))
+import Prelude (max, pure, ($), (<>))
+
+import Effect.Aff (Aff)
 
 import Data.Number.Format (fixed, toStringWith)
 
@@ -22,8 +24,8 @@ bidLine r = "Your current bid: $" <> dollars r."Bid".current
 topLine :: Auction -> String
 topLine r = "Highest bid so far: $" <> dollars r.top
 
-raiseTop :: Auction -> Auction
-raiseTop r = r { top = max r."Bid".current r.top }
+raiseTop :: Auction -> Aff [ "Bid raised" :: Auction ]
+raiseTop r = pure $ ."Bid raised" $ r { top = max r."Bid".current r.top }
 
 dollars :: Number -> String
 dollars = toStringWith (fixed 0)

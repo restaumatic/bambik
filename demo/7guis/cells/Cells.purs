@@ -1,6 +1,8 @@
-module Cells (Cell, Sheet, Value, columnHeaders, commit, edit, orderSheet, sheetRows) where
+module Cells (Cell, InCell, Sheet, SheetLine, SheetRow, Value, columnHeaders, commit, edit, orderSheet, sheetRows) where
 
-import Prelude (bind, identity, map, max, min, mod, not, otherwise, pure, show, (&&), (*), (+), (-), (/), (<#>), (<$>), (<=), (<>), (==), (>=), (||))
+import Prelude (bind, identity, map, max, min, mod, not, otherwise, pure, show, ($), (&&), (*), (+), (-), (/), (<#>), (<$>), (<=), (<>), (==), (>=), (||))
+
+import Effect.Aff (Aff)
 
 import Data.Array (concatMap, range, snoc)
 import Data.Char (fromCharCode, toCharCode)
@@ -13,11 +15,18 @@ import Data.String.CodeUnits (charAt, drop, dropWhile, length, singleton, take, 
 import Data.Variant (match)
 import Foreign.Object (Object, delete, empty, fromHomogeneous, insert, keys, lookup, member)
 
-type Sheet =
-  { editing :: [ cell :: { name :: String }, none :: {} ]
+type Sheet = { | SheetRow () }
+
+type SheetRow r =
+  ( editing :: [ cell :: { name :: String }, none :: {} ]
   , formulas :: Object String
   , values :: Object Value
-  }
+  | r
+  )
+
+type SheetLine = { cells :: Array Cell, rowKey :: String }
+
+type InCell = { | SheetRow ( row :: { cell :: Cell, cells :: Array Cell, rowKey :: String } ) }
 
 type Cell =
   { "Formula" :: String
@@ -53,7 +62,7 @@ refKey { c, r } = colName c <> show r
 columnHeaders :: Array { key :: String, text :: String }
 columnHeaders = [ { key: "corner", text: "" } ] <> (range 0 (cols - 1) <#> \c -> { key: colName c, text: colName c })
 
-sheetRows :: Sheet -> Array { cells :: Array Cell, rowKey :: String }
+sheetRows :: Sheet -> Array SheetLine
 sheetRows { formulas, values, editing } = range 0 (rows - 1) <#> \r -> { rowKey: show r, cells: cellsOfRow r }
   where
   cellsOfRow r = range 0 (cols - 1) <#> \c -> cellAt (refKey { c, r })
@@ -64,15 +73,17 @@ sheetRows { formulas, values, editing } = range 0 (rows - 1) <#> \r -> { rowKey:
     , mode: match { cell: \{ name } -> if name == key then .editing {} else .shown {}, none: \_ -> .shown {} } editing
     }
 
-edit :: { event :: String, model :: Sheet } -> Sheet
-edit { event: key, model: m } = m { editing = .cell { name: key } }
+type Done = [ "Cell opened" :: Sheet, "Sheet recalculated" :: Sheet ]
 
-commit :: { event :: Cell, model :: Sheet } -> Sheet
-commit { event: { key, "Formula": formula }, model: m@{ formulas, values } }
-  | fromMaybe "" (lookup key formulas) == formula = m { editing = .none {} }
-  | otherwise =
+edit :: InCell -> Aff Done
+edit { row: { cell: { key } }, formulas, values } = pure $ ."Cell opened" $ { formulas, values, editing: .cell { name: key } }
+
+commit :: InCell -> Aff Done
+commit { row: { cell: { key, "Formula": formula } }, formulas, values }
+  | fromMaybe "" (lookup key formulas) == formula = pure $ ."Sheet recalculated" $ { formulas, values, editing: .none {} }
+  | otherwise = pure $ ."Sheet recalculated" $
       let edited = if formula == "" then delete key formulas else insert key formula formulas
-      in m { formulas = edited, values = reevaluate edited values (dependentsOf edited key), editing = .none {} }
+      in { formulas: edited, values: reevaluate edited values (dependentsOf edited key), editing: .none {} }
 
 -- the cell and every cell that depends on it, directly or through others
 dependentsOf :: Object String -> String -> Array String

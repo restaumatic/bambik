@@ -30,7 +30,7 @@ import Data.Array as Array
 import Data.Foldable (foldl, for_)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), maybe)
-import Data.Profunctor.Row (copaired, joined, ownedCases, recordToRecord, recordToRecordUnit, recordToVariant, recordToVariantUnit, variantToRecord, variantToRecordUnit, variantToVariant, variantToVariantUnit)
+import Data.Profunctor.Row (joined, recordToRecord, recordToRecordUnit, recordToVariant, recordToVariantUnit, variantToRecord, variantToRecordUnit, variantToVariant, variantToVariantUnit)
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
 import Effect (Effect, foreachE)
@@ -408,7 +408,7 @@ rjTwo :: Effect Rig
 rjTwo = do
   a <- rjA
   b <- rjB
-  rig recordFeed (ownedCases a.p b.p) [ a.fire, b.fire ]
+  rig recordFeed (recordToVariant a.p b.p) [ a.fire, b.fire ]
 
 rvThree :: (PUI Effect { s :: Int } (Variant (x :: Int)) -> PUI Effect { s :: Int } (Variant (y :: Int)) -> PUI Effect { s :: Int } (Variant (z :: Int)) -> PUI Effect { s :: Int } (Variant (x :: Int, y :: Int, z :: Int))) -> Effect Rig
 rvThree merge = do
@@ -557,28 +557,28 @@ laws =
     , right: rrTwo recordToRecord }
   -- +→×
   , { name: "+→× symmetry", alphabet: evAlphabet, len: two, rel: Equal
-    , left: vrTwo copaired, right: vrTwo \a b -> copaired b a }
+    , left: vrTwo variantToRecord, right: vrTwo \a b -> variantToRecord b a }
   , { name: "+→× associativity", alphabet: evAlphabet3, len: three, rel: Equal
-    , left: vrThree \a b c -> copaired (copaired a b) c
-    , right: vrThree \a b c -> copaired a (copaired b c) }
+    , left: vrThree \a b c -> variantToRecord (variantToRecord a b) c
+    , right: vrThree \a b c -> variantToRecord a (variantToRecord b c) }
   , { name: "+→× monotonicity", alphabet: evAlphabet, len: two, rel: Refines
     , left: do
         a <- vrA >>= quieter
         b <- vrB
-        rig case2 (copaired a.p b.p) [ a.fire, b.fire ]
-    , right: vrTwo copaired }
+        rig case2 (variantToRecord a.p b.p) [ a.fire, b.fire ]
+    , right: vrTwo variantToRecord }
   -- ×→+
   , { name: "×→+ symmetry", alphabet: evAlphabet, len: two, rel: Equal
-    , left: rvTwo ownedCases, right: rvTwo \a b -> ownedCases b a }
+    , left: rvTwo recordToVariant, right: rvTwo \a b -> recordToVariant b a }
   , { name: "×→+ associativity", alphabet: evAlphabet3, len: three, rel: Equal
-    , left: rvThree \a b c -> ownedCases (ownedCases a b) c
-    , right: rvThree \a b c -> ownedCases a (ownedCases b c) }
+    , left: rvThree \a b c -> recordToVariant (recordToVariant a b) c
+    , right: rvThree \a b c -> recordToVariant a (recordToVariant b c) }
   , { name: "×→+ monotonicity", alphabet: evAlphabet, len: two, rel: Refines
     , left: do
         a <- rvA >>= quieter
         b <- rvB
-        rig recordFeed (ownedCases a.p b.p) [ a.fire, b.fire ]
-    , right: rvTwo ownedCases }
+        rig recordFeed (recordToVariant a.p b.p) [ a.fire, b.fire ]
+    , right: rvTwo recordToVariant }
 
   -- +→+
   , { name: "+→+ symmetry", alphabet: evAlphabet, len: two, rel: Equal
@@ -597,8 +597,6 @@ laws =
     , left: unitRig recordFeed rrA \f -> recordToRecord f recordToRecordUnit, right: unitRig recordFeed rrA identity }
   , { name: "×→+ unit (recordToVariant f recordToVariantUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
     , left: unitRig recordFeed rvA \f -> recordToVariant f recordToVariantUnit, right: unitRig recordFeed rvA identity }
-  , { name: "×→+ unit, cases owned (ownedCases f recordToVariantUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig recordFeed rvA \f -> ownedCases f (recordToVariantUnit :: PUI Effect { s :: Int } (Variant ())), right: unitRig recordFeed rvA identity }
   , { name: "+→+ unit (variantToVariant f variantToVariantUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
     , left: unitRig caseX vvA \f -> variantToVariant f variantToVariantUnit, right: unitRig caseX vvA identity }
   , { name: "+→× unit (variantToRecord f variantToRecordUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
@@ -625,7 +623,7 @@ projections =
     , build: do
         a <- rvA >>= traced _.s
         b <- rvB >>= traced _.s
-        r <- rig recordFeed (ownedCases a.p b.p) [ a.fire, b.fire ]
+        r <- rig recordFeed (recordToVariant a.p b.p) [ a.fire, b.fire ]
         pure { rig: r, ins: [ a.ins, b.ins ], owns: [ const true, const true ] } }
   , { name: "+→+ projection (each operand fed its own cases only)", alphabet: evAlphabet, len: two
     , build: do
@@ -637,7 +635,7 @@ projections =
     , build: do
         a <- vrA >>= traced (match { x: identity })
         b <- vrB >>= traced (match { y: identity })
-        r <- rig case2 (copaired a.p b.p) [ a.fire, b.fire ]
+        r <- rig case2 (variantToRecord a.p b.p) [ a.fire, b.fire ]
         pure { rig: r, ins: [ a.ins, b.ins ], owns: [ even, not <<< even ] } }
   ]
 
@@ -648,7 +646,7 @@ run = do
   for_ laws \law -> checkLaw law >>= count
   checkRepetition "×→× repetition (feed-idempotence of the merge)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkAnswer "×→× answer (one untorn release per feed)" rrAlphabet two (rrTwo recordToRecord) >>= count
-  checkArming "×→+ arming (no feed answered within its step)" evAlphabet two (rvTwo ownedCases) >>= count
+  checkArming "×→+ arming (no feed answered within its step)" evAlphabet two (rvTwo recordToVariant) >>= count
   checkArming "×→+ arming over joined emitters" evAlphabet two rjTwo >>= count
   checkRepetition "×→+ repetition (leaf protocol kept by the merge, over joined emitters)" rrAlphabet two rjTwo >>= count
   checkRepetition "acted repetition (feed-idempotence of the collection)" [ Feed, FeedAgain, FeedOnly1, Fire1, Fire2 ] two (actedRig identity) >>= count

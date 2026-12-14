@@ -2,14 +2,14 @@ module Diner.View.Stock (stock) where
 
 import Prelude ((#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Diner (Diner, Dish, browseState, isFirstPage, isLastPage, isSoldOut, isZeroed, nextPage, pageLine, portionAdded, portionRemoved, portionsZeroed, previousPage, searchState, stockPage, zeroingLine)
 import Diner.Design (controls, note, pager, pair, priceField, station)
-import PUI (actedWithin, fold, PUI, stepped)
+import PUI (PUI, actedWithin, action, capture, stepped)
 import PUI.Web (Web, inCase, text, textAt)
-import PUI.Web.MDC3 (bodyMedium, columnHeader, confirmed', dataCell, dataRow, dataTable', filledIntegerField, filledTextField', iconButton, iconButton', tab, tabBar)
+import PUI.Web.MDC3 (bodyMedium, columnHeader, confirmed', dataCell, dataRow, dataTable', filledIntegerField, filledTextField', iconButton, iconButton', indeterminateLinearProgress, tab, tabBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 stock :: PUI Web Diner Diner
@@ -42,12 +42,13 @@ stockRow =
         filledIntegerField @"Porcje" @"count" @"invalid"
     dataCell $
       ( Semigroupoid.do
-        controls $ RecordToVariant.do
+        controls $ Interaction.do
           iconButton' @"Ubyła porcja" "remove" { disabled: isSoldOut }
           iconButton @"Przybyła porcja" "add"
           iconButton' @"Wyzeruj" "restart_alt" { disabled: isZeroed }
         confirmed' @"Wyzeruj" { cancel: "Nie, nie zeruj" } $ bodyMedium $ text zeroingLine
-        VariantToRecord.do
-          fold @"Ubyła porcja" portionRemoved
-          fold @"Przybyła porcja" portionAdded
-          fold @"Wyzeruj" portionsZeroed ) # stepped
+        Transaction.do
+          indeterminateLinearProgress # action @"Ubyła porcja" portionRemoved
+          indeterminateLinearProgress # action @"Przybyła porcja" portionAdded
+          indeterminateLinearProgress # action @"Wyzeruj" portionsZeroed
+        capture @"Porcje zmienione" ) # stepped

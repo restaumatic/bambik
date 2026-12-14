@@ -1,6 +1,8 @@
 module Counter (Count, countLine, freshCount, increment) where
 
-import Prelude ((+), show)
+import Prelude (pure, ($), (+), show)
+
+import Effect.Aff (Aff)
 
 type Count = { counted :: Int }
 
@@ -10,5 +12,5 @@ freshCount = { counted: 0 }
 countLine :: Count -> String
 countLine { counted } = show counted
 
-increment :: Count -> Count
-increment m = m { counted = m.counted + 1 }
+increment :: Count -> Aff [ "Counted" :: Count ]
+increment m = pure $ ."Counted" $ m { counted = m.counted + 1 }

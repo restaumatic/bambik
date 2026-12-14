@@ -1,6 +1,8 @@
 module Scoreboard (Board, Score, Tick, clockPeriod, emptyBoard, goalScored, scoreLine, summaryLine) where
 
-import Prelude (map, mod, otherwise, show, (*), (+), (<>), (==))
+import Prelude (map, mod, otherwise, pure, show, ($), (*), (+), (<>), (==))
+
+import Effect.Aff (Aff)
 
 import Data.Array (any, filter, index, length, range, snoc)
 import Data.Foldable (maximumBy)
@@ -19,8 +21,8 @@ clockPeriod = { ms: 1000.0 }
 emptyBoard :: Board
 emptyBoard = { scores: [] }
 
-goalScored :: { event :: Tick, model :: Board } -> Board
-goalScored { event: { time }, model } = model { scores = recorded (goalAt (time.minutes * 60 + time.seconds)) model.scores }
+goalScored :: Tick -> Aff [ "Goal scored" :: Board ]
+goalScored { time, scores } = pure $ ."Goal scored" $ { scores: recorded (goalAt (time.minutes * 60 + time.seconds)) scores }
 
 scoreLine :: Score -> String
 scoreLine { team, points } = team <> ": " <> show points

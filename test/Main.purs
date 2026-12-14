@@ -15,9 +15,12 @@ import Data.Profunctor.Coretaining (coretain)
 import Data.Tuple (Tuple(..))
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
-import Data.Profunctor.Row (atCase, atField, copaired, focusCase, focusField, joined, ownedCases, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
+import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
 import Data.Profunctor.Keyed.Gathering (gathering)
 import Type.Proxy (Proxy(..))
+import Data.Symbol (class IsSymbol)
+import Prim.Row (class Cons)
 import Data.Profunctor.Retaining (retain)
 import Data.Variant (Variant, case_, expand, inj, match, on)
 import Effect (Effect)
@@ -26,7 +29,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, action, gesturing, load, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, fold, foldInto, folding, inScope, landed, looped, newScope, reading, resumeScope, seeded, stamping, stampingEdits, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -228,7 +231,7 @@ presentationPlacements o = placements o
 -- ×→+: v's cases are what the merge passes by w.
 interactionPlacements :: Ocularity -> Effect Placements
 interactionPlacements o = placements o
-  (\inner w v -> recordToVariant (inner (probe w :: PUI Effect { n :: Int } Shown)) (probe v :: PUI Effect { n :: Int } Shown))
+  (\inner w v -> recordToVariant (inner (probe w :: PUI Effect { n :: Int } [ s :: String ])) (probe v :: PUI Effect { n :: Int } [ t :: Boolean ]) :: PUI Effect { n :: Int } Shown)
   \m w v -> do
     m.toUser { n: 1 }
     fire w (inj (Proxy @"s") "a")
@@ -245,15 +248,15 @@ interpretationPlacements o = placements o
     fire v (inj (Proxy @"t") true)
     fire w (inj (Proxy @"s") "b")
 
--- +→×: w's emissions before v is heard are what the record gate
--- withholds, the last of them kept.
+-- +→×: both operands release the one shared row, each release passed
+-- as it is.
 transitionPlacements :: Ocularity -> Effect Placements
 transitionPlacements o = placements o
-  (\inner w v -> variantToRecord (inner (probe w :: PUI Effect (Variant (n :: Int)) { s :: String })) (probe v :: PUI Effect (Variant (m :: Int)) { t :: Boolean }))
+  (\inner w v -> variantToRecord (inner (probe w :: PUI Effect (Variant (n :: Int)) { s :: String })) (probe v :: PUI Effect (Variant (m :: Int)) { s :: String }))
   \_ w v -> do
     fire w { s: "a" }
+    fire v { s: "v" }
     fire w { s: "b" }
-    fire v { t: true }
 
 fireElem :: forall i o. Ref.Ref (Array (ElemHandle i o)) -> Int -> o -> Effect Unit
 fireElem roster n o = do
@@ -293,116 +296,107 @@ main = do
     m.toUser (.note "n")
     Ref.read outs >>= assertEqual "+→+ merge beside the wire: the block's cases handled, the others passing" [ .err "5", .note "6", .err "e", .note "n" ]
 
-  -- fold @l f: one case folding into the model it lands on, the faceless
-  -- leaf (`unshown @l # folding @l f`) — on the carrier, where the folds of
-  -- a loop run. What it releases is a step, `f` itself, so the probes below
-  -- apply it to a row of their own (`rmap (_ $ row)`); the payload, the
-  -- view model its emitter replayed, is not read. At `capture @l` the
-  -- payload is the row: the closed singleton unwrapped, an iso with
-  -- toCase @l identity both ways
+  -- action @l f then capture @l': one case handled, then concluded. The
+  -- handler's payload is the row its emitter replayed and it answers with
+  -- the case its `Aff` names; the conclusion releases that payload
+  -- untouched — the closed singleton unwrapped, an iso with toCase @l
+  -- identity both ways. An `Aff` that is `pure` answers within the step
+  -- that asked, its indicator started and ended in it.
   do
     outs <- Ref.new ([] :: Array { count :: Int })
-    m <- handles (rmap (_ $ { count: 3 }) (fold @"Count" (\r -> r { count = r.count + 1 })) :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
+    slotLog <- Ref.new ([] :: Array String)
+    m <- handles ((action @"Count" (\r -> pure (."Counted" r { count = r.count + 1 })) (lifecycle slotLog) >>> capture @"Counted") :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (."Count" { count: 100 })
-    Ref.read outs >>= assertEqual "fold: f of the model it lands on is the released row, the payload unread" [ { count: 4 } ]
-  -- the status is fed the event, never the fold's result
+    m.toUser (."Count" { count: 3 })
+    Ref.read outs >>= assertEqual "action/pure: what the handler answers is released within the step that asked" [ { count: 4 } ]
+    Ref.read slotLog >>= assertEqual "action/pure: the indicator started and ended within that step" [ "started", "ended" ]
+  -- the payload may hold more than the model: what the view added is read
+  -- and let go
+  do
+    outs <- Ref.new ([] :: Array { count :: Int })
+    m <- handles ((answering @"Count" (\r -> ."Counted" { count: r.count + r.by }) >>> capture @"Counted") :: PUI Effect [ "Count" :: { count :: Int, by :: Int } ] { count :: Int })
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser (."Count" { count: 3, by: 10 })
+    Ref.read outs >>= assertEqual "action: a field the view added is read and let go" [ { count: 13 } ]
+  -- the status is fed the event, and the payload is released untouched
   do
     ins <- Ref.new ([] :: Array [ "Count" :: { count :: Int } ])
+    outs <- Ref.new ([] :: Array { count :: Int })
     propRef <- Ref.new Nothing
-    m <- handles (rmap (_ $ {}) (folding @"Count" (\{ event: r } -> r { count = r.count + 1 }) (probeIO ins propRef)) :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
-    m.fromUser \_ -> pure unit
+    m <- handles (concluding @"Count" (probeIO ins propRef) :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3 })
-    Ref.read ins >>= assertEqual "fold: the status is fed the event" [ ."Count" { count: 3 } ]
+    Ref.read outs >>= assertEqual "concluding: the payload is the released row" [ { count: 3 } ]
+    Ref.read ins >>= assertEqual "concluding: the status is fed the event" [ ."Count" { count: 3 } ]
   do
     outs <- Ref.new ([] :: Array { count :: Int })
-    m <- handles (rmap (_ $ {}) (capture @"Count") :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
+    m <- handles (capture @"Count" :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 5 })
-    Ref.read outs >>= assertEqual "fold/identity: the closed singleton unwrapped to its row" [ { count: 5 } ]
+    Ref.read outs >>= assertEqual "capture/identity: the closed singleton unwrapped to its row" [ { count: 5 } ]
   do
     outs <- Ref.new ([] :: Array { count :: Int })
-    m <- handles (landed (toCase @"Count" identity >>> capture @"Count") :: PUI Effect { count :: Int } { count :: Int })
+    m <- handles (toCase @"Count" identity >>> capture @"Count" :: PUI Effect { count :: Int } { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { count: 5 }
-    Ref.read outs >>= assertEqual "fold/section" [ { count: 5 } ]
+    Ref.read outs >>= assertEqual "capture/section" [ { count: 5 } ]
   do
     outs <- Ref.new ([] :: Array [ "Count" :: { count :: Int } ])
-    m <- handles (rmap (_ $ {}) (capture @"Count") >>> toCase @"Count" identity :: PUI Effect [ "Count" :: { count :: Int } ] [ "Count" :: { count :: Int } ])
+    m <- handles (capture @"Count" >>> toCase @"Count" identity :: PUI Effect [ "Count" :: { count :: Int } ] [ "Count" :: { count :: Int } ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 5 })
-    Ref.read outs >>= assertEqual "fold/retraction" [ ."Count" { count: 5 } ]
-  -- two folds of one loop merge at +→×: each releases the whole row, the
+    Ref.read outs >>= assertEqual "capture/retraction" [ ."Count" { count: 5 } ]
+  -- two paths of one loop merge at +→×: each releases the whole row, the
   -- latest contribution winning (the copairing of the coproduct)
   do
     outs <- Ref.new ([] :: Array { n :: Int })
-    m <- handles (rmap (_ $ { n: 5 }) (copaired
-      (fold @"A" (\r -> r { n = r.n + 1 }) :: PUI Effect [ "A" :: {} ] ({ n :: Int } -> { n :: Int }))
-      (fold @"B" (\r -> r { n = r.n * 2 }) :: PUI Effect [ "B" :: {} ] ({ n :: Int } -> { n :: Int }))))
+    m <- handles (variantToRecord
+      ((answering @"A" (\r -> ."A" r { n = r.n + 1 }) >>> capture @"A") :: PUI Effect [ "A" :: { n :: Int } ] { n :: Int })
+      ((answering @"B" (\r -> ."B" r { n = r.n * 2 }) >>> capture @"B") :: PUI Effect [ "B" :: { n :: Int } ] { n :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (."A" {})
-    m.toUser (."B" {})
-    Ref.read outs >>= assertEqual "fold/merge: each fold releases the whole row" [ { n: 6 }, { n: 10 } ]
-  -- folding (const x), a reset: the row released is x whatever the
-  -- payload, and the status is still fed the event
+    m.toUser (."A" { n: 5 })
+    m.toUser (."B" { n: 5 })
+    Ref.read outs >>= assertEqual "+→× merge: each path releases the whole row" [ { n: 6 }, { n: 10 } ]
+  -- Transaction.do: handlers side by side, each owning the case it was
+  -- asked, all answering into the one shared row — two may answer with
+  -- the same case
   do
-    outs <- Ref.new ([] :: Array { count :: Int })
-    ins <- Ref.new ([] :: Array [ "New game" :: { count :: Int } ])
-    propRef <- Ref.new Nothing
-    m <- handles (rmap (_ $ {}) (folding @"New game" (const { count: 0 }) (probeIO ins propRef)) :: PUI Effect [ "New game" :: { count :: Int } ] { count :: Int })
+    outs <- Ref.new ([] :: Array [ "A" :: { n :: Int }, "Halved" :: { n :: Int }, "Odd" :: { n :: Int } ])
+    m <- handles (Transaction.do
+      (answering @"A" (\r -> ."A" r { n = r.n + 1 }) :: PUI Effect [ "A" :: { n :: Int } ] [ "A" :: { n :: Int }, "Halved" :: { n :: Int }, "Odd" :: { n :: Int } ])
+      (dimap (on (Proxy :: Proxy "B") identity case_) (\r -> if r.n `mod` 2 == 0 then ."Halved" { n: r.n / 2 } else ."Odd" r) identity)
+      (dimap (on (Proxy :: Proxy "C") identity case_) (."Odd") identity))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (."New game" { count: 7 })
-    Ref.read outs >>= assertEqual "folding/const: x is the released row" [ { count: 0 } ]
-    Ref.read ins >>= assertEqual "folding/const: the status is fed the event" [ ."New game" { count: 7 } ]
+    m.toUser (."A" { n: 5 })
+    m.toUser (."B" { n: 6 })
+    m.toUser (."B" { n: 7 })
+    m.toUser (."C" { n: 8 })
+    Ref.read outs >>= assertEqual "+→+: each handler answers into the shared row" [ ."A" { n: 6 }, ."Halved" { n: 3 }, ."Odd" { n: 7 }, ."Odd" { n: 8 } ]
 
-  -- stepped: the event path as one line of the body. What a path releases
-  -- is a step; the line passes every row it is fed (passage) and lands a
-  -- step on the row it was last fed (landing) — the model as it is when
-  -- the event arrives. Before any feed nothing lands (the record merge's gate).
-  do
-    trigger <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array { n :: Int })
-    m <- handles (stepped (clickSource trigger >>> foldInto @"clicked" (\{ model } -> model { n = model.n + 1 })) :: PUI Effect { n :: Int } { n :: Int })
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    click trigger
-    Ref.read outs >>= assertEqual "stepped: an occurrence before any feed lands on nothing" []
-    m.toUser { n: 1 }
-    Ref.read outs >>= assertEqual "stepped/passage: a feed is answered with the row fed, once" [ { n: 1 } ]
-    click trigger
-    m.toUser { n: 10 }
-    click trigger
-    Ref.read outs >>= assertEqual "stepped/landing: each occurrence lands on the row last fed" [ { n: 1 }, { n: 2 }, { n: 10 }, { n: 11 } ]
-  -- a fold under stepped lands on the row last fed too: its payload, the
-  -- view model its emitter replayed, may be an earlier row and is not read
+  -- stepped: the event path as one line of the body, rows in and rows out.
+  -- The line passes every row it is fed, once (passage), and releases what
+  -- its path releases (release). The path's event carries the row it was
+  -- computed from, so an event computed from an earlier row releases that
+  -- row's result: the last writer wins, and what was fed meanwhile is
+  -- overwritten.
   do
     propRef <- Ref.new Nothing
     ins <- Ref.new ([] :: Array { count :: Int })
     outs <- Ref.new ([] :: Array { count :: Int })
-    m <- handles (stepped (probeIO ins propRef >>> fold @"Count" (\r -> r { count = r.count + 1 })) :: PUI Effect { count :: Int } { count :: Int })
+    m <- handles (stepped (probeIO ins propRef >>> (answering @"Count" (\r -> ."Count" r { count = r.count + 1 }) >>> capture @"Count")) :: PUI Effect { count :: Int } { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { count: 3 }
+    Ref.read outs >>= assertEqual "stepped/passage: a feed is answered with the row fed, once" [ { count: 3 } ]
+    Ref.read ins >>= assertEqual "stepped: the path is fed the row" [ { count: 3 } ]
+    fire propRef (."Count" { count: 3 })
+    Ref.read outs >>= assertEqual "stepped/release: the path's row is released" [ { count: 3 }, { count: 4 } ]
     m.toUser { count: 10 }
-    Ref.read propRef >>= traverse_ (_ $ (."Count" { count: 3 }))
-    Ref.read outs >>= assertEqual "stepped: a fold lands on the row last fed, not on the row its event replayed" [ { count: 3 }, { count: 10 }, { count: 11 } ]
-  -- landed: the bare landing, for a path before the knot — it answers no
-  -- feed and may change the row's type; the model a late outcome lands on
-  -- is the row last fed, the payload carrying the stale one beside it
-  do
-    propRef <- Ref.new Nothing
-    ins <- Ref.new ([] :: Array { n :: Int })
-    outs <- Ref.new ([] :: Array { seen :: Int, landed :: Int })
-    m <- handles (landed (probeIO ins propRef >>> foldInto @"done" (\{ event, model } -> { seen: event.n, landed: model.n })) :: PUI Effect { n :: Int } { seen :: Int, landed :: Int })
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser { n: 1 }
-    m.toUser { n: 2 }
-    Ref.read outs >>= assertEqual "landed: a feed is answered by nothing" []
-    Ref.read propRef >>= traverse_ (_ $ (.done { n: 1 }))
-    Ref.read outs >>= assertEqual "landed: an outcome computed from an earlier row lands on the row last fed" [ { seen: 1, landed: 2 } ]
+    fire propRef (."Count" { count: 3 })
+    Ref.read outs >>= assertEqual "stepped/release: an event computed from an earlier row overwrites the row fed since"
+      [ { count: 3 }, { count: 4 }, { count: 10 }, { count: 4 } ]
   -- one knot: an edit above an event path travels down the body as a row,
   -- the path passes it, and it re-enters at the knot — so the event that
-  -- follows lands on the edited row, and the knot releases each model once.
-  -- Under the bare landing the edit stops at the path: the knot releases
-  -- nothing until an event.
+  -- follows carries the edited row, and the knot releases each model once.
   do
     editRef <- Ref.new Nothing
     eventRef <- Ref.new Nothing
@@ -414,29 +408,14 @@ main = do
         { toUser: \i -> fire editRef i
         , fromUser: \prop -> Ref.write (Just prop) editRef
         }
-    m <- handles (looped (editor >>> stepped (probeIO shown eventRef >>> fold @"Bump" (\r -> r { n = r.n + 1 }))) :: PUI Effect { n :: Int } { n :: Int })
+    m <- handles (looped (editor >>> stepped (probeIO shown eventRef >>> (answering @"Bump" (\r -> ."Bump" r { n = r.n + 1 }) >>> capture @"Bump"))) :: PUI Effect { n :: Int } { n :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { n: 1 }
     fire editRef { n: 5 }
     Ref.read outs >>= assertEqual "one knot: an edit above an event path reaches the knot at once" [ { n: 1 }, { n: 5 } ]
-    fire eventRef (."Bump" { n: 1 })
-    Ref.read outs >>= assertEqual "one knot: the event lands on the edited row" [ { n: 1 }, { n: 5 }, { n: 6 } ]
-  do
-    editRef <- Ref.new Nothing
-    eventRef <- Ref.new Nothing
-    shown <- Ref.new ([] :: Array { n :: Int })
-    outs <- Ref.new ([] :: Array { n :: Int })
-    let
-      editor :: PUI Effect { n :: Int } { n :: Int }
-      editor = fromHandles $ pure
-        { toUser: \i -> fire editRef i
-        , fromUser: \prop -> Ref.write (Just prop) editRef
-        }
-    m <- handles (looped (editor >>> landed (probeIO shown eventRef >>> fold @"Bump" (\r -> r { n = r.n + 1 }))) :: PUI Effect { n :: Int } { n :: Int })
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser { n: 1 }
-    fire editRef { n: 5 }
-    Ref.read outs >>= assertEqual "bare landing: an edit above the path does not reach the knot" []
+    Ref.read shown >>= \rows -> assertEqual "one knot: the path was shown the edited row" (Just { n: 5 }) (rows !! (length rows - 1))
+    fire eventRef (."Bump" { n: 5 })
+    Ref.read outs >>= assertEqual "one knot: the event carries the edited row" [ { n: 1 }, { n: 5 }, { n: 6 } ]
 
   -- == Zero-field operands (L6): a contribution of zero fields is no ==
   -- == contribution, so a wire, a silent display and an announcing one ==
@@ -486,7 +465,7 @@ main = do
     p1 <- Ref.new Nothing
     p2 <- Ref.new Nothing
     outs <- Ref.new ([] :: Array {})
-    m <- handles (copaired (probe p1 :: PUI Effect [ x :: Unit ] {}) (probe p2 :: PUI Effect [ y :: Unit ] {}))
+    m <- handles (variantToRecord (probe p1 :: PUI Effect [ x :: Unit ] {}) (probe p2 :: PUI Effect [ y :: Unit ] {}))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.x unit)
     m.toUser (.y unit)
@@ -498,7 +477,7 @@ main = do
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-    m <- handles (copaired
+    m <- handles (variantToRecord
       (probe p1Prop :: PUI Effect [ x :: Unit ] { a :: Int, b :: String })
       (probe p2Prop :: PUI Effect [ y :: Unit ] { a :: Int, b :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -752,7 +731,7 @@ main = do
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ x :: Int, y :: String ])
-    m <- handles (ownedCases
+    m <- handles (recordToVariant
       (probeIO ins1 p1Prop :: PUI Effect { a :: Int } [ x :: Int ])
       (probeIO ins2 p2Prop :: PUI Effect { a :: Int } [ y :: String ]))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -1077,14 +1056,15 @@ main = do
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } [ z :: String ]))
-    outs <- Ref.new ([] :: Array [ z :: String ])
-    m <- handles (gatheredOf @"k" identity (elemProbe builds roster))
+    outs <- Ref.new ([] :: Array [ z :: { at :: String, rows :: Array { k :: String, v :: Int } } ])
+    m <- handles (gatheredOf @"k" @"at" _.rows (elemProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser []
+    m.toUser { rows: [] }
     Ref.read outs >>= assertEqual "gatheredOf: silent on empty" []
-    m.toUser [ { k: "a", v: 1 }, { k: "b", v: 2 } ]
+    m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
     fireElem roster 0 (.z "z")
-    Ref.read outs >>= assertEqual "gatheredOf: forwards immediately, no gate" [ .z "z" ]
+    Ref.read outs >>= assertEqual "gatheredOf: forwards immediately, the element's payload nested in the row fed"
+      [ .z { at: "z", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] } ]
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } [ z :: String ]))
@@ -1339,29 +1319,27 @@ main = do
     Ref.read outs >>= assertEqual "retain: a resume releases the last emission with the new state" [ Tuple "early" true, Tuple "b" true, Tuple "b" false ]
     Ref.read ins >>= assertEqual "retain: only a fresh input reaches the component" [ 1 ]
 
-  -- The +→× merge itself (`variantToRecord`): cases owned in, fields owned
-  -- out. An occurrence reaches the one operand owning its case; a release
-  -- takes its fields' places, and the whole row leaves once every field
-  -- has been heard from, retain-last.
+  -- The +→× merge itself (`variantToRecord`): cases owned in, the row
+  -- shared out. An occurrence reaches the one operand owning its case,
+  -- and each release is the whole row, passed as it is: nothing is
+  -- withheld and nothing is remembered.
   do
     insA <- Ref.new ([] :: Array Int)
     insB <- Ref.new ([] :: Array String)
     propA <- Ref.new Nothing
     propB <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { x :: Int, y :: String })
-    m <- handles (variantToRecord (atCase @"a" (probeIO insA propA) :: PUI Effect [ a :: Int ] { x :: Int }) (atCase @"b" (probeIO insB propB) :: PUI Effect [ b :: String ] { y :: String }))
+    m <- handles (variantToRecord (atCase @"a" (probeIO insA propA) :: PUI Effect [ a :: Int ] { x :: Int, y :: String }) (atCase @"b" (probeIO insB propB) :: PUI Effect [ b :: String ] { x :: Int, y :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (inj (Proxy @"a") 1)
     m.toUser (inj (Proxy @"b") "one")
     Ref.read insA >>= assertEqual "variantToRecord/dispatch: the first operand is fed its case only" [ 1 ]
     Ref.read insB >>= assertEqual "variantToRecord/dispatch: the second operand is fed its case only" [ "one" ]
     Ref.read outs >>= assertEqual "variantToRecord: a feed releases nothing" []
-    fire propA { x: 10 }
-    Ref.read outs >>= assertEqual "variantToRecord: withheld before every field is heard from" []
-    fire propB { y: "p" }
-    Ref.read outs >>= assertEqual "variantToRecord: the whole row once every field is known" [ { x: 10, y: "p" } ]
-    fire propA { x: 11 }
-    Ref.read outs >>= assertEqual "variantToRecord: a release keeps the other operand's last fields" [ { x: 10, y: "p" }, { x: 11, y: "p" } ]
+    fire propA { x: 10, y: "a" }
+    Ref.read outs >>= assertEqual "variantToRecord: a release leaves at once, whole" [ { x: 10, y: "a" } ]
+    fire propB { x: 0, y: "p" }
+    Ref.read outs >>= assertEqual "variantToRecord: the other operand's release replaces the row" [ { x: 10, y: "a" }, { x: 0, y: "p" } ]
 
   -- Why seeded, the +→× raw half: coretain (retain g) passes feeds but
   -- retain's gate withholds every emission — the resume only emissions could
@@ -1641,19 +1619,37 @@ main = do
   -- == The editing list (`editsOf`): an emitting list over editors — the ==
   -- == elements are fed and answer, the list fires nothing on a feed    ==
   -- == (arming), and a user's edit of one element leaves as the case,   ==
-  -- == its row.                                                         ==
+  -- == its row nested in the row fed.                                   ==
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array { k :: String, v :: Int })
-    m <- handles (editsOf @"Edited" @"k" _.rows (displayProbe builds roster) :: PUI Effect { rows :: Array { k :: String, v :: Int } } [ "Edited" :: { k :: String, v :: Int } ])
-    m.fromUser \o -> Ref.modify_ (_ <> [ match { "Edited": identity } o ]) outs
+    m <- handles (editsOf @"Edited" @"k" @"row" _.rows (displayProbe builds roster) :: PUI Effect { rows :: Array { k :: String, v :: Int } } [ "Edited" :: { row :: { k :: String, v :: Int }, rows :: Array { k :: String, v :: Int } } ])
+    m.fromUser \o -> Ref.modify_ (_ <> [ match { "Edited": _.row } o ]) outs
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 3 } ] }
     Ref.read outs >>= assertEqual "editing list: the elements' answers to a feed are no events" []
     fireElem roster 1 { k: "b", v: 30 }
     Ref.read outs >>= assertEqual "editing list: a user's edit leaves as the case, carrying its row" [ { k: "b", v: 30 } ]
     Ref.read builds >>= assertEqual "editing list: a surviving key is re-fed, not rebuilt" 2
+
+  -- edits @l: one editor's edits as a request — its answer to a feed is
+  -- no event (silence), a user's edit leaves as the case, unchanged (passage)
+  do
+    editRef <- Ref.new Nothing
+    outs <- Ref.new ([] :: Array [ "Edited" :: { n :: Int } ])
+    let
+      editor :: PUI Effect { n :: Int } { n :: Int }
+      editor = fromHandles $ pure
+        { toUser: \i -> fire editRef i
+        , fromUser: \prop -> Ref.write (Just prop) editRef
+        }
+    m <- handles (edits @"Edited" editor)
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser { n: 1 }
+    Ref.read outs >>= assertEqual "edits/silence: the editor's answer to a feed is no event" []
+    fire editRef { n: 2 }
+    Ref.read outs >>= assertEqual "edits/passage: a user's edit leaves as the case" [ ."Edited" { n: 2 } ]
 
   -- == Observation levels: the same                                       ==
   -- == interchange that fails at inner surfaces holds at the boundary on ==
@@ -1861,7 +1857,7 @@ main = do
     bIns <- Ref.new ([] :: Array [ y :: String ])
     bProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int })
-    m <- handles (copaired
+    m <- handles (variantToRecord
       (echoProbe (match { x: \n -> { a: n } }) aIns aProp :: PUI Effect [ x :: Int ] { a :: Int })
       (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -1875,7 +1871,7 @@ main = do
     Ref.read aIns >>= assertEqual "repetition +→×: the owner was stepped twice" [ .x 1, .x 1 ]
     sProp <- Ref.new Nothing
     outsS <- Ref.new ([] :: Array { a :: Int })
-    mS <- handles (copaired
+    mS <- handles (variantToRecord
       (probe sProp :: PUI Effect [ z :: Unit ] { a :: Int })
       (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
     mS.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsS
@@ -1962,7 +1958,7 @@ main = do
     presentationPlacements wrappingOcular >>= admitted "×→×" [ show { s: "b", t: true } ]
     interactionPlacements wrappingOcular >>= admitted "×→+" cases
     interpretationPlacements wrappingOcular >>= admitted "+→+" cases
-    transitionPlacements wrappingOcular >>= admitted "+→×" [ show { s: "b", t: true } ]
+    transitionPlacements wrappingOcular >>= admitted "+→×" [ show { s: "a" }, show { s: "v" }, show { s: "b" } ]
     presentationPlacements capturingDecorator >>= refused "×→×"
     interactionPlacements capturingDecorator >>= refused "×→+"
     interpretationPlacements capturingDecorator >>= refused "+→+"
@@ -2122,8 +2118,8 @@ main = do
       liftEffect $ assertEqual "scope: a cancelled parent ends the child's ticks" atCancel cancelled
 
   -- == Runs that overlap: one indicator for as long as any is out; an ==
-  -- == action runs each feed, a load keeps only the latest; a gesture ==
-  -- == is withheld while a run it fed is out.                         ==
+  -- == action runs each feed, asked by a gesture or by the feed       ==
+  -- == itself; a gesture is withheld while a run it fed is out.       ==
   do
     slotLog <- Ref.new ([] :: Array String)
     outs <- Ref.new ([] :: Array Int)
@@ -2138,17 +2134,30 @@ main = do
       liftEffect $ Ref.read slotLog >>= assertEqual "action/overlap: started once, ended once the last run is back" [ "started", "ended" ]
       liftEffect $ Ref.read outs >>= assertEqual "action/overlap: every feed runs to its outcome" [ 2, 1 ]
 
+  -- feeds @l: every feed leaves as the case, unchanged, within its step,
+  -- a repeated one included, and nothing leaves otherwise
+  do
+    outs <- Ref.new ([] :: Array [ opened :: Paced ])
+    f <- handles (feeds @"opened" :: PUI Effect Paced [ opened :: Paced ])
+    Ref.read outs >>= assertEqual "feeds/silence: nothing leaves at registration" []
+    f.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    f.toUser { ms: 0.0, n: 1 }
+    f.toUser { ms: 0.0, n: 1 }
+    Ref.read outs >>= assertEqual "feeds/echo: every feed leaves as the case, a repeated one too" [ .opened { ms: 0.0, n: 1 }, .opened { ms: 0.0, n: 1 } ]
+
+  -- the opening act: the feed asks, an action answers; every feed runs to
+  -- its outcome, so where feeds overlap the last answer back is the last out
   do
     slotLog <- Ref.new ([] :: Array String)
     outs <- Ref.new ([] :: Array Int)
-    l <- handles (load paced (lifecycle slotLog) :: PUI Effect Paced [ done :: { n :: Int } ])
+    l <- handles (feeds @"opened" >>> action @"opened" paced (lifecycle slotLog) :: PUI Effect Paced [ done :: { n :: Int } ])
     l.fromUser (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs })
     l.toUser { ms: 60.0, n: 1 }
     l.toUser { ms: 20.0, n: 2 }
     launchAff_ do
       delay (Milliseconds 120.0)
-      liftEffect $ Ref.read outs >>= assertEqual "load/latest: the run in flight is killed by a newer feed" [ 2 ]
-      liftEffect $ Ref.read slotLog >>= assertEqual "load/latest: one indicator over both runs" [ "started", "ended" ]
+      liftEffect $ Ref.read outs >>= assertEqual "feeds then action: every feed runs to its outcome, the slower run last" [ 2, 1 ]
+      liftEffect $ Ref.read slotLog >>= assertEqual "feeds then action: one indicator over both runs" [ "started", "ended" ]
 
   do
     withheld <- Ref.new ([] :: Array Boolean)
@@ -2343,8 +2352,8 @@ main = do
     Ref.read ins >>= assertEqual "derived: re-fed, computed again" [ { n: 5, thrice: 15, twice: 10 }, { n: 7, thrice: 21, twice: 14 } ]
     Ref.read outs >>= assertEqual "derived: answered once per feed" [ { n: 5 }, { n: 6 }, { n: 7 } ]
 
-  -- == A fact beside the model (`reading`, `stamping`, `stampingEdits`): ==
-  -- == read at the feed or as the event leaves, followed with no turn.  ==
+  -- == A fact beside the model (`reading`, `stamping`): read at the    ==
+  -- == feed or as the event leaves, followed with no turn.             ==
   do
     fact <- Ref.new 1
     changed <- Ref.new (Nothing :: Maybe (Effect Unit))
@@ -2380,18 +2389,6 @@ main = do
     fire prop (.go { n: 2 })
     Ref.read outs >>= assertEqual "stamping: each event carries the fact as it leaves" [ { f: 3, n: 1 }, { f: 4, n: 2 } ]
 
-  do
-    fact <- Ref.new 1
-    ins <- Ref.new ([] :: Array { f :: Int, n :: Int })
-    prop <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array { f :: Int, n :: Int })
-    e <- handles (stampingEdits @"f" (Ref.read fact) (\_ -> pure (pure unit)) (echoProbe identity ins prop) :: PUI Effect { f :: Int, n :: Int } { f :: Int, n :: Int })
-    e.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    e.toUser { f: 0, n: 1 }
-    Ref.read outs >>= assertEqual "stampingEdits: a feed is answered as fed" [ { f: 0, n: 1 } ]
-    fire prop { f: 0, n: 2 }
-    Ref.read outs >>= assertEqual "stampingEdits: an edit is stamped" [ { f: 0, n: 1 }, { f: 1, n: 2 } ]
-
   -- == Every script to a bound, exhaustively — test/Exhaustive.purs. ==
   Exhaustive.run
 
@@ -2419,3 +2416,7 @@ lifecycle logRef = fromHandles $ pure
 
 lifecycle' :: PUI Effect [ started :: {}, ended :: {} ] {}
 lifecycle' = fromHandles $ pure { toUser: \_ -> pure unit, fromUser: \_ -> pure unit }
+
+-- An action whose `Aff` is pure, under a silent indicator.
+answering :: forall @l a v w. IsSymbol l => Cons l a () v => (a -> [ | w ]) -> PUI Effect [ | v ] [ | w ]
+answering f = action @l (pure <<< f) lifecycle'

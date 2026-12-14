@@ -4,15 +4,18 @@ import Prelude ((#), ($), Unit)
 
 import Auction (bidLine, openingBid, raiseTop, topLine)
 import Effect (Effect)
-import PUI (closed, looped, settled, with)
+import PUI (action, capture, closed, edits, looped, stepped, with)
 import PUI.Web (text)
-import PUI.Web.MDC3 (body, bodyMedium, headlineSmall, sliderLive')
+import PUI.Web.MDC3 (body, bodyMedium, headlineSmall, indeterminateLinearProgress, sliderLive')
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 auction :: Effect Unit
 auction =
   body $ Semigroupoid.do
     bodyMedium $ text bidLine
-    sliderLive' @"Bid" { unit: "USD" } # settled raiseTop
+    ( Semigroupoid.do
+      sliderLive' @"Bid" { unit: "USD" } # edits @"Bid changed"
+      indeterminateLinearProgress # action @"Bid changed" raiseTop
+      capture @"Bid raised" ) # stepped
     headlineSmall $ text topLine
   # looped # with openingBid # closed

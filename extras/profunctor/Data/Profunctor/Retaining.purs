@@ -1,7 +1,7 @@
 -- | The coined **sum→product** strength `Retaining` — the `+ → ×` analogue of
 -- | the ecosystem's `Data.Profunctor.Choice`, stated **positionally**
 -- | (`Either`/`Tuple`) with no row in sight. Its co-strength is
--- | `Data.Profunctor.Coretaining`; the row layer on it is
+-- | `Data.Profunctor.Coretaining`; its shape's row layer is
 -- | `Data.Profunctor.Row.VariantToRecord`. A complement of the ecosystem's `Data.Profunctor`
 -- | family, mentioning no `PUI`, row or carrier, liftable into
 -- | `purescript-profunctor` unchanged — hence the `extras/profunctor` root.
@@ -29,8 +29,10 @@ import Data.Tuple (Tuple)
 -- |
 -- | State enters optionally (a branch of the sum input) and leaves guaranteed
 -- | (product output), so the step *always* produces an output and the next
--- | state — a productive, stateful stream. Its binary form is the
--- | `VariantToRecord.variantToRecord` merge. No `(->)` instance: a
+-- | state — a productive, stateful stream. It has no binary form among
+-- | the merges: the `+→×` merge, `variantToRecord`, shares its output
+-- | and remembers nothing, so a carrier gives `retain` a body of its
+-- | own. No `(->)` instance: a
 -- | stateless function has no `c` to place in the product on a fresh `Left
 -- | a`, and no `b` on a `Right c` resume.
 -- |

@@ -1,6 +1,7 @@
 module Diner
   ( Bill
   , Clock
+  , Cooked
   , Course
   , Diner
   , DinerRow
@@ -9,6 +10,7 @@ module Diner
   , Group
   , Line
   , Offer
+  , OnLine
   , Order
   , Portions
   , Price
@@ -19,7 +21,9 @@ module Diner
   , Standing
   , Station
   , TableLine
+  , Taken
   , Ticket
+  , TicketRow
   , Time
   , Turned
   , addedLine
@@ -79,7 +83,6 @@ module Diner
   , salesPageLine
   , searchState
   , seatings
-  , sendToKitchen
   , servedLine
   , serveTable
   , settle
@@ -103,13 +106,14 @@ module Diner
   , zeroingLine
   ) where
 
-import Prelude (Ordering, bind, clamp, compare, const, map, max, min, mod, not, pure, show, top, (&&), (*), (+), (-), (/), (/=), (<), (<$>), (<*>), (<=), (<>), (==), (>), (>=), (||))
+import Prelude (Ordering, bind, clamp, compare, const, map, max, min, mod, not, pure, show, top, ($), (&&), (*), (+), (-), (/), (/=), (<), (<$>), (<*>), (<=), (<>), (==), (>), (>=), (||))
 
 import Data.Array (all, any, filter, find, foldl, length, mapMaybe, null, range, slice, snoc, sortBy, sortWith)
 import Data.Foldable (sum)
 import Data.Map (Map)
 import Data.Int (fromString)
 import Data.Map as Map
+import Data.Record.Known (known)
 import Data.Set as Set
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String (Pattern(..), Replacement(..), contains, joinWith, replaceAll, split, toLower, trim)
@@ -226,11 +230,28 @@ type Offer = { added :: Int, "Cena" :: Price, group :: Course, name :: String, "
 -- | at, with the portions still in stock.
 type TableLine = { dish :: String, left :: Int, price :: Int, quantity :: Int }
 
+-- | What a button on a line of the order being taken asks with.
+type OnLine = { | DinerRow ( line :: TableLine ) }
+
+-- | What asking about the order being taken ends in: the order changed, or
+-- | placed with the kitchen.
+type Taken = [ "Zamówienie zmienione" :: Diner, "Zamówienie złożone" :: Diner ]
+
 -- | An order in the kitchen.
-type Ticket = { lines :: Array Line, number :: Int, placed :: Time, table :: Int }
+type Ticket = { | TicketRow () }
+
+type OnTicket = { | DinerRow ( ticket :: Ticket ) }
+
+-- | What asking about a ticket ends in: a dish plated, or the order at the
+-- | pass.
+type Cooked = [ "Danie na talerzu" :: Diner, "Zamówienie na wydawce" :: Diner ]
+
+type TicketRow r = ( lines :: Array Line, number :: Int, placed :: Time, table :: Int | r )
 
 -- | What a ready order owes.
 type Bill = { number :: Int, placed :: Time, table :: Int, total :: Int }
+
+type OnBill = { | DinerRow ( bill :: Bill ) }
 
 -- | The wall clock's time of day, as the lines that read the time are fed it.
 type Clock = { hours :: Int, minutes :: Int, seconds :: Int }
@@ -293,12 +314,12 @@ isLastPage :: Diner -> Boolean
 isLastPage diner = isLastPageOf (listed diner) diner
 
 -- | The page before the one on screen.
-previousPage :: Diner -> Diner
-previousPage diner = previousPageOf (listed diner) diner
+previousPage :: Diner -> Aff [ "Strona odwrócona" :: Diner ]
+previousPage diner = pure $ ."Strona odwrócona" $ previousPageOf (listed diner) diner
 
 -- | The page after the one on screen.
-nextPage :: Diner -> Diner
-nextPage diner = nextPageOf (listed diner) diner
+nextPage :: Diner -> Aff [ "Strona odwrócona" :: Diner ]
+nextPage diner = pure $ ."Strona odwrócona" $ nextPageOf (listed diner) diner
 
 -- | The statistics' page words, over the sales looked for as the station
 -- | derives them once per feed (`derived`): the same page as every other
@@ -312,11 +333,11 @@ isFirstSalesPage sales = isFirstPageOf (length sales.sought) sales
 isLastSalesPage :: Sales -> Boolean
 isLastSalesPage sales = isLastPageOf (length sales.sought) sales
 
-previousSalesPage :: Sales -> Sales
-previousSalesPage sales = previousPageOf (length sales.sought) sales
+previousSalesPage :: Sales -> Aff [ "Strona odwrócona" :: Sales ]
+previousSalesPage sales = pure $ ."Strona odwrócona" $ previousPageOf (length sales.sought) sales
 
-nextSalesPage :: Sales -> Sales
-nextSalesPage sales = nextPageOf (length sales.sought) sales
+nextSalesPage :: Sales -> Aff [ "Strona odwrócona" :: Sales ]
+nextSalesPage sales = pure $ ."Strona odwrócona" $ nextPageOf (length sales.sought) sales
 
 pageLineOf :: forall r. Int -> { | DinerRow r } -> String
 pageLineOf count diner =
@@ -404,16 +425,16 @@ zeroingLine :: Dish -> String
 zeroingLine { name } = "Wyzerować porcje dania " <> name <> "?"
 
 -- | One portion more in stock.
-portionAdded :: Dish -> Dish
-portionAdded = withPortions (_ + 1)
+portionAdded :: Dish -> Aff [ "Porcje zmienione" :: Dish ]
+portionAdded dish = pure $ ."Porcje zmienione" $ withPortions (_ + 1) dish
 
 -- | One portion fewer in stock, never below zero.
-portionRemoved :: Dish -> Dish
-portionRemoved = withPortions (_ - 1)
+portionRemoved :: Dish -> Aff [ "Porcje zmienione" :: Dish ]
+portionRemoved dish = pure $ ."Porcje zmienione" $ withPortions (_ - 1) dish
 
 -- | Stock set to zero, whatever it read before.
-portionsZeroed :: Dish -> Dish
-portionsZeroed dish = dish { "Porcje" = .count 0 }
+portionsZeroed :: Dish -> Aff [ "Porcje zmienione" :: Dish ]
+portionsZeroed dish = pure $ ."Porcje zmienione" $ dish { "Porcje" = .count 0 }
 
 -- | Every table of the hall, in order: free, or as far as its open order
 -- | has come.
@@ -475,8 +496,8 @@ colourOf = match
   }
 
 -- | The picked table is the one being served.
-serveTable :: { event :: Int, model :: Diner } -> Diner
-serveTable { event: table, model } = model { table = table }
+serveTable :: { | DinerRow ( seating :: Seating ) } -> Aff [ "Stolik obsługiwany" :: Diner ]
+serveTable picked = pure $ ."Stolik obsługiwany" $ (known picked) { table = picked.seating.number }
 
 -- | The table being served and what it is up to: free, taking an order, or
 -- | which order it waits for, where that order is and since when.
@@ -528,8 +549,8 @@ orderTotalLine :: Diner -> String
 orderTotalLine diner = money (sum (map (\l -> l.price * l.quantity) (tableLines diner)))
 
 -- | The question asked before a line is removed.
-removalLine :: TableLine -> String
-removalLine { dish, quantity } = "Usunąć " <> show quantity <> " × " <> dish <> " z zamówienia?"
+removalLine :: OnLine -> String
+removalLine { line: { dish, quantity } } = "Usunąć " <> show quantity <> " × " <> dish <> " z zamówienia?"
 
 -- | The dishes on the menu's page, by name, each with the portions of it on
 -- | the order being taken.
@@ -541,23 +562,25 @@ menuPage diner = map offer (paged diner (sortWith _.name (sought diner)))
     { added: fromMaybe 0 (Map.lookup name taken), "Cena": written, group, name, "Porcje": portions }
 
 -- | One portion of the named dish onto the table's order, taken from stock.
-orderDish :: { event :: String, model :: Diner } -> Diner
-orderDish { event: name, model } = withOneMore name model
+orderDish :: { | DinerRow ( offer :: Offer ) } -> Aff [ "Danie zamówione" :: Diner ]
+orderDish picked = pure $ ."Danie zamówione" $ withOneMore picked.offer.name (known picked)
 
 -- | One more portion of a line's dish, taken from stock.
-addUnit :: { event :: TableLine, model :: Diner } -> Diner
-addUnit { event: { dish }, model } = withOneMore dish model
+addUnit :: OnLine -> Aff Taken
+addUnit picked = pure $ ."Zamówienie zmienione" $ withOneMore picked.line.dish (known picked)
 
 -- | One portion fewer, back in stock; the last portion of a line removes the
 -- | line, and the last line the order.
-returnUnit :: { event :: TableLine, model :: Diner } -> Diner
-returnUnit { event: { dish: name }, model: diner } = case takenAt diner of
+returnUnit :: OnLine -> Aff Taken
+returnUnit picked = pure $ ."Zamówienie zmienione" $ case takenAt diner of
   Just order -> diner
     { dishes = map (\d -> if d.name == name then withPortions (_ + 1) d else d) diner.dishes
     , orders = mapMaybe (\o -> if o.number == order.number then fewer o else Just o) diner.orders
     }
   Nothing -> diner
   where
+  diner = known picked
+  name = picked.line.dish
   fewer o = case mapMaybe oneFewer o.lines of
     [] -> Nothing
     lines -> Just o { lines = lines }
@@ -568,30 +591,30 @@ returnUnit { event: { dish: name }, model: diner } = case takenAt diner of
 
 -- | A line off the order, all its portions back in stock; the last line
 -- | removes the order.
-removeDish :: { event :: TableLine, model :: Diner } -> Diner
-removeDish { event: { dish: name }, model: diner } = case takenAt diner of
+removeDish :: OnLine -> Aff Taken
+removeDish picked = pure $ ."Zamówienie zmienione" $ case takenAt diner of
   Just order -> diner
     { dishes = map (\d -> if d.name == name then withPortions (_ + ordered order) d else d) diner.dishes
     , orders = mapMaybe (\o -> if o.number == order.number then without o else Just o) diner.orders
     }
   Nothing -> diner
   where
+  diner = known picked
+  name = picked.line.dish
   ordered order = maybe 0 _.quantity (find (\l -> l.dish == name) order.lines)
   without o = case filter (\l -> l.dish /= name) o.lines of
     [] -> Nothing
     lines -> Just o { lines = lines }
 
--- | Places the order being taken with the kitchen.
-placeOrder :: Diner -> Aff [ "Zamówienie złożone" :: { number :: Int } ]
-placeOrder diner = do
+-- | Places the order being taken with the kitchen: once the service has
+-- | taken it, it is cooking, placed at the time it was sent.
+placeOrder :: { | DinerRow ( time :: Clock ) } -> Aff Taken
+placeOrder sent = do
   number <- Service.taken (maybe 0 _.number (takenAt diner))
-  pure (."Zamówienie złożone" { number })
-
--- | A placed order goes to the kitchen, placed at the time it lands there.
-sendToKitchen :: { event :: { number :: Int, time :: Clock }, model :: Diner } -> Diner
-sendToKitchen { event: { number, time }, model } = advanced number cooked model
+  pure (."Zamówienie złożone" (advanced number cooked diner))
   where
-  cooked = on (Proxy @"taking") (\_ -> Just (.cooking { placed: momentAt time model })) (default Nothing)
+  diner = known sent
+  cooked = on (Proxy @"taking") (\_ -> Just (.cooking { placed: momentAt sent.time diner })) (default Nothing)
 
 -- | Whether the kitchen has anything to cook.
 kitchenState :: Diner -> [ busy :: {}, cleared :: {} ]
@@ -632,20 +655,22 @@ itemLine :: Line -> String
 itemLine { dish, quantity } = show quantity <> " × " <> dish
 
 -- | A dish of an order plated.
-plateDish :: { event :: { event :: String, model :: Ticket }, model :: Diner } -> Diner
-plateDish { event: { event: dish, model: { number } }, model: diner } = diner
+plateDish :: { | DinerRow ( ticket :: { | TicketRow ( line :: Line ) } ) } -> Aff Cooked
+plateDish picked = pure $ ."Danie na talerzu" $ diner
   { orders = map (\o -> if o.number == number then o { lines = map plated o.lines } else o) diner.orders }
   where
+  diner = known picked
+  { number, line: { dish } } = picked.ticket
   plated l = if l.dish == dish then l { state = .plated {} } else l
 
 -- | The question asked before an order is passed on as ready.
-readyLine :: Ticket -> String
-readyLine { number, table } = "Przekazać zamówienie #" <> show number <> " dla stolika " <> show table <> " na wydawkę?"
+readyLine :: OnTicket -> String
+readyLine { ticket: { number, table } } = "Przekazać zamówienie #" <> show number <> " dla stolika " <> show table <> " na wydawkę?"
 
 -- | A cooking order goes to the pass; an order at any other stage stays as
 -- | it is.
-markReady :: { event :: Ticket, model :: Diner } -> Diner
-markReady { event: { number }, model } = advanced number ready model
+markReady :: OnTicket -> Aff Cooked
+markReady picked = pure $ ."Zamówienie na wydawce" $ advanced picked.ticket.number ready (known picked)
   where
   ready = on (Proxy @"cooking") (\{ placed } -> Just (.ready { placed })) (default Nothing)
 
@@ -678,15 +703,16 @@ billTotalLine :: Bill -> String
 billTotalLine { total } = money total
 
 -- | The question asked before a bill is taken as paid.
-paymentLine :: Bill -> String
-paymentLine { number, table, total } =
+paymentLine :: OnBill -> String
+paymentLine { bill: { number, table, total } } =
   "Przyjąć " <> money total <> " za zamówienie #" <> show number <> " ze stolika " <> show table <> "?"
 
 -- | An order at the pass paid for its bill's total; an order at any other
 -- | stage stays as it is.
-settle :: { event :: Bill, model :: Diner } -> Diner
-settle { event: { number, total }, model } = advanced number paid model
+settle :: OnBill -> Aff [ "Rachunek zapłacony" :: Diner ]
+settle picked = pure $ ."Rachunek zapłacony" $ advanced number paid (known picked)
   where
+  { number, total } = picked.bill
   paid = on (Proxy @"ready") (\{ placed } -> Just (.paid { placed, total })) (default Nothing)
 
 -- | Whether anything has been sold yet.

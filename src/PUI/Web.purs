@@ -25,7 +25,7 @@
 -- |   `timestamped` (the wall clock) and `timed` (the time run since the
 -- |   page opened, to measure with); and the event that carries one as
 -- |   it leaves (`PUI.stamping`): `geolocating`, `timestamping`,
--- |   `timing`, and the edit, `timingEdits`;
+-- |   `timing`;
 -- | - **oculars that watch the DOM** — `separating`, a rule shown only
 -- |   between things, and `revealing`, a scroller that shows what it was
 -- |   last given;
@@ -119,7 +119,6 @@ module PUI.Web
   , timestamping
   , timed
   , timing
-  , timingEdits
   , colorScheme
   , onFilePicked
   , module Panes
@@ -162,11 +161,12 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Interacting, Gesture(..), cue, reading, recordToRecordLeaf, stamping, stampingEdits, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (class Interacting, Gesture(..), cue, reading, recordToRecordLeaf, stamping, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
 import Record as Record
+import Record.Unsafe (unsafeSet)
 
 foreign import data Node :: Type
 
@@ -649,15 +649,15 @@ textAt :: forall @l b r. IsSymbol l => Cons l String b r => PUI Web { | r } { | 
 textAt = text (Record.get (Proxy @l))
 
 -- | `text`'s status sibling, vocabulary-internal: a status face renders its
--- | caption — the case label verbatim, reading nothing of the payload — on
+-- | line — the case label verbatim, or a line of the payload — on
 -- | every occurrence, adopted as its case by `atCase @l`; nothing shows
 -- | before the first occurrence. Unlike the display it renders with, it
 -- | **releases nothing**: the `+→×` merge forwards every release as the
 -- | whole shared row, so the leaf's echo is swallowed here and the output
 -- | is typed at every row, as the silent component's is.
-statusText :: forall a r. String -> PUI Web a { | r }
-statusText caption = PUI do
-  let PUI leaf = textLeaf (const caption)
+statusText :: forall a r. (a -> String) -> PUI Web a { | r }
+statusText line = PUI do
+  let PUI leaf = textLeaf line
   reg <- leaf
   pure \_ -> reg \_ -> pure (pure unit)
 
@@ -789,35 +789,39 @@ attrAt name = attrWith name (Record.get (Proxy @l))
 -- | inside an `<svg>` those are its drawing coordinates, so a click and the
 -- | shapes are in the same units whatever size the drawing is on screen.
 -- | The canvas gesture, where the place clicked *is* the interaction:
--- | `svg >>> "viewBox" := "0 0 500 300" $ onClickedXY @"picked" $ …`. An event
--- | source: the point leaves as an occurrence of case `l`. The primary button
--- | only; a right click is `onContextMenuXY`'s.
-onClickedXY :: forall @l r a v. IsSymbol l => Cons l { x :: Number, y :: Number } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
-onClickedXY = pointedAt @l "pointerdown"
+-- | `svg >>> "viewBox" := "0 0 500 300" $ onClickedXY @"Canvas clicked"
+-- | @"at" $ …`. An event source: case `l` leaves carrying the row the
+-- | container was shown with the point under field `p`, as a stamped
+-- | button carries its time. The primary button only; a right click is
+-- | `onContextMenuXY`'s.
+onClickedXY :: forall @l @p r rp a v. IsSymbol l => IsSymbol p => Cons p { x :: Number, y :: Number } r rp => Cons l { | rp } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
+onClickedXY = pointedAt @l @p "pointerdown"
 
 -- | `onClickedXY`'s sibling for the pointer **moving** over the container:
 -- | every move leaves as case `l` with the point under the pointer, and so
 -- | does the point where it leaves — the hover gesture, what lies under the
 -- | pointer *is* the interaction (circle-drawer's nearest circle). Merged
 -- | beside the other sources of one container, `onHoveredXY @"Canvas
--- | hovered" identity` when it has no content of its own.
-onHoveredXY :: forall @l r a v. IsSymbol l => Cons l { x :: Number, y :: Number } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
-onHoveredXY = pointedAt @l "pointermove"
+-- | hovered" @"at" identity` when it has no content of its own.
+onHoveredXY :: forall @l @p r rp a v. IsSymbol l => IsSymbol p => Cons p { x :: Number, y :: Number } r rp => Cons l { | rp } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
+onHoveredXY = pointedAt @l @p "pointermove"
 
 -- | `onClickedXY`'s sibling for the **context-menu** gesture — a right
 -- | click, a long press — the point leaving as case `l` and the browser's
 -- | own menu kept away, so the app's popup takes its place.
-onContextMenuXY :: forall @l r a v. IsSymbol l => Cons l { x :: Number, y :: Number } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
-onContextMenuXY = pointedAt @l "contextmenu"
+onContextMenuXY :: forall @l @p r rp a v. IsSymbol l => IsSymbol p => Cons p { x :: Number, y :: Number } r rp => Cons l { | rp } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
+onContextMenuXY = pointedAt @l @p "contextmenu"
 
-pointedAt :: forall @l r a v. IsSymbol l => Cons l { x :: Number, y :: Number } () v => String -> PUI Web { | r } a -> PUI Web { | r } [ | v ]
+pointedAt :: forall @l @p r rp a v. IsSymbol l => IsSymbol p => Cons p { x :: Number, y :: Number } r rp => Cons l { | rp } () v => String -> PUI Web { | r } a -> PUI Web { | r } [ | v ]
 pointedAt eventType (PUI content) = PUI do
   reg <- content
   node <- gets _.parent
   pure \prop -> do
+    shownRef <- Ref.new Nothing
     leg <- reg \_ -> pure (pure unit)
-    onPointerXY eventType node \x y -> void $ prop (inj (Proxy @l) { x, y })
-    pure leg
+    onPointerXY eventType node \x y -> Ref.read shownRef >>= traverse_ \r ->
+      prop (inj (Proxy @l) (unsafeSet (reflectSymbol (Proxy @p)) { x, y } r :: { | rp }))
+    pure \r -> Ref.write (Just r) shownRef *> leg r
 
 -- | Build a UI component per element from a function — for a list whose elements
 -- | differ in *shape*, not just in value: the blocks of a rendered markdown
@@ -1058,10 +1062,10 @@ timed period = reading @l timeRun (everyMs period.ms)
 
 -- | An emitter whose event **carries the time it left at**: the wall
 -- | clock is read as the event leaves and joins its payload under field
--- | `l` — `button @"Punch in" # timestamping @"time"`, folded by `foldInto
--- | @"Punch in" punchIn`, `punchIn :: { event :: { time :: … | r }, model
--- | :: Shift } -> Shift`. The fold stays a function of the event and the
--- | model; no timer runs. Takes an emitter closed to one case, whose
+-- | `l` — `button @"Punch in" # timestamping @"time"`, handled by
+-- | `action @"Punch in" punchIn`, `punchIn :: Clocked -> Aff [ "Punched in" :: Shift ]`, `Clocked` the
+-- | shift with the time beside it. The handler stays a function of its
+-- | payload; no timer runs. Takes an emitter closed to one case, whose
 -- | payload is a record without field `l`.
 timestamping
   :: forall @l c a b v w i
@@ -1078,7 +1082,7 @@ timestamping = stamping @l @c localTime unwatched
 
 -- | An emitter whose event **carries the time run** when it left:
 -- | `timestamping` with `timed`'s clock — `button' @"Lap" { icon: "flag" }
--- | # timing @"time"`, folded by `foldInto @"Lap" recordLap` (stopwatch).
+-- | # timing @"time"`, handled by `action @"Lap" recordLap` (stopwatch).
 timing
   :: forall @l c a b v w i
    . IsSymbol l
@@ -1091,25 +1095,6 @@ timing
   => PUI Web i [ | v ]
   -> PUI Web i [ | w ]
 timing = stamping @l @c timeRun unwatched
-
--- | An editor whose **edit carries the time run** when it left: field
--- | `l` of the row an edit releases is the time of that edit —
--- | `sliderLive @"Duration" # timingEdits @"changed"` (timer), `changed
--- | :: { ms :: Number }` a field of the model: the moment of its last
--- | edit, which is a fact the model keeps, where the current time is
--- | none. What follows from an edit made then is the line's `# settled`,
--- | a function of the row. Laws: **a feed is answered as fed** — the
--- | editor's answer to a feed leaves with the `l` it was fed, so a turn of
--- | the knot stamps nothing; **an edit is stamped** — a release outside a
--- | feed leaves with `l` read as it leaves. The editor answers within its
--- | feed, as every leaf does (`unanswering`'s precondition).
-timingEdits
-  :: forall @l a r
-   . IsSymbol l
-  => Cons l { ms :: Number } a r
-  => PUI Web { | r } { | r }
-  -> PUI Web { | r } { | r }
-timingEdits = stampingEdits @l timeRun unwatched
 
 unwatched :: Effect Unit -> Effect (Effect Unit)
 unwatched _ = pure (pure unit)
@@ -1136,9 +1121,9 @@ pageShown = cue pageShownWatch
 -- | `pageShown` misses between two windows both in view. Law: **one per
 -- | gain** — none while the window keeps the focus, none at registration
 -- | even when it has it. The focus arrives before the click that brought
--- | it: what the cue starts runs first, and a load it starts lands after
+-- | it: what the cue starts runs first, and an action it starts lands after
 -- | that click, over what the click did — the cue for what only reads,
--- | `pageShown` for a load that lands on an edited model.
+-- | `pageShown` for an action that lands on an edited model.
 windowFocused :: PUI Web [] {}
 windowFocused = cue windowFocusWatch
 

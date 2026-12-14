@@ -2,12 +2,12 @@ module ShoppingCart.MDC2 (shoppingCart) where
 
 import Prelude ((#), ($), Unit)
 
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
 import Effect (Effect)
-import PUI (closed, fold, foldInto, gatheredOf, looped, stepped, with)
+import PUI (action, capture, closed, gatheredOf, looped, stepped, with)
 import PUI.Web (text, textAt)
-import PUI.Web.MDC2 (body, body1, button, columnHeader, dataCell, dataRow, dataTable, iconButton, listOf)
+import PUI.Web.MDC2 (body, body1, button, columnHeader, dataCell, dataRow, dataTable, iconButton, indeterminateLinearProgress, listOf)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import ShoppingCart (addUnit, cartLines, lineTotalLine, morningShelf, quantityLine, removeUnit, returnEverything, shelf, shelfLine, totalLine)
 
@@ -16,8 +16,8 @@ shoppingCart =
   body $ Semigroupoid.do
     body1 $ text totalLine
     ( Semigroupoid.do
-      RecordToVariant.do
-        listOf @"Unit added" @"name" shelf $ text shelfLine
+      Interaction.do
+        listOf @"Unit added" @"name" @"added" shelf $ text shelfLine
         dataTable "Cart"
           ( Semigroupoid.do
             columnHeader "Product"
@@ -28,10 +28,11 @@ shoppingCart =
             dataCell $ textAt @"product"
             dataCell $ text quantityLine
             dataCell $ text lineTotalLine
-            dataCell $ iconButton @"Unit removed" "remove" ) # gatheredOf @"product" cartLines )
+            dataCell $ iconButton @"Unit removed" "remove" ) # gatheredOf @"product" @"removed" cartLines )
         button @"Empty cart"
-      VariantToRecord.do
-        foldInto @"Unit added" addUnit
-        foldInto @"Unit removed" removeUnit
-        fold @"Empty cart" returnEverything ) # stepped
+      Transaction.do
+        indeterminateLinearProgress # action @"Unit added" addUnit
+        indeterminateLinearProgress # action @"Unit removed" removeUnit
+        indeterminateLinearProgress # action @"Empty cart" returnEverything
+      capture @"Cart changed" ) # stepped
   # looped # with morningShelf # closed

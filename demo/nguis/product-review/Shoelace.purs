@@ -1,11 +1,11 @@
 module ProductReview.Shoelace (productReview) where
 
-import Prelude (($), (#), Unit)
+import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import ProductReview (freshImpression, previewLine, submitReview)
-import PUI (action, captured, closed, looped, stepped, with)
+import PUI (action, closed, looped, stepped, with)
 import PUI.Web (text)
 import PUI.Web.HTML (p)
 import PUI.Web.Shoelace (body, button, card, divider, indeterminateLinearProgress, option, rating, select, textArea, textField, toast, toggleSwitch)
@@ -27,5 +27,5 @@ productReview =
     ( Semigroupoid.do
       button @"Submit review"
       indeterminateLinearProgress # action @"Submit review" submitReview
-      toast @"Review submitted" captured ) # stepped
+      toast @"Review submitted" ) # stepped
   # looped # with freshImpression # closed

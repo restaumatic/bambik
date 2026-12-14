@@ -2,16 +2,17 @@ module TicTacToe.MDC3 (ticTacToe) where
 
 import Prelude ((#), ($), (<>), (>>>), Unit)
 
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (closed, foldInto, gatheredOf, looped, reset, stepped, with)
+import PUI (action, capture, closed, gatheredOf, looped, stepped, with)
 import PUI.Web (attrWith, inCase, staticText, text, (:=))
 import PUI.Web.HTML (div)
-import PUI.Web.MDC3 (body, button', headlineSmall, tile)
+import PUI.Web.MDC3 (body, button', headlineSmall, indeterminateLinearProgress, tile)
 import QualifiedDo.Semigroupoid as Semigroupoid
-import TicTacToe (cellMark, cells, claimCell, gameOutcome, openingPosition, toMoveLine, wonLine)
+import TicTacToe (cellMark, cells, claimCell, gameOutcome, openingPosition, startOver, toMoveLine, wonLine)
 
 ticTacToe :: Effect Unit
 ticTacToe =
@@ -20,13 +21,16 @@ ticTacToe =
     ( headlineSmall $ staticText "Draw" ) # inCase @"drawn" gameOutcome
     ( headlineSmall $ text toMoveLine ) # inCase @"toMove" gameOutcome
     ( Semigroupoid.do
-      RecordToVariant.do
+      Interaction.do
         div >>> "style" := "display: grid; grid-template-columns: repeat(3, 72px); gap: 4px; width: max-content; margin-bottom: 10px;" $
-          ( tile @"Cell claimed" @"key" $ text cellMark ) # attrWith "style" cellFace # gatheredOf @"key" cells
+          ( tile @"Cell claimed" $ text cellMark ) # attrWith "style" cellFace # gatheredOf @"key" @"claimed" cells
         button' @"New game" { icon: "replay" }
-      VariantToRecord.do
-        foldInto @"Cell claimed" claimCell
-        reset @"New game" openingPosition ) # stepped
+      Transaction.do
+        indeterminateLinearProgress # action @"Cell claimed" claimCell
+        indeterminateLinearProgress # action @"New game" startOver
+      Conclusion.do
+        capture @"Move played"
+        capture @"Game restarted" ) # stepped
   # looped # with openingPosition # closed
 
 cellFace

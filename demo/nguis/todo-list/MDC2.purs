@@ -4,10 +4,10 @@ import Prelude ((#), ($), (>>>), Unit)
 
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import PUI (actedWithin, closed, fold, looped, stepped, with)
+import PUI (actedWithin, action, capture, closed, looped, stepped, with)
 import PUI.Web (clWhen, text, textAt)
 import PUI.Web.HTML (span)
-import PUI.Web.MDC2 (body, button, caption, filledTextField', iconToggle, list, listItem, segment, segmentedButton)
+import PUI.Web.MDC2 (body, button, caption, filledTextField', iconToggle, indeterminateLinearProgress, list, listItem, segment, segmentedButton)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import TodoList (addTodo, clearCompleted, isCompleted, itemsLeftLine, visibleEntries, weekendChores)
 
@@ -17,7 +17,8 @@ todoList =
     filledTextField' @"Todo" { hint: "What needs to be done?" }
     ( Semigroupoid.do
       button @"Add"
-      fold @"Add" addTodo ) # stepped
+      indeterminateLinearProgress # action @"Add" addTodo
+      capture @"Todo added" ) # stepped
     segmentedButton @"Visibility" $ VariantToVariant.do
       segment @"All"
       segment @"Active"
@@ -29,5 +30,6 @@ todoList =
         span >>> clWhen isCompleted "todo-done" $ textAt @"title" ) # actedWithin @"id" @"todos" visibleEntries
     ( Semigroupoid.do
       button @"Clear completed"
-      fold @"Clear completed" clearCompleted ) # stepped
+      indeterminateLinearProgress # action @"Clear completed" clearCompleted
+      capture @"Completed cleared" ) # stepped
   # looped # with weekendChores # closed

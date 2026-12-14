@@ -29,16 +29,18 @@ arbitrary profunctor `p`:
   function over `Category`. Their sides are classes of
   row constraints — owned sides disjoint at compile time
   (`DisjointLabels`), with runtime evidence only where the merge reads
-  labels.
-- **Two blocks that ask for more than their merge**: `ownedCases`, the
-  `× → +` merge with its cases owned, and `copaired`, the `+ → +` merge at
-  a one-case variant, which `+ → ×` blocks use since a loop's folds share
-  their output.
+  labels. Each merge has one shared side and one owned side, decided by
+  its input: a record input is shared and what is given from it owned
+  (`× → ×`, `× → +`); a variant input is owned and what is given from
+  it shared (`+ → +`, `+ → ×`).
+- **Every block is its shape's merge.** One stricter merge stands
+  beside them, binding no block: `summed`, the `+ → +` merge with its
+  outputs owned too.
 - **The words at one label**: the strengths `focusField` and `focusCase`
   (the field lens and the case prism, written over the diagonal merges, so
   a carrier needs neither `Strong` nor `Choice`), their halves
   `atField`/`toField`/`atCase`/`toCase`, the retention `joined` and the unit
-  `unshown` of the two mixed shapes, and `settled`.
+  `unshown` of the two mixed shapes.
 
 The same four shapes over a runtime key — the keyed square, one `μ` past the
 rows — are a sibling root, [`extras/keyed-profunctor`](../keyed-profunctor/README.md),
@@ -51,11 +53,12 @@ checks the merge laws over every event script to a bound, without a DOM.
 
 | Module | Holds |
 |---|---|
-| `Data.Profunctor.Row` | the algebra: the four merge classes, the constraint vocabulary of their sides (`JoinedCases` and its label list `+` among it, `exactRow`), and every word — `focusField`/`focusCase`, the halves `atField`/`toField`/`atCase`/`toCase`, `ownedCases`, `copaired`, `joined`, `unshown`, `settled` |
+| `Data.Profunctor.Row` | the algebra: the four merge classes, the constraint vocabulary of their sides (`JoinedCases` and its label list `+` among it, `exactRow`), and every word — `focusField`/`focusCase`, the halves `atField`/`toField`/`atCase`/`toCase`, `summed`, `joined`, `unshown` |
 | `Data.Profunctor.Row.RecordToRecord` | the `× → ×` shape's reading and its block form, `RecordToRecord.do` |
 | `Data.Profunctor.Row.VariantToVariant` | the `+ → +` shape's reading and its block form |
-| `Data.Profunctor.Row.RecordToVariant` | the `× → +` shape's reading and its block form, over `ownedCases` |
-| `Data.Profunctor.Row.VariantToRecord` | the `+ → ×` shape's reading and its block form, over `copaired` |
+| `Data.Profunctor.Row.RecordToVariant` | the `× → +` shape's reading and its block form |
+| `Data.Profunctor.Row.VariantToRecord` | the `+ → ×` shape's reading and its block form |
+| `Data.Profunctor.Row.Transaction` | the `+ → +` block of handlers, `VariantToVariant.do` under the name of its place on an event path |
 
 ## What extraction would take
 

@@ -55,11 +55,13 @@ usualOrder =
   , "Loyalty member": .guest {}
   }
 
-theUsual :: Order -> Order
-theUsual order = order { "Drink" = ."Cappuccino" {}, "Size" = ."Medium" {}, "Milk" = ."Whole milk" {}, "Roast" = ."Medium" {}, "Sugar" = sugars 1.0, "Extra shot" = false, "Decaf" = false }
+type Done = [ "Order preset" :: Order, "Order placed" :: Order ]
 
-plainEspresso :: Order -> Order
-plainEspresso order = order { "Drink" = ."Espresso" {}, "Size" = ."Small" {}, "Milk" = ."No milk" {}, "Sugar" = sugars 0.0, "Extra shot" = false, "Decaf" = false }
+theUsual :: Order -> Aff Done
+theUsual order = pure $ ."Order preset" $ order { "Drink" = ."Cappuccino" {}, "Size" = ."Medium" {}, "Milk" = ."Whole milk" {}, "Roast" = ."Medium" {}, "Sugar" = sugars 1.0, "Extra shot" = false, "Decaf" = false }
+
+plainEspresso :: Order -> Aff Done
+plainEspresso order = pure $ ."Order preset" $ order { "Drink" = ."Espresso" {}, "Size" = ."Small" {}, "Milk" = ."No milk" {}, "Sugar" = sugars 0.0, "Extra shot" = false, "Decaf" = false }
 
 cupLine :: Order -> String
 cupLine order =
@@ -115,7 +117,7 @@ noSugar = 0.0
 maxSugar :: Number
 maxSugar = 4.0
 
-placeOrder :: Order -> Aff [ "Order placed" :: {} ]
+placeOrder :: Order -> Aff Done
 placeOrder _ = do
   delay (Milliseconds 800.0)
-  pure $ ."Order placed" {}
+  pure $ ."Order placed" usualOrder

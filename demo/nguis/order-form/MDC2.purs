@@ -1,13 +1,14 @@
 module OrderForm.MDC2 (orderForm) where
 
-import Prelude ((#), ($), Unit)
+import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import OrderForm (distanceLine, estimateDistance, fulfillmentMode, loadOrder, orderLine, payingLine, printReceipt, setDistance, staleDistanceForgotten, submitOrder, summaryLine)
-import PUI (acknowledged, action, captured, closed, foldInto, kept, landed, load, looped, settled, stepped)
+import OrderForm (distanceLine, estimateDistance, fulfillmentMode, loadOrder, orderLine, payingLine, printReceipt, staleDistanceForgotten, submitOrder, summaryLine)
+import PUI (acknowledged, action, capture, closed, edits, feeds, looped, stepped)
 import PUI.Web (inCaseAt, provided, staticText, text)
 import PUI.Web.MDC2 (body, body1, button', card, filledTextArea, filledTextField, group, headline6, indeterminateLinearProgress, modal, segment, segmentedButton, snackbar, tab, tabBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -16,8 +17,9 @@ orderForm :: Effect Unit
 orderForm =
   body $ Semigroupoid.do
     ( Semigroupoid.do
-      indeterminateLinearProgress # load loadOrder
-      snackbar @"Order loaded" captured ) # landed
+      feeds @"Form opened"
+      indeterminateLinearProgress # action @"Form opened" loadOrder
+      snackbar @"Order loaded" )
     ( Semigroupoid.do
       headline6 $ text orderLine
       group @"Identifier" $ Semigroupoid.do
@@ -34,7 +36,10 @@ orderForm =
         filledTextField @"Table" # inCaseAt @"Dine in" @"Mode"
         filledTextField @"Time" # inCaseAt @"Takeaway" @"Mode"
         ( Semigroupoid.do
-          filledTextField @"Address" # settled staleDistanceForgotten
+          ( Semigroupoid.do
+            filledTextField @"Address" # edits @"Address edited"
+            indeterminateLinearProgress # action @"Address edited" staleDistanceForgotten
+            capture @"Distance forgotten" ) # stepped
           ( body1 $ text distanceLine ) # inCaseAt @"estimated" @"distance" ) # inCaseAt @"Delivery" @"Mode"
       group @"Payment" $ Semigroupoid.do
         filledTextField @"Total"
@@ -46,18 +51,16 @@ orderForm =
       group @"Kitchen" $ filledTextArea @"Remarks" { columns: 80, rows: 3 }
       card $ body1 $ text summaryLine
       ( Semigroupoid.do
-        RecordToVariant.do
+        Interaction.do
           button' @"Estimate distance" { icon: "near_me" } # provided @"Delivery" fulfillmentMode
           button' @"Submit order" { icon: "save" }
           button' @"Receipt" { icon: "file" }
-        VariantToRecord.do
-          Semigroupoid.do
-            indeterminateLinearProgress # action @"Estimate distance" estimateDistance
-            foldInto @"Distance estimated" setDistance
-          Semigroupoid.do
-            indeterminateLinearProgress # action @"Submit order" submitOrder
-            ( modal @"Total missing" $ body1 $ staticText "Enter the order's total before submitting it." ) # acknowledged
-            snackbar @"Order submitted" kept
-          Semigroupoid.do
-            indeterminateLinearProgress # action @"Receipt" printReceipt
-            snackbar @"Receipt printed" kept ) # stepped ) # looped # closed
+        Transaction.do
+          indeterminateLinearProgress # action @"Estimate distance" estimateDistance
+          indeterminateLinearProgress # action @"Submit order" submitOrder
+          indeterminateLinearProgress # action @"Receipt" printReceipt
+        ( modal @"Total missing" $ body1 $ staticText "Enter the order's total before submitting it." ) # acknowledged
+        Conclusion.do
+          capture @"Distance estimated"
+          snackbar @"Order submitted"
+          snackbar @"Receipt printed" ) # stepped ) # looped # closed

@@ -1,7 +1,6 @@
 module LawBench
   ( Bench
   , bench
-  , benchStep
   , runBench
   ) where
 
@@ -24,14 +23,7 @@ foreign import section :: String -> Effect Node
 foreign import register :: String -> String -> Array Emitted -> Array (Effect Unit) -> Effect (Emitted -> Effect Unit)
 
 bench :: forall i o. String -> String -> Array i -> PUI Web i o -> Bench
-bench = benchWith identity
-
--- A `+→×` leaf releases a step; the bench lands it on the empty row.
-benchStep :: forall i o. String -> String -> Array i -> PUI Web i ({} -> o) -> Bench
-benchStep = benchWith (_ $ {})
-
-benchWith :: forall i o a. (o -> a) -> String -> String -> Array i -> PUI Web i o -> Bench
-benchWith landed name shape samples ui = Bench { name, mount }
+bench name shape samples ui = Bench { name, mount }
   where
   mount node = runDomInNode node (wire :: Web Unit)
   wire = do
@@ -39,7 +31,7 @@ benchWith landed name shape samples ui = Bench { name, mount }
     liftEffect do
       legRef <- Ref.new \_ -> pure (pure unit)
       emit <- register name shape (map unsafeCoerce samples) (samples <#> \i -> void $ Ref.read legRef >>= (_ $ i))
-      reg (\o -> emit (unsafeCoerce (landed o)) $> pure unit) >>= flip Ref.write legRef
+      reg (\o -> emit (unsafeCoerce o) $> pure unit) >>= flip Ref.write legRef
 
 runBench :: Array Bench -> Effect Unit
 runBench benches = for_ benches \(Bench { name, mount }) -> section name >>= mount

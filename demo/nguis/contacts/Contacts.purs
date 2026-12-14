@@ -1,6 +1,8 @@
 module Contacts (Contact, Directory, Entry, addContact, addressBook, entries, entryLine, isPicked, pick, pickedContact, removePicked, summaryLine) where
 
-import Prelude ((+), (/=), (<>), (==), map, max, show)
+import Prelude (pure, ($), (+), (/=), (<>), (==), map, max, show)
+
+import Effect.Aff (Aff)
 
 import Data.Array (filter, foldl, length, snoc)
 import Data.String (joinWith)
@@ -56,19 +58,24 @@ pickedContact { contacts, selected } = match
   , none: \_ -> []
   } selected
 
-pick :: { event :: Int, model :: Directory } -> Directory
-pick { event: id, model: directory } = directory { selected = .picked { id } }
+pick
+  :: { contacts :: Array Contact
+     , picked :: Entry
+     , selected :: [ none :: {}, picked :: { id :: Int } ]
+     }
+  -> Aff [ "Contact selected" :: Directory ]
+pick { picked: { id }, contacts } = pure $ ."Contact selected" $ { contacts, selected: .picked { id } }
 
-addContact :: Directory -> Directory
-addContact directory@{ contacts } = directory
+addContact :: Directory -> Aff [ "Contacts changed" :: Directory ]
+addContact directory@{ contacts } = pure $ ."Contacts changed" $ directory
   { contacts = snoc contacts { id, "Kind": ."Person" {}, "Name": "", "Phone": "", "Tax number": "" }
   , selected = .picked { id }
   }
   where
   id = foldl max 0 (map _.id contacts) + 1
 
-removePicked :: Directory -> Directory
-removePicked directory@{ contacts, selected } = match
+removePicked :: Directory -> Aff [ "Contacts changed" :: Directory ]
+removePicked directory@{ contacts, selected } = pure $ ."Contacts changed" $ match
   { picked: \{ id } -> directory { contacts = filter (\c -> c.id /= id) contacts, selected = .none {} }
   , none: \_ -> directory
   } selected

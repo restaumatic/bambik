@@ -1,6 +1,8 @@
 module PunchClock (Clocked, Entry, Punch, Shift, ShiftRow, Time, clockLine, clockPeriod, emptyShift, punchIn, punchLine, punches) where
 
-import Prelude ((*), (+), (-), (/), (<), (<>), (==), map, mod, show)
+import Prelude (pure, ($), (*), (+), (-), (/), (<), (<>), (==), map, mod, show)
+
+import Effect.Aff (Aff)
 
 import Data.Array (cons, length)
 import Data.String (trim)
@@ -23,12 +25,12 @@ clockPeriod = { ms: 1000.0 }
 emptyShift :: Shift
 emptyShift = { "Name": "", entries: [] }
 
-punchIn :: { event :: Clocked, model :: Shift } -> Shift
-punchIn { event: { time }, model } =
-  if name == "" then model
-  else model { "Name" = "", entries = cons { at: time, name, number: length model.entries + 1 } model.entries }
+punchIn :: Clocked -> Aff [ "Punched in" :: Shift ]
+punchIn { time, "Name": typed, entries } = pure $ ."Punched in" $
+  if name == "" then { "Name": typed, entries }
+  else { "Name": "", entries: cons { at: time, name, number: length entries + 1 } entries }
   where
-  name = trim model."Name"
+  name = trim typed
 
 punches :: Clocked -> Array Punch
 punches { entries, time } = map (\{ at, name, number } -> { ago: secondsBetween at time, at, name, number }) entries

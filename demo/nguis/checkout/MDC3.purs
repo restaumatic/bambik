@@ -6,9 +6,9 @@ import Checkout (cartLine, checkoutStage, freshOrder, orderPlaced, paymentLine, 
 import Checkout.StepperMDC3 (step, stepper)
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
-import PUI (closed, fold, looped, stepped, with)
+import PUI (action, capture, closed, looped, stepped, with)
 import PUI.Web (inCaseAt, provided, text)
-import PUI.Web.MDC3 (body, bodyMedium, button')
+import PUI.Web.MDC3 (body, bodyMedium, button', indeterminateLinearProgress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 checkout :: Effect Unit
@@ -24,6 +24,7 @@ checkout =
         step @"Payment" ) # inCaseAt @"pending" @"status"
     ( Semigroupoid.do
       button' @"Place order" { icon: "shopping_cart_checkout" } # provided @"paying" checkoutStage
-      fold @"Place order" orderPlaced ) # stepped
+      indeterminateLinearProgress # action @"Place order" orderPlaced
+      capture @"Order placed" ) # stepped
     ( bodyMedium $ text placedLine ) # inCaseAt @"placed" @"status"
   # looped # with freshOrder # closed

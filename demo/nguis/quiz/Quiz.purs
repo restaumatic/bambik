@@ -1,6 +1,8 @@
-module Quiz (QuizRun, answer, askedPrompt, choices, finalScoreLine, freshQuizRun, questionLine, quizPhase, quizProgress) where
+module Quiz (QuizRun, answer, askedPrompt, choices, finalScoreLine, freshQuizRun, questionLine, quizPhase, quizProgress, restartQuiz) where
 
-import Prelude (show, (+), (/), (<>), (==))
+import Prelude (pure, show, ($), (+), (/), (<>), (==))
+
+import Effect.Aff (Aff)
 
 import Data.Array (index, length, mapWithIndex)
 import Data.Int (toNumber)
@@ -26,10 +28,14 @@ questionCatalogue =
   , { prompt: "How many continents are there?", choices: [ "five", "six", "seven", "eight" ], answer: 2 }
   ]
 
-answer :: { event :: Int, model :: QuizRun } -> QuizRun
-answer { event: choice, model: run@{ question, correct } } = case index questionCatalogue question of
-  Just q -> run { question = question + 1, correct = correct + if choice == q.answer then 1 else 0 }
-  Nothing -> run
+type Done = [ "Answer recorded" :: QuizRun, "Quiz restarted" :: QuizRun ]
+
+answer
+  :: { answered :: { choice :: String, key :: Int }, correct :: Int, question :: Int }
+  -> Aff Done
+answer { answered: { key: choice }, question, correct } = pure $ ."Answer recorded" $ case index questionCatalogue question of
+  Just q -> { question: question + 1, correct: correct + if choice == q.answer then 1 else 0 }
+  Nothing -> { question, correct }
 
 quizPhase :: QuizRun -> [ asking :: {}, finished :: {} ]
 quizPhase { question } = case index questionCatalogue question of
@@ -44,3 +50,6 @@ choices { question } = maybe [] (\q -> mapWithIndex (\i choice -> { key: i, choi
 
 finalScoreLine :: QuizRun -> String
 finalScoreLine { correct } = "Final score: " <> show correct <> " / " <> show (length questionCatalogue)
+
+restartQuiz :: QuizRun -> Aff Done
+restartQuiz _ = pure $ ."Quiz restarted" freshQuizRun

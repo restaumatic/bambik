@@ -1,14 +1,21 @@
-module CircleDrawer (Canvas, Circle, adjustDiameter, canvasCircles, circleFill, clickCanvas, closeAdjustment, emptyCanvas, hover, menuPlacement, openMenu, redo, resizeSelected, selectedCircleLine, undo) where
+module CircleDrawer (Canvas, CanvasRow, Circle, Pointed, adjustDiameter, canvasCircles, circleFill, clickCanvas, closeAdjustment, emptyCanvas, hover, menuPlacement, openMenu, redo, resizeSelected, selectedCircleLine, undo) where
 
-import Prelude (show, (*), (+), (-), (/), (/=), (<), (<$>), (<=), (<>), (==))
+import Prelude (pure, show, ($), (*), (+), (-), (/), (/=), (<), (<$>), (<=), (<>), (==))
+
+import Effect.Aff (Aff)
 
 import Data.Array (filter, head, index, length, mapWithIndex, snoc, sortWith, unsnoc, updateAt)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.Number (round, sqrt)
+import Data.Record.Known (known)
 import Data.Variant (match)
 
-type Canvas =
-  { "Diameter" ::
+type Canvas = { | CanvasRow () }
+
+type Pointed = { | CanvasRow ( at :: { x :: Number, y :: Number } ) }
+
+type CanvasRow r =
+  ( "Diameter" ::
     { current :: Number
     , max :: Number
     , min :: Number
@@ -20,7 +27,8 @@ type Canvas =
   , redoStack :: Array (Array Circle)
   , selected :: [ chosen :: { index :: Int }, none :: {} ]
   , undoStack :: Array (Array Circle)
-  }
+  | r
+  )
 
 type Circle = { r :: Number, x :: Number, y :: Number }
 
@@ -82,24 +90,39 @@ selectedCircleLine { circles, selected } = match
   , none: \_ -> "Adjust diameter"
   } selected
 
-hover :: { event :: { x :: Number, y :: Number }, model :: Canvas } -> Canvas
-hover { event: p, model: m@{ circles, mode } } = match
+type Done =
+  [ "Drawing changed" :: Canvas
+  , "Circle pointed" :: Canvas
+  , "Adjustment changed" :: Canvas
+  ]
+
+hover :: Pointed -> Aff Done
+hover pointed = pure $ ."Circle pointed" $ hoverAt pointed.at (known pointed)
+
+hoverAt :: { x :: Number, y :: Number } -> Canvas -> Canvas
+hoverAt p m@{ circles, mode } = match
   { drawing: \_ -> m { pointer = p, selected = maybe (.none {}) (\i -> .chosen { index: i }) (nearestUnder p circles) }
   , menu: \_ -> m
   , adjusting: \_ -> m
   } mode
 
-clickCanvas :: { event :: { x :: Number, y :: Number }, model :: Canvas } -> Canvas
-clickCanvas { event: p@{ x, y }, model: m@{ circles, mode } } = match
+clickCanvas :: Pointed -> Aff Done
+clickCanvas pointed = pure $ ."Drawing changed" $ clickAt pointed.at (known pointed)
+
+clickAt :: { x :: Number, y :: Number } -> Canvas -> Canvas
+clickAt p@{ x, y } m@{ circles, mode } = match
   { drawing: \_ ->
       if isJust (nearestUnder p circles) then m
       else (snapshot m) { circles = snoc circles { x: round x, y: round y, r: freshCircleRadius }, selected = .chosen { index: length circles } }
   , menu: \_ -> m { mode = .drawing {} }
-  , adjusting: \_ -> closeAdjustment m
+  , adjusting: \_ -> adjustmentClosed m
   } mode
 
-openMenu :: { event :: { x :: Number, y :: Number }, model :: Canvas } -> Canvas
-openMenu { event: p, model: m@{ circles, mode, selected } } = match
+openMenu :: Pointed -> Aff Done
+openMenu pointed = pure $ ."Adjustment changed" $ openMenuAt pointed.at (known pointed)
+
+openMenuAt :: { x :: Number, y :: Number } -> Canvas -> Canvas
+openMenuAt p m@{ circles, mode, selected } = match
   { drawing: \_ -> match
       { chosen: \{ index: i } -> case index circles i of
           Just c | dist c p <= c.r -> m { mode = .menu {}, pointer = p }
@@ -110,16 +133,19 @@ openMenu { event: p, model: m@{ circles, mode, selected } } = match
   , adjusting: \_ -> m
   } mode
 
-adjustDiameter :: Canvas -> Canvas
-adjustDiameter m@{ circles, selected, "Diameter": diameter } = match
+adjustDiameter :: Canvas -> Aff Done
+adjustDiameter m@{ circles, selected, "Diameter": diameter } = pure $ ."Adjustment changed" $ match
   { chosen: \{ index: i } -> case index circles i of
       Just c -> m { mode = .adjusting { before: circles }, "Diameter" = diameter { current = 2.0 * c.r } }
       Nothing -> m { mode = .drawing {} }
   , none: \_ -> m { mode = .drawing {} }
   } selected
 
-closeAdjustment :: Canvas -> Canvas
-closeAdjustment m@{ mode, circles, undoStack } = match
+closeAdjustment :: Canvas -> Aff Done
+closeAdjustment m = pure $ ."Adjustment changed" $ adjustmentClosed m
+
+adjustmentClosed :: Canvas -> Canvas
+adjustmentClosed m@{ mode, circles, undoStack } = match
   { adjusting: \{ before } ->
       if before == circles then m { mode = .drawing {} }
       else m { mode = .drawing {}, undoStack = snoc undoStack before, redoStack = [] }
@@ -127,8 +153,8 @@ closeAdjustment m@{ mode, circles, undoStack } = match
   , menu: \_ -> m { mode = .drawing {} }
   } mode
 
-resizeSelected :: Canvas -> Canvas
-resizeSelected m@{ "Diameter": diameter, circles, selected } = match
+resizeSelected :: Canvas -> Aff Done
+resizeSelected m@{ "Diameter": diameter, circles, selected } = pure $ ."Drawing changed" $ match
   { chosen: \{ index: i } -> case index circles i of
       Just c | c.r /= radius -> m { circles = fromMaybe circles (updateAt i (c { r = radius }) circles) }
       _ -> m
@@ -137,21 +163,21 @@ resizeSelected m@{ "Diameter": diameter, circles, selected } = match
   where
   radius = diameter.current / 2.0
 
-undo :: Canvas -> Canvas
-undo m = case unsnoc settled.undoStack of
+undo :: Canvas -> Aff Done
+undo m = pure $ ."Drawing changed" $ case unsnoc settled.undoStack of
   Just { init: rest, last: prev } ->
     settled { circles = prev, undoStack = rest, redoStack = snoc settled.redoStack settled.circles, selected = .none {} }
   Nothing -> settled
   where
-  settled = closeAdjustment m
+  settled = adjustmentClosed m
 
-redo :: Canvas -> Canvas
-redo m = case unsnoc settled.redoStack of
+redo :: Canvas -> Aff Done
+redo m = pure $ ."Drawing changed" $ case unsnoc settled.redoStack of
   Just { init: rest, last: next } ->
     settled { circles = next, redoStack = rest, undoStack = snoc settled.undoStack settled.circles, selected = .none {} }
   Nothing -> settled
   where
-  settled = closeAdjustment m
+  settled = adjustmentClosed m
 
 snapshot :: Canvas -> Canvas
 snapshot m@{ circles, undoStack } = m { undoStack = snoc undoStack circles, redoStack = [] }

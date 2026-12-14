@@ -1,6 +1,8 @@
-module TicTacToe (Board, Cell, Game, Mark, cellMark, cells, claimCell, gameOutcome, openingPosition, toMoveLine, wonLine) where
+module TicTacToe (Board, Cell, Game, Mark, cellMark, cells, claimCell, gameOutcome, openingPosition, startOver, toMoveLine, wonLine) where
 
-import Prelude ((&&), (/=), (<#>), (<>), (==), bind, mod, not, otherwise)
+import Prelude (pure, ($), (&&), (/=), (<#>), (<>), (==), bind, mod, not, otherwise)
+
+import Effect.Aff (Aff)
 
 import Data.Array (catMaybes, elem, filter, findMap, index, length, range, updateAt)
 import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
@@ -38,11 +40,13 @@ cellMark { mark } = markText mark
 markText :: Mark -> String
 markText = match { x: \_ -> "X", o: \_ -> "O", free: \_ -> "" }
 
-claimCell :: { event :: Int, model :: Game } -> Game
-claimCell { event: i, model: game@{ board } }
-  | index board i == Just (.free {}) && isNothing (winningLine board) =
-    game { board = fromMaybe board (updateAt i (playerToMove board) board) }
-  | otherwise = game
+type Done = [ "Move played" :: Game, "Game restarted" :: Game ]
+
+claimCell :: { board :: Board, claimed :: Cell } -> Aff Done
+claimCell { claimed: { key: i, mark }, board }
+  | mark == .free {} && isNothing (winningLine board) = pure $ ."Move played" $
+    { board: fromMaybe board (updateAt i (playerToMove board) board) }
+  | otherwise = pure $ ."Move played" $ { board }
 
 playerToMove :: Board -> Mark
 playerToMove board = if length (filter (_ == .free {}) board) `mod` 2 == 1 then .x {} else .o {}
@@ -81,3 +85,5 @@ wonLine { board } = maybe "" (\mark -> markText mark <> " wins") (winner board)
 toMoveLine :: Game -> String
 toMoveLine { board } = markText (playerToMove board) <> " to move"
 
+startOver :: Game -> Aff Done
+startOver _ = pure $ ."Game restarted" openingPosition

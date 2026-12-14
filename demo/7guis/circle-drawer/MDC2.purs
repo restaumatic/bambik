@@ -3,44 +3,50 @@ module CircleDrawer.MDC2 (circleDrawer) where
 import Prelude ((#), ($), (>>>), Unit, identity)
 
 import CircleDrawer (adjustDiameter, canvasCircles, circleFill, clickCanvas, closeAdjustment, emptyCanvas, hover, menuPlacement, openMenu, redo, resizeSelected, selectedCircleLine, undo)
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Effect (Effect)
-import PUI (actedOf, closed, fold, foldInto, looped, settled, stepped, with)
-import PUI.Web (attrAt, attrWith, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, providedAt, text, (:=))
+import PUI (actedOf, action, capture, closed, edits, looped, stepped, with)
+import PUI.Web (attrAt, attrWith, onClickedXY, onContextMenuXY, onHoveredXY, providedAt, text, (:=))
 import PUI.Web.HTML (div)
-import PUI.Web.MDC2 (body, button', card, cardActions, sliderLive, subtitle1, textButton)
+import PUI.Web.MDC2 (body, button', card, cardActions, indeterminateLinearProgress, sliderLive, subtitle1, textButton)
 import PUI.Web.SVG (circle, svg)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 circleDrawer :: Effect Unit
 circleDrawer =
-  body $ Semigroupoid.do
-    ( card $ Semigroupoid.do
-        subtitle1 $ text selectedCircleLine
-        sliderLive @"Diameter" # settled resizeSelected ) # inCaseAt @"adjusting" @"mode"
+  body $
     ( Semigroupoid.do
-      RecordToVariant.do
+      Interaction.do
+        ( card $ Semigroupoid.do
+          subtitle1 $ text selectedCircleLine
+          sliderLive @"Diameter" # edits @"Diameter changed" ) # providedAt @"adjusting" @"mode"
         textButton @"Close" # providedAt @"adjusting" @"mode"
-        ( cardActions $ RecordToVariant.do
+        ( cardActions $ Interaction.do
           button' @"Undo" { icon: "undo" }
           button' @"Redo" { icon: "redo" } )
-        ( div >>> "style" := "position: relative; max-width: 500px;" $ RecordToVariant.do
-          ( svg >>> "viewBox" := "0 0 500 300" >>> "style" := canvasFace $ RecordToVariant.do
-            ( onClickedXY @"Canvas clicked" $
+        ( div >>> "style" := "position: relative; max-width: 500px;" $ Interaction.do
+          ( svg >>> "viewBox" := "0 0 500 300" >>> "style" := canvasFace $ Interaction.do
+            ( onClickedXY @"Canvas clicked" @"at" $
               ( circle >>> "stroke" := "#333" >>> attrAt @"x" "cx" >>> attrAt @"y" "cy" >>> attrAt @"r" "r"
                 >>> attrWith "fill" circleFill $ identity ) # actedOf @"key" canvasCircles )
-            onHoveredXY @"Canvas hovered" identity
-            onContextMenuXY @"Canvas context menu" identity )
+            onHoveredXY @"Canvas hovered" @"at" identity
+            onContextMenuXY @"Canvas context menu" @"at" identity )
           ( div >>> attrWith "style" menuPlacement $ div >>> "style" := menuFace $ textButton @"Adjust diameter.." ) # providedAt @"menu" @"mode" )
-      VariantToRecord.do
-        foldInto @"Canvas clicked" clickCanvas
-        foldInto @"Canvas hovered" hover
-        foldInto @"Canvas context menu" openMenu
-        fold @"Adjust diameter.." adjustDiameter
-        fold @"Close" closeAdjustment
-        fold @"Undo" undo
-        fold @"Redo" redo ) # stepped
+      Transaction.do
+        indeterminateLinearProgress # action @"Diameter changed" resizeSelected
+        indeterminateLinearProgress # action @"Canvas clicked" clickCanvas
+        indeterminateLinearProgress # action @"Canvas hovered" hover
+        indeterminateLinearProgress # action @"Canvas context menu" openMenu
+        indeterminateLinearProgress # action @"Adjust diameter.." adjustDiameter
+        indeterminateLinearProgress # action @"Close" closeAdjustment
+        indeterminateLinearProgress # action @"Undo" undo
+        indeterminateLinearProgress # action @"Redo" redo
+      Conclusion.do
+        capture @"Drawing changed"
+        capture @"Circle pointed"
+        capture @"Adjustment changed" ) # stepped
   # looped # with emptyCanvas # closed
 
 canvasFace :: String

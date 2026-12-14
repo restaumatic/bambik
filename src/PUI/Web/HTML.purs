@@ -53,6 +53,7 @@ module PUI.Web.HTML
   , option
   , indeterminateLinearProgress
   , output
+  , output'
   , p
   , progress
   , rangeInput
@@ -88,7 +89,7 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (Gesture(..), gestures, begun, eventLeaf, CollectionOcular, Ocular, PresentationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, confirmedOver, confirmedOver', modalOver)
+import PUI (Gesture(..), gestures, begun, eventLeaf, CollectionOcular, Ocular, PresentationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
 import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
@@ -254,19 +255,27 @@ progress f = PUI do
 -- | What just happened, told in place — the native `<output>`, HTML's
 -- | element for the result of a user action: the floor's status, showing
 -- | the latest event's case label and keeping it on the page (plain HTML
--- | has nothing that dismisses itself). A `+→×` leaf like `fold @l f`, it
--- | takes its fold of the event and the model it lands on (`output @"Card
--- | charged" captured`); a status tells its case (guardrails L17).
+-- | has nothing that dismisses itself). A `+→×` leaf: it concludes its
+-- | case, releasing the payload untouched (`output @"Card charged"`, the
+-- | case carrying what is known next); a status tells its case
+-- | (guardrails L17). `output'` tells a line of what is now known.
 output
-  :: forall @l a v i o
+  :: forall @l a v
    . IsSymbol l
   => Cons l a () v
-  => ({ event :: a, model :: i } -> o)
-  -> PUI Web [ | v ] (i -> o)
+  => PUI Web [ | v ] a
 output = statusOver @l outputFace
 
-outputFace :: forall a r. String -> PUI Web a { | r }
-outputFace caseLabel = el "output" $ statusText caseLabel
+output'
+  :: forall @l a v
+   . IsSymbol l
+  => Cons l a () v
+  => (a -> String)
+  -> PUI Web [ | v ] a
+output' = statusOver' @l outputFace
+
+outputFace :: forall a r. (a -> String) -> PUI Web a { | r }
+outputFace line = el "output" $ statusText line
 
 -- TODO disable button after click?
 -- | The **witness rung** — see `PUI.Web.MDC2.confirmed`: `focusCase @l`

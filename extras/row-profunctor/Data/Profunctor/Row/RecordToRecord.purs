@@ -34,26 +34,27 @@
 -- | A `×→×` row is the **view model**: the one row the screen and the
 -- | app share, the row the loop re-enters whole through `looped` and
 -- | the seed's signature states. Everything typed at this shape holds,
--- | shows, edits or normalizes it — editors and selectors (`focusField
+-- | shows or edits it — editors and selectors (`focusField
 -- | @l` over a leaf), displays (fed the row, releasing the row they
--- | show), sources (each owning the field it knows) and `settled` (a
--- | correction of the row by a function of it: a bid raised to the top,
--- | a selection the filter hid dropped). Every field has the type the
+-- | show) and sources (each owning the field it knows). A correction of
+-- | the row by a function of it (a bid raised to the top, a selection
+-- | the filter hid dropped) is no stage of this shape: the edit that
+-- | calls for it leaves as a request and a handler answers it (`PUI`'s
+-- | `edits @l`, `action @l f`). Every field has the type the
 -- | screen represents exactly — a text field's is `String`, a slider's a
 -- | number, a selector's its option's case, a number field's the two-case
 -- | `[ number, invalid ]` that keeps the text that is not one — so what
 -- | the row says is what the user sees.
 -- |
 -- | The **data model** is never a row here. It enters and leaves on the
--- | variant edges, as the payload of an event: in through a fold
--- | (`capture @l`, `fold @l f`, `load f` at mount), out through an action
+-- | variant edges, as the payload of an event: in through a conclusion
+-- | (`capture @l`, a status — at mount, of the action `feeds @l` asks), out through a handler
 -- | (`action @l f`, `f :: row -> Aff outcomes`, where the view model is
 -- | parsed into what the domain takes and a failed parse is one of the
 -- | outcomes). What `×→×` itself transforms is lawful only as long as it
 -- | stays total: a `dimap f g` bracket on an editor is an iso lens (a
--- | lossy `g` loses what the user typed on the next broadcast), `settled`
--- | rewrites the row whole, and `introduced @l init` grows it by a field
--- | the user then owns.
+-- | lossy `g` loses what the user typed on the next broadcast) and
+-- | `introduced @l init` grows it by a field the user then owns.
 -- |
 -- | What the shape cannot model is a **decision**. A stage that could say
 -- | "no" to a row — a parse that fails, a validation — would withhold,
@@ -153,8 +154,8 @@ import Data.Unit (Unit, unit)
 bind
   :: forall p i1 i2 i o1 o2 o o1l o2l
    . RecordToRecord p
-  => OwnedRecordOutputs o1 o2 o o1l o2l
   => SharedRecordInputs i1 i2 i
+  => OwnedRecordOutputs o1 o2 o o1l o2l
   => p { | i1 } { | o1 }
   -> (p { | i1 } { | o1 } -> p { | i2 } { | o2 })
   -> p { | i } { | o }
@@ -163,8 +164,8 @@ bind first cont = recordToRecord first (cont first)
 discard
   :: forall p i1 i2 i o1 o2 o o1l o2l
    . RecordToRecord p
-  => OwnedRecordOutputs o1 o2 o o1l o2l
   => SharedRecordInputs i1 i2 i
+  => OwnedRecordOutputs o1 o2 o o1l o2l
   => p { | i1 } { | o1 }
   -> (Unit -> p { | i2 } { | o2 })
   -> p { | i } { | o }

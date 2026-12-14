@@ -40,6 +40,7 @@ module PUI.Web.Shoelace
   , textField
   , textField'
   , toast
+  , toast'
   , toggleSwitch
   ) where
 
@@ -54,7 +55,7 @@ import Effect.Class (liftEffect)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Foldable (for_)
 import Data.Newtype (un)
-import PUI (Gesture(..), gestures, Decoration, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (Gesture(..), gestures, Decoration, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -277,22 +278,29 @@ progressBar f = PUI do
 -- | The **toast** (`<sl-alert>`, fixed at the bottom, dismissing itself
 -- | through its own `duration`): a brief message that never interrupts.
 -- | A status, it tells its case — the case label is its whole copy — and
--- | takes its fold, of the event and the model it lands on (`toast
--- | @"Review submitted" captured`; see `PUI.Web.MDC2.snackbar`).
+-- | concludes it (`toast @"Review submitted"`; `toast' @l line` tells a
+-- | line of what is now known; see `PUI.Web.MDC2.snackbar`).
 toast
-  :: forall @l a v i o
+  :: forall @l a v
    . IsSymbol l
   => Cons l a () v
-  => ({ event :: a, model :: i } -> o)
-  -> PUI Web [ | v ] (i -> o)
+  => PUI Web [ | v ] a
 toast = statusOver @l toastFace
 
-toastFace :: forall a r. String -> PUI Web a { | r }
-toastFace caseLabel = PUI do
+toast'
+  :: forall @l a v
+   . IsSymbol l
+  => Cons l a () v
+  => (a -> String)
+  -> PUI Web [ | v ] a
+toast' = statusOver' @l toastFace
+
+toastFace :: forall a r. (a -> String) -> PUI Web a { | r }
+toastFace line = PUI do
   reg <- un PUI $ el "sl-alert" >>> "variant" := "primary" >>> "duration" := "5000" >>> "closable" := ""
     >>> "style" := "position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; min-width: 300px;" $ PUI do
     chrome (el "sl-icon" >>> "slot" := "icon" >>> "name" := "check2-circle" $ staticText "")
-    un PUI (statusText caseLabel)
+    un PUI (statusText line)
   node <- gets _.sibling
   pure \prop -> reg prop <#> \leg i -> leg i <* showAlert node
 

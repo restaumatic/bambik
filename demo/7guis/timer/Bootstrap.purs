@@ -2,10 +2,13 @@ module Timer.Bootstrap (timer) where
 
 import Prelude ((#), ($), Unit)
 
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Effect (Effect)
-import PUI (closed, foldInto, looped, settled, stepped, with)
-import PUI.Web (text, timed, timing, timingEdits)
-import PUI.Web.Bootstrap (body, button, progress, sliderLive)
+import PUI (action, capture, closed, edits, looped, stepped, with)
+import PUI.Web (text, timed, timing)
+import PUI.Web.Bootstrap (body, button, indeterminateLinearProgress, progress, sliderLive)
 import PUI.Web.HTML (p)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Timer (elapsedFraction, progressLine, rerun, restarted, tenSecondFreshTimer, tickPeriod)
@@ -16,8 +19,14 @@ timer =
     ( Semigroupoid.do
       progress elapsedFraction
       p $ text progressLine ) # timed @"time" tickPeriod
-    sliderLive @"Duration" # timingEdits @"changed" # settled rerun
     ( Semigroupoid.do
-      button @"Reset" # timing @"time"
-      foldInto @"Reset" restarted ) # stepped
+      Interaction.do
+        sliderLive @"Duration" # edits @"Duration changed" # timing @"time"
+        button @"Reset" # timing @"time"
+      Transaction.do
+        indeterminateLinearProgress # action @"Duration changed" rerun
+        indeterminateLinearProgress # action @"Reset" restarted
+      Conclusion.do
+        capture @"Duration set"
+        capture @"Timer restarted" ) # stepped
   # looped # with tenSecondFreshTimer # closed

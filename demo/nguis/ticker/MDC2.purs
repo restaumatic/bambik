@@ -1,15 +1,16 @@
 module Ticker.MDC2 (ticker) where
 
-import Prelude ((#), ($), Unit)
+import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as Interaction
+import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Effect (Effect)
-import PUI (action, closed, fold, looped, stepped, ticks, with)
+import PUI (action, capture, closed, looped, stepped, ticks, with)
 import PUI.Web (inCaseAt, providedAt, text)
 import PUI.Web.MDC2 (body, body1, button', headline6, indeterminateLinearProgress, snackbar)
 import QualifiedDo.Semigroupoid as Semigroupoid
-import Ticker (closedTicker, fetchQuote, phaseLine, quoteLine, recordQuote, stepAway, tick, tickLine, tickPeriod, watch)
+import Ticker (closedTicker, fetchQuote, phaseLine, quoteLine, stepAway, tick, tickLine, tickPeriod, watch)
 
 ticker :: Effect Unit
 ticker =
@@ -18,16 +19,19 @@ ticker =
     body1 $ text tickLine
     body1 $ text quoteLine
     ( Semigroupoid.do
-      RecordToVariant.do
+      Interaction.do
         button' @"Watch" { icon: "visibility" } # providedAt @"away" @"phase"
         button' @"Step away" { icon: "visibility_off" } # providedAt @"watching" @"phase"
         ticks @"Clock ticked" tickPeriod # providedAt @"watching" @"phase"
-      VariantToRecord.do
-        fold @"Watch" watch
-        fold @"Step away" stepAway
-        fold @"Clock ticked" tick ) # stepped
+      Transaction.do
+        indeterminateLinearProgress # action @"Watch" watch
+        indeterminateLinearProgress # action @"Step away" stepAway
+        indeterminateLinearProgress # action @"Clock ticked" tick
+      Conclusion.do
+        capture @"Watch switched"
+        capture @"Clock advanced" ) # stepped
     ( Semigroupoid.do
       button' @"Fetch quote" { icon: "download" }
       indeterminateLinearProgress # action @"Fetch quote" fetchQuote
-      snackbar @"Quote fetched" recordQuote ) # stepped # inCaseAt @"watching" @"phase"
+      snackbar @"Quote fetched" ) # stepped # inCaseAt @"watching" @"phase"
   # looped # with closedTicker # closed

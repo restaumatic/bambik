@@ -1,10 +1,10 @@
 module ColorMixer (Channel, Mix, Mixer, applyPreset, duskViolet, hexLine, mixedColor, palette, rgb, rgbLine) where
 
-import Prelude ((<>), (<<<), (==), max, min, show)
+import Prelude (pure, ($), (<>), (<<<), (==), max, min, show)
 
-import Data.Array (find)
+import Effect.Aff (Aff)
+
 import Data.Int (hexadecimal, round, toStringAs)
-import Data.Maybe (maybe)
 import Data.String (length, toUpper)
 
 type Mixer = { "Red" :: Channel, "Green" :: Channel, "Blue" :: Channel }
@@ -27,14 +27,18 @@ hexLine channels = hex (mixOf channels)
 rgbLine :: Mixer -> String
 rgbLine channels = rgb (mixOf channels)
 
-applyPreset :: { event :: String, model :: Mixer } -> Mixer
-applyPreset { event: name, model: channels } = maybe channels mixed (find (\p -> p.name == name) palette)
-  where
-  mixed { mix: m } = channels
-    { "Red" = channels."Red" { current = m."Red" }
-    , "Green" = channels."Green" { current = m."Green" }
-    , "Blue" = channels."Blue" { current = m."Blue" }
-    }
+applyPreset
+  :: { "Red" :: Channel
+     , "Green" :: Channel
+     , "Blue" :: Channel
+     , preset :: { mix :: Mix, name :: String }
+     }
+  -> Aff [ "Colour mixed" :: Mixer ]
+applyPreset { preset: { mix: m }, "Red": red, "Green": green, "Blue": blue } = pure $ ."Colour mixed" $
+  { "Red": red { current = m."Red" }
+  , "Green": green { current = m."Green" }
+  , "Blue": blue { current = m."Blue" }
+  }
 
 palette :: Array { mix :: Mix, name :: String }
 palette =

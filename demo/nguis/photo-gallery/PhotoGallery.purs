@@ -1,6 +1,8 @@
 module PhotoGallery (AlbumChoice, Gallery, Photo, Shot, albumChoices, albumShots, developedShot, favoriteShots, isOpen, landscapesOpen, openAlbum) where
 
-import Prelude (($), (*), (+), (<#>), (<>), (==), mod, show)
+import Prelude (($), (*), (+), (<#>), (<>), (==), mod, pure, show)
+
+import Effect.Aff (Aff)
 
 import Data.Array (find, range)
 import Data.Char (toCharCode)
@@ -50,8 +52,8 @@ albumChoices { album } = albumCatalogue <#> \a -> { name: a.name, state: if a.na
 isOpen :: AlbumChoice -> Boolean
 isOpen { state } = match { open: \_ -> true, closed: \_ -> false } state
 
-openAlbum :: { event :: String, model :: Gallery } -> Gallery
-openAlbum { event: album, model: gallery } = gallery { album = album }
+openAlbum :: { album :: String, opened :: AlbumChoice } -> Aff [ "Album shown" :: Gallery ]
+openAlbum { opened: { name } } = pure $ ."Album shown" $ { album: name }
 
 favoriteShots :: Array Photo
 favoriteShots = [ "Dawn Ridge", "Half Smile", "Orbit Study", "Quiet Lake" ] <#> \shot -> developedShot { shot }

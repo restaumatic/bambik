@@ -123,6 +123,7 @@ module PUI.Web.MDC2
   , slider
   , sliderLive
   , snackbar
+  , snackbar'
   , subtitle1
   , subtitle2
   , tabBar
@@ -150,7 +151,7 @@ import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (gestures, integral, numeral, Decoration, PUI(..), gatheredOf, CollectionOcular, InteractionOcular, Ocular, PresentationOcular, static, optionLeaf, recordToRecordLeaf, variantToVariantLeaf, replayed, occurrencesOn, Gesture(..), statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (CollectionOcular, Decoration, Gesture(..), InteractionOcular, Ocular, PUI(..), PresentationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, removeAttribute, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
@@ -173,7 +174,7 @@ import Type.Proxy (Proxy(..))
 -- (`card`, `dialog`, `menu`, the type scale, the elevations, …) keep
 -- whatever shape they decorate, and `divider`/`imageListItem` are statics.
 -- Statuses are `[ started, ended ] → { | r }` (the progress slots) or
--- `+→×` folds with a face (`snackbar`).
+-- `+→×` conclusions with a face (`snackbar`).
 --
 -- Internally the live leaf of a compound is `focusField @l`-lifted, so
 -- every editor is a whole-row citizen `p { l | b } { l | b }` whose
@@ -188,7 +189,7 @@ import Type.Proxy (Proxy(..))
 -- on the values the user actually enters, the field visibly *normalizes*
 -- input on each echo — the focus guard suppresses this only for the field
 -- currently being typed in. Conversions that can fail or lose information
--- belong in the model (a `settled` normalization on the whole-row stage),
+-- belong in the model (a fold of the edit, `edits @l`),
 -- not in a leaf bracket (temperature-converter).
 
 -- UIs
@@ -1131,7 +1132,7 @@ tabWith glyph = PUI do
 -- | `started` and `ended`, and shows between them — what `PUI.action`'s
 -- | slot dispatches (`indeterminateLinearProgress # action submit`). It
 -- | carries no label (it names no field and no case) and releases nothing,
--- | so its output is `{}`, the row `action` and `load` take their slot at:
+-- | so its output is `{}`, the row `action` takes its slot at:
 -- | a line after it that reads a field is a type error.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
 indeterminateLinearProgress = PUI do
@@ -1359,12 +1360,12 @@ dialog title content = PUI do
 -- | content (a display or editors over the payload) shown the row the
 -- | button that opened it replayed, the flow **withheld until the user
 -- | confirms** with the button the case **captions** verbatim, when the
--- | case leaves again carrying the row the content last answered, folded
--- | in the fold block like any event (`confirmed @"Refund a customer" $
--- | body1 $ text refundLine` among the stages, `fold @"Refund a customer"
--- | refundStandard` among the folds, cashbox). The dialog has no title of
+-- | case leaves again carrying the row the content last answered, handled
+-- | in the handlers' block like any event (`confirmed @"Refund a customer" $
+-- | body1 $ text refundLine` among the stages, `action @"Refund a customer"
+-- | refundStandard` among the handlers, cashbox). The dialog has no title of
 -- | its own; the content states what is at stake. Cancel (or Escape, or
--- | the scrim) consumes the case, so a declined decision reaches no fold;
+-- | the scrim) consumes the case, so a declined decision reaches no handler;
 -- | its caption is chrome, "Cancel", unless `confirmed'` gives the copy
 -- | the screen speaks. Every other case passes through untouched. The
 -- | content needs no button of its own: a display releases the row it
@@ -1470,22 +1471,30 @@ modalFace { title, decide, cancel } content = PUI do
 -- | must acknowledge, use `banner` or a `dialog`.
 -- |
 -- | A status **tells its case** (guardrails L17): its caption is the case
--- | label verbatim (`snackbar @"Card charged" captured`), the payload read
--- | by nothing but the fold; mutually exclusive outcomes are sibling
--- | snackbars, one per case. A `+→×` leaf like `fold @l f`, it takes its
--- | fold of the event and the model it lands on — `captured` for an
--- | outcome that is the model, `kept` for one that changes nothing,
--- | `(const x)` for a reset.
+-- | label verbatim (`snackbar @"Card charged"`); mutually exclusive
+-- | outcomes are sibling snackbars, one per case. A `+→×` leaf, it
+-- | **concludes** its case and decides nothing: the payload is what is
+-- | known next, whole, computed by the handler that named the case, and
+-- | it is released untouched. The only function a status takes is copy:
+-- | `snackbar' @l line` tells `line` of what is now known instead of the
+-- | label (`snackbar' @"Quote fetched" quoteLine`).
 snackbar
-  :: forall @l a v i o
+  :: forall @l a v
    . IsSymbol l
   => Cons l a () v
-  => ({ event :: a, model :: i } -> o)
-  -> PUI Web [ | v ] (i -> o)
+  => PUI Web [ | v ] a
 snackbar = statusOver @l snackbarFace
 
-snackbarFace :: forall a r. String -> PUI Web a { | r }
-snackbarFace caseLabel = snackbarContainer $ statusText caseLabel
+snackbar'
+  :: forall @l a v
+   . IsSymbol l
+  => Cons l a () v
+  => (a -> String)
+  -> PUI Web [ | v ] a
+snackbar' = statusOver' @l snackbarFace
+
+snackbarFace :: forall a r. (a -> String) -> PUI Web a { | r }
+snackbarFace line = snackbarContainer $ statusText line
 
 -- opens on every message and auto-dismisses on the foundation's timeout;
 -- closing on emission instead would race the open (the `text` leaf echoes
@@ -1560,9 +1569,11 @@ listItem content = li >>> cl "mdc-deprecated-list-item" >>> "style" := "height: 
 -- | A **list built from data**: one row per element of the collection the
 -- | projection names, each row drawn by the given UI component. Rows matching
 -- | `selected` take Material's selected styling — `listOf` selects
--- | nothing — and clicking a row reports *that row*, as case `l` carrying
--- | the row's key field `k` (`listOf @"opened" @"id" …`), so the list is
--- | both how a collection is shown and how the user picks from it.
+-- | nothing — and clicking a row reports *that row*: case `l` carrying the
+-- | row the list was shown with the picked element under field `p`
+-- | (`listOf @"Person picked" @"key" @"person" …`, `[ "Person picked" ::
+-- | { person :: Entry | Catalogue } ]`), so the list is both how a
+-- | collection is shown and how the user picks from it.
 -- |
 -- | The key is a field the projection builds into each row, named rather
 -- | than computed, and must be unique: matched keys are updated in place
@@ -1570,26 +1581,31 @@ listItem content = li >>> cl "mdc-deprecated-list-item" >>> "style" := "height: 
 -- | user without flicker. The row each item is drawn from is the
 -- | projection's signature, in the view model module.
 listOf
-  :: forall @l @k r i b2 o key v
+  :: forall @l @k @p r i ip b2 o key v
    . IsSymbol l
   => IsSymbol k
-  => Cons l key () v
+  => IsSymbol p
   => Cons k key b2 r
+  => Cons p { | r } i ip
+  => Cons l { | ip } () v
   => ({ | i } -> Array { | r })
   -> PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOf = listOf' @l @k {}
+listOf = listOf' @l @k @p {}
 
 
 -- | `listOf` with options: `selected` takes a predicate on a row, and the
 -- | rows it holds take the catalogue's selected styling (`listOf'
--- | @"Person picked" @"key" { selected: isSelected } entries item`).
+-- | @"Person picked" @"key" @"person" { selected: isSelected } entries
+-- | item`).
 listOf'
-  :: forall @l @k r provided i b2 o key v
+  :: forall @l @k @p r provided i ip b2 o key v
    . IsSymbol l
   => IsSymbol k
-  => Cons l key () v
+  => IsSymbol p
   => Cons k key b2 r
+  => Cons p { | r } i ip
+  => Cons l { | ip } () v
   => ConvertOptionsWithDefaults OptSelected { selected :: { | r } -> Boolean } { | provided } { selected :: { | r } -> Boolean }
   => { | provided }
   -> ({ | i } -> Array { | r })
@@ -1597,9 +1613,9 @@ listOf'
   -> PUI Web { | i } [ | v ]
 listOf' provided f item = withStructuralOrd @key $ PUI do
   w <- un PUI $ ul >>> cl "mdc-deprecated-list" >>> "style" := "overflow-y: auto;" $
-    ( replayed @l (Record.get (Proxy @k)) $ occurrencesOn Click $ clWhen config.selected "mdc-deprecated-list-item--selected"
+    ( occurrencesOn Click $ clWhen config.selected "mdc-deprecated-list-item--selected"
         $ el "li" >>> cl "mdc-deprecated-list-item" >>> "style" := "cursor: pointer;" $ item
-    ) # gatheredOf @k f
+    ) # pickedOf @l @k @p f
   node <- gets _.sibling
   comp <- liftEffect $ newComponent material.list."MDCList" node
   pure \prop -> w prop <#> \leg items -> do
@@ -1611,38 +1627,42 @@ listOf' provided f item = withStructuralOrd @key $ PUI do
   config = convertOptionsWithDefaults OptSelected { selected: const false } provided
 
 -- | `listOf` over an array the model stores: the rows are field `t` of the
--- | fed row, named by its label after the key
--- | (`listOfAt @"Message opened" @"id" @"messages" item`). Rows derived
--- | from the row are a projection, `listOf`.
+-- | fed row, named by its label after the key, the picked element's field
+-- | last (`listOfAt @"Message opened" @"id" @"messages" @"message" item`).
+-- | Rows derived from the row are a projection, `listOf`.
 listOfAt
-  :: forall @l @k @t i r b2 b3 o key v
+  :: forall @l @k @t @p i ip r b2 b3 o key v
    . IsSymbol l
   => IsSymbol k
   => IsSymbol t
-  => Cons l key () v
+  => IsSymbol p
   => Cons k key b2 r
   => Cons t (Array { | r }) b3 i
+  => Cons p { | r } i ip
+  => Cons l { | ip } () v
   => PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOfAt = listOfAt' @l @k @t {}
+listOfAt = listOfAt' @l @k @t @p {}
 
 -- | `listOfAt` with options: `selected` takes a predicate on a row, and the
 -- | rows it holds take the catalogue's selected styling
--- | (`listOfAt' @"Message opened" @"id" @"messages" { selected:
--- | highlighted } item`).
+-- | (`listOfAt' @"Message opened" @"id" @"messages" @"message" {
+-- | selected: highlighted } item`).
 listOfAt'
-  :: forall @l @k @t provided i r b2 b3 o key v
+  :: forall @l @k @t @p provided i ip r b2 b3 o key v
    . IsSymbol l
   => IsSymbol k
   => IsSymbol t
-  => Cons l key () v
+  => IsSymbol p
   => Cons k key b2 r
   => Cons t (Array { | r }) b3 i
+  => Cons p { | r } i ip
+  => Cons l { | ip } () v
   => ConvertOptionsWithDefaults OptSelected { selected :: { | r } -> Boolean } { | provided } { selected :: { | r } -> Boolean }
   => { | provided }
   -> PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOfAt' provided = listOf' @l @k provided (Record.get (Proxy @t))
+listOfAt' provided = listOf' @l @k @p provided (Record.get (Proxy @t))
 
 -- | A **data table**: values in rows and columns, where the column a value
 -- | sits in is what says what it means. Its header slot holds the fixed
@@ -1714,7 +1734,7 @@ topAppBar title content = PUI do
 -- | The permanent **navigation drawer**: a titled nav panel pinned beside
 -- | the content, both fed what the drawer is fed. The nav is live, not a
 -- | static menu — it is the stage, so what it emits is the drawer's
--- | output: a selectable nav (a `listOf` of sections with its fold, `#
+-- | output: a selectable nav (a `listOf` of sections with its handler, `#
 -- | stepped`) lands its pick on the row, the app's knot feeds the drawer
 -- | again, and the content shows that model beside it
 -- | (photo-gallery).

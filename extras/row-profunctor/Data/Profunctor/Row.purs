@@ -4,19 +4,19 @@
 -- |   1. A row profunctor has a record or a variant on each side, and each
 -- |      of the four combinations is a shape, named by its class.
 -- |   2. Each shape's class is one merge, `p i1 o1 -> p i2 o2 -> p i o`,
--- |      and each of its sides is shared or owned by position and tensor
--- |      alone.
--- |   3. A merge has its shape's tensor type, up to copying a record and
--- |      collapsing a variant.
+-- |      with one side shared and one owned, decided by its input alone.
+-- |   3. A merge fed a record has its shape's tensor type, up to copying
+-- |      the record; a merge fed a variant is the copairing.
 -- |   4. Every merge has a unit that owns nothing, and with it the merge is
 -- |      a commutative monoid.
 -- |   5. Every merge has a residual operand, the wire at the one label
--- |      `rest`, and beside it a component is its shape's strength.
+-- |      `rest`; beside it a component is its shape's strength, at every
+-- |      shape but `+→×`.
 -- |   6. Every co-strength retracts its strength exactly, seeded where the
 -- |      loop is dead unprimed.
 -- |   7. At one label a record and a variant are both their payload, and
 -- |      the single-label grid uses that three ways.
--- |   8. `joined`, `unshown` and `settled` each specialise one shape.
+-- |   8. `joined` and `unshown` each specialise one shape.
 -- |   9. A stage is typed at one row, so no word narrows its input or
 -- |      widens its output.
 -- |  10. Along a diagonal, composition refines a row and a merge
@@ -51,47 +51,48 @@
 -- |
 -- | ## The merge
 -- |
--- | **Each shape's class is one merge, `p i1 o1 -> p i2 o2 -> p i o`, and
--- | each of its sides is shared or owned by its position and tensor
--- | alone.**
+-- | **Each shape's class is one merge, `p i1 o1 -> p i2 o2 -> p i o`,
+-- | with one side shared and one owned, decided by its input alone.**
 -- |
--- | A record is copied, so a record input is shared; a field has one
--- | producer, so a record output is owned. A case has one handler, so a
--- | variant input is owned; operands agree on one row, so a variant output
--- | is shared.
+-- | A record is copied, so a record input is shared: every operand is fed
+-- | and every operand answers, so each gives a part of the output, and the
+-- | output is owned. A case has one handler, so a variant input is owned:
+-- | one operand is fed and one answers, so what it gives is the whole
+-- | output, and the output is shared.
 -- |
 -- | ```
 -- | shape  merge             input   output
 -- | -----  ----------------  ------  ------
 -- | ×→×    recordToRecord    shared  owned
--- | ×→+    recordToVariant   shared  shared
+-- | ×→+    recordToVariant   shared  owned
 -- | +→+    variantToVariant  owned   shared
--- | +→×    variantToRecord   owned   owned
+-- | +→×    variantToRecord   owned   shared
 -- | ```
 -- |
--- | Two blocks add a constraint under free maps: `ownedCases` is the `×→+`
--- | merge with its cases owned, and `copaired` is the `+→+` merge at a
--- | one-case variant, for operands sharing one output row.
+-- | One block adds a constraint under a free map: `summed` is the `+→+`
+-- | merge with its outputs owned too.
 -- |
 -- | ## The tensor law
 -- |
--- | **A merge has its shape's tensor type, the strength's type with a
--- | second component where the bystander stood, up to copying a record
--- | and collapsing a variant.**
+-- | **A merge fed a record has its shape's tensor type, the strength's
+-- | type with a second component where the bystander stood, up to copying
+-- | the record; a merge fed a variant is the copairing.**
 -- |
 -- | ```
--- | shape  strength   p a b ->           tensor of p a b and p c d
--- | -----  ---------  -----------------  -------------------------
+-- | shape  strength   p a b ->           merge of p a b and p c d
+-- | -----  ---------  -----------------  ----------------------------
 -- | ×→×    Strong     p (a × c) (b × c)  p (a × c) (b × d)
 -- | ×→+    Resolving  p (a × c) (b + c)  p (a × c) (b + d)
--- | +→+    Choice     p (a + c) (b + c)  p (a + c) (b + d)
--- | +→×    Retaining  p (a + c) (b × c)  p (a + c) (b × d)
+-- | +→+    Choice     p (a + c) (b + c)  p (a + c) b, where b = d
+-- | +→×    Retaining  p (a + c) (b × c)  p (a + c) b, where b = d
 -- | ```
 -- |
--- | The two free maps, `a → a × a` and `a + a → a`, are why only a record
--- | input and a variant output may be shared. The strength types the merge
--- | but does not build it: at `×→+` **time** decides which operand
--- | answers, and at `+→×` **memory** supplies the fields not fed.
+-- | The free map `a → a × a` is why a record input may be shared; the
+-- | free map `b + b → b`, at a variant or a record `b` alike, is why the
+-- | output of a merge fed a variant is. At `×→+` **time** decides which
+-- | operand answers. At `+→×` nothing is remembered: the operand fed
+-- | releases the whole row, so the merge is not the tensor `b × d`, and
+-- | the **memory** that would supply the fields not fed is no merge's.
 -- |
 -- | ## The unit
 -- |
@@ -106,13 +107,18 @@
 -- | ## The residual operand
 -- |
 -- | **Every merge has a residual operand, the wire at the one label
--- | `rest`, and beside it a component is its shape's strength.**
+-- | `rest`; beside it a component is its shape's strength, at every shape
+-- | but `+→×`.**
 -- |
 -- | At one label a record and a variant are both their payload,
 -- | `[ rest :: c ] ≅ c ≅ { rest :: c }`, so the wire is a residual operand
--- | at every shape. `merge f residual` is `first f`, `left f`, `resolve f`
--- | and `retain f` in turn, so a carrier of the merges has every strength
--- | without a strength instance.
+-- | at every shape. `merge f residual` is `first f`, `left f` and
+-- | `resolve f` in turn. At `+→×` the residual is the wire from the
+-- | one-case row holding the whole record, and beside it a component
+-- | answers its own cases and lets a row it is told pass: a conclusion,
+-- | not `retain f`, whose pair of a release and a state last told needs
+-- | memory the merge does not have. A carrier gives `retain` its own
+-- | body.
 -- |
 -- | ## Co-strengths
 -- |
@@ -142,11 +148,11 @@
 -- |
 -- | ## The other words
 -- |
--- | **`joined`, `unshown` and `settled` each specialise one shape.**
+-- | **`joined` and `unshown` each specialise one shape.**
 -- |
 -- | `joined @l` is the record strength at `×→+`: each occurrence of `l`
 -- | leaves as `{ event, model }`. `unshown @l` is the `+→×` unit owning
--- | case `l`. `settled f` normalizes an output row with an idempotent `f`.
+-- | case `l`.
 -- |
 -- | ## What is deliberately not here
 -- |
@@ -206,8 +212,9 @@
 -- | **A merge's signature is its two sides' classes, and the rest of the
 -- | constraint vocabulary is evidence for them.**
 -- |
--- | The side classes are `SharedRecordInputs`, `SharedVariantOutputs`,
--- | `OwnedRecordOutputs`, `OwnedVariantInputs` and `OwnedVariantOutputs`.
+-- | The side classes are `SharedRecordInputs`, `OwnedRecordOutputs`,
+-- | `OwnedVariantOutputs`, `OwnedVariantInputs`, `SharedVariantOutputs`
+-- | and `SharedRecordOutputs`.
 -- | Beneath them, `ExclusiveRows`, `DispatchableVariants`,
 -- | `MergeableRecords`, `RowLabels` and the duplicate-label detectors
 -- | supply disjointness and runtime evidence.
@@ -219,9 +226,11 @@ module Data.Profunctor.Row
   , class OwnedVariantInputs
   , class SharedRecordInputs
   , class SharedVariantOutputs
+  , class SharedRecordOutputs
   , class OwnedRecordOutputs
   , class OwnedVariantOutputs
   , class DisjointLabels
+  , class LabelsDoc
   , class LabelAbsent
   , class LabelAbsentK
   , class NoDuplicateLabels
@@ -238,7 +247,7 @@ module Data.Profunctor.Row
   , recordToVariant
   , recordToVariantUnit
   , recordToVariantResidual
-  , ownedCases
+  , summed
   , class VariantToVariant
   , variantToVariant
   , variantToVariantUnit
@@ -247,7 +256,6 @@ module Data.Profunctor.Row
   , variantToRecord
   , variantToRecordUnit
   , variantToRecordResidual
-  , copaired
   , atField
   , toField
   , atCase
@@ -256,7 +264,6 @@ module Data.Profunctor.Row
   , focusCase
   , joined
   , unshown
-  , settled
   , class JoinedCases
   , Or
   , type (+)
@@ -494,6 +501,14 @@ class SharedVariantOutputs o1 o2 o | o1 -> o2 o, o2 -> o1 o, o -> o1 o2
 
 instance SharedVariantOutputs o o o
 
+-- | A merge's **shared record-output side**: the three rows are one. One
+-- | operand is fed at a time, and what it releases is the merge's whole
+-- | row.
+class SharedRecordOutputs :: Row Type -> Row Type -> Row Type -> Constraint
+class SharedRecordOutputs o1 o2 o | o1 -> o2 o, o2 -> o1 o, o -> o1 o2
+
+instance SharedRecordOutputs o o o
+
 -- | A merge's **variant-input side**: every case has exactly one handler
 -- | (disjoint rows), and routing a value to its handler is label-driven —
 -- | `DispatchableVariants` supplies the runtime tags `contract` compares.
@@ -539,9 +554,9 @@ instance
   , MergeableRecords o1 o2 o1l o2l
   ) => OwnedRecordOutputs o1 o2 o o1l o2l
 
--- | An **emitter block's** variant-output side (`ownedCases`, the form
--- | `RecordToVariant.do` is written in; the `×→+` merge itself shares
--- | its output): every case has exactly one emitter (disjoint rows), and the merged row is
+-- | A merge's **owned variant-output side** (the `×→+` merge, an emitter
+-- | block, and `summed`): every case has exactly one emitter (disjoint
+-- | rows), and the merged row is
 -- | exactly the cases its operands emit — so a block of emitters lists
 -- | the events that can occur, a case written twice is the detector's
 -- | error, and a handler for a case nothing emits does not unify. No
@@ -571,7 +586,7 @@ instance
   ) => OwnedVariantOutputs o1 o2 o o1l o2l
 
 -- =====================================================================
--- The four merges, and the two blocks that ask for more
+-- The four merges, and the one block that asks for more
 -- =====================================================================
 
 
@@ -579,25 +594,27 @@ instance
 class (Profunctor p, Category p) <= RecordToRecord p where
   recordToRecord
     :: forall i1 i2 i o1 o2 o o1l o2l
-     . OwnedRecordOutputs o1 o2 o o1l o2l
-    => SharedRecordInputs i1 i2 i
+     . SharedRecordInputs i1 i2 i
+    => OwnedRecordOutputs o1 o2 o o1l o2l
     => p { | i1 } { | o1 }
     -> p { | i2 } { | o2 }
     -> p { | i } { | o }
 
--- | The `×→+` merge: input shared, output shared. With no `Category`
--- | above it the class carries its **unit**, fed anything and emitting
--- | nothing, since an event of no case never occurs: no function maps
--- | `{}` into `[]`, so no wire is it.
+-- | The `×→+` merge: input shared, cases owned. Every operand is fed
+-- | the whole row and emits its own cases, so the merged row is exactly
+-- | the events that can occur. With no `Category` above it the class
+-- | carries its **unit**, fed anything and emitting nothing, at the
+-- | empty variant: an event of no case never occurs, and no function
+-- | maps `{}` into `[]`, so no wire is it.
 class Profunctor p <= RecordToVariant p where
   recordToVariant
-    :: forall i1 i2 i o1 o2 o
+    :: forall i1 i2 i o1 o2 o o1l o2l
      . SharedRecordInputs i1 i2 i
-    => SharedVariantOutputs o1 o2 o
+    => OwnedVariantOutputs o1 o2 o o1l o2l
     => p { | i1 } [ | o1 ]
     -> p { | i2 } [ | o2 ]
     -> p { | i } [ | o ]
-  recordToVariantUnit :: forall r o. p { | r } [ | o ]
+  recordToVariantUnit :: forall r. p { | r } []
 
 -- | The `+→+` merge: the copairing, cases owned, output shared.
 class (Profunctor p, Category p) <= VariantToVariant p where
@@ -609,56 +626,41 @@ class (Profunctor p, Category p) <= VariantToVariant p where
     -> p [ | i2 ] [ | o2 ]
     -> p [ | i ] [ | o ]
 
--- | The `+→×` merge: cases owned, fields owned — the tensor itself.
+-- | The `+→×` merge: the copairing into a record, cases owned, output
+-- | shared. One operand is fed at a time, and the row it releases is the
+-- | merge's whole row, so nothing is remembered and nothing is withheld.
 -- | With no `Category` above it the class carries its **unit**, owning
--- | no case and no field: never fed, releasing nothing. Where `p` is a
--- | `Category` it is the wire from the empty variant, `lcmap case_
--- | identity`.
+-- | no case: never fed, releasing nothing, at any row. Where `p` is a
+-- | `Category` it is the wire entered from the empty variant, `lcmap
+-- | case_ identity`.
 class Profunctor p <= VariantToRecord p where
   variantToRecord
-    :: forall i1 i2 i o1 o2 o i1l i2l o1l o2l
+    :: forall i1 i2 i o1 o2 o i1l i2l
      . OwnedVariantInputs i1 i2 i i1l i2l
-    => OwnedRecordOutputs o1 o2 o o1l o2l
+    => SharedRecordOutputs o1 o2 o
     => p [ | i1 ] { | o1 }
     -> p [ | i2 ] { | o2 }
     -> p [ | i ] { | o }
-  variantToRecordUnit :: p [] {}
+  variantToRecordUnit :: forall o. p [] { | o }
 
--- | The `×→+` merge with its **cases owned**: each operand closed to the
--- | cases it emits, injected into the union — the form an emitter block
--- | is written in, for what ownership checks.
-ownedCases
-  :: forall p i1 i2 i o1 o2 o o1l o2l
-   . RecordToVariant p
+-- | The `+→+` merge with **both sides owned**: each operand owns the
+-- | cases it is fed and the cases it answers with, and the block's rows
+-- | are the unions — the coproduct's own tensor `f + g`, where the merge
+-- | is its copairing `[f, g]` into one shared row. Stricter than the
+-- | merge by one check: a case nothing answers with is not in the row,
+-- | so a conclusion waiting for it does not unify.
+summed
+  :: forall p i1 i2 i o1 o2 o i1l i2l o1l o2l
+   . VariantToVariant p
+  => OwnedVariantInputs i1 i2 i i1l i2l
   => OwnedVariantOutputs o1 o2 o o1l o2l
-  => SharedRecordInputs i1 i2 i
-  => p { | i1 } [ | o1 ]
-  -> p { | i2 } [ | o2 ]
-  -> p { | i } [ | o ]
-ownedCases a b = recordToVariant (rmap widened a) (rmap widened b)
+  => p [ | i1 ] [ | o1 ]
+  -> p [ | i2 ] [ | o2 ]
+  -> p [ | i ] [ | o ]
+summed a b = variantToVariant (rmap widened a) (rmap widened b)
   where
   widened :: forall v1. [ | v1 ] -> [ | o ]
   widened = unsafeCoerce
-
--- | The fold block's merge: `+→+`'s copairing at a **one-case variant**.
--- | Each operand's release is wrapped as the case `released`, the
--- | operands are merged over that shared one-case row, and the case is
--- | unwrapped — a one-case variant is its payload, so both maps are free.
-copaired
-  :: forall p i1 i2 i o i1l i2l
-   . VariantToVariant p
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => p [ | i1 ] o
-  -> p [ | i2 ] o
-  -> p [ | i ] o
-copaired a b = rmap unwrapped (variantToVariant (rmap wrapped a) (rmap wrapped b))
-  where
-  wrapped :: o -> [ released :: o ]
-  wrapped = inj (Proxy @"released")
-
-  unwrapped :: [ released :: o ] -> o
-  unwrapped = on (Proxy @"released") identity case_
-
 
 -- =====================================================================
 -- Units and residual operands: the wire at zero labels and at one
@@ -689,12 +691,13 @@ variantToVariantUnit = lcmap case_ identity
 variantToVariantResidual :: forall p c. Category p => p [ rest :: c ] [ rest :: c ]
 variantToVariantResidual = identity
 
--- | The `+→×` **residual operand**: the wire across the one-label row,
--- | `[ rest :: c ] → { rest :: c }`, where a variant and a record are
--- | both their payload; the echo, each case released as the field.
--- | Beside it a component is its own `retain`.
-variantToRecordResidual :: forall p c. Category p => Profunctor p => p [ rest :: c ] { rest :: c }
-variantToRecordResidual = dimap (on (Proxy @"rest") identity case_) { rest: _ } identity
+-- | The `+→×` **residual operand**: the wire from the one-case row
+-- | holding the whole record, `[ rest :: { | o } ] → { | o }`, the case
+-- | released as it is. Beside it a component answers its own cases and
+-- | lets a row it is told pass: what a conclusion is (`capture @l` is
+-- | this wire at case `l`).
+variantToRecordResidual :: forall p o. Category p => Profunctor p => p [ rest :: { | o } ] { | o }
+variantToRecordResidual = lcmap (on (Proxy @"rest") identity case_) identity
 
 -- | The `×→+` **residual operand**: the wire across the one-label row,
 -- | `{ rest :: c } → [ rest :: c ]`, the echo, each feed emitted as the
@@ -737,17 +740,6 @@ toCase
   => p c a
   -> p c [ | v ]
 toCase = rmap (inj (Proxy @l))
-
--- | Normalize a stage's emissions with an idempotent function over the row.
--- | The normalizer is typed at the stage's row (`{ "°C" :: String, "°F"
--- | :: String } -> { … }`).
-settled
-  :: forall p r a
-   . Profunctor p
-  => ({ | r } -> { | r })
-  -> p a { | r }
-  -> p a { | r }
-settled f = rmap f
 
 -- =====================================================================
 -- Two-sided words: the strength at one label, the retention, the unit
@@ -827,11 +819,10 @@ else instance
 -- | the payload as one record, `{ event,
 -- | model }`, under the same case. It is how an event carries the row
 -- | of the **element it happened in**: an emitter inside a list element,
--- | joined there, leaves with that element's row — `( listOfAt' @"Line
--- | plated" @"dish" @"lines" … ) # joined @"Line plated"` under `#
--- | gatheredOf @"number" ticketsPage` (diner), the plated dish with its
--- | order. At an application's top level nothing is joined: the model
--- | meets the event at its fold (`PUI`'s `foldInto`, `kept`). The label
+-- | joined there, leaves with that element's row. On `PUI` the
+-- | collection words do this themselves, nesting the element's event
+-- | under a label of the row fed (`gatheredOf @k @p`), so no application
+-- | writes `joined`: an event already carries the row it was shown. The label
 -- | **closes the source** to case `l`, and the joined case leaves closed
 -- | to it too, so the source stands in an emitter block as the one
 -- | emitter of `l`; a source of several
@@ -858,9 +849,9 @@ joinedEvery source = rmap (\o -> withModel o.model o.event) $ recordToRecord
 
 -- | Case `l`, **unshown**: the faceless `+→×` leaf owning case `l` and
 -- | showing nothing of it — `blank` with a name — wherever the case came
--- | from, an emitter or a `+→+` block. It is the status `PUI`'s `fold @l f`
--- | opens with (`fold @l f = unshown @l # folding @l f`), and it declares an
--- | outcome case of an action that is only merged, never folded, where
+-- | from, an emitter or a `+→+` block. It is the status `PUI`'s `capture @l`
+-- | opens with (`capture @l = unshown @l # concluding @l`), and it declares an
+-- | outcome case of an action that is only merged, never concluded, where
 -- | the merge needs the case named and there is no face to name it
 -- | (`unshown @l # action f`). `lcmap (const {}) identity`, like `blank`.
 unshown :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}

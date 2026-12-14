@@ -2,11 +2,11 @@ module Diner.View.Pass (pass) where
 
 import Prelude ((#), ($))
 
-import Diner (Bill, Diner, billLine, billsPage, billsState, billTotalLine, clockPeriod, isFirstPage, isLastPage, nextPage, paceFace, pageLine, paymentLine, previousPage, settle, waitLine)
+import Diner (Bill, Diner, DinerRow, billLine, billTotalLine, billsPage, billsState, clockPeriod, isFirstPage, isLastPage, nextPage, paceFace, pageLine, paymentLine, previousPage, settle, waitLine)
 import Diner.Design (amountCell, amountHeader, note, pager, station)
-import PUI (foldInto, gatheredOf, PUI, stepped)
+import PUI (PUI, action, capture, gatheredOf, stepped)
 import PUI.Web (Web, attrWith, inCase, provided, text, timestamped)
-import PUI.Web.MDC3 (bodyMedium, columnHeader, confirmed', dataCell, dataRow, dataTable', iconButton)
+import PUI.Web.MDC3 (bodyMedium, columnHeader, confirmed', dataCell, dataRow, dataTable', iconButton, indeterminateLinearProgress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 pass :: PUI Web Diner Diner
@@ -16,10 +16,11 @@ pass =
     ( Semigroupoid.do
       billTable # provided @"pending" billsState
       confirmed' @"Zapłacono" { cancel: "Nie, jeszcze nie zapłacono" } $ bodyMedium $ text paymentLine
-      foldInto @"Zapłacono" settle ) # stepped
+      indeterminateLinearProgress # action @"Zapłacono" settle
+      capture @"Rachunek zapłacony" ) # stepped
     pager pageLine { isFirst: isFirstPage, isLast: isLastPage, next: nextPage, previous: previousPage } # inCase @"pending" billsState
 
-billTable :: PUI Web Diner [ "Zapłacono" :: Bill ]
+billTable :: PUI Web Diner [ "Zapłacono" :: { | DinerRow ( bill :: Bill ) } ]
 billTable =
   dataTable' "Wydawka" { fullWidth: true }
     ( Semigroupoid.do
@@ -27,7 +28,7 @@ billTable =
       columnHeader "Czeka"
       amountHeader "Kwota"
       columnHeader "Zapłata" )
-    ( billRow # gatheredOf @"number" billsPage )
+    ( billRow # gatheredOf @"number" @"bill" billsPage )
 
 billRow :: PUI Web Bill [ "Zapłacono" :: Bill ]
 billRow =

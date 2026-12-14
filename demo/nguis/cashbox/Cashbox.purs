@@ -1,6 +1,8 @@
 module Cashbox (Till, balanceLine, openedTill, payCourier, payoutLine, refundLine, refundStandard, takeDeposit) where
 
-import Prelude ((+), (-), (<>), show)
+import Prelude (pure, ($), (+), (-), (<>), show)
+
+import Effect.Aff (Aff)
 
 import Data.Maybe (fromMaybe)
 import Data.String (Pattern(..), stripSuffix)
@@ -19,14 +21,16 @@ refundLine _ = "Hand €" <> euros standardRefund <> " back to the customer."
 payoutLine :: Till -> String
 payoutLine _ = "Hand €" <> euros courierFee <> " to the courier."
 
-refundStandard :: Till -> Till
-refundStandard till = till { balance = till.balance - standardRefund }
+type Done = [ "Cash paid out" :: Till, "Cash taken in" :: Till ]
 
-payCourier :: Till -> Till
-payCourier till = till { balance = till.balance - courierFee }
+refundStandard :: Till -> Aff Done
+refundStandard till = pure $ ."Cash paid out" $ till { balance = till.balance - standardRefund }
 
-takeDeposit :: Till -> Till
-takeDeposit till = till { balance = till.balance + customerDeposit }
+payCourier :: Till -> Aff Done
+payCourier till = pure $ ."Cash paid out" $ till { balance = till.balance - courierFee }
+
+takeDeposit :: Till -> Aff Done
+takeDeposit till = pure $ ."Cash taken in" $ till { balance = till.balance + customerDeposit }
 
 standardRefund :: Number
 standardRefund = 25.0

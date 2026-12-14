@@ -1,6 +1,6 @@
 module MeetingBooker (Booking, Catering, Duration, Headcount, Refreshments, Room, blankBooking, bookRoom, plan, planLine, roomStars, seatOccupancy, seatsInRoom) where
 
-import Prelude (discard, pure, (<>), show, (/), ($))
+import Prelude (discard, pure, ($), (<>), show, (/))
 
 import Data.Int (round)
 import Data.Ord (clamp)
@@ -52,8 +52,8 @@ blankBooking =
   , "Catering": .none {}
   }
 
-seatsInRoom :: Booking -> Booking
-seatsInRoom booking@{ "Room": room, "Attendees": seats } = match
+seatsInRoom :: Booking -> Aff [ "Seats fitted" :: Booking ]
+seatsInRoom booking@{ "Room": room, "Attendees": seats } = pure $ ."Seats fitted" $ match
   { chosen: \r -> booking { "Attendees" = seats { current = seatedIn r seats.current, max = roomCapacity r } }
   , unchosen: \_ -> booking
   } room

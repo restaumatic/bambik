@@ -1,6 +1,8 @@
 module Checkout (Order, cartLine, checkoutStage, freshOrder, orderPlaced, paymentLine, placedLine, shippingLine) where
 
-import Prelude ((<>))
+import Prelude (pure, ($), (<>))
+
+import Effect.Aff (Aff)
 
 import Data.Variant (match)
 
@@ -30,8 +32,8 @@ shippingLine { address } = "Shipping to " <> address
 paymentLine :: Order -> String
 paymentLine { card } = "Pay with card •••• " <> card
 
-orderPlaced :: Order -> Order
-orderPlaced order = order { status = .placed {} }
+orderPlaced :: Order -> Aff [ "Order placed" :: Order ]
+orderPlaced order = pure $ ."Order placed" $ order { status = .placed {} }
 
 checkoutStage :: Order -> [ paying :: {}, placed :: {}, preparing :: {} ]
 checkoutStage { status, step } = match

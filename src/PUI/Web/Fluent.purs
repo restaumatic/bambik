@@ -31,6 +31,7 @@ module PUI.Web.Fluent
   , dropdownOptional
   , option
   , messageBar
+  , messageBar'
   , indeterminateLinearProgress
   , progressBar
   , radioGroup
@@ -59,7 +60,7 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (Gesture(..), gestures, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, statusOver, confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (Gesture(..), gestures, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -343,22 +344,29 @@ ratingDisplay f = PUI do
 -- | The **message bar** (`<fluent-message-bar intent="success">`, fixed
 -- | at the bottom): a brief message that dismisses itself after a few
 -- | seconds and never interrupts. A status, it tells its case — the case
--- | label is its whole copy — and takes its fold, of the event and the
--- | model it lands on (`messageBar @"Room booked" kept`; see
--- | `PUI.Web.MDC2.snackbar`).
+-- | label is its whole copy — and concludes it (`messageBar @"Room
+-- | booked"`; `messageBar' @l line` tells a line of what is now known;
+-- | see `PUI.Web.MDC2.snackbar`).
 messageBar
-  :: forall @l a v i o
+  :: forall @l a v
    . IsSymbol l
   => Cons l a () v
-  => ({ event :: a, model :: i } -> o)
-  -> PUI Web [ | v ] (i -> o)
+  => PUI Web [ | v ] a
 messageBar = statusOver @l messageBarFace
 
-messageBarFace :: forall a r. String -> PUI Web a { | r }
-messageBarFace caseLabel = PUI do
+messageBar'
+  :: forall @l a v
+   . IsSymbol l
+  => Cons l a () v
+  => (a -> String)
+  -> PUI Web [ | v ] a
+messageBar' = statusOver' @l messageBarFace
+
+messageBarFace :: forall a r. (a -> String) -> PUI Web a { | r }
+messageBarFace line = PUI do
   liftEffect $ ensureStyle "fluent-toast" toastCss
   reg <- un PUI $ (el "fluent-message-bar" >>> "intent" := "success" $
-    statusText caseLabel) # cl "fluent-toast"
+    statusText line) # cl "fluent-toast"
   node <- gets _.sibling
   pure \prop -> reg prop <#> \leg i -> leg i <* autoDismiss node "fluent-toast--open" 5000
 
