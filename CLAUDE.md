@@ -66,28 +66,14 @@ Before anything merges, all four L15 commands must pass in full: `spago build`, 
 
 1. Before tagging, update the tag in the dependency table of `.claude/skills/developing-bambik-apps/bootstrap.md`, so the tagged tree names its own tag. The same file names the variant fork's tag twice (the table and the `packages.dhall` template); both must equal the one in this repo's `packages.dhall`. Nothing else in the scaffold carries a version.
 2. Run the full L15 check, tag the verified commit (`git tag -a vX.Y.Z`), and push the tag and the branch.
-3. Create the release with the GitHub REST API (`gh` is not installed; `GITHUB_TOKEN` is set in the environment). By decision, the body contains only the skill-usage prompt with this tag's asset URL. Write the JSON with a script so the body's newlines survive shell quoting:
-
-```sh
-node -e 'require("fs").writeFileSync("body.json", JSON.stringify({
-  tag_name: "vX.Y.Z", name: "bambik vX.Y.Z", draft: false, prerelease: false,
-  body: "…the skill-usage prompt, naming the asset URL for this tag…" }))'
-curl -s -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
-  -H "Accept: application/vnd.github+json" \
-  https://api.github.com/repos/restaumatic/bambik/releases -d @body.json
-```
-
-   curl exits 0 even when the API returns an error, so check the response: a `message` field means the call failed. Take `upload_url` from the response and strip its `{?name,label}` suffix for step 4.
-4. Build the skill archive from the tagged tree, so it matches the tag exactly, and attach it to the release:
+3. Build the skill archive from the tagged tree, so it matches the tag exactly, and create the release with it attached. `gh` is logged in through `gh auth login`, its token in the system keyring; `GITHUB_TOKEN` must not be set, since `gh` prefers it to the keyring. By decision, the body contains only the skill-usage prompt with this tag's asset URL, in `body.md`:
 
 ```sh
 mkdir -p /tmp/skillpack && cd /tmp/skillpack
 git -C <repo> archive vX.Y.Z .claude/skills/developing-bambik-apps | tar x --strip-components=2
 tar czf developing-bambik-apps-vX.Y.Z.tar.gz developing-bambik-apps
-curl -s -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
-  -H "Content-Type: application/gzip" \
-  --data-binary @developing-bambik-apps-vX.Y.Z.tar.gz \
-  "<upload_url>?name=developing-bambik-apps-vX.Y.Z.tar.gz"
+gh release create vX.Y.Z developing-bambik-apps-vX.Y.Z.tar.gz --repo restaumatic/bambik \
+  --verify-tag --title "bambik vX.Y.Z" --notes-file body.md
 ```
 
-   To verify, re-fetch `releases/tags/vX.Y.Z` and check that the asset's `state` is `uploaded` and `draft` is false. Then run README's install one-liner into a throwaway directory. Finally, update the tag in README's install command and release link.
+4. To verify, `gh release view vX.Y.Z --repo restaumatic/bambik --json isDraft,assets` must show the asset's `state` as `uploaded` and `isDraft` false. Then run README's install one-liner, with the new tag, into a throwaway directory. Finally, update the tag in README's install command and release link.
