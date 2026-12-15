@@ -3,7 +3,7 @@ module Diner.View.Kitchen (kitchen) where
 import Prelude ((#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Diner (Diner, Line, Ticket, TicketRow, clockPeriod, isFirstPage, isLastPage, isPlated, itemLine, kitchenState, markReady, nextPage, paceFace, pageLine, plateDish, previousPage, readyLine, ticketLine, ticketState, ticketsPage, waitLine)
 import Diner.Design (dense, heading, headline, note, pager, station)

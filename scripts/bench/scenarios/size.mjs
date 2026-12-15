@@ -1,10 +1,10 @@
 // B5 — application size: synthetic applications of 6 to 48 stations, each
 // station a display, an editor, a keyed table and an event line of three
-// buttons with their folds, all over one model and under one knot — the
-// shape Diner has, at widths Diner does not. Read against the number of
-// stations: what the compiler needs for the view and its view model, what
-// the bundle weighs, what it costs to draw and to feed with one station
-// open.
+// buttons, their handlers and their conclusions, all over one model and
+// under one knot — the shape Diner has, at widths Diner does not. Read
+// against the number of stations: what the compiler needs for the view and
+// its view model, what the bundle weighs, what it costs to draw and to feed
+// with one station open.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -16,41 +16,48 @@ import { exponent, round, summary, table } from '../stats.mjs'
 const period = 251
 const range = k => Array.from({ length: k }, (_, i) => i + 1)
 
+const handlers = i => [`added${i}`, `removed${i}`, `zeroed${i}`]
+const names = k => range(k).flatMap(i => [...handlers(i), `countLine${i}`, `items${i}`]).sort().join(', ')
+
 const viewModel = k => [
-  `module Size${k} (Item, Size, fresh, ticked, ${range(k).flatMap(i => [`added${i}`, `countLine${i}`, `items${i}`, `removed${i}`, `zeroed${i}`]).join(', ')}) where`, '',
-  'import Prelude (map, show, (+), (-), (<>))', '', 'import Data.Array (range)', '',
+  `module Size${k} (Item, Size, fresh, ticked, ${names(k)}) where`, '',
+  'import Prelude (map, pure, show, ($), (+), (-), (<>))', '', 'import Data.Array (range)', 'import Effect.Aff (Aff)', '',
   'type Item = { id :: Int, label :: String }', '',
   'type Size =', `  { "Stanowisko" :: [ ${range(k).map(i => `"S${i}" :: {}`).join(', ')} ]`, '  , ticks :: Int',
   ...range(k).flatMap(i => [`  , count${i} :: Int`, `  , "Notatka ${i}" :: String`]), '  }', '',
   'fresh :: Size', `fresh = { "Stanowisko": ."S1" {}, ticks: 0${range(k).map(i => `, count${i}: 0, "Notatka ${i}": ""`).join('')} }`, '',
-  'ticked :: Size -> Size', 'ticked m = m { ticks = m.ticks + 1 }', '',
+  'ticked :: Size -> Aff [ "Tyknięto" :: Size ]', 'ticked m = pure $ ."Tyknięto" $ m { ticks = m.ticks + 1 }', '',
   ...range(k).flatMap(i => [
     `countLine${i} :: Size -> String`, `countLine${i} m = "Stanowisko ${i}: " <> show m.count${i}`, '',
     `items${i} :: Size -> Array Item`, `items${i} m = map (\\n -> { id: n, label: "Pozycja " <> show (n + m.count${i}) }) (range 1 5)`, '',
-    `added${i} :: Size -> Size`, `added${i} m = m { count${i} = m.count${i} + 1 }`, '',
-    `removed${i} :: Size -> Size`, `removed${i} m = m { count${i} = m.count${i} - 1 }`, '',
-    `zeroed${i} :: Size -> Size`, `zeroed${i} m = m { count${i} = 0 }`, '',
+    `type Done${i} = [ "Dodano ${i}" :: Size, "Odjęto ${i}" :: Size, "Wyzerowano ${i}" :: Size ]`, '',
+    `added${i} :: Size -> Aff Done${i}`, `added${i} m = pure $ ."Dodano ${i}" $ m { count${i} = m.count${i} + 1 }`, '',
+    `removed${i} :: Size -> Aff Done${i}`, `removed${i} m = pure $ ."Odjęto ${i}" $ m { count${i} = m.count${i} - 1 }`, '',
+    `zeroed${i} :: Size -> Aff Done${i}`, `zeroed${i} m = pure $ ."Wyzerowano ${i}" $ m { count${i} = 0 }`, '',
   ]),
 ].join('\n')
 
 const view = k => [
   `module Size${k}.View (app) where`, '', 'import Prelude ((#), ($), Unit)', '',
-  'import Data.Profunctor.Row.RecordToVariant as RecordToVariant', 'import Data.Profunctor.Row.VariantToRecord as VariantToRecord',
-  'import Data.Profunctor.Row.VariantToVariant as VariantToVariant', 'import Effect (Effect)',
-  'import PUI (actedOf, closed, fold, looped, PUI, stepped, ticks, with)', 'import PUI.Web (Web, inCaseAt, text, textAt)',
-  'import PUI.Web.MDC3 (body, button, columnHeader, dataCell, dataRow, dataTable, filledTextField, headlineSmall, tab, tabBar)',
+  'import Data.Profunctor.Row.RecordToVariant as Interaction', 'import Data.Profunctor.Row.VariantToRecord as Conclusion',
+  'import Data.Profunctor.Row.VariantToVariant as Transaction', 'import Data.Profunctor.Row.VariantToVariant as VariantToVariant', 'import Effect (Effect)',
+  'import PUI (actedOf, action, capture, closed, looped, PUI, stepped, ticks, with)', 'import PUI.Web (Web, inCaseAt, text, textAt)',
+  'import PUI.Web.MDC3 (body, button, columnHeader, dataCell, dataRow, dataTable, filledTextField, headlineSmall, indeterminateLinearProgress, tab, tabBar)',
   'import QualifiedDo.Semigroupoid as Semigroupoid',
-  `import Size${k} (Size, fresh, ticked, ${range(k).flatMap(i => [`added${i}`, `countLine${i}`, `items${i}`, `removed${i}`, `zeroed${i}`]).join(', ')})`, '',
+  `import Size${k} (Size, fresh, ticked, ${names(k)})`, '',
   'app :: Effect Unit', 'app =', '  body $ Semigroupoid.do', '    tabBar @"Stanowisko" $ VariantToVariant.do',
   ...range(k).map(i => `      tab @"S${i}"`),
   ...range(k).map(i => `    station${i} # inCaseAt @"S${i}" @"Stanowisko"`),
-  '    ( Semigroupoid.do', `      ticks @"Tyknięcie" { ms: ${period}.0 }`, '      fold @"Tyknięcie" ticked ) # stepped', '  # looped # with fresh # closed', '',
+  '    ( Semigroupoid.do', `      ticks @"Tyknięcie" { ms: ${period}.0 }`, '      indeterminateLinearProgress # action @"Tyknięcie" ticked', '      capture @"Tyknięto" ) # stepped',
+  '  # looped # with fresh # closed', '',
   ...range(k).flatMap(i => [
     `station${i} :: PUI Web Size Size`, `station${i} = Semigroupoid.do`,
     `  headlineSmall $ text countLine${i}`, `  filledTextField @"Notatka ${i}"`,
     `  dataTable "S${i}" ( columnHeader "Pozycja" ) ( ( dataRow $ dataCell $ textAt @"label" ) # actedOf @"id" items${i} )`,
-    '  ( Semigroupoid.do', '    RecordToVariant.do', `      button @"Dodaj ${i}"`, `      button @"Odejmij ${i}"`, `      button @"Wyzeruj ${i}"`,
-    '    VariantToRecord.do', `      fold @"Dodaj ${i}" added${i}`, `      fold @"Odejmij ${i}" removed${i}`, `      fold @"Wyzeruj ${i}" zeroed${i} ) # stepped`, '',
+    '  ( Semigroupoid.do', '    Interaction.do', `      button @"Dodaj ${i}"`, `      button @"Odejmij ${i}"`, `      button @"Wyzeruj ${i}"`,
+    '    Transaction.do', `      indeterminateLinearProgress # action @"Dodaj ${i}" added${i}`, `      indeterminateLinearProgress # action @"Odejmij ${i}" removed${i}`,
+    `      indeterminateLinearProgress # action @"Wyzeruj ${i}" zeroed${i}`,
+    '    Conclusion.do', `      capture @"Dodano ${i}"`, `      capture @"Odjęto ${i}"`, `      capture @"Wyzerowano ${i}" ) # stepped`, '',
   ]),
 ].join('\n')
 
@@ -110,6 +117,9 @@ export const size = {
       for (let i = 0; i < 8; i++) { await p.sleep(30); feeds.push((await p.measure(next)).total) }
       for (let i = 0; i < 8; i++) clicks.push((await p.measure(() => p.click('Dodaj 1'))).total)
       const problems = p.events.map(e => `${e.kind}: ${e.text}`)
+      // every click measured was a click handled
+      if (!await p.waitFor(`[...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].some(h => h.innerText.trim() === 'Stanowisko 1: ${clicks.length}')`, 2000))
+        problems.push(`${k} stations: ${clicks.length} clicks on "Dodaj 1" did not count ${clicks.length}`)
       await p.close()
       by[k] = { compileSeconds: round(seconds - idle, 1), bundleKB: round(min.length / 1024, 1), gzipKB: round(gzipSync(min).length / 1024, 1), drawn: summary(draws), nodes, feed: summary(feeds), click: summary(clicks), problems }
     }
@@ -119,7 +129,7 @@ export const size = {
     const row = (what, get) => { const ys = ks.map(k => get(by[k])); return [what, ...ys, exponent(ks, ys)] }
     const problems = ks.flatMap(k => by[k].problems)
     return ['### Application size: synthetic applications of growing width', '',
-      `Each station is a display, an editor, a keyed table of five rows and three buttons with their folds; one model, one knot. Compile time is for the two modules (view and view model), over the ${idleCompileSeconds} s the compiler needs with nothing to do. Growth is the exponent against the number of stations.`, '',
+      `Each station is a display, an editor, a keyed table of five rows and three buttons with their handlers and conclusions; one model, one knot. Compile time is for the two modules (view and view model), over the ${idleCompileSeconds} s the compiler needs with nothing to do. Growth is the exponent against the number of stations.`, '',
       table(['', ...ks.map(k => `${k} stations`), 'growth'], [
         row('compile (s)', r => r.compileSeconds),
         row('bundle, minified (KB)', r => r.bundleKB),

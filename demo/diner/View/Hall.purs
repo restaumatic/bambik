@@ -3,7 +3,7 @@ module Diner.View.Hall (hall) where
 import Prelude (const, (#), ($), (>>>))
 
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Diner (Diner, Offer, OnLine, Seating, Standing, TableLine, addUnit, addedLine, browseState, clockPeriod, isAdded, isFirstPage, isLastPage, isLineSoldOut, isOffMenu, isSinglePortion, lineTotalLine, menuPage, nextPage, numberLine, offerLine, offerState, orderDish, orderTotalLine, pageLine, placeOrder, previousPage, quantityLine, removalLine, removeDish, returnUnit, searchState, seatings, serveTable, servedLine, standings, swatchFace, tableAvailability, tableFace, tableLines, tableName, tableState)

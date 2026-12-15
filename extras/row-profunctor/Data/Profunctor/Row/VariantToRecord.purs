@@ -1,5 +1,5 @@
 -- | `Variant → Record` (+ → ×) row profunctors. As at `×→+`, the shape
--- | class has no `Category` above it: a fold's output is not its input,
+-- | class has no `Category` above it: a conclusion's output is not its input,
 -- | so there is no wire of this shape but at one label, where a variant
 -- | and a record are both their payload, and no `>>>` within it. Two
 -- | structures meet here:
@@ -20,10 +20,10 @@
 -- | `Category` above it; where `p` is one it is the wire entered from the
 -- | empty variant, never fed, at any row. Its residual operand,
 -- | `variantToRecordResidual`, is the wire from the one-case row holding
--- | the whole record. The shape's one word is the leaf `unshown @l`, the
+-- | the whole record. The shape's one word is the leaf `untold @l`, the
 -- | faceless status owning case `l`, built from the carrier's own
 -- | `identity`; a conclusion itself is `PUI`'s, an optic over its
--- | status. The class, the merge and `unshown` are stated in
+-- | status. The class, the merge and `untold` are stated in
 -- | `Data.Profunctor.Row`; this module is the shape's reading and its
 -- | block form, `VariantToRecord.do`. The strength `Retaining` and the
 -- | co-strength `Coretaining` mention no row and live outside; a row
@@ -33,11 +33,12 @@
 -- | ## Laws at `+→×`
 -- |
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
--- | a component `w :: p [ | v ] { | o }` is a **fold** of occurrences into
--- | the record, or a **status** — a fold with a face, or one that releases
--- | nothing and so is typed at every output like the silent component;
--- | a block of them is merged by `m = variantToRecord w1 w2`,
--- | inputs owned (`OwnedVariantInputs`), the output **shared** — one type
+-- | a component `w :: p [ | v ] { | o }` is a **conclusion**, releasing
+-- | the row its case carries, or a **status** — a conclusion with a face,
+-- | or one that releases nothing and so is typed at every output like the
+-- | silent component; a block of them is merged by `m = variantToRecord
+-- | w1 w2`,
+-- | inputs owned (`OwnedCasesIn`), the output **shared** — one type
 -- | every operand releases, a record row: for an application's
 -- | conclusions on `PUI`, the next model, which each case answered
 -- | carries whole — the
@@ -47,9 +48,10 @@
 -- | the gated one.
 -- |
 -- |   1–2. **Repetition, Answer** — not owed. A variant input is
--- |      dispatched to one owner and `≈` counts every occurrence: a fold
--- |      steps on each, a status renders each, and whether an occurrence
--- |      releases is the fold's; a status owes the channel nothing. What
+-- |      dispatched to one owner and `≈` counts every occurrence: a
+-- |      conclusion releases on each, a status renders each, and whether
+-- |      an occurrence releases is the operand's; a status owes the
+-- |      channel nothing. What
 -- |      is released is a `{ | r }` — whole by type, the operand's own —
 -- |      and where a release needs retained state (`accumulated`) it is
 -- |      withheld, not invented, before that state exists.
@@ -62,7 +64,7 @@
 -- |      is the identity: every operand is typed at the whole shared row
 -- |      and releases it whole, so no sibling owns a field a stale runtime
 -- |      copy could shadow, and the merge forwards each release untouched
--- |      (`exactRow` is for `×→×`'s owned outputs alone).
+-- |      (the trim is for `×→×`'s owned outputs alone).
 -- |   5. **Preservation** — vacuous at the input: nothing is owed. What
 -- |      the shape adds is that no torn row is reachable: dispatch feeds
 -- |      one owner per occurrence and that owner releases a whole row, so
@@ -85,32 +87,31 @@
 -- | It is not the shape's tensor, operands owning their fields and the
 -- | merge completing the row from what it remembers of the others: a
 -- | conclusion that has not fired has released nothing, and two commonly
--- | write one field. That merge is on `PUI` only as the body of `retain`.
+-- | write one field. The memory such a merge needs is on `PUI` only in
+-- | the body of `retain`.
 module Data.Profunctor.Row.VariantToRecord
   ( bind
   , discard
   )
   where
 
-import Data.Profunctor.Row (class OwnedVariantInputs, class SharedRecordOutputs, class VariantToRecord, variantToRecord)
+import Data.Profunctor.Row (class OwnedCasesIn, class VariantToRecord, variantToRecord)
 import Data.Unit (Unit, unit)
 
 bind
-  :: forall p i1 i2 i o1 o2 o i1l i2l
+  :: forall p i1 i2 i o
    . VariantToRecord p
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => SharedRecordOutputs o1 o2 o
-  => p [ | i1 ] { | o1 }
-  -> (p [ | i1 ] { | o1 } -> p [ | i2 ] { | o2 })
+  => OwnedCasesIn i1 i2 i
+  => p [ | i1 ] { | o }
+  -> (p [ | i1 ] { | o } -> p [ | i2 ] { | o })
   -> p [ | i ] { | o }
 bind first cont = variantToRecord first (cont first)
 
 discard
-  :: forall p i1 i2 i o1 o2 o i1l i2l
+  :: forall p i1 i2 i o
    . VariantToRecord p
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => SharedRecordOutputs o1 o2 o
-  => p [ | i1 ] { | o1 }
-  -> (Unit -> p [ | i2 ] { | o2 })
+  => OwnedCasesIn i1 i2 i
+  => p [ | i1 ] { | o }
+  -> (Unit -> p [ | i2 ] { | o })
   -> p [ | i ] { | o }
 discard first cont = bind first (\_ -> cont unit)

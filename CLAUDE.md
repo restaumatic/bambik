@@ -31,7 +31,7 @@ This file is a map. Each topic is stated once, in the document named below; read
 - **src/PUI/Web.purs** (+ .js): the DOM carrier and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
 - **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies.
-- **extras/**: the algebra under the carrier, in five packages (row-profunctor, keyed-profunctor, profunctor, variant, record), each with a README.md.
+- **extras/**: the algebra under the carrier, in five packages (row-profunctor, keyed-profunctor, profunctor, variant, record), each but variant with a README.md.
 - **test/**: Main.purs (the laws), Exhaustive.purs (bounded exhaustive check of the merges), Observing.purs (probe handles).
 - **demo/7guis/**, **demo/nguis/**: the demo suites. **demo/laws/**: the leaf-law benches. **demo/diner/**: the Diner application.
 - **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark.
@@ -64,7 +64,7 @@ Before anything merges, all four L15 commands must pass in full: `spago build`, 
 
 ## Cutting a release
 
-1. Before tagging, update the tag in the dependency table of `.claude/skills/developing-bambik-apps/bootstrap.md`, so the tagged tree names its own tag. Nothing else in the scaffold carries a version.
+1. Before tagging, update the tag in the dependency table of `.claude/skills/developing-bambik-apps/bootstrap.md`, so the tagged tree names its own tag. The same file names the variant fork's tag twice (the table and the `packages.dhall` template); both must equal the one in this repo's `packages.dhall`. Nothing else in the scaffold carries a version.
 2. Run the full L15 check, tag the verified commit (`git tag -a vX.Y.Z`), and push the tag and the branch.
 3. Create the release with the GitHub REST API (`gh` is not installed; `GITHUB_TOKEN` is set in the environment). By decision, the body contains only the skill-usage prompt with this tag's asset URL. Write the JSON with a script so the body's newlines survive shell quoting:
 

@@ -4,7 +4,7 @@ import Prelude (Unit, (#), ($), (>>>))
 
 import BackToSaved (fetchBooking, oneFewer, oneMore, partyLine, saveBooking, savedLine)
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Data.Profunctor.Row.VariantToRecord as VariantToRecord
 import Effect (Effect)

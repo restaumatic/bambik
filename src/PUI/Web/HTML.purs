@@ -89,7 +89,7 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (Gesture(..), gestures, begun, eventLeaf, CollectionOcular, Ocular, PresentationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
+import PUI (Gesture(..), gestures, begun, eventLeaf, CollectionOcular, Ocular, NarrationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
 import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
@@ -405,7 +405,7 @@ label = el "label"
 -- | grouping surface: the group role and the accessible name come from
 -- | the element itself, so nothing is stamped. A fieldset whose content is
 -- | one model sub-record is not chrome but the labelled group, `group @l`.
-fieldset :: PresentationOcular (PUI Web)
+fieldset :: NarrationOcular (PUI Web)
 fieldset = el "fieldset"
 
 -- | The caption of a `fieldset`, written as its first line.

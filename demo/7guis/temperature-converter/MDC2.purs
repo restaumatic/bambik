@@ -3,7 +3,7 @@ module TemperatureConverter.MDC2 (temperatureConverter) where
 import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Effect (Effect)
 import PUI (action, capture, closed, edits, looped, stepped, with)
 import PUI.Web.MDC2 (body, filledTextField, indeterminateLinearProgress)

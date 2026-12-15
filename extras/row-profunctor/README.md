@@ -26,21 +26,20 @@ arbitrary profunctor `p`:
   …): the two diagonal ones have `Category` above them and their units
   are its `identity` placed at the empty rows; the two mixed ones carry
   their units as methods. Every residual operand is the wire, a
-  function over `Category`. Their sides are classes of
-  row constraints — owned sides disjoint at compile time
+  function over `Category`. A shared side is one row variable; an
+  owned side is a class of row constraints (`OwnedFieldsOut`,
+  `OwnedCasesOut`, `OwnedCasesIn`) — its parts disjoint at compile time
   (`DisjointLabels`), with runtime evidence only where the merge reads
   labels. Each merge has one shared side and one owned side, decided by
   its input: a record input is shared and what is given from it owned
   (`× → ×`, `× → +`); a variant input is owned and what is given from
   it shared (`+ → +`, `+ → ×`).
-- **Every block is its shape's merge.** One stricter merge stands
-  beside them, binding no block: `summed`, the `+ → +` merge with its
-  outputs owned too.
+- **Every block is its shape's merge.**
 - **The words at one label**: the strengths `focusField` and `focusCase`
   (the field lens and the case prism, written over the diagonal merges, so
   a carrier needs neither `Strong` nor `Choice`), their halves
   `atField`/`toField`/`atCase`/`toCase`, the retention `joined` and the unit
-  `unshown` of the two mixed shapes.
+  `untold` of the two mixed shapes.
 
 The same four shapes over a runtime key — the keyed square, one `μ` past the
 rows — are a sibling root, [`extras/keyed-profunctor`](../keyed-profunctor/README.md),
@@ -53,12 +52,11 @@ checks the merge laws over every event script to a bound, without a DOM.
 
 | Module | Holds |
 |---|---|
-| `Data.Profunctor.Row` | the algebra: the four merge classes, the constraint vocabulary of their sides (`JoinedCases` and its label list `+` among it, `exactRow`), and every word — `focusField`/`focusCase`, the halves `atField`/`toField`/`atCase`/`toCase`, `summed`, `joined`, `unshown` |
+| `Data.Profunctor.Row` | the algebra: the four merge classes, the constraint vocabulary of their sides (`JoinedCases` and its label list `+` among it), and every word — `focusField`/`focusCase`, the halves `atField`/`toField`/`atCase`/`toCase`, `joined`, `untold` |
 | `Data.Profunctor.Row.RecordToRecord` | the `× → ×` shape's reading and its block form, `RecordToRecord.do` |
 | `Data.Profunctor.Row.VariantToVariant` | the `+ → +` shape's reading and its block form |
 | `Data.Profunctor.Row.RecordToVariant` | the `× → +` shape's reading and its block form |
 | `Data.Profunctor.Row.VariantToRecord` | the `+ → ×` shape's reading and its block form |
-| `Data.Profunctor.Row.Transaction` | the `+ → +` block of handlers, `VariantToVariant.do` under the name of its place on an event path |
 
 ## What extraction would take
 
@@ -74,9 +72,9 @@ knowing before cutting a package:
    or the co-strengths. (Each root here is
    named after the upstream package it belongs to or would become.)
 3. **The toolchain pins come along, shallowly.** These modules import only
-   the *standard* `variant` API (`inj`/`on`/`case_`/`match`, and
-   `Data.Variant.Internal`'s `VariantTags` for the owned sides' runtime
-   tags) and no `Prim.Variant`, but their signatures write variant rows in the
+   the *standard* `variant` API (`inj`/`on`/`case_`/`match`), the
+   fork's name `RowLabels` for upstream's `VariantTags` (the owned
+   sides' runtime labels), and no `Prim.Variant`, but their signatures write variant rows in the
    fork's sugar (`p [ | v ] b`), which needs the pinned PureScript fork and
    the `Prim.Variant`-patched `variant`. Spelled `Variant v`, they would
    compile on stock PureScript, while the surface consumers write — the

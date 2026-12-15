@@ -24,13 +24,27 @@ export const races = {
     const xyOf = expr => p.ev(`(() => { const el = ${expr}; return el ? window.__bench.centre(el) : null })()`)
     const fire = xy => ['mouseMoved', 'mousePressed', 'mouseReleased'].map(type => p.send('Input.dispatchMouseEvent', { type, x: xy[0], y: xy[1], button: 'left', clickCount: 1 }))
 
-    // twelve clicks on one dish, none awaited
+    // twelve clicks on one dish, none awaited: a clicked emitter is withheld
+    // for 300 ms, so the eleven after the first are no event
     const dish = 'Arancini z orzechami'
     const at = await xyOf(dishTile(dish))
     await Promise.all(Array.from({ length: 12 }, () => fire(at)).flat())
     await p.sleep(400)
     const burst = { line: await p.ev(quantity(dish)), tile: await p.ev(`${dishTile(dish)}?.innerText`) }
-    check('twelve clicks on a dish with no wait between them put twelve portions on the order', burst.line === '12' && /×12/.test(burst.tile) && /dostępne: 5/.test(burst.tile), JSON.stringify(burst))
+    check('twelve clicks on a dish with no wait between them are one click: one portion on the order', burst.line === '1' && /×1\n/.test(burst.tile) && /dostępne: 16/.test(burst.tile), JSON.stringify(burst))
+
+    // three dishes clicked, none awaited: each its own emitter, so each an
+    // event; the places are read with the page still, one scroll would move the others
+    const still = expr => p.ev(`(() => { const r = ${expr}.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()`)
+    const dishes = [dish, 'Affogato z pomidorami', 'Affogato z gorgonzolą']
+    await p.ev('scrollTo(0, 0)')
+    const places = []
+    for (const d of dishes) places.push(await still(dishTile(d)))
+    await Promise.all(places.flatMap(fire))
+    await p.sleep(400)
+    const each = []
+    for (const d of dishes) each.push(await p.ev(quantity(d)))
+    check('three dishes clicked with no wait between them are each a portion on the order', each.join() === '2,1,1', JSON.stringify(each))
 
     // three digits typed over two seconds of ticks
     await p.clickOn(tab('Magazyn'))
@@ -53,22 +67,22 @@ export const races = {
     const kept = await p.ev(`${portions}?.value`)
     check('and are the stock when the stockroom is come back to', kept === '123', JSON.stringify(kept))
 
-    // a dish and a table clicked while the order is on its way to the kitchen
+    // a dish and a table clicked while the order is on its way to the
+    // kitchen: both are events, handled at once, and the action that was
+    // running answers with the model it was handed, changed — the last
+    // answer wins, so what they did is overwritten
     await p.clickOn(tab('Sala'))
     await p.sleep(300)
-    // the three places clicked, read with the page still: one scroll would move the other two
-    const still = expr => p.ev(`(() => { const r = ${expr}.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()`)
+    const heading = `document.querySelector('h3.md-typescale-title-medium').innerText`
+    const from = (await p.ev(heading)).match(/^Stolik (\d+) /)?.[1]
     await p.ev('scrollTo(0, 0)')
     const send = await still(`[...document.querySelectorAll('md-filled-button')].find(b => b.innerText.includes('Wyślij do kuchni'))`)
     const other = await still(dishTile('Arancini'))
     const table = await still(tableTile(7))
     await Promise.all([...fire(send), ...fire(other), ...fire(table)])
     await p.sleep(1500)
-    const served = await p.ev(`document.querySelector('h3.md-typescale-title-medium').innerText`)
-    await p.clickOn(tableTile(5))
-    await p.sleep(300)
-    const sent = await p.ev(`document.querySelector('h3.md-typescale-title-medium').innerText`)
-    const number = sent.match(/#(\d+) w kuchni/)?.[1]
+    const served = await p.ev(heading)
+    const number = served.match(/#(\d+) w kuchni/)?.[1]
     await p.clickOn(tab('Kuchnia'))
     await p.sleep(300)
     const ticket = `([...document.querySelectorAll('.md3-card')].find(c => c.querySelector('h3').innerText.startsWith('#${number} ')) ?? null)`
@@ -80,10 +94,9 @@ export const races = {
     await p.send('Input.insertText', { text: 'arancini' })
     await p.sleep(300)
     const left = await p.ev(`${stockField('Arancini', 'Porcje')}?.value`)
-    const withOther = lines.includes('1 × Arancini')
-    check('a dish clicked while the order was on its way went with it or stayed in stock, never both or neither',
-      /^Stolik 7 /.test(served) && !!number && lines.includes('12 × Arancini z orzechami') && lines.length === (withOther ? 2 : 1) && left === (withOther ? '14' : '15'),
-      JSON.stringify({ served, sent, lines, left }))
+    check('a dish and a table clicked while the order was on its way are overwritten by its answer: the order goes as it was sent, the dish stays in stock, the table it was sent from is served',
+      !!from && from !== '7' && served.startsWith(`Stolik ${from} `) && !!number && [...lines].sort().join() === ['1 × Affogato z gorgonzolą', '1 × Affogato z pomidorami', '2 × Arancini z orzechami'].join() && left === '15',
+      JSON.stringify({ from, served, lines, left }))
     const problems = p.events.map(e => `${e.kind}: ${e.text}`)
     await p.close()
 

@@ -3,7 +3,7 @@ module Diner.View.Stock (stock) where
 import Prelude ((#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Diner (Diner, Dish, browseState, isFirstPage, isLastPage, isSoldOut, isZeroed, nextPage, pageLine, portionAdded, portionRemoved, portionsZeroed, previousPage, searchState, stockPage, zeroingLine)
 import Diner.Design (controls, note, pager, pair, priceField, station)

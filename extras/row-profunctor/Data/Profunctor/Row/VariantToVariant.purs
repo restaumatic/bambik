@@ -35,10 +35,10 @@
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
 -- | a component `w :: p [ | i ] [ | o ]` is a **handler** of occurrences;
 -- | the merge is `m = variantToVariant w1 w2`, inputs owned
--- | (`OwnedVariantInputs`: exactly one handler per case), outputs **one
+-- | (`OwnedCasesIn`: exactly one handler per case), outputs **one
 -- | row** every operand is typed at — the **copairing** `[f, g] : A + B ->
--- | C` of the coproduct, as at `+→×`; the shared row is an equality
--- | (`SharedVariantOutputs`), as the `×→×` merge's inputs are.
+-- | C` of the coproduct, as at `+→×`; the shared row is one variable, as
+-- | the `×→×` merge's inputs are.
 -- |
 -- |   1–2. **Repetition, Answer** — not owed. A variant input is
 -- |      dispatched to one owner and `≈` counts every occurrence: a
@@ -85,25 +85,23 @@ module Data.Profunctor.Row.VariantToVariant
   )
   where
 
-import Data.Profunctor.Row (class OwnedVariantInputs, class SharedVariantOutputs, class VariantToVariant, variantToVariant)
+import Data.Profunctor.Row (class OwnedCasesIn, class VariantToVariant, variantToVariant)
 import Data.Unit (Unit, unit)
 
 bind
-  :: forall p i1 i2 i o1 o2 o i1l i2l
+  :: forall p i1 i2 i o
    . VariantToVariant p
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => SharedVariantOutputs o1 o2 o
-  => p [ | i1 ] [ | o1 ]
-  -> (p [ | i1 ] [ | o1 ] -> p [ | i2 ] [ | o2 ])
+  => OwnedCasesIn i1 i2 i
+  => p [ | i1 ] [ | o ]
+  -> (p [ | i1 ] [ | o ] -> p [ | i2 ] [ | o ])
   -> p [ | i ] [ | o ]
 bind first cont = variantToVariant first (cont first)
 
 discard
-  :: forall p i1 i2 i o1 o2 o i1l i2l
+  :: forall p i1 i2 i o
    . VariantToVariant p
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => SharedVariantOutputs o1 o2 o
-  => p [ | i1 ] [ | o1 ]
-  -> (Unit -> p [ | i2 ] [ | o2 ])
+  => OwnedCasesIn i1 i2 i
+  => p [ | i1 ] [ | o ]
+  -> (Unit -> p [ | i2 ] [ | o ])
   -> p [ | i ] [ | o ]
 discard first cont = bind first (\_ -> cont unit)

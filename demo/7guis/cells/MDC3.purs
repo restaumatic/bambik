@@ -4,7 +4,7 @@ import Prelude (Unit, (#), ($), (>>>), const)
 
 import Cells (columnHeaders, commit, edit, orderSheet, sheetRows)
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Effect (Effect)
 import PUI (actedOf, action, capture, closed, gatheredAt, gatheredOf, looped, stepped, with)

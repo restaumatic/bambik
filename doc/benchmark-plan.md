@@ -25,8 +25,8 @@ the library on it.
 3. The pager is the app's (`pager` in `Diner.Design`), no new
    vocabulary word.
 4. The simulated backend has latency and jitter, no failure injection yet.
-5. The load's progress indicator is indeterminate (`load` reports only
-   started and ended).
+5. The load's progress indicator is indeterminate (an `action` tells its
+   indicator only that it started and ended).
 
 ## Part A — Diner at scale (done 2026-11-20)
 
@@ -36,8 +36,10 @@ the library on it.
       load: 304 dishes in five courses, 42 tables, 33 open orders (3
       taking, 20 cooking, 10 ready) at tables drawn by lot, 219 paid,
       placed over the last 24 hours.
-- [x] Startup: `indeterminateLinearProgress # load openService`, then
-      `capture`, before the knot; the service opens on the first free table.
+- [x] Startup: a stage above the knot — `feeds @"Aplikacja otwarta"`,
+      `indeterminateLinearProgress # action @"Aplikacja otwarta"
+      openService`, then `capture @"Serwis otwarty"`; the service opens on
+      the first free table.
 - [x] Time in the model: `now` folded from `ticks` every second; tickets and
       bills carry the minutes waited, coloured once late (15 min) and
       overdue (30 min).
@@ -140,7 +142,7 @@ What each scenario does:
 | `viewmodel` | every read a station's lines make per feed, timed in node on days of 1× to 64× |
 | `responsiveness` | everything a user does at each station, 30 times with real input, at full and at quarter speed, then under a profile; a second passing at each station, a station switched to, the start |
 | `scale` | each station alone at 1×, 4×, 16×, 64×: drawn, a second passing (a clock line of the bench's own), one thing done; then with pagination off at 1× and 4× |
-| `walk` | 3 000 seeded random steps over the six stations, each applied to a reference model with the application's own folds (output/Diner) and the station on screen compared, whole, with what the read functions say of the reference |
+| `walk` | 3 000 seeded random steps over the six stations, each applied to a reference model by the application's own handlers (output/Diner, asked with the row their emitter was told, their `Aff` run in node) and the station on screen compared, whole, with what the read functions say of the reference |
 | `races` | twelve unawaited clicks, digits typed across ticks, clicks during an effect, the last page's only row leaving, a dialog confirmed twice |
 | `soak` | four minutes of random clicks under the clock sampled after forced collections; what one doing leaves behind; 900 station switches against a baseline; the clock's rate and a frozen page |
 | `size` | synthetic applications of 6, 12, 24, 48 stations: compile time, bundle bytes, drawn, fed, clicked |

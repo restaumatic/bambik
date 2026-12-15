@@ -109,7 +109,7 @@ where it started none.
   | `PUI Web { \| a } { \| b }` | `×→×` | editors (selectors included, each with `…Unpicked` and `…Optional` siblings), the introducing form (`introduced @l init`), the labelled group (`group @l`), displays, panes (`inCase`), lists of displays (`actedOf`, `actedAt`), the updatable selection (`actedWithin`), the event path as a line (`stepped`), sources (fed `{}`, owning one field) and a source below a line (`# supplied`), derivations (`derivation @l f`, owning one field read from the row) and the lines over them (`# derived block`), stages |
   | `PUI Web { \| a } [ \| b ]` | `×→+` | emitters (`button`, `listOf`, `tile`, `onClickedXY`), `ticks @l`, the feeds as a request (`feeds @l`), a source joined with its row (`joined @l`), an editor's edits (`edits @l`), the emitter pane `provided`, the emitting lists `gatheredOf` and `editsOf` |
   | `PUI Web [ \| a ] { \| b }` | `+→×` | the conclusions: `capture @l` and the statuses, each a conclusion with a face (`snackbar @l`) — the record side is the **next model**, which is the case's payload, untouched: a `+→×` leaf decides nothing and takes no function but copy (`snackbar' @l line`); the action slot owns `started`/`ended` only, so a status is never the slot |
-  | `PUI Web [ \| a ] [ \| b ]` | `+→+` | the handlers — every one an action (`action @l f`, `f :: asked -> Aff [ | answers ]`), answering with a case of the one row its block shares, within the step that asked where its `Aff` is `pure`; the dialogs — `confirmed @l`, and `modal @l` under `# acknowledged` or `# continued exit`. The handler's payload is the row its emitter was shown with whatever the view added beside it, and its answer carries the next model: all of an app's business is here |
+  | `PUI Web [ \| a ] [ \| b ]` | `+→+` | the handlers — every one an action (`action @l f`, `f :: asked -> Aff [ | answers ]`), answering with a case of the one row its block shares, within the step that asked where its `Aff` is `pure`; the dialogs — `confirmed @l`, and `modal @l` under `# acknowledged` or `# continued exit`. The handler's payload is the row its emitter was told with whatever the view added beside it, and its answer carries the next model: all of an app's business is here |
 
   A closed row (`{}`, `[ event :: String ]`) is a row. A word that would
   need two shapes is two words, each lawful at its own: a pane is
@@ -131,7 +131,7 @@ where it started none.
   table: `Ocular p` is `p a b -> p a b` for every record or variant
   `a`, `b` (`RowShaped`, a named compile error elsewhere), and a
   container whose content has one role is the ocular of that shape
-  (`PresentationOcular` for `chipSet` and `fieldset`,
+  (`NarrationOcular` for `chipSet` and `fieldset`,
   `InteractionOcular` for `cardActions`, `dialog`, `menu`), so buttons
   in a form's field container do not compile. A wrapper at any type is a
   `Decoration` (`el`, `cl`, `attr`): what a design system builds its
@@ -146,13 +146,15 @@ where it started none.
   shape's merge beside an operand that builds nothing, `ocular (merge w
   v) = merge (ocular w) v` (with `v = identity` on the diagonals, the
   strength law); a decorator that observes the flow fails it.
-- The four shapes are the four arrows of an application's **cycle**, and
-  the rows between them are named by it — model, view model, view event,
-  model event ([writing.md](../.claude/skills/developing-bambik-apps/writing.md),
-  *Terms*). Documentation
-  MUST use these four names for these four positions and for nothing
-  else; the **view model module** is the module holding the functions of
-  all four arrows.
+- The four shapes are the four arrows of an application's **cycle** —
+  narration, interaction, transaction, conclusion — and the rows
+  between them are named by it: known, told, asked, done
+  ([writing.md](../.claude/skills/developing-bambik-apps/writing.md),
+  *Terms*). Documentation MUST name these four positions by these four
+  words. The **model** is the record that is known, and the **view
+  model module** is the module holding the functions of all four
+  arrows. The words name no host: what is told is shown on a screen and
+  spoken or lit elsewhere.
 - **Two operations on a diagonal: a line refines, a block re-presents.**
   Rows are ordered by **definiteness**: a record is more definite with
   more fields, a variant with fewer cases. Along a diagonal shape
@@ -300,28 +302,30 @@ where it started none.
 
 ### L4. The merge law: sharing is open, responsibility is exclusive.
 
-- **One form.** Every merge MUST have the signature `p i1 o1 -> p i2 o2
-  -> p i o`, each operand at its own input and output, and MUST relate
-  the three on each side by that side's class and by nothing else:
-  **owned** (`OwnedVariantInputs`, `OwnedRecordOutputs`,
-  `OwnedVariantOutputs`: disjoint parts, the whole their union) or
-  **shared** (`SharedRecordInputs`, `SharedVariantOutputs`,
-  `SharedRecordOutputs`: the three are one row, memberless classes
-  whose functional dependencies carry a view's type inference). A merge
-  typed at one repeated row variable in place of a side's class MUST
-  NOT be written.
-- **One side shared and one owned, decided by the input** (2026-12-14;
-  before, a side's kind was its position and its tensor, which left
-  `×→+` shared on both sides and `+→×` owned on both). A record input
-  MUST be shared and what a merge gives from it owned; a variant input
-  MUST be owned and what a merge gives from it shared:
+- **One form.** Every merge MUST take two operands and give their
+  merge, with each side written by its kind and by nothing else. An
+  **owned** side MUST be three rows related by that side's class
+  (`OwnedCasesIn`, `OwnedFieldsOut`, `OwnedCasesOut`:
+  disjoint parts, the whole their union). A **shared** side MUST be one
+  repeated row variable, the same on both operands and on the merge
+  (`recordToRecord :: p { | i } { | o1 } -> p { | i } { | o2 } -> p
+  { | i } { | o }`); a class that only equates three rows MUST NOT be
+  written. An owned class the carrier acts on by label has one member,
+  each part's labels, and no parameter beyond its three rows; a word
+  that holds one MUST hand its merge the rows of that constraint,
+  stating its operand's type where inference leaves it open
+  (`introduced`).
+- **One side shared and one owned, decided by the input**
+  (2026-12-14). A record input MUST be shared and what a merge gives
+  from it owned; a variant input MUST be owned and what a merge gives
+  from it shared:
 
-  | | input | output |
+  | | in | out |
   | --- | --- | --- |
-  | `recordToRecord` (`×→×`) | shared | owned |
-  | `recordToVariant` (`×→+`) | shared | owned |
-  | `variantToVariant` (`+→+`) | owned | shared |
-  | `variantToRecord` (`+→×`) | owned | shared |
+  | `recordToRecord` (`×→×`) | shared | fields owned (`OwnedFieldsOut`) |
+  | `recordToVariant` (`×→+`) | shared | cases owned (`OwnedCasesOut`) |
+  | `variantToVariant` (`+→+`) | cases owned (`OwnedCasesIn`) | shared |
+  | `variantToRecord` (`+→×`) | cases owned (`OwnedCasesIn`) | shared |
 
   A record is copied, so every operand is fed and every operand
   answers: each gives a part of its own, a field or a case. A case has
@@ -332,16 +336,16 @@ where it started none.
   operand is typed at. An owned variant output is the union of the
   operands' cases, each operand closed to the cases its labels name, so
   the union is solved under a typed hole.
-- **A block is its shape's merge**, with nothing added (2026-12-14;
-  before, three blocks asked for more: `ownedCases`, `summed`,
-  `copaired`). `RecordToVariant.do`, written `Interaction.do`, is
+- **A block is its shape's merge**, with nothing added (2026-12-14).
+  `RecordToVariant.do`, written `Interaction.do`, is
   `recordToVariant`: an emitter is closed to the case its label names,
   a `joined` source to the cases its label list names (`joined @l`,
   `joined @(l1 + l2)`), and the block's row is exactly the union of its
   operands' cases — so an emitter block lists the events that can
   occur, and a case emitted twice, a handler for a case nothing emits
-  and a case with no handler are all compile errors. `Transaction.do`
-  is `variantToVariant`: a handler owns the case it is asked and
+  and a case with no handler are all compile errors.
+  `VariantToVariant.do`, written `Transaction.do` on an event path, is
+  `variantToVariant`: a handler owns the case it is asked and
   answers into the one row the block shares, which what follows the
   block fixes, its conclusions and its dialogs. A handler is an
   action typed at that row whole: its line names only the case it is
@@ -352,9 +356,7 @@ where it started none.
   case the handlers' row does not name are compile errors.
   A case the row names and no handler answers with is **not**: a shared
   output cannot say that each of its cases is given. That is the one
-  check the rule costs, and `summed`, the `+→+` merge with its outputs
-  owned too, is what has it; it stays in `Data.Profunctor.Row` and
-  binds no block. A selector's options and one `# acknowledged`'s
+  check the rule costs. A selector's options and one `# acknowledged`'s
   modals are the same merge under its shape's name,
   `VariantToVariant.do`. `VariantToRecord.do`, written `Conclusion.do`,
   is `variantToRecord`: a loop's conclusions are one per case answered,
@@ -366,7 +368,7 @@ where it started none.
   evidence appears exactly where a merge's action is driven by labels
   (splitting a variant input, assembling owned fields) and nowhere
   else: the `×→+` merge's owned cases are only forwarded, so
-  `OwnedVariantOutputs` carries no evidence, its disjointness checked
+  `OwnedCasesOut` carries no evidence, its disjointness checked
   at compile time (`DisjointLabels`).
 - **The tensor law** (2026-12-11, restated 2026-12-14; stated in
   `Data.Profunctor.Row`, *The tensor law*). A merge fed a record has
@@ -388,10 +390,7 @@ where it started none.
   from the seed on (L7) and every conclusion releases all of it. The
   `+→×` merge's instance on `PUI` is the `+→+` merge's body at a record
   output, and the two stay two classes: a shape is its sides' types,
-  and a record is not a one-case variant in a view's rows. (Before
-  2026-12-14 a merge whose instance was another shape's was not
-  admitted as its own; that clause kept conclusions on `copaired` and
-  is withdrawn with it.)
+  and a record is not a one-case variant in a view's rows.
 - **Strength and merge: the residual operand** (2026-12-12). On the
   diagonals the merge classes have `Category` for a superclass and the
   wire is the merge's residual operand: `recordToRecord f identity ≈
@@ -422,8 +421,7 @@ where it started none.
   told needs memory, and the `+→×` merge has none, so beside its
   residual operand — the wire from the one-case row holding the whole
   record — a component is a conclusion, not `retain`. `Retaining (PUI
-  m)` keeps a body of its own, the former `+→×` merge (`ownedFields`),
-  which no vocabulary word reaches. `Coresolving` MUST keep a loop
+  m)` keeps a body of its own, which no vocabulary word reaches. `Coresolving` MUST keep a loop
   answered within its own feed rather than re-feed it, so the seeded
   retraction is exact.
 - The `+→×` merge, `variantToRecord`, is stateless: a case reaches the
@@ -485,8 +483,8 @@ where it started none.
   which is what makes a display-side operand unable to starve its
   siblings. A step MUST release at its end when every participant
   answered in it, or when it restated who the participants are, and
-  otherwise release nothing and keep what it learnt (2026-12-12; before,
-  one answer was enough): the first clause is the record merge's and is
+  otherwise release nothing and keep what it learnt (2026-12-12): the
+  first clause is the record merge's and is
   what makes the wire its residual operand (L4), the second the
   collection's, whose feed is its participant sequence. There is **one gating rule**, written out where it runs: the
   `×→×` merge over its owned labels and the container action's gather
@@ -547,24 +545,21 @@ where it started none.
   `looped` stands inside another, a body may hold several event lines,
   and a path that primes the knot is a bare path above it — `feeds @l`,
   its action, its conclusion — not
-  `stepped`. An event MUST carry the row its emitter was shown, and the
+  `stepped`. An event MUST carry the row its emitter was told, and the
   handler that takes it MUST answer with the whole model, so the
-  last answer wins and no handler reads a row other than its payload
-  (2026-12-13; a fold landing a step on the row last fed kept edits made
-  while an action ran, at the price of a second input the rows did not
-  show). **The business is in `+→+` alone**: a `×→+` and a `+→×` leaf
+  last answer wins and no handler reads a row other than its payload,
+  which would be a second input the rows do not show (2026-12-13).
+  **The business is in `+→+` alone**: a `×→+` and a `+→×` leaf
   MUST NOT take a function that decides what becomes known — an emitter
   names what was asked, a conclusion passes on what was done, and either
-  takes copy at most (2026-12-14; `fold @l f` and the statuses' fold
-  argument put a handler inside the conclusion, and went). **Every
+  takes copy at most (2026-12-14). **Every
   handler is an action**: the vocabulary MUST NOT carry a second
   handler word for an answer that need not wait — `pure` in the `Aff`
   says it, and such a run is complete within the step that asked, its
-  indicator started and ended in it (2026-12-15; `transition @l f` and
-  `reset @l x`, the handlers that answered at once under their own
-  case, went, and with them the outcome labels on an action's line). An edit with consequences is such an event (`edits @l`), never
-  a function mapped over the editor's line (`settled`, deleted
-  2026-12-14). The point's
+  indicator started and ended in it (2026-12-15). An action's line
+  names the case it is asked and no outcome. An edit with consequences
+  is such an event (`edits @l`), never a function mapped over the
+  editor's line (2026-12-14). The point's
   *value* is row-forced (`announce a ≈ lcmap (const a) identity`); what
   the carrier adds is its *earliness*, so a proposal to derive `announce`
   from the wire is right about the value and wrong about the moment.
@@ -573,11 +568,10 @@ where it started none.
   request (`feeds @l`) and answered by an action, never an occurrence an
   emitter is given. `feeds @l` MUST stand above the knot it primes and
   MUST NOT stand inside one, where every conclusion would ask it again
-  (2026-12-15; `load f`, an action fed a row instead of a case, was the
-  one handler outside `+→+` and went, and with it its law that a newer
-  feed stops the run in flight: every run now answers, and the last
-  answer back wins). Record-carried, event-natured channels (`select` before its
-  first pick, `acted`'s withheld aggregate) stay unpointed.
+  (2026-12-15). No handler stands outside `+→+`, and no feed stops a
+  run in flight: every run answers, and the last answer back wins.
+  Record-carried, event-natured channels (`select` before its first
+  pick, `acted`'s withheld aggregate) stay unpointed.
 
 ### L8. Values on the wire are plain business values.
 

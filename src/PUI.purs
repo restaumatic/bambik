@@ -37,16 +37,15 @@
 -- | lets the merge laws be checked over every script to a bound rather
 -- | than sampled (test/Exhaustive.purs).
 module PUI
-  ( Action
-  , Ocular
+  ( Ocular
   , class RowShaped
   , Decoration
-  , PresentationOcular
+  , NarrationOcular
   , CollectionOcular
   , class Collected
   , InteractionOcular
-  , InterpretationOcular
-  , TransitionOcular
+  , TransactionOcular
+  , ConclusionOcular
   , PUI(..)
   , Hooks
   , Logged
@@ -160,7 +159,7 @@ import Data.Profunctor.Costrong (class Costrong)
 -- editor is `focusField @l`-lifted inside, `group @l` carries sub-model
 -- nesting, and every leaf narrows its input and output itself, so a view
 -- places nothing at a row (guardrails L3).
-import Data.Profunctor.Row (class OwnedRecordOutputs, joined, type (+)) as Adopters
+import Data.Profunctor.Row (class OwnedFieldsOut, joined, type (+)) as Adopters
 import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Adopters
 import Data.Profunctor.Keyed.Accumulating (accumulated, accumulatedOf, accumulatedOn) as Adopters
 import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn) as Adopters
@@ -168,7 +167,7 @@ import Data.Profunctor.Keyed.Gathering (gathered) as Adopters
 import Data.Profunctor.Keyed.Gathering (gatheredOf) as Keyed
 import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row (class OwnedRecordOutputs, class OwnedVariantInputs, class RecordToRecord, class RecordToVariant, class RowLabels, class VariantToRecord, class VariantToVariant, atCase, exactRow, focusCase, recordToRecord, recordToVariant, rowLabels, toCase, toField, unshown, recordToVariantResidual, recordToVariantUnit, variantToVariant)
+import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, untold, recordToVariantResidual, recordToVariantUnit, variantToVariant)
 import Data.String (joinWith, trim)
 import Data.String.CodeUnits (toCharArray)
 import Data.Int (fromString) as Int
@@ -231,7 +230,7 @@ newtype PUI m i o = PUI (m ((o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff
 -- | enclosing gate opens; `reports` registers the platform event that
 -- | means the user changed the value, and `read` reads that value off the
 -- | element given the row last fed (a slider reads its position into the
--- | quantity it was shown). A report while a write is in progress is the
+-- | quantity it was told). A report while a write is in progress is the
 -- | write's own echo and is dropped, and a report before any feed has
 -- | nothing to complete and is dropped too.
 recordToRecordLeaf
@@ -394,35 +393,23 @@ instance Functor m => Profunctor (PUI m) where
 -- the diagonal merge beside the wire, its residual operand
 -- (Data.Profunctor.Row, "The residual operand"), written over the merge
 -- where it is needed — `focusField`/`focusCase` at one label, the merge
--- with `identity` at a block, and the one below for the carrier's own
--- words.
+-- with `identity` at a block.
 -- The merge's refs are allocated at registration, once per
 -- instantiation, which keeps every `actedOf` row on its own, and an
 -- emission before any feed arrived is the merge's to withhold, so the
 -- ecosystem law `lmap fst = rmap fst <<< first` would hold only as
 -- primed equivalence: a pre-feed emission is dropped, not delayed (a
 -- permanent prefix difference, tested as such in test/Main.purs).
-inFocus :: forall a c. a -> Variant (focus :: a, rest :: c)
-inFocus = inj (Proxy @"focus")
-
-atRest :: forall a c. c -> Variant (focus :: a, rest :: c)
-atRest = inj (Proxy @"rest")
-
-besideRestCase :: forall m a b c. Applicative m => PUI m a b -> PUI m (Variant (focus :: a, rest :: c)) (Variant (focus :: b, rest :: c))
-besideRestCase f = variantToVariant
-  (dimap (on (Proxy @"focus") identity case_ :: Variant (focus :: a) -> a) inFocus f)
-  (dimap (on (Proxy @"rest") identity case_ :: Variant (rest :: c) -> c) atRest identity)
-
 
 -- | A text leaf read as a **number field**: `numeral @n @i leaf` edits a
 -- | two-case field, case `n` holding the number and case `i` the text
 -- | that is not one, so an invalid entry stays in the model — where a pane
 -- | can show it and a `provided` can withhold on it — instead of in the
 -- | DOM alone, where a leaf typed at a bare `Number` would leave it for
--- | the next broadcast to erase. Shown a number, the leaf renders it with
+-- | the next broadcast to erase. Told a number, the leaf renders it with
 -- | `toString`, so "12." re-shows as "12" once the field is left (the
--- | focus guard keeps what is being typed); shown the invalid text, it
--- | shows it verbatim; shown any other case, nothing. The parse is strict
+-- | focus guard keeps what is being typed); told the invalid text, it
+-- | shows it verbatim; told any other case, nothing. The parse is strict
 -- | — digits, at most one point, a leading minus — never `parseFloat`'s
 -- | prefix. Plumbing: a vocabulary's number field is this over its text
 -- | leaf (`filledNumberField @l @n @i`, MDC2/MDC3).
@@ -516,16 +503,19 @@ strictNumber s =
 -- | a value somebody has to give — a record must be whole, an event may
 -- | end).
 introduced
-  :: forall @l m a b r s sl bl
+  :: forall @l m a b r s
    . Applicative m
   => IsSymbol l
   => Cons l a b r
   => Cons l a () s
-  => OwnedRecordOutputs s b r sl bl
+  => OwnedFieldsOut s b r
   => ({ | b } -> a)
   -> PUI m { | r } { | r }
   -> PUI m { | b } { | r }
-introduced init editor = recordToRecord (derivation @l init) identity >>> keepingEdits @l editor
+introduced init editor = recordToRecord field identity >>> keepingEdits @l editor
+  where
+  field :: PUI m { | b } { | s }
+  field = derivation @l init
 
 -- | Fields **supplied**: the source it follows is fed nothing and what
 -- | it releases is put beside the row — `{ | b } → { | s + b }`, every
@@ -545,9 +535,9 @@ introduced init editor = recordToRecord (derivation @l init) identity >>> keepin
 -- | (the square, at `introduced`). It is the source fed `{}`, merged with
 -- | the wire.
 supplied
-  :: forall m b r s sl bl
+  :: forall m b r s
    . Applicative m
-  => OwnedRecordOutputs s b r sl bl
+  => OwnedFieldsOut s b r
   => PUI m {} { | s }
   -> PUI m { | b } { | r }
 supplied leaf = recordToRecord (lcmap (const {}) leaf) identity
@@ -741,8 +731,8 @@ instance Applicative m => Category (PUI m) where
 -- | supplies that initial state: one emission of `a` at registration, then
 -- | nothing — the informationless `{}` it is fed is ignored. `seeded`, the
 -- | echo wire the seeded retractions prime their loops with, is derived
--- | from it through the `+→+` merge. An application's seed is not a point: `with` answers
--- | every feed, the law's right-hand side below.
+-- | from it through the `+→+` merge. An application's seed is not a
+-- | point: `with` answers every feed, the law's right-hand side below.
 -- |
 -- | `{}` has exactly one value, so every feed of a `{}`-input component is
 -- | a repetition of the first, and the Repetition law of a record input
@@ -769,12 +759,14 @@ announce a = PUI $ pure \prop -> do
 
 -- | The **seeded echo wire**: `identity`'s pass-through plus the point,
 -- | derived through the `+→+` merge — the point owns one case, the wire
--- | the other, and both rejoin — so the pointed wire needs no second
--- | primitive. It is the initial-state supply a seeded
--- | value-level trace builds on: the seeded retractions prime their loops
--- | by composing one into the traced chain.
+-- | the other, and both answer into the one row they share — so the
+-- | pointed wire needs no second primitive. It is the initial-state
+-- | supply a seeded value-level trace builds on: the seeded retractions
+-- | prime their loops by composing one into the traced chain.
 seeded :: forall m a. Applicative m => a -> PUI m a a
-seeded a = dimap atRest (on (Proxy @"focus") identity (on (Proxy @"rest") identity case_)) (besideRestCase (announce a))
+seeded a = dimap (inj (Proxy @"wire")) (on (Proxy @"seeded") identity case_) $ variantToVariant
+  (dimap (const {}) (inj (Proxy @"seeded")) (announce a) :: PUI m [ point :: {} ] [ seeded :: a ])
+  (dimap (on (Proxy @"wire") identity case_) (inj (Proxy @"seeded")) identity :: PUI m [ wire :: a ] [ seeded :: a ])
 
 -- | Discharge a chain's initial obligation with its starting value: every
 -- | feed is answered with the seed, `lcmap (const seed)`. Under `body`
@@ -907,57 +899,7 @@ looped (PUI p) = PUI $ p <#> \reg prop -> do
 -- are routing.
 
 instance Applicative m => RecordToRecord (PUI m) where
-  recordToRecord p1@(PUI q1) p2@(PUI q2) = PUI ado
-    reg1 <- q1
-    reg2 <- q2
-    in \prop -> do
-      -- what each owned label last held, how deep the feed under way is
-      -- nested, and which sides answered it: a feed releases at its end
-      -- when every side owning a field did, so beside the wire a
-      -- component is its own `first`. A side owning no
-      -- field has no label here: its only possible emission is the
-      -- informationless {}, so it never starves its sibling and neither
-      -- opens the merge nor re-fires it — `identity @{}`, a silent display
-      -- and an announcing one are indistinguishable as operands
-      knownRef <- Ref.new Map.empty
-      depthRef <- Ref.new 0
-      answered1Ref <- Ref.new false
-      answered2Ref <- Ref.new false
-      guard1 <- gateGuard
-      guard2 <- gateGuard
-      let
-        -- the whole row once every label has been heard from, never torn
-        release = do
-          known <- Ref.read knownRef
-          case traverse (\l -> Tuple l <$> Map.lookup l known) labels of
-            Just fields -> guard1.fed *> guard2.fed *> prop (assembledRow fields)
-            Nothing -> mergeWithheld labels1 labels2 guard1 guard2 (Array.filter (not <<< (_ `Map.member` known)) labels) $> pure unit
-        -- an operand's emission: inside a feed it waits for the feed's
-        -- end, between feeds it releases at once, retain-last
-        contributed answeredRef fields
-          | Array.null fields = pure (pure unit)
-          | otherwise = do
-              Ref.modify_ (\known -> foldl (\m (Tuple l v) -> Map.insert l v m) known fields) knownRef
-              depth <- Ref.read depthRef
-              if depth > 0 then Ref.write true answeredRef $> pure unit else release
-      leg1 <- reg1 (contributed answered1Ref <<< fieldsOf labels1 <<< exactRow)
-      leg2 <- reg2 (contributed answered2Ref <<< fieldsOf labels2 <<< exactRow)
-      -- broadcast in, one release out per feed its sides answered — the
-      -- shape's projection and preservation laws. A feed provoked by a release only feeds:
-      -- the outermost feed releases
-      pure \new -> do
-        Ref.modify_ (_ + 1) depthRef
-        fed <- (<>) <$> leg1 (same new) <*> leg2 (same new)
-        depth <- Ref.modify (_ - 1) depthRef
-        if depth > 0 then pure fed
-        else do
-          answered1 <- Ref.read answered1Ref <* Ref.write false answered1Ref
-          answered2 <- Ref.read answered2Ref <* Ref.write false answered2Ref
-          if (Array.null labels1 || answered1) && (Array.null labels2 || answered2) then (fed <> _) <$> release else pure fed
-    where
-    labels1 = labelsOf p1
-    labels2 = labelsOf p2
-    labels = labels1 <> labels2
+  recordToRecord = pairing
 
 instance Applicative m => RecordToVariant (PUI m) where
   -- broadcast in, passage out — the shape's projection law. A variant
@@ -969,88 +911,115 @@ instance Applicative m => RecordToVariant (PUI m) where
     reg1 <- p1
     reg2 <- p2
     in \prop -> do
-      leg1 <- reg1 (prop <<< same)
-      leg2 <- reg2 (prop <<< same)
-      pure \new -> leg1 (same new) <> leg2 (same new)
+      leg1 <- reg1 (prop <<< emitted)
+      leg2 <- reg2 (prop <<< emitted)
+      pure \new -> leg1 new <> leg2 new
   recordToVariantUnit = silent
 
 -- dispatch in, passage out — the shape's projection law: no
 -- broadcast, so nothing to step; a variant out, so nothing to gate. Hence
--- `Applicative m`: the one merge with no state at all.
+-- `Applicative m`: no state here either.
 instance Applicative m => VariantToVariant (PUI m) where
-  variantToVariant (PUI p1) (PUI p2) = PUI ado
-    reg1 <- p1
-    reg2 <- p2
-    in \prop -> do
-      leg1 <- reg1 (prop <<< same)
-      leg2 <- reg2 (prop <<< same)
-      pure \v -> foldMap leg1 (contract v :: Maybe _) <> foldMap leg2 (contract v :: Maybe _)
+  variantToVariant = copairing
 
--- dispatch in, passage out, the `+→+` merge's own body at a record
--- output: a case reaches the one operand owning it, and the row that
--- operand releases leaves as it is. No state.
+-- the `+→+` merge's own body at a record output: a case reaches the one
+-- operand owning it, and the row that operand releases leaves as it is.
 instance Applicative m => VariantToRecord (PUI m) where
   variantToRecordUnit = lcmap case_ identity
-  variantToRecord (PUI p1) (PUI p2) = PUI ado
-    reg1 <- p1
-    reg2 <- p2
-    in \prop -> do
-      leg1 <- reg1 (prop <<< same)
-      leg2 <- reg2 (prop <<< same)
-      pure \v -> foldMap leg1 (contract v :: Maybe _) <> foldMap leg2 (contract v :: Maybe _)
+  variantToRecord = copairing
 
--- The former `+→×` merge, **cases owned and fields owned**, kept as the
--- body of `retain` alone: a case reaches the one operand owning it,
--- whose emission takes its fields' places; the whole row leaves once
--- every field has been heard from, retain-last. A contribution its own
--- release provoked (a resume fed back from downstream) is only known.
-ownedFields
-  :: forall m i1 i2 i o1 o2 o i1l i2l o1l o2l
+-- The pairing, the body of the `×→×` merge.
+pairing
+  :: forall m i o1 o2 o
    . Applicative m
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => OwnedRecordOutputs o1 o2 o o1l o2l
-  => PUI m [ | i1 ] { | o1 }
-  -> PUI m [ | i2 ] { | o2 }
-  -> PUI m [ | i ] { | o }
-ownedFields p1@(PUI q1) p2@(PUI q2) = PUI ado
-    reg1 <- q1
-    reg2 <- q2
-    in \prop -> do
-      knownRef <- Ref.new Map.empty
-      releasingRef <- Ref.new false
-      let
-        release = do
-          known <- Ref.read knownRef
-          case traverse (\l -> Tuple l <$> Map.lookup l known) labels of
-            Nothing -> pure (pure unit)
-            Just fields -> do
-              Ref.write true releasingRef
-              released <- prop (assembledRow fields)
-              Ref.write false releasingRef
-              pure released
-        contributed fields
-          | Array.null fields = pure (pure unit)
-          | otherwise = do
-              Ref.modify_ (\known -> foldl (\m (Tuple l v) -> Map.insert l v m) known fields) knownRef
-              releasing <- Ref.read releasingRef
-              if releasing then pure (pure unit) else release
-      leg1 <- reg1 (contributed <<< fieldsOf labels1 <<< exactRow)
-      leg2 <- reg2 (contributed <<< fieldsOf labels2 <<< exactRow)
-      pure \v -> foldMap leg1 (contract v :: Maybe _) <> foldMap leg2 (contract v :: Maybe _)
-    where
-    labels1 = labelsOf p1
-    labels2 = labelsOf p2
-    labels = labels1 <> labels2
+  => OwnedFieldsOut o1 o2 o
+  => PUI m { | i } { | o1 }
+  -> PUI m { | i } { | o2 }
+  -> PUI m { | i } { | o }
+pairing (PUI q1) (PUI q2) = PUI ado
+  reg1 <- q1
+  reg2 <- q2
+  in \prop -> do
+    -- what each owned label last held, how deep the feed under way is
+    -- nested, and which sides answered it: a feed releases at its end
+    -- when every side owning a field did, so beside the wire a
+    -- component is its own `first`. A side owning no
+    -- field has no label here: its only possible emission is the
+    -- informationless {}, so it never starves its sibling and neither
+    -- opens the merge nor re-fires it — `identity @{}`, a silent display
+    -- and an announcing one are indistinguishable as operands
+    knownRef <- Ref.new Map.empty
+    depthRef <- Ref.new 0
+    answered1Ref <- Ref.new false
+    answered2Ref <- Ref.new false
+    guard1 <- gateGuard
+    guard2 <- gateGuard
+    let
+      -- the whole row once every label has been heard from, never torn
+      release = do
+        known <- Ref.read knownRef
+        case traverse (\l -> Tuple l <$> Map.lookup l known) labels of
+          Just fields -> guard1.fed *> guard2.fed *> prop (assembledRow fields)
+          Nothing -> mergeWithheld labels1 labels2 guard1 guard2 (Array.filter (not <<< (_ `Map.member` known)) labels) $> pure unit
+      -- an operand's emission: inside a feed it waits for the feed's
+      -- end, between feeds it releases at once, retain-last
+      contributed answeredRef fields
+        | Array.null fields = pure (pure unit)
+        | otherwise = do
+            Ref.modify_ (\known -> foldl (\m (Tuple l v) -> Map.insert l v m) known fields) knownRef
+            depth <- Ref.read depthRef
+            if depth > 0 then Ref.write true answeredRef $> pure unit else release
+    leg1 <- reg1 (contributed answered1Ref <<< fieldsOf labels1)
+    leg2 <- reg2 (contributed answered2Ref <<< fieldsOf labels2)
+    -- broadcast in, one release out per feed its sides answered — the
+    -- shape's projection and preservation laws. A feed provoked by a release only feeds:
+    -- the outermost feed releases
+    pure \new -> do
+      Ref.modify_ (_ + 1) depthRef
+      fed <- (<>) <$> leg1 new <*> leg2 new
+      depth <- Ref.modify (_ - 1) depthRef
+      if depth > 0 then pure fed
+      else do
+        answered1 <- Ref.read answered1Ref <* Ref.write false answered1Ref
+        answered2 <- Ref.read answered2Ref <* Ref.write false answered2Ref
+        if (Array.null labels1 || answered1) && (Array.null labels2 || answered2) then (fed <> _) <$> release else pure fed
+  where
+  owned = fieldsOwnedOut (Proxy @o1) (Proxy @o2) (Proxy @o)
+  labels1 = owned.first
+  labels2 = owned.second
+  labels = labels1 <> labels2
 
--- A shared side's three types are one (`SharedRecordInputs`,
--- `SharedVariantOutputs`), which an instance body cannot
--- read off the constraint: the value passes as it is.
-same :: forall a b. a -> b
-same = unsafeCoerce
+-- The copairing, the body of both merges fed a variant: a case is
+-- dispatched to the one operand owning it and what that operand gives
+-- leaves as it is. The output is shared, one type on all three sides,
+-- a variant at `+→+` and a record at `+→×`.
+copairing
+  :: forall m i1 i2 i o
+   . Applicative m
+  => OwnedCasesIn i1 i2 i
+  => PUI m [ | i1 ] o
+  -> PUI m [ | i2 ] o
+  -> PUI m [ | i ] o
+copairing (PUI p1) (PUI p2) = PUI ado
+  reg1 <- p1
+  reg2 <- p2
+  in \prop -> do
+    leg1 <- reg1 prop
+    leg2 <- reg2 prop
+    pure \v ->
+      if Array.elem (tagOf v) owned.first then leg1 (unsafeCoerce v)
+      else if Array.elem (tagOf v) owned.second then leg2 (unsafeCoerce v)
+      else mempty
+  where
+  owned = casesOwnedIn (Proxy @i1) (Proxy @i2) (Proxy @i)
+  tagOf :: [ | i ] -> String
+  tagOf w = case unsafeCoerce w of VariantRep rep -> rep.type
 
--- | `RowList` variables are not in scope in its body).
-labelsOf :: forall m a r rl. RowToList r rl => RowLabels rl => PUI m a { | r } -> Array String
-labelsOf _ = rowLabels (Proxy @rl)
+-- An emitter's case enters the merged row as it is: a variant carries its
+-- one tag, and the `Union` that says so is beneath `OwnedCasesOut`,
+-- where an instance body cannot read it.
+emitted :: forall o1 o. [ | o1 ] -> [ | o ]
+emitted = unsafeCoerce
 
 -- | A field's value held by the record merge: stored under its label and
 -- | re-attached at release, never inspected.
@@ -1100,22 +1069,32 @@ instance Applicative m => Resolving (PUI m) where
     split (Tuple fresh rest) = { fresh, rest }
     resolved = on (Proxy @"done") Left (on (Proxy @"rest") Right case_)
 
--- | The Mealy step: `f` owns the case `fresh` and the field it releases,
--- | the wire owns `rest`. A `Right c` replaces the state and an emission
--- | `b` of `f` the output, and each releases `Tuple b c` with the other
--- | half last known — withheld until both have been heard from (a
--- | `Tuple` with an unknown half would be a fabrication). A resume
--- | provoked by the release itself is only known, which is what makes
--- | the seeded retraction exact. It is **not** the `+→×` merge beside a
--- | wire: that merge shares its output and remembers nothing, so the
--- | memory a `Tuple b c` needs is this instance's own (`ownedFields`).
-instance Applicative m => Retaining (PUI m) where
-  retain f = dimap cased paired $ ownedFields
-    (dimap (on (Proxy @"fresh") identity case_) { fresh: _ } f)
-    (dimap (on (Proxy @"rest") identity case_) { rest: _ } identity)
-    where
-    cased = either (inj (Proxy @"fresh")) (inj (Proxy @"rest"))
-    paired { fresh, rest } = Tuple fresh rest
+-- | The Mealy step: a `Left a` is fed to `f`, a `Right c` replaces the
+-- | state, and each emission `b` of `f` and each new state releases
+-- | `Tuple b c` with the other half last known — withheld until both
+-- | have been heard from (a `Tuple` with an unknown half would be a
+-- | fabrication). A resume provoked by the release itself is only known,
+-- | which is what makes the seeded retraction exact. It is **not** the
+-- | `+→×` merge beside a wire: that merge shares its output and
+-- | remembers nothing, so the memory a `Tuple b c` needs is this
+-- | instance's own.
+instance Functor m => Retaining (PUI m) where
+  retain (PUI p) = PUI $ p <#> \reg prop -> do
+    bRef <- Ref.new Nothing
+    cRef <- Ref.new Nothing
+    releasingRef <- Ref.new false
+    let
+      release = do
+        releasing <- Ref.read releasingRef
+        b <- Ref.read bRef
+        c <- Ref.read cRef
+        if releasing then pure (pure unit) else (Tuple <$> b <*> c) # foldMap \known -> do
+          Ref.write true releasingRef
+          released <- prop known
+          Ref.write false releasingRef
+          pure released
+    leg <- reg \b -> Ref.write (Just b) bRef *> release
+    pure $ either leg \c -> Ref.write (Just c) cRef *> release
 
 
 --------------------------------------------------------------------------------
@@ -1452,16 +1431,16 @@ derivation f = toField @l (lcmap f identity)
 -- | whose lines all read one expensive derivation reads it once
 -- | (Diner's Statystyki: `# derived (derivation @"sought" soughtSales)`).
 derived
-  :: forall m d dl r rl v
+  :: forall m d r v
    . Applicative m
-  => OwnedRecordOutputs d r v dl rl
+  => OwnedFieldsOut d r v
   => PUI m { | r } { | d }
   -> PUI m { | v } { | v }
   -> PUI m { | r } { | r }
 derived block inner = rmap forget (recordToRecord block identity >>> inner)
   where
   forget :: { | v } -> { | r }
-  forget v = unsafeCoerce (foldl (\row l -> unsafeDelete l row :: { | v }) v (rowLabels (Proxy @dl)))
+  forget v = unsafeCoerce (foldl (\row l -> unsafeDelete l row :: { | v }) v (fieldsOwnedOut (Proxy @d) (Proxy @r) (Proxy @v)).first)
 
 -- | A **cue**: what starts a component from outside, `[] → {}` — never
 -- | fed, emitting `{}` each time `watch` tells, a subscription with no
@@ -1753,7 +1732,7 @@ confirmedOver' cancel modal content = focusCase @l $ modal
   { title: Nothing, decide: reflectSymbol (Proxy @l), cancel: Just cancel } content
 
 -- | The **modal leaf** over a vocabulary's modal: the `+→+` leaf owning
--- | case `l` — opened by it, titled by it, its content shown the payload
+-- | case `l` — opened by it, titled by it, its content told the payload
 -- | for as long as the user wants it, closed by its "OK", which releases
 -- | the case again with the content's row; Escape and the scrim close it
 -- | releasing nothing. The "OK" decides nothing, so, like `confirmed`'s
@@ -1789,9 +1768,9 @@ modalOver modal content = toCase @l $ atCase @l $ modal
 -- | with its exit into `[]` (`silent`, placed by `rmap case_`), merged
 -- | with the wire.
 acknowledged
-  :: forall m b v s x sl bl
+  :: forall m b v s x
    . Applicative m
-  => OwnedVariantInputs s b v sl bl
+  => OwnedCasesIn s b v
   => PUI m [ | s ] x
   -> PUI m [ | v ] [ | b ]
 acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
@@ -1814,9 +1793,9 @@ acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
 -- | input (the square, at `introduced`). It is the leaf with `exit` after
 -- | it, merged with the wire.
 continued
-  :: forall m b v s sl bl
+  :: forall m b v s
    . Applicative m
-  => OwnedVariantInputs s b v sl bl
+  => OwnedCasesIn s b v
   => ([ | s ] -> [ | b ])
   -> PUI m [ | s ] [ | s ]
   -> PUI m [ | v ] [ | b ]
@@ -1833,9 +1812,7 @@ continued exit leaf = variantToVariant (rmap exit leaf) identity
 silent :: forall m a. Applicative m => PUI m a (Variant ())
 silent = PUI $ pure \_ -> pure mempty
 
--- Optics
-
-type Action s t a b = forall m. MonadEffect m => PUI m a b -> PUI m s t
+-- Ocular types
 
 -- | The transpose of an optic: the optic families quantify the *carrier*
 -- | (`Lens s t a b = forall p. Strong p => Optic p s t a b`) to gain
@@ -1884,22 +1861,22 @@ else instance Fail (Text "An ocular wraps a component typed at rows: a Record or
 
 -- | An ocular that serves **one shape**, named by its arrow of the app's
 -- | cycle: a container whose content has one role — a form's fields
--- | (presentation, `×→×`), a row of buttons (interaction, `×→+`), a
--- | dialog's decision (interpretation, `+→+`), a status area (transition,
+-- | (narration, `×→×`), a row of buttons (interaction, `×→+`), a
+-- | dialog's decision (transaction, `+→+`), a status area (conclusion,
 -- | `+→×`). Every `Ocular` is each of them; one of these wrapped around
 -- | content of another shape is a type error, and it owes the admission
 -- | law at its own shape only.
-type PresentationOcular :: (Type -> Type -> Type) -> Type
-type PresentationOcular p = forall r s. p { | r } { | s } -> p { | r } { | s }
+type NarrationOcular :: (Type -> Type -> Type) -> Type
+type NarrationOcular p = forall r s. p { | r } { | s } -> p { | r } { | s }
 
 type InteractionOcular :: (Type -> Type -> Type) -> Type
 type InteractionOcular p = forall r s. p { | r } (Variant s) -> p { | r } (Variant s)
 
-type InterpretationOcular :: (Type -> Type -> Type) -> Type
-type InterpretationOcular p = forall r s. p (Variant r) (Variant s) -> p (Variant r) (Variant s)
+type TransactionOcular :: (Type -> Type -> Type) -> Type
+type TransactionOcular p = forall r s. p (Variant r) (Variant s) -> p (Variant r) (Variant s)
 
-type TransitionOcular :: (Type -> Type -> Type) -> Type
-type TransitionOcular p = forall r s. p (Variant r) { | s } -> p (Variant r) { | s }
+type ConclusionOcular :: (Type -> Type -> Type) -> Type
+type ConclusionOcular p = forall r s. p (Variant r) { | s } -> p (Variant r) { | s }
 
 -- | A **collection's container** — a list, a table body, an image grid —
 -- | wraps rows like any ocular, and a keyed collection too: the array the
@@ -1981,44 +1958,14 @@ action
   => (a -> Aff [ | w ])
   -> PUI m [ | v1 ] {}
   -> PUI m [ | v ] [ | w ]
-action arr slot = atCase @l (running arr slot)
-
--- | The **feeds as a request** — the faceless `×→+` leaf: every feed
--- | leaves as case `l` carrying the row fed, the request nobody makes.
--- | It is how an application opens on an effect: above the knot, asked
--- | by `body`'s one feed of `{}`, its handler an action whose outcome is
--- | the model the knot loops (`( feeds @"Form opened";
--- | indeterminateLinearProgress # action @"Form opened" loadOrder;
--- | snackbar @"Order loaded" )`, order-form) — and under a cue, asked
--- | again at each. It is `capture @l`'s mirror: a conclusion nobody is
--- | told, a request nobody makes. **Derived**: the shape's wire at case
--- | `l`, `toCase @l identity` (`recordToVariantResidual` under the
--- | label). It does not arm — it answers every feed, a repeated one
--- | included — so it stands only where each feed is an occasion: above
--- | a knot, never inside one, where every conclusion would ask it again.
--- | Laws: **echo** — a feed leaves as case `l`, unchanged, within its
--- | step; **silence** — nothing leaves but on a feed. Closed to its
--- | case, like every emitter.
-feeds :: forall @l m r v. Applicative m => IsSymbol l => Cons l { | r } () v => PUI m { | r } [ | v ]
-feeds = toCase @l identity
-
--- The run behind `action`. The slot is told `started` when the first
--- run goes out and `ended` when the last is back, so runs that overlap
--- show one indicator for as long as any is out, and every feed runs to
--- its outcome. A feed's completion is its run's, the outcome's own
--- included, whichever way the run ends.
-running
-  :: forall t a v1 m
-   . Scoped m
-  => Contractable ( started :: {}, ended :: {} ) v1
-  => (a -> Aff [ | t ])
-  -> PUI m [ | v1 ] {}
-  -> PUI m a [ | t ]
-running run (PUI slot) = PUI do
+action run (PUI slot) = atCase @l $ PUI do
   slotReg <- slot
   sc <- scope
   pure \prop -> do
     slotLeg <- slotReg \_ -> pure (pure unit)
+    -- the slot is told `started` when the first run goes out and `ended`
+    -- when the last is back, so runs that overlap show one indicator; a
+    -- feed's completion is its run's, the outcome's own included
     outRef <- Ref.new 0
     let
       tell v = for_ (contract (v :: [ started :: {}, ended :: {} ]) :: Maybe _) (void <<< slotLeg)
@@ -2040,6 +1987,25 @@ running run (PUI slot) = PUI do
               then join $ liftEffect $ prop o
               else liftEffect $ tr "action: outcome dropped, the scope is suspended or cancelled" o
       pure $ void $ attempt $ joinFiber fiber
+
+-- | The **feeds as a request** — the faceless `×→+` leaf: every feed
+-- | leaves as case `l` carrying the row fed, the request nobody makes.
+-- | It is how an application opens on an effect: above the knot, asked
+-- | by `body`'s one feed of `{}`, its handler an action whose outcome is
+-- | the model the knot loops (`( feeds @"Form opened";
+-- | indeterminateLinearProgress # action @"Form opened" loadOrder;
+-- | snackbar @"Order loaded" )`, order-form) — and under a cue, asked
+-- | again at each. It is `capture @l`'s mirror: a conclusion nobody is
+-- | told, a request nobody makes. **Derived**: the shape's wire at case
+-- | `l`, `toCase @l identity` (`recordToVariantResidual` under the
+-- | label). It does not arm — it answers every feed, a repeated one
+-- | included — so it stands only where each feed is an occasion: above
+-- | a knot, never inside one, where every conclusion would ask it again.
+-- | Laws: **echo** — a feed leaves as case `l`, unchanged, within its
+-- | step; **silence** — nothing leaves but on a feed. Closed to its
+-- | case, like every emitter.
+feeds :: forall @l m r v. Applicative m => IsSymbol l => Cons l { | r } () v => PUI m { | r } [ | v ]
+feeds = toCase @l identity
 
 -- | The event path as **one line of the body** (`×→×` over `×→+ … +→×`):
 -- | fed a row it passes the row on, like every other line, and an event
@@ -2078,12 +2044,12 @@ capture
   => IsSymbol l
   => Cons l o () v
   => PUI m [ | v ] o
-capture = concluding @l (unshown @l)
+capture = concluding @l (untold @l)
 
 -- | The conclusion behind every `+→×` leaf — plumbing: a status face
 -- | owning case `l`, and the case's payload released untouched, in one
 -- | leaf. The vocabularies build their statuses with it through
--- | `statusOver`, and `capture @l` is it over the faceless `unshown @l`.
+-- | `statusOver`, and `capture @l` is it over the faceless `untold @l`.
 -- | The status is fed the **event**; what is released is its payload.
 -- |
 -- | **Derived**: the wire and the status under the `×→×` merge, fed the
@@ -2132,7 +2098,7 @@ nesting src = rmap (\o -> nest o.model o.event) $ recordToRecord
 
 -- | The **picking collection** every vocabulary's `listOf` is: one
 -- | clickable row per element of the projection, keyed by field `k`, a
--- | pick leaving as case `l` carrying the row the collection was shown
+-- | pick leaving as case `l` carrying the row the collection was told
 -- | with the picked element under field `p` — `gatheredOf @k @p f` over
 -- | the row's click occurrences. Plumbing.
 pickedOf
@@ -2154,12 +2120,12 @@ pickedOf f row = rmap (on (Proxy @"picked") (inj (Proxy @l)) case_) picked
 
 -- | The **emitting collection** over a projection of the row, keyed by
 -- | field `k` of its elements: what an element asks leaves as the same
--- | case, carrying the row the collection was shown with the element's
+-- | case, carrying the row the collection was told with the element's
 -- | own payload under field `p` (`( … iconButton @"Delete message"
 -- | "delete" ) # gatheredOf @"id" @"message" openMessages`, inbox: `[
 -- | "Delete message" :: { message :: Message | Inbox } ]`). An element is
--- | shown its own row and asks with it; the collection is where what the
--- | whole screen was shown joins it, so a handler reads the element and
+-- | told its own row and asks with it; the collection is where what the
+-- | whole collection was told joins it, so a handler reads the element and
 -- | answers with all that is known. Nested collections nest.
 gatheredOf
   :: forall @k @p m node r e key b v vl w
@@ -2411,9 +2377,9 @@ providedAt = provided @c (Record.get (Proxy @l))
 -- | The **editing list** — `gatheredOf` over editors: the same keyed and
 -- | retaining reconciliation over elements that are `×→×` citizens (a row
 -- | holding a toggle, a field), a user's edit of an element leaving as
--- | case `l` carrying the row the list was shown with the edited element
+-- | case `l` carrying the row the list was told with the edited element
 -- | under field `p`, while an element's answer to the
--- | list's own feed — every editor echoes what it is shown — is no event
+-- | list's own feed — every editor echoes what it is told — is no event
 -- | and is dropped inside that feed (`unanswering`). It is the list for a
 -- | projection that joins or reshapes its rows, which has no canonical
 -- | way back — `( row ) # editsOf @"Quantity changed" @"product" @"line"
@@ -2443,7 +2409,7 @@ editsOf f editor = nesting @p (Keyed.gatheredOf @k f (edits @"edited" editor)) #
   relabel = on (Proxy @"edited") (inj (Proxy @l)) case_
 
 -- | An editor's **edits as a request**: a user's edit of the stage leaves
--- | as case `l` carrying the row the editor releases, the row shown with
+-- | as case `l` carrying the row the editor releases, the row it was told with
 -- | the edit in it, and the stage's answer to a feed is no event — `(
 -- | filledTextField @"Celsius" # edits @"Celsius edited" )` beside a
 -- | button in an emitter block, handled by `action @"Celsius edited"

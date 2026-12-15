@@ -231,7 +231,7 @@ validation, `new Function` instead of a parser, cells at 5×20 or absent.
 Against the typed corpora bambik is level with React+MobX, and 2.2× smaller than Elm, whose
 cost is structural: a `Msg` constructor, an `update` branch and view
 plumbing per interaction. In bambik the leaf is the message: `button
-@"Count"` is the event, its case and its caption, and `fold @"Count"
+@"Count"` is the event, its case and its caption, and `action @"Count"
 increment` is its whole update.
 
 ## Bundle floor
@@ -304,14 +304,14 @@ number.
   (`filledTextField @"Name"`), a case (`button @"Create"`), a copy
   function (`text personLine`) or nothing. Code order is screen order and
   data order. Two buttons are two cases, each with its own
-  `fold @l handler`, and an action's outcomes are named by its `Aff`'s
+  `action @l handler`, and an action's outcomes are named by its `Aff`'s
   type and told by the statuses and dialogs after it, which own exactly
   those cases (order-form's `snackbar @"Order submitted"` and its
   `modal @"Total missing"` under `acknowledged`).
 
-  The compiler checks the whole round trip: an emitter with no fold, a
-  fold for a case no one emits, or a missing seed is a type error at the
-  line.
+  The compiler checks the whole round trip: an emitter with no handler,
+  a handler for a case no one emits, or a missing seed is a type error
+  at the line.
 
 **What only bambik has.**
 - **One view model, six design systems.** Counter's six views differ in
@@ -339,9 +339,8 @@ number.
 
 **What bambik costs.**
 - **A vocabulary:** a few dozen words (`looped`, `with`, `stepped`,
-  `fold`, `foldInto`, `inCase`, `provided`, `settled`, `actedOf`,
-  `gatheredOf`, …), each
-  with a shape.
+  `action`, `capture`, `inCase`, `provided`, `actedOf`, `gatheredOf`,
+  …), each with a shape.
 - **A PureScript fork** for its variant-row sugar.
 - **17% ceremony** in imports.
 - **No disabled state** in the vocabulary: the flight booker's return

@@ -171,7 +171,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (CollectionOcular, Gesture(..), InteractionOcular, Ocular, PUI(..), PresentationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (CollectionOcular, Gesture(..), InteractionOcular, Ocular, PUI(..), NarrationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
@@ -1272,7 +1272,7 @@ menu anchorCaption content =
 
 -- | The wrapping row a group of `filterChip`s sits in — chips are a set,
 -- | never a lone control.
-chipSet :: PresentationOcular (PUI Web)
+chipSet :: NarrationOcular (PUI Web)
 chipSet = el "md-chip-set"
 
 -- | A **list**: rows of `listItem`s, with Material's row rhythm and
@@ -1290,7 +1290,7 @@ listItem = el "md-list-item"
 -- | projection names, each row drawn by the given UI component. Rows matching
 -- | `selected` take Material's selected styling — `listOf` selects
 -- | nothing — and clicking a row reports *that row*: case `l` carrying the
--- | row the list was shown with the picked element under field `p`
+-- | row the list was told with the picked element under field `p`
 -- | (`listOf @"Person picked" @"key" @"person" …`, `[ "Person picked" ::
 -- | { person :: Entry | Catalogue } ]`), so the list is both how a
 -- | collection is shown and how the user picks from it.
@@ -1342,7 +1342,7 @@ listOf' provided f item = withStructuralOrd @key $ PUI do
 
 -- | A **tile**: one clickable cell of a grid of them — a sheet's cell, a
 -- | keypad's key, a palette's swatch — showing the given display and
--- | reporting, as case `l`, the row it was shown (`tile @"Key entered" $
+-- | reporting, as case `l`, the row it was told (`tile @"Key entered" $
 -- | textAt @"key"`, calculator; `tile @"Cell claimed"`, tic-tac-toe), its
 -- | face styled outside like any leaf (`attrWith "style" keyFace $ tile
 -- | …`). A button whose caption is its content: replay of the row last

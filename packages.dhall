@@ -83,7 +83,7 @@ let upstream =
 
 in  upstream
   with variant.repo = "https://github.com/erykciepiela/purescript-variant.git"
-  with variant.version = "v8.0.0-prim-variant.1"
+  with variant.version = "v8.0.0-prim-variant.2"
   with convertable-options =
     { dependencies = [ "console", "effect", "maybe", "record" ]
     , repo = "https://github.com/natefaubion/purescript-convertable-options.git"

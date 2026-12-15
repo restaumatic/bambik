@@ -179,10 +179,14 @@ export const startBrowser = async () => {
     const spent = m => ({ total: m.task, script: m.script, style: m.style, layout: m.layout, rest: Math.max(0, m.task - m.script - m.style - m.layout) })
     // the next beat of a clock line of the given period handled; false when none comes within `ms`
     const nextBeat = (period, ms = 5000) => ev(`Promise.race([window.__bench.nextBeat(${period}), new Promise(r => setTimeout(() => r(false), ${ms}))])`)
-    // what `act` cost the main thread, up to and including the frame that shows it
+    // what `act` cost the main thread, up to and including the frame that
+    // shows it; a first click that had to wait for its target opens the
+    // measurement again, the wait being none of the doing
+    let reopen = null
     const measure = async act => {
-      const a = await metrics()
-      await act()
+      let a = await metrics()
+      reopen = async () => { a = await metrics() }
+      try { await act() } finally { reopen = null }
       await frame()
       const b = await metrics()
       const x = spent(a), y = spent(b)
@@ -191,8 +195,19 @@ export const startBrowser = async () => {
     }
     const mouse = (type, [x, y]) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
     const clickAt = async xy => { await mouse('mouseMoved', xy); await mouse('mousePressed', xy); await mouse('mouseReleased', xy) }
-    // click the element a page expression yields; false when it yields none
+    // An emitter clicked is withheld — shown disabled, a further click on it
+    // dropped — for 300 ms and for as long as what its click started is
+    // running (`gesturing`, src/PUI.purs), so a click waits until its target
+    // takes one.
+    const withheld = expr => ev(`(el => !!el && el.closest('[disabled]') !== null)(${expr})`)
+    // click the element a page expression yields; false when it yields none, or one that stays disabled
     const clickOn = async expr => {
+      if (await withheld(expr)) {
+        for (let t = 0; t < 3000 && await withheld(expr); t += 20) await sleep(20)
+        if (await withheld(expr)) return false
+        if (reopen) { await frame(); await reopen() }
+      }
+      reopen = null
       const xy = await ev(`(() => { const el = ${expr}; return el ? window.__bench.centre(el) : null })()`)
       if (!xy) return false
       await clickAt(xy)

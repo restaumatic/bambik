@@ -15,7 +15,7 @@ import Data.Profunctor.Coretaining (coretain)
 import Data.Tuple (Tuple(..))
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
 import Data.Profunctor.Keyed.Gathering (gathering)
 import Type.Proxy (Proxy(..))
@@ -219,8 +219,8 @@ placements o merged script = do
 type Shown = Variant (s :: String, t :: Boolean)
 
 -- ×→×: w's emission before v is heard is what the record gate withholds.
-presentationPlacements :: Ocularity -> Effect Placements
-presentationPlacements o = placements o
+narrationPlacements :: Ocularity -> Effect Placements
+narrationPlacements o = placements o
   (\inner w v -> recordToRecord (inner (probe w :: PUI Effect { n :: Int } { s :: String })) (probe v :: PUI Effect { n :: Int } { t :: Boolean }))
   \m w v -> do
     m.toUser { n: 1 }
@@ -239,8 +239,8 @@ interactionPlacements o = placements o
     fire w (inj (Proxy @"s") "b")
 
 -- +→+: likewise, v owning its own case of the input.
-interpretationPlacements :: Ocularity -> Effect Placements
-interpretationPlacements o = placements o
+transactionPlacements :: Ocularity -> Effect Placements
+transactionPlacements o = placements o
   (\inner w v -> variantToVariant (inner (probe w :: PUI Effect (Variant (n :: Int)) Shown)) (probe v :: PUI Effect (Variant (m :: Int)) Shown))
   \m w v -> do
     m.toUser (inj (Proxy @"m") 1)
@@ -250,8 +250,8 @@ interpretationPlacements o = placements o
 
 -- +→×: both operands release the one shared row, each release passed
 -- as it is.
-transitionPlacements :: Ocularity -> Effect Placements
-transitionPlacements o = placements o
+conclusionPlacements :: Ocularity -> Effect Placements
+conclusionPlacements o = placements o
   (\inner w v -> variantToRecord (inner (probe w :: PUI Effect (Variant (n :: Int)) { s :: String })) (probe v :: PUI Effect (Variant (m :: Int)) { s :: String }))
   \_ w v -> do
     fire w { s: "a" }
@@ -413,7 +413,7 @@ main = do
     m.toUser { n: 1 }
     fire editRef { n: 5 }
     Ref.read outs >>= assertEqual "one knot: an edit above an event path reaches the knot at once" [ { n: 1 }, { n: 5 } ]
-    Ref.read shown >>= \rows -> assertEqual "one knot: the path was shown the edited row" (Just { n: 5 }) (rows !! (length rows - 1))
+    Ref.read shown >>= \rows -> assertEqual "one knot: the path was told the edited row" (Just { n: 5 }) (rows !! (length rows - 1))
     fire eventRef (."Bump" { n: 5 })
     Ref.read outs >>= assertEqual "one knot: the event carries the edited row" [ { n: 1 }, { n: 5 }, { n: 6 } ]
 
@@ -484,6 +484,20 @@ main = do
     fire p2Prop { a: 0, b: "fresh" }
     fire p1Prop { a: 4, b: "fresh" }
     Ref.read outs >>= assertEqual "+→× copairing: releases forwarded whole, in order" [ { a: 0, b: "fresh" }, { a: 4, b: "fresh" } ]
+
+  -- a case neither operand owns reaches neither
+  do
+    fed1 <- Ref.new ([] :: Array [ x :: Unit ])
+    fed2 <- Ref.new ([] :: Array [ y :: Unit ])
+    p1Prop <- Ref.new Nothing
+    p2Prop <- Ref.new Nothing
+    m <- handles (variantToRecord
+      (probeIO fed1 p1Prop :: PUI Effect [ x :: Unit ] {})
+      (probeIO fed2 p2Prop :: PUI Effect [ y :: Unit ] {}))
+    m.toUser (unsafeCoerce { type: "z", value: unit })
+    m.toUser (.y unit)
+    fedCounts <- { first: _, second: _ } <$> (length <$> Ref.read fed1) <*> (length <$> Ref.read fed2)
+    assertEqual "+→× copairing: a case neither operand owns reaches neither" { first: 0, second: 1 } fedCounts
 
   -- == The trace quartet: each co-strength ties the knot its strength adds. ==
 
@@ -1298,10 +1312,10 @@ main = do
     Ref.read outsR >>= \expected -> Ref.read outsL >>= assertEqual "seeded +→× retraction: boundary emits alike" expected
     Ref.read insL >>= assertEqual "seeded +→× retraction: the script reached g" [ 1, 2 ]
 
-  -- Retaining is the +→× merge beside the wire: each half is withheld
-  -- until the other has been heard from, the first emission remembered;
-  -- a resume after an emission releases it with the new state, and an
-  -- emission releases with the state last resumed.
+  -- Retaining pairs an emission with the state last resumed: each half
+  -- is withheld until the other has been heard from, the first emission
+  -- remembered; a resume after an emission releases it with the new
+  -- state, and an emission releases with the state last resumed.
   do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
@@ -1867,7 +1881,7 @@ main = do
     m.toUser (.y "ss")
     Ref.read outs >>= assertEqual "answer +→×: the other owner, another whole row" [ { a: 1 }, { a: 2 } ]
     m.toUser (.x 1)
-    Ref.read outs >>= assertEqual "repetition +→×: twice is two — the fold steps again (release on every occurrence, the permitted choice)" [ { a: 1 }, { a: 2 }, { a: 1 } ]
+    Ref.read outs >>= assertEqual "repetition +→×: twice is two — the conclusion releases again (release on every occurrence, the permitted choice)" [ { a: 1 }, { a: 2 }, { a: 1 } ]
     Ref.read aIns >>= assertEqual "repetition +→×: the owner was stepped twice" [ .x 1, .x 1 ]
     sProp <- Ref.new Nothing
     outsS <- Ref.new ([] :: Array { a :: Int })
@@ -1876,7 +1890,7 @@ main = do
       (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
     mS.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsS
     mS.toUser (.z unit) *> mS.toUser (.y "s")
-    Ref.read outsS >>= assertEqual "answer +→×: a status beside the fold owes nothing — the fold releases without it" [ { a: 1 } ]
+    Ref.read outsS >>= assertEqual "answer +→×: a status beside the conclusion owes nothing — the conclusion releases without it" [ { a: 1 } ]
 
   -- Projection's input half at ×→×, on owners that answer no feed: an
   -- operand is fed only the merge's feeds; a sibling's emission never
@@ -1955,14 +1969,14 @@ main = do
           ("capturing decorator at " <> shape <> ": inside and outside the merge it should count differently, counted "
             <> show inside.n <> " both times")
       cases = [ show (inj (Proxy @"s") "a" :: Shown), show (inj (Proxy @"t") true :: Shown), show (inj (Proxy @"s") "b" :: Shown) ]
-    presentationPlacements wrappingOcular >>= admitted "×→×" [ show { s: "b", t: true } ]
+    narrationPlacements wrappingOcular >>= admitted "×→×" [ show { s: "b", t: true } ]
     interactionPlacements wrappingOcular >>= admitted "×→+" cases
-    interpretationPlacements wrappingOcular >>= admitted "+→+" cases
-    transitionPlacements wrappingOcular >>= admitted "+→×" [ show { s: "a" }, show { s: "v" }, show { s: "b" } ]
-    presentationPlacements capturingDecorator >>= refused "×→×"
+    transactionPlacements wrappingOcular >>= admitted "+→+" cases
+    conclusionPlacements wrappingOcular >>= admitted "+→×" [ show { s: "a" }, show { s: "v" }, show { s: "b" } ]
+    narrationPlacements capturingDecorator >>= refused "×→×"
     interactionPlacements capturingDecorator >>= refused "×→+"
-    interpretationPlacements capturingDecorator >>= refused "+→+"
-    transitionPlacements capturingDecorator >>= refused "+→×"
+    transactionPlacements capturingDecorator >>= refused "+→+"
+    conclusionPlacements capturingDecorator >>= refused "+→×"
 
   -- announce's naturality: rmap f (announce a) = announce (f a).
   do
@@ -1982,7 +1996,7 @@ main = do
 
   do
     -- `disjointOperands` below is the merge the law is about. Two editors
-    -- cannot form it — `OwnedRecordOutputs` (the ×→× merge's) wants disjoint
+    -- cannot form it — `OwnedFieldsOut` (the ×→× merge's) wants disjoint
     -- ownership, while `focusField @l` makes every editor a whole-row citizen
     -- `p { l | rest } { l | rest }`, so two editors merged in parallel fail
     -- with `Prim.Row.Union` having no instance. Sources can: each owns one

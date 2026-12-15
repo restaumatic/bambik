@@ -151,7 +151,7 @@ import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (CollectionOcular, Decoration, Gesture(..), InteractionOcular, Ocular, PUI(..), PresentationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (CollectionOcular, Decoration, Gesture(..), InteractionOcular, Ocular, PUI(..), NarrationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, removeAttribute, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
@@ -1541,7 +1541,7 @@ menu anchorCaption content = div >>> cl "mdc-menu-surface--anchor" >>> "style" :
 
 -- | The wrapping row a group of `filterChip`s sits in — chips are a set,
 -- | never a lone control.
-chipSet :: PresentationOcular (PUI Web)
+chipSet :: NarrationOcular (PUI Web)
 chipSet content =
   div >>> cl "mdc-chip-set" >>> cl "mdc-chip-set--filter" >>> "role" := "grid" $ content
 
@@ -1570,7 +1570,7 @@ listItem content = li >>> cl "mdc-deprecated-list-item" >>> "style" := "height: 
 -- | projection names, each row drawn by the given UI component. Rows matching
 -- | `selected` take Material's selected styling — `listOf` selects
 -- | nothing — and clicking a row reports *that row*: case `l` carrying the
--- | row the list was shown with the picked element under field `p`
+-- | row the list was told with the picked element under field `p`
 -- | (`listOf @"Person picked" @"key" @"person" …`, `[ "Person picked" ::
 -- | { person :: Entry | Catalogue } ]`), so the list is both how a
 -- | collection is shown and how the user picks from it.

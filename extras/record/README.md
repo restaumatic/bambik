@@ -2,7 +2,7 @@
 
 **No profunctor lives here.** This package holds one function over plain
 records, for the view model modules of applications: a handler is handed
-the row its emitter was shown, which is the model and whatever the view
+the row its emitter was told, which is the model and whatever the view
 added beside it, and answers with the model.
 
 ## What it defines
@@ -15,8 +15,8 @@ result type, so a handler writes no list of them:
 type Tally = { | TallyRow () }
 type Pressed = { | TallyRow ( pressed :: Key ) }
 
-pressKey :: Pressed -> Tally
-pressKey asked@{ pressed: { key } } = press key (known asked)
+pressKey :: Pressed -> Aff [ "Key pressed" :: Tally ]
+pressKey asked@{ pressed: { key } } = pure $ ."Key pressed" $ press key (known asked)
 ```
 
 `Known o p` holds when every field of `o` is a field of `p` at the same

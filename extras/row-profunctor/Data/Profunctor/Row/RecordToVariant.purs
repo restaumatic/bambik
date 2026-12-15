@@ -35,10 +35,10 @@
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
 -- | a component `w :: p { | i } [ | o ]` is an **emitter** fed a row;
 -- | the merge is `recordToVariant w1 w2`, inputs shared
--- | (`SharedRecordInputs`, one row `i`: both operands fed the merge's
+-- | (one row `i`: both operands fed the merge's
 -- | whole row) and **cases owned** (each operand is closed to the cases
 -- | it emits, injected into the merged row, which is exactly their
--- | union, `OwnedVariantOutputs`: an emitter owns the case its label
+-- | union, `OwnedCasesOut`: an emitter owns the case its label
 -- | names), and the laws below are read at `m = recordToVariant w1 w2`.
 -- | It is the **pairing**,
 -- | read at occurrences: an emitter's output is the occurrences of its
@@ -104,25 +104,23 @@ module Data.Profunctor.Row.RecordToVariant
   )
   where
 
-import Data.Profunctor.Row (class OwnedVariantOutputs, class RecordToVariant, class SharedRecordInputs, recordToVariant)
+import Data.Profunctor.Row (class OwnedCasesOut, class RecordToVariant, recordToVariant)
 import Data.Unit (Unit, unit)
 
 bind
-  :: forall p i1 i2 i o1 o2 o o1l o2l
+  :: forall p i o1 o2 o
    . RecordToVariant p
-  => SharedRecordInputs i1 i2 i
-  => OwnedVariantOutputs o1 o2 o o1l o2l
-  => p { | i1 } [ | o1 ]
-  -> (p { | i1 } [ | o1 ] -> p { | i2 } [ | o2 ])
+  => OwnedCasesOut o1 o2 o
+  => p { | i } [ | o1 ]
+  -> (p { | i } [ | o1 ] -> p { | i } [ | o2 ])
   -> p { | i } [ | o ]
 bind first cont = recordToVariant first (cont first)
 
 discard
-  :: forall p i1 i2 i o1 o2 o o1l o2l
+  :: forall p i o1 o2 o
    . RecordToVariant p
-  => SharedRecordInputs i1 i2 i
-  => OwnedVariantOutputs o1 o2 o o1l o2l
-  => p { | i1 } [ | o1 ]
-  -> (Unit -> p { | i2 } [ | o2 ])
+  => OwnedCasesOut o1 o2 o
+  => p { | i } [ | o1 ]
+  -> (Unit -> p { | i } [ | o2 ])
   -> p { | i } [ | o ]
 discard first cont = bind first (\_ -> cont unit)

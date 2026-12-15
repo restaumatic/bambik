@@ -1,10 +1,11 @@
--- | What is **known** of what was shown: a handler is asked with the row
--- | its emitter was shown — what is known, and whatever the view added
+-- | What is **known** of what was told: a handler is asked with the row
+-- | its emitter was told — what is known, and whatever the view added
 -- | on the way (the picked element, the time of the click, the point
 -- | under the pointer) — and answers with what is known next, so its
 -- | last step is to let the added fields go. `known` is that step, typed
--- | by its result: `haltTiming asked = (known asked) { phase = .halted {}
--- | }`, `haltTiming :: { time :: Moment | StopwatchRow } -> Stopwatch`.
+-- | by its result: `pressKey asked@{ pressed: { key } } = pure $ ."Key
+-- | pressed" $ press key (known asked)`, `pressKey :: Pressed -> Aff [
+-- | "Key pressed" :: Tally ]` (calculator).
 module Data.Record.Known
   ( class Known
   , class KnownFields

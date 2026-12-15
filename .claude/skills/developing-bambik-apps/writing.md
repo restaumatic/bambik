@@ -23,25 +23,33 @@ whichever twin matches your design system.
 
 - **record** `{ … }` (×) — knowledge: everything at once. **variant**
   `[ … ]` (+) — an event: one case at a time.
+- **known**, **told**, **asked**, **done** — the four rows an app's
+  cycle passes through, in this order, and then the first again:
+
+  | Row | What it is |
+  | --- | --- |
+  | `{ known }` | what the app holds: the **model**, the row the seed's signature states |
+  | `{ told }` | what a line of the view is fed: what is known, with what the view adds beside it — a derivation, the time, the element or the point an event came from — and the model itself where nothing is added. On a screen, what is told is shown |
+  | `[ asked ]` | an event: a case named by its emitter, carrying what that emitter was told |
+  | `[ done ]` | an outcome: a case named by a handler, carrying what is known next |
+
+  The four names are positions, not types: one row type may stand at
+  several of them.
 - **shape** — what a component takes in and gives out, record or variant
   on each side. There are exactly four, every component has exactly one,
-  and each is one arrow of the app's cycle:
+  and each is one arrow of the cycle:
 
-  | Shape | Kind | Arrow | Example |
+  | Shape | Arrow | Kind | Example |
   | --- | --- | --- | --- |
-  | ×→× | **editor**, **display**, **stage** | **model** → **view model**: the state as the screen shows it, edits carried back | `filledTextField @"Email"`, `headline4 $ text countLine` |
-  | ×→+ | **emitter** | **view model** → **view event**: an occurrence emitted, carrying the row its emitter was shown | `button @"Count"` |
-  | +→+ | **handler** | **view event** → **model event**: what was asked turned into what was done, carrying the next model | `indeterminateLinearProgress # action @"Count" increment`, `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, `confirmed @"Delete message" $ …` |
-  | +→× | **conclusion**: a **status**, or `capture` | **model event** → **model**: what was done becomes the next state, told or not | `snackbar @"Card charged"`, `capture @"Counted"` |
+  | ×→× | **narration**, known → told: what is known is told, and edits are carried back | **editor**, **display**, **stage** | `filledTextField @"Email"`, `headline4 $ text countLine` |
+  | ×→+ | **interaction**, told → asked: the user acts on what is told, and the act leaves under its name | **emitter** | `button @"Count"` |
+  | +→+ | **transaction**, asked → done: what was asked is answered with what was done, at once or after a wait | **handler** | `indeterminateLinearProgress # action @"Count" increment`, `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, `confirmed @"Delete message" $ …` |
+  | +→× | **conclusion**, done → known: what was done becomes what is known, its case told by a status or not | a **status**, or `capture` | `snackbar @"Card charged"`, `capture @"Counted"` |
 
-  The row names are positions, not types. The view model is the model
-  plus what the view adds beside it — a derivation, the time, the
-  element or the point an event came from — and the model itself where
-  nothing is added. An event carries the view model its emitter was
-  shown; a handler answers with the model under the case that says what
-  was done, and a conclusion passes it on untouched. The business is in
-  the handlers alone: an emitter and a conclusion take no function but
-  copy.
+  The business is in the transactions alone: a handler answers with
+  what is known next under the case that says what was done, and a
+  conclusion passes it on untouched. An emitter and a conclusion take
+  no function but copy.
 - **stage** — one line of the pipeline: its output is the next line's
   input. Every line passes the row it is fed.
 - **merge** — several components over one shared value, written as a
@@ -57,8 +65,8 @@ whichever twin matches your design system.
   component typed at rows. A container with one role takes only that
   shape: `cardActions`, `menu` and `dialog` hold emitters, `chipSet` and
   `fieldset` editors.
-- **copy function** — a pure function in the view model module from the
-  row to the words on screen (`countLine`).
+- **copy function** — a pure function in the view model module from
+  what a line is told to the words on screen (`countLine`).
 - **view model module** — the module beside the view holding the seed
   and every function the view calls, for all four arrows; the view
   determines its signatures up to their tails
@@ -76,7 +84,7 @@ named for their place on the event path and imported under those names:
 
 ```purescript
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToRecord as Conclusion
 ```
 
@@ -107,24 +115,24 @@ alone.
   its field into the row (incident-report). The rule: **merge what
   writes without reading, sequence everything else** — editors and
   displays read the row, so they are lines, never operands.
-- `Interaction.do` (×→+) — a row of emitters over the model, each
-  owning the case it emits and each event carrying the row the block
-  was fed. The block lists the events that can occur,
-  and the handlers after it name exactly the same cases: a case
-  written twice, a handler for a case nothing emits and an emitted case
-  with no handler are compile errors.
+- `Interaction.do` (×→+) — a row of emitters over what is told, each
+  owning the case it emits, and each case asked carrying the row the
+  block was told. The block lists what can be asked, and the handlers
+  after it name exactly the same cases: a case written twice, a handler
+  for a case nothing emits and an emitted case with no handler are
+  compile errors.
 - `Transaction.do` (+→+) — the handlers, one per case asked, each
-  owning that case and answering into the one row of cases the
-  conclusions after the block take. Every handler is an action, opened
-  by its progress indicator: `indeterminateLinearProgress # action @l
-  f`, `f` a function from the event's row to an `Aff` of that row of
-  cases. One that need not wait answers with `pure` and is done within
-  the step that asked; two handlers may answer with the same case. This
-  block is all of the app's business.
-- `Conclusion.do` (+→×) — one leaf per case answered, however many
-  handlers answer with it, each owning its case and releasing the whole
-  model: `capture @l`, or the status that tells it. A conclusion decides nothing, so it takes no function but
-  copy.
+  owning that case and answering into the one row of cases done, which
+  the conclusions after the block take. Every handler is an action,
+  opened by its progress indicator: `indeterminateLinearProgress #
+  action @l f`, `f` a function from what was asked to an `Aff` of what
+  was done. One that need not wait answers with `pure`, within the step
+  that asked; two handlers may answer with the same case. This block is
+  all of the app's business.
+- `Conclusion.do` (+→×) — one leaf per case done, however many
+  handlers answer with it, each owning its case and releasing what is
+  known next, the whole model: `capture @l`, or the status that tells
+  it. A conclusion decides nothing, so it takes no function but copy.
 
 Every block has one shared side and one owned side, and its input says
 which. A block fed a record (`RecordToRecord.do`, `Interaction.do`)
@@ -140,7 +148,7 @@ the case, and what that line gives is the block's whole output.
   at an application's head ([App shape](#app-shape)).
 
 **A line refines, a block re-presents.** Read a pipeline as what each
-line does to what is known. Most lines pass the row with its shape
+line does to what it is told. Most lines pass the row with its shape
 unchanged (editors, displays, groups, panes, lists, `stepped`). A few
 make it more definite: `introduced @l` and `# supplied` add a field, `#
 acknowledged` drops a case, each with the user supplying what the field
@@ -245,13 +253,13 @@ index from the line you need to the word and a demo that writes it.
 | a line that shows a fact of the environment: no model field | `( h2 $ text whereLine ) # geolocated @"position"`; likewise `online`, `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`; `# timeZone @"zone" # timestamped @"time" clockPeriod`, the zone re-read on each beat | here-and-now, incident-report |
 | an event that carries where the device was | `button @"File the report" # geolocating @"position"`, the place a field of the event | incident-report |
 | a line that shows the time, or time passed: the time is not a model field | `( titleMedium $ text clockLine ) # timestamped @"time" clockPeriod`, `clockLine` typed at the line's row with `time` added; on a row of a list, the element's row | punch-clock, incident-report, here-and-now; diner |
-| an event stamped with the time it happened | `button @"Punch in" # timestamping @"time"`, handled by `… # action @"Punch in" punchIn`, the time a field of the event's row; a beat stamped is `ticks @"Clock ticked" clockPeriod # timestamping @"time"` | punch-clock, incident-report, departures; diner |
+| an event stamped with the time it happened | `button @"Punch in" # timestamping @"time"`, handled by `… # action @"Punch in" punchIn`, the time a field of what was asked; a beat stamped is `ticks @"Clock ticked" clockPeriod # timestamping @"time"` | punch-clock, incident-report, departures; diner |
 | content that waits for the user to confirm | `confirmed @"Refund a customer" $ …`, between the emitters and the handlers, its handler among the handlers; `confirmed' @l { cancel: "…" }` to caption its Cancel | cashbox, inbox; diner |
 | a message the user must close | `( modal @"Total missing" $ … ) # acknowledged`; several, one modal per case, `( VariantToVariant.do { modal @"Station offline" $ …; modal @"Station under maintenance" $ … } ) # acknowledged` | order-form, incident-report, weather |
 | a notice, then the flow goes on | `( VariantToVariant.do { modal @"Weather warning" $ …; modal @"Heat warning" $ … } ) # continued asForecast`, `asForecast :: [ "Heat warning" :: Report, "Weather warning" :: Report ] -> [ "Forecast fetched" :: Report ]`; one modal alone for one case | weather |
 | the event path, one line of the body | `( Semigroupoid.do { button @"Count"; indeterminateLinearProgress # action @"Count" increment; capture @"Counted" } ) # stepped`; several emitters, handlers and conclusions are an `Interaction.do`, a `Transaction.do` and a `Conclusion.do` inside it, the dialogs between | counter; crud, cashbox |
-| an event handled into the next model | `… # action @"Add" addTodo`, `addTodo :: Todos -> Aff [ "Todo added" :: Todos ]`, handed the row its button was shown and answering `pure $ ."Todo added" $ …`, then `capture @"Todo added"` | todo-list, counter |
-| an event whose row holds more than the model | `… # action @"Person picked" pick`, `pick :: Picked -> Aff Done`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
+| an event answered with what is known next | `… # action @"Add" addTodo`, `addTodo :: Todos -> Aff [ "Todo added" :: Todos ]`, handed what its button was told and answering `pure $ ."Todo added" $ …`, then `capture @"Todo added"` | todo-list, counter |
+| an event that carries more than the model | `… # action @"Person picked" pick`, `pick :: Picked -> Aff Done`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
 | several handlers answering with one case | `createPerson`, `updatePerson` and `deletePerson` each answer `."People changed"`, concluded once by `capture @"People changed"`; the row a block's handlers share is named once, `type Done = [ "Person selected" :: Catalogue, "People changed" :: Catalogue ]` | crud, shopping-cart, inbox |
 | a pointer event carrying where it happened | `onClickedXY @"Canvas clicked" @"at" $ …`, handled by `… # action @"Canvas clicked" clickCanvas`, `clickCanvas :: Pointed -> Aff Done` | circle-drawer |
 | a constant replacing the model whole | `… # action @"New game" startOver`, `startOver _ = pure $ ."Game restarted" openingPosition`, then `capture @"Game restarted"` | tic-tac-toe, quiz |
@@ -309,8 +317,9 @@ Facts the table cannot hold:
 
 ## App shape
 
-An app is one loop through the four shapes, tied once by `# looped #
-with seed` and ended by `# closed`:
+An app is one cycle through the four shapes — known, told, asked, done
+and known again — tied once by `# looped # with seed` and ended by `#
+closed`:
 
 ```purescript
 Semigroupoid.do
@@ -322,10 +331,10 @@ Semigroupoid.do
       listOf' @"Person picked" …
       button @"Place order"
     Transaction.do                            -- +→+ the handlers, one per case asked: the business
-      indeterminateLinearProgress # action @"Create" createPerson       -- answers with `pure`, from the row its button was shown
-      indeterminateLinearProgress # action @"Person picked" pick        -- an event's row holding more than the model
+      indeterminateLinearProgress # action @"Create" createPerson       -- answers with `pure`, from what its button was told
+      indeterminateLinearProgress # action @"Person picked" pick        -- an event carrying more than the model
       indeterminateLinearProgress # action @"Place order" placeOrder    -- answers when its effect is back
-    Conclusion.do                             -- +→× one leaf per case answered, told or not
+    Conclusion.do                             -- +→× one leaf per case done, told or not
       capture @"People changed"
       capture @"Person selected"
       snackbar @"Order placed" ) # stepped
@@ -337,9 +346,9 @@ Semigroupoid.do
   closed by `# stepped`; an app has **one knot**, and no form keeps a
   `# looped` of its own. A body may hold several event lines, each
   where its buttons are, and displays or editors below them.
-- An event carries the row its emitter was shown, and its handler
-  returns the whole model from it, under a case of the row its block's
-  handlers share. The last answer wins: an
+- What is asked carries what its emitter was told, and its handler
+  answers from it with what is known next, the whole model, under a
+  case of the row its block's handlers share. The last answer wins: an
   action answers with the model it was handed, changed, so an edit made
   while it ran is overwritten (order-form's estimate).
 - `# looped # with seed` closes the knot; `# with seed` closes a flow
@@ -452,8 +461,8 @@ line of its own (photo-gallery).
   @"messages" @"message"`); a fixed catalogue is given through the
   projection argument (`# gatheredOf @"key" @"pressed" (const keyPad)`).
 - **An element's event carries the element.** An emitting collection
-  takes one more label, the field its element goes under: the event's
-  row is the row the collection was fed with that element beside it
+  takes one more label, the field its element goes under: what is
+  asked is the row the collection was told with that element beside it
   (`@"pressed"`, `@"message"`), so a handler reads the element and
   looks nothing up by key. Collections nest the same way (cells' `row`
   holding its `cell`; diner's `ticket` holding its `line`).
@@ -471,8 +480,8 @@ line of its own (photo-gallery).
   for editors, after every choice for selectors still unpicked. An
   element cannot change its own key; add, remove and reorder are
   sibling stages over the enclosing model.
-- **A selection edited in place** is `actedWithin`: the rows a view
-  model function selects from a stored array — a filter, a sort, the
+- **A selection edited in place** is `actedWithin`: the rows a
+  function of the view model module selects from a stored array — a filter, a sort, the
   one picked row — are the elements, and every edit is written back
   where its key is stored. The function chooses and orders stored rows;
   it cannot reshape one.
@@ -488,11 +497,12 @@ line of its own (photo-gallery).
   design system, the library's words and the view model module. A view
   too long to read as one declaration splits into submodules
   `<App>.<Suffix>.<Part>` in `<Suffix>/<Part>.purs` (diner's
-  `Diner.View.Hall`), each signed over the view model's synonyms (`hall
+  `Diner.View.Hall`), each signed over the view model module's synonyms (`hall
   :: PUI Web Diner Diner`). Components the app draws the same way in
   several places, reading nothing of the model, are the app's own design
   system, `<App>.Design` in `Design.purs`: phrases over the vocabulary's
-  words, never a leaf built from a bare element, importing no view model.
+  words, never a leaf built from a bare element, importing no view
+  model module.
 - **The view model module** (`<App>.purs`, module `<App>`) exports
   exactly the names the view imports — seed, periods, fixed payloads,
   copy functions, parsers, classifiers, handlers, `Aff` actions — and
@@ -553,8 +563,8 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   the function form of each `…At` word is for what is derived, named
   in the view model module. No view contains `_.`.
 - **A view writes no row.** The model row, a classifier's cases, a
-  projection's element row and a payload are the view model's
-  signatures to state. Of a handler's outcomes the view writes
+  projection's element row and a payload are for the view model
+  module's signatures to state. Of a handler's outcomes the view writes
   nothing on the handler's line: the conclusions name the cases, the
   signature their rows.
 - **A record never holds an anchor or a required value**: only optional
@@ -572,7 +582,7 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   shows it.
 - **The architecture reads off the pipeline**: a load, if any, before the
   knot; inside it, lines in screen order — editors, displays, and each
-  event line where its buttons are, its events (×→+), then its dialogs
+  event line where its buttons are, its emitters (×→+), then its dialogs
   and handlers (+→+), then its conclusions (+→×); the knot closing
   them. No registries, config objects or reflective assembly.
 - **A line leads with what is seen, via `$`, and trails with data
@@ -588,7 +598,8 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   model: state only the business needs is derived (inbox computes the
   next id from `messages`) or stored like any other field
   (circle-drawer's undo stacks are in its seed).
-- **No nominal types in UI.** A view-model row holds records, variants,
+- **No nominal types in UI.** A row at any of the four positions holds
+  records, variants,
   `String`/`Number`/`Int` and `Array` — nothing else; `{}` for an empty
   payload, never `Unit`. A recursive type (cells' `Expr`) or an
   ecosystem API (`Aff`, `Either`) lives below the UI, entering only
@@ -658,20 +669,21 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   a constant replaces the model only as a whole, answered by a handler
   that reads nothing (`startOver _ = pure $ ."Game restarted"
   openingPosition`, tic-tac-toe).
-- **An event's row that holds more than the model is the model's row,
-  opened.** State the model as a row synonym with a tail and both types
+- **Where an emitter is told more than the model, that row is the
+  model's row, opened.** State the model as a row synonym with a tail and both types
   over it (`type TallyRow r = ( … | r )`, `type Tally = { | TallyRow ()
   }`, `type Pressed = { | TallyRow ( pressed :: Key ) }`); the handler
   reads what was added and lets it go with `known`, from
-  `Data.Record.Known` (`pressKey asked@{ pressed: { key } } = pure $
+  `Data.Record.Known`, which gives what is known out of what was asked
+  (`pressKey asked@{ pressed: { key } } = pure $
   ."Key pressed" $ press key (known asked)`). A small model is as well
   rebuilt (`openMessage { message, messages } = pure $ ."Message read"
   $ { messages: … }`).
 - **One record per business function.** Records that travel together
-  are one row. A handler is no exception: `action @l f` hands `f` the
-  event's row, the model as its emitter was shown it with whatever the
-  view added beside it, and `f` returns the model under the case that
-  says what was done (`addTodo :: Todos -> Aff [ "Todo added" :: Todos
+  are one row. A handler is no exception: `action @l f` hands `f` what was
+  asked — what its emitter was told, the model with whatever the view
+  added beside it — and `f` returns what is known next, the model under
+  the case that says what was done (`addTodo :: Todos -> Aff [ "Todo added" :: Todos
   ]`, `chargeFlaky :: Order -> Aff [ "Card charged" :: Order ]`); a
   fixed payload is baked into its handler. The case is told by its
   status, or taken by `capture @l` where nothing needs telling. A
@@ -727,7 +739,8 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
 
 ## Writing order
 
-**The view determines the view model up to its tails.** Every view
+**The view determines the view model module's signatures up to their
+tails.** Every view
 line names what it needs and the labels it binds, so a view written
 with a typed hole for every value it would import compiles to a list of
 those values with their types: which share a row, what each returns,
@@ -772,7 +785,7 @@ With the watch build running ([building.md](building.md)):
    inboxState   :: { messages :: … | t2 } -> [ empty :: t3 | t4 ]
    ```
 
-   — the event's row is the model's with the picked `message` beside
+   — what is asked is the model's row with the picked `message` beside
    it, a message being whatever the list's rows are (`t0`, `t1` twice),
    and the handler returns the model without it, under any of the three
    cases the block's conclusions take; `inboxState` returns a variant with an `empty` case
@@ -794,9 +807,9 @@ With the watch build running ([building.md](building.md)):
    the signatures.
 4. **Fill the holes in any order.** An app is one pipeline in one
    declaration, so its holes report together; a view helper's holes
-   surface after the entry's. A helper applies one view model function
-   per value — composing two (`rgb (mixOf channels)`) hides the type
-   between them, so the view model exports the composite
+   surface after the entry's. A helper applies one function of the
+   view model module per value — composing two (`rgb (mixOf channels)`)
+   hides the type between them, so the module exports the composite
    (color-mixer's `mixedColor`). The seed's value is one business-named
    record (`freshCount`, `mondayMail`).
 
@@ -824,8 +837,8 @@ give you while writing:
 - **A change arrives whole.** A change to several fields is released
   once, never as a half-updated row. Business functions read consistent
   state.
-- **Showing state never fires an event.** Feeding a button, a list or a
-  selector the model does not make it emit; only the user does. So the
+- **Telling asks nothing.** Feeding a button, a list or a selector the
+  model does not make it emit; only the user asks. So the
   loop can feed its emitters freely, and settles instead of spinning.
 - **Waiting is safe.** Putting a stage that holds things back —
   `confirmed`, `acted`, a debounce — anywhere only delays what flows; it
@@ -834,8 +847,9 @@ give you while writing:
   waiting for a field nobody has given a value; the watchdog names it
   (below). An event line is never the cause: closed by `# stepped` it
   passes on every row it is fed.
-- **An event carries what its emitter was shown.** A handler
-  is handed that row and answers with the whole model, and the last
+- **What is asked carries what its emitter was told.** A handler is
+  handed that row and answers with what is known next, the whole model,
+  and the last
   answer is the model: an effect that answers late overwrites what was
   edited while it ran.
 - **Design systems are interchangeable.** The laws are about shapes, so
@@ -855,14 +869,14 @@ in the message, the one the line wants and the one it got, and look
 | The message | Reported at | The mistake | The fix |
 | --- | --- | --- | --- |
 | the model row against `()` | the whole app expression | the loop has no seed: the entry feeds only `{}` | close the loop with `# with seed` (counter) |
-| `Type of expression contains additional label pressed` | the handler, in the view model module | the event's row holds a field the model does not, and the handler returned it | let it go: `known asked`, or build the model from the fields (calculator's `pressKey`) |
+| `Type of expression contains additional label pressed` | the handler, in the view model module | what was asked holds a field the model does not, and the handler returned it | let it go: `known asked`, or build the model from the fields (calculator's `pressKey`) |
 | `Record` against `Variant`, the model row against `Variant ()` | the whole app expression | the app is not ended: its last row still leaves it | end it with `# closed` (counter) |
 | `Variant` against `Record` | `closed`, or `stepped` | an event leaves unconcluded: the last line emits, or a handler answers and nothing concludes its case | handle and conclude it on an event path, `( … ) # stepped`, or end it with a message, `( modal @l $ … ) # acknowledged` (flight-booker) |
-| `( "Count" :: … )` against `( "Cout" :: … )` | the handler on a path of lines; the first line of the emitter block | a case spelled one way on its emitter and another on its handler | spell the case the same on both |
+| `( "Cout" :: … )` against `( "Count" :: … )`, the handler's spelling first; under three or more emitters the emitter's first | the handler on a path of lines; the first line of the handler block under one or two emitters; the first line of the emitter block under three or more | a case spelled one way on its emitter and another on its handler | spell the case the same on both |
 | `( "Counted" :: … )` against `( "Count" :: … )` | the conclusion on a path of lines | the conclusion follows the emitter: the handler is missing | add the handler between them (`indeterminateLinearProgress # action @"Count" increment`) |
 | `( "Reset" :: … )` against `( … )` | the first line of the emitter block | no handler takes the case | add its handler (ticker's `… # action @"Clock ticked" tick`), or remove the emitter |
-| `( … )` against `( "Undo" :: … )` | the first line of the emitter block | a handler for a case the block does not emit once: two handlers take it, or nothing emits it | keep one handler per case; remove the handler nothing asks, or add the emitter it was written for |
-| `( … )` against `( "Refused" :: {}, "Saved" :: … )`, `while solving SharedVariantOutputs` | the handler's line | a handler typed at a row other than its block's | type every handler of the block at the one row of cases, named once (`save :: Tally -> Aff Done`) |
+| `( "Undo" :: … )` against `( … )`; under three or more emitters `( … )` against `( "Undo" :: … )` | under one or two emitters the handler's own line, the second's of two, or the line above it when it is the block's last; under three or more the first line of the emitter block | a handler for a case the block does not emit once: two handlers take it, or nothing emits it | keep one handler per case; remove the handler nothing asks, or add the emitter it was written for |
+| `( "Refused" :: {}, … )` and `( … )`, in either order, `while trying to match type [ … ]` with a shorter `[ … ]` | the line below the handler, or its own line when it is the block's last | a handler typed at a row other than its block's | type every handler of the block at the one row of cases, named once (`save :: Tally -> Aff Done`) |
 | `( "Countd" :: … )` against `( "Counted" :: … )` | the conclusion | a case spelled one way in its handlers' row and another on its conclusion | spell the case as the handlers' row does |
 | `( … )` against `( "Saved" :: … )` | a line of the conclusion block | the handlers' row names a case nothing concludes | add the conclusion (`capture @"Saved"`, or the status that tells it), or end the case with a message (`( modal @"Refused" $ … ) # acknowledged`) |
 | `( "Ghost" :: … )` against `( … )` | the conclusion | a conclusion for a case the handlers' row does not name, or a case concluded twice | keep one conclusion per case of the row; add the case to the row if a handler is to answer with it |
@@ -937,7 +951,7 @@ contract, but about appearance, not meaning.
   leaf with `#` (`… # tooltip "Members get 10% off"`); never leading.
 - **Closing parens and `#` chains never start a line.** A trailing
   chain stays at the end of the component's last line, nested closers
-  cascading onto it (`capture @"Count" ) # stepped`). The
+  cascading onto it (`capture @"Counted" ) # stepped`). The
   exception is the app's closer, `# looped # with seed # closed` /
   `# with seed # closed` / `# closed`, on its own line.
 - **A long signature breaks** at 100 columns: the name on its own line,

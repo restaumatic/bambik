@@ -26,7 +26,7 @@ module Diner.Design
 import Prelude ((#), ($), (<>), (>>>))
 
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Symbol (class IsSymbol)
 import Effect.Aff (Aff)
 import PUI (Ocular, PUI, action, capture, stepped)

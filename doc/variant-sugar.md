@@ -26,9 +26,11 @@ the `purescript` npm package by the URL of the release tarball
 pins its integrity hash — so `npm install` is the whole toolchain step: nothing
 else to install, nothing to compile, no checkout to keep beside the project.
 The `Prim.Variant`-aware variant library is an ordinary git package in
-`packages.dhall` (`erykciepiela/purescript-variant` tag `v8.0.0-prim-variant.1`,
+`packages.dhall` (`erykciepiela/purescript-variant` tag `v8.0.0-prim-variant.2`,
 branch `prim-variant`: `Data.Variant` re-exports the compiler's builtin instead
-of declaring its own, so the sugar and `inj`/`on`/`match` share one type).
+of declaring its own, so the sugar and `inj`/`on`/`match` share one type, and
+upstream's class `VariantTags`, a row list's labels as strings, is named
+`RowLabels`, since the record merge reads fields by it too).
 
 What the fork adds is exactly the three forms below and the builtin they
 desugar to; everything else is the stock compiler. Stock `purs` cannot build
@@ -130,7 +132,7 @@ dual additions the fork contributes.
 the `Prim.Variant.Variant` type constructor, and the value sugar desugars to the
 same runtime representation. None of the runtime machinery the library code
 relies on — `inj`, `on`, `case_`, `expand`, `contract`, `class Contractable`,
-`class VariantTags` — has any sugar equivalent, so `Data.Variant` stays a
+`class RowLabels` — has any sugar equivalent, so `Data.Variant` stays a
 dependency (imported by `Data.Profunctor.Row`, `PUI.Web` and the
 vocabularies).
 

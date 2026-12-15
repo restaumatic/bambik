@@ -1,14 +1,19 @@
 // B3 — correctness under stress: a seeded random walk of real clicks and
 // typing over the six stations, checked step by step against the view
-// model run in node. The reference is the application's own pure
-// functions (output/Diner): every step applies to it the fold the click
-// should have reached, with the payload it should have carried, and the
-// station on screen must then read exactly what the view model's read
-// functions say of the reference — every row, every label, every disabled
-// button, the pager. So what is checked is the carrier: that an event
-// reaches its fold with the right row, that a fed model reaches every
-// leaf, that keyed rows follow their keys. A divergence stops the walk and
-// is reported with its step and seed; the same seed walks the same walk.
+// model run in node. The reference is the application's own functions
+// (output/Diner): every step asks the handler the click should have
+// reached, with the row its emitter was told — the model, and beside it
+// the element picked or the time of the click — runs the handler's `Aff`
+// to the case it answers with, and takes that case's payload for the next
+// model, as the `capture` after the handler does. The station on screen
+// must then read exactly what the view model's read functions say of the
+// reference — every row, every label, every disabled button, the pager.
+// So what is checked is the carrier: that an event reaches its handler
+// with the right row, that a fed model reaches every leaf, that keyed rows
+// follow their keys. A divergence stops the walk and is reported with its
+// step and seed; the same seed walks the same walk. A button clicked is
+// withheld for 300 ms and reads disabled until then: the reading settles
+// once it is let go, and the next click on it waits for that (`clickOn`).
 // The page's wall clock is stopped at the day's own time, one in the
 // afternoon, so the lines that read the time read what the reference does.
 import { pathToFileURL } from 'node:url'
@@ -156,8 +161,9 @@ const mulberry = seed => () => {
 
 const portions = text => /^-?\d+$/.test(text) ? { type: 'count', value: +text } : { type: 'invalid', value: text }
 
-// the things that can be done now, by the reference model: [weight, what, do it on the page, the model after]
-const options = (D, m, pick) => {
+// the things that can be done now, by the reference model: [weight, what, do it on the page, the model after].
+// `concluded` runs a handler's answer to the next model.
+const options = (D, m, pick, concluded) => {
   const station = m['Stanowisko'].type
   const is = (v, type) => v.type === type
   const opts = []
@@ -165,8 +171,16 @@ const options = (D, m, pick) => {
   const other = pick(stationTabs.filter(s => s !== station))
   add(3, `open ${other}`, p => p.clickOn(tab(other)), () => ({ ...m, 'Stanowisko': V(other) }))
   const paged = () => {
-    if (!D.isLastPage(m)) add(2, 'next page', p => p.click('Następna strona'), () => D.nextPage(m))
-    if (!D.isFirstPage(m)) add(2, 'previous page', p => p.click('Poprzednia strona'), () => D.previousPage(m))
+    if (!D.isLastPage(m)) add(2, 'next page', p => p.click('Następna strona'), () => concluded(D.nextPage(m)))
+    if (!D.isFirstPage(m)) add(2, 'previous page', p => p.click('Poprzednia strona'), () => concluded(D.previousPage(m)))
+  }
+  // the statistics' pager turns the day beside the sales looked for, which are let go on the way out (`derived`)
+  const salesPaged = () => {
+    const sales = { ...m, sought: D.soughtSales(m) }
+    const turned = async answer => { const { sought, ...day } = await concluded(answer); return day }
+    if (!D.isLastSalesPage(sales)) add(2, 'next page', p => p.click('Następna strona'), () => turned(D.nextSalesPage(sales)))
+    if (!D.isFirstSalesPage(sales)) add(2, 'previous page', p => p.click('Poprzednia strona'), () => turned(D.previousSalesPage(sales)))
+    return sales
   }
   const finder = () => {
     const [g, s] = finderOf[station]
@@ -175,12 +189,14 @@ const options = (D, m, pick) => {
     add(1, `search "${text}"`, p => retype(p, field(s), text), () => ({ ...m, [s]: text }))
   }
   const dishes = f => ({ ...m, dishes: m.dishes.map(f) })
+  const picked = (label, element) => ({ ...m, [label]: element })
   if (station === 'Magazyn') {
     finder()
     if (is(D.searchState(m), 'found')) {
       paged()
       const d = pick(D.stockPage(m)), name = d.name
-      const on = f => () => dishes(x => x.name === name ? f(x) : x)
+      const put = dish => dishes(x => x.name === name ? dish : x)
+      const on = handler => async () => put(await concluded(handler(d)))
       add(2, `stock + ${name}`, p => p.clickOn(inNamed('Magazyn', name, 'Przybyła porcja')), on(D.portionAdded))
       if (!D.isSoldOut(d)) add(2, `stock − ${name}`, p => p.clickOn(inNamed('Magazyn', name, 'Ubyła porcja')), on(D.portionRemoved))
       if (!D.isZeroed(d)) {
@@ -188,29 +204,29 @@ const options = (D, m, pick) => {
         add(0.5, `zero ${name}, declined`, async p => { await p.clickOn(inNamed('Magazyn', name, 'Wyzeruj')); await answer(p, 'Nie, nie zeruj') }, () => m)
       }
       const count = pick(['0', '4', '12', '30', 'x1'])
-      add(1, `portions of ${name} := ${count}`, p => retype(p, fieldOf(name, 'Porcje'), count), on(x => ({ ...x, 'Porcje': portions(count) })))
+      add(1, `portions of ${name} := ${count}`, p => retype(p, fieldOf(name, 'Porcje'), count), () => put({ ...d, 'Porcje': portions(count) }))
       const price = pick(['9,99', '12', '20,5', 'abc', '31,00'])
-      add(1, `price of ${name} := ${price}`, p => retype(p, fieldOf(name, 'Cena'), price), on(x => ({ ...x, 'Cena': price })))
+      add(1, `price of ${name} := ${price}`, p => retype(p, fieldOf(name, 'Cena'), price), () => put({ ...d, 'Cena': price }))
     }
   }
   if (station === 'Sala') {
     const n = 1 + Math.floor(pick.random() * m.tables)
-    add(2, `serve table ${n}`, p => p.clickOn(tableTile(n)), () => D.serveTable({ event: n, model: m }))
+    add(2, `serve table ${n}`, p => p.clickOn(tableTile(n)), () => concluded(serving(D, m, n)))
     if (is(D.tableAvailability(m), 'free')) {
       finder()
       if (is(D.searchState(m), 'found')) {
         paged()
         const open = D.menuPage(m).filter(o => !D.isOffMenu(o))
-        if (open.length) { const o = pick(open); add(6, `add ${o.name}`, p => p.clickOn(dishTile(o.name)), () => D.orderDish({ event: o.name, model: m })) }
+        if (open.length) { const o = pick(open); add(6, `add ${o.name}`, p => p.clickOn(dishTile(o.name)), () => concluded(D.orderDish(picked('offer', o)))) }
       }
       if (is(D.tableState(m), 'taking')) {
         const l = pick(D.tableLines(m))
-        if (!D.isLineSoldOut(l)) add(2, `line + ${l.dish}`, p => p.clickOn(inNamed('Zamówienie', l.dish, 'Dodano porcję')), () => D.addUnit({ event: l, model: m }))
-        if (!D.isSinglePortion(l)) add(2, `line − ${l.dish}`, p => p.clickOn(inNamed('Zamówienie', l.dish, 'Zwrócono porcję')), () => D.returnUnit({ event: l, model: m }))
-        add(1, `remove ${l.dish}`, async p => { await p.clickOn(inNamed('Zamówienie', l.dish, 'Usuń danie')); await answer(p, 'Usuń danie') }, () => D.removeDish({ event: l, model: m }))
+        if (!D.isLineSoldOut(l)) add(2, `line + ${l.dish}`, p => p.clickOn(inNamed('Zamówienie', l.dish, 'Dodano porcję')), () => concluded(D.addUnit(picked('line', l))))
+        if (!D.isSinglePortion(l)) add(2, `line − ${l.dish}`, p => p.clickOn(inNamed('Zamówienie', l.dish, 'Zwrócono porcję')), () => concluded(D.returnUnit(picked('line', l))))
+        add(1, `remove ${l.dish}`, async p => { await p.clickOn(inNamed('Zamówienie', l.dish, 'Usuń danie')); await answer(p, 'Usuń danie') }, () => concluded(D.removeDish(picked('line', l))))
         add(0.5, `remove ${l.dish}, declined`, async p => { await p.clickOn(inNamed('Zamówienie', l.dish, 'Usuń danie')); await answer(p, 'Nie, nie usuwaj dania') }, () => m)
         const number = m.orders.find(o => o.table === m.table && o.stage.type === 'taking').number
-        add(1.5, `send order ${number} to the kitchen`, p => p.clickOn(`([...document.querySelectorAll('md-filled-button')].find(b => window.__bench.visible(b) && b.innerText.includes('Wyślij do kuchni')) ?? null)`), () => D.sendToKitchen({ event: { number, time }, model: m }))
+        add(1.5, `send order ${number} to the kitchen`, p => p.clickOn(`([...document.querySelectorAll('md-filled-button')].find(b => window.__bench.visible(b) && b.innerText.includes('Wyślij do kuchni')) ?? null)`), () => concluded(D.placeOrder(picked('time', time))))
       }
     }
   }
@@ -222,25 +238,28 @@ const options = (D, m, pick) => {
       const [t, l] = pick(unplated)
       add(4, `plate ${l.dish} of order ${t.number}`,
         p => p.clickOn(`([...(${card(D.ticketLine(t))}?.querySelectorAll('md-list-item') ?? [])].find(i => [...i.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join('').trim() === ${JSON.stringify(D.itemLine(l))}) ?? null)`),
-        () => D.plateDish({ event: { event: l.dish, model: t }, model: m }))
+        () => concluded(D.plateDish(picked('ticket', { ...t, line: l }))))
     }
     const plated = tickets.filter(t => is(D.ticketState(t), 'plated'))
     if (plated.length) {
       const t = pick(plated), button = `(${card(D.ticketLine(t))}?.querySelector('md-filled-button') ?? null)`
-      add(2, `order ${t.number} ready`, async p => { await p.clickOn(button); await answer(p, 'Zamówienie gotowe') }, () => D.markReady({ event: t, model: m }))
+      add(2, `order ${t.number} ready`, async p => { await p.clickOn(button); await answer(p, 'Zamówienie gotowe') }, () => concluded(D.markReady(picked('ticket', t))))
       add(0.5, `order ${t.number} ready, declined`, async p => { await p.clickOn(button); await answer(p, 'Nie, jeszcze nie gotowe') }, () => m)
     }
   }
   if (station === 'Wydawka' && is(D.billsState(m), 'pending')) {
     paged()
     const b = pick(D.billsPage(m)), button = inNamed('Wydawka', D.billLine(b), 'Zapłacono')
-    add(3, `order ${b.number} paid`, async p => { await p.clickOn(button); await answer(p, 'Zapłacono') }, () => D.settle({ event: b, model: m }))
+    add(3, `order ${b.number} paid`, async p => { await p.clickOn(button); await answer(p, 'Zapłacono') }, () => concluded(D.settle(picked('bill', b))))
     add(0.5, `order ${b.number} paid, declined`, async p => { await p.clickOn(button); await answer(p, 'Nie, jeszcze nie zapłacono') }, () => m)
   }
   if (station === 'Raport' && is(D.paidState(m), 'some')) paged()
-  if (station === 'Statystyki' && is(D.paidState(m), 'some')) { finder(); if (is(D.searchState(m), 'found')) paged() }
+  if (station === 'Statystyki' && is(D.paidState(m), 'some')) { finder(); salesPaged() }
   return opts
 }
+
+// the hall's handler asked with the table picked
+const serving = (D, m, number) => D.serveTable({ ...m, seating: D.seatings(m).find(s => s.number === number) })
 
 // what must hold of any model the walk reaches
 const broken = m => {
@@ -262,7 +281,10 @@ export const walk = {
   mounts: () => [{ name: 'Service', kind: 'service', scale: 1, perPage }],
   run: async ({ quick, browser, log }) => {
     const at = m => import(pathToFileURL(path.resolve(`output/${m}/index.js`)))
-    const [D, F, S] = await Promise.all([at('Diner'), at('Diner.Fixtures'), at('Diner.Service')])
+    const [D, F, S, Aff, Either] = await Promise.all([at('Diner'), at('Diner.Fixtures'), at('Diner.Service'), at('Effect.Aff'), at('Data.Either')])
+    // a handler's `Aff` run to the case it answers with, and that case's payload: the next model
+    const concluded = answer => new Promise((resolve, reject) =>
+      Aff.runAff_(r => () => r instanceof Either.Right ? resolve(r.value0.value) : reject(r.value0))(answer)())
     const steps = quick ? 400 : 3000
     const seed = +(process.env.BENCH_SEED ?? 20261120)
     const random = mulberry(seed)
@@ -281,18 +303,18 @@ export const walk = {
     let failure = await settled()
     if (failure) failure = { step: 0, what: 'the day as drawn', ...differ(failure) }
     // the check is awake: the page must not read as a model one table away does
-    else if (await p.ev(reading) === expected(D, D.serveTable({ event: model.table + 1, model })))
+    else if (await p.ev(reading) === expected(D, await concluded(serving(D, model, model.table + 1))))
       failure = { step: 0, what: 'the check itself', difference: 'the page reads the same for a different model' }
     let step = 0
     const started = Date.now()
     for (; !failure && step < steps; step++) {
-      const opts = options(D, model, pick)
+      const opts = options(D, model, pick, concluded)
       let r = random() * opts.reduce((a, o) => a + o.weight, 0)
       const o = opts.find(o => (r -= o.weight) < 0) ?? opts[opts.length - 1]
       const before = model
       const acted = await o.act(p)
-      if (acted === false) { failure = { step: step + 1, what: o.what, difference: 'the control the reference expects is not on the page' }; break }
-      model = o.after()
+      if (acted === false) { failure = { step: step + 1, what: o.what, difference: 'the control the reference expects is not on the page, or takes no click' }; break }
+      model = await o.after()
       const kind = o.what.replace(/ (order )?\d+.*| ".*| [A-ZŻŁ].*| :=.*/u, '').replace(/^(stock|line) [+−] .*/, '$1 ±')
       done[kind] = (done[kind] ?? 0) + 1
       const bad = broken(model)

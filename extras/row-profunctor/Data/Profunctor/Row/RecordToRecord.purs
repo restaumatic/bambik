@@ -90,7 +90,7 @@
 -- |      answers with the row it shows, and a stage built from them
 -- |      without a variant keeps it — by `>>>`, by 5, by the `×→×`
 -- |      words — refining the liveness half at most in time (the gather
--- |      gate). A route through a variant, `emitter >>> fold`, is `×→×`
+-- |      gate). A route through a variant, an event path, is `×→×`
 -- |      by type and answers no feed: it releases on occurrences, owing
 -- |      only that each release is a whole row. That stage is every
 -- |      loop's body and is lawful as such; it is only no answering
@@ -104,17 +104,18 @@
 -- | ## The merge at `×→×`
 -- |
 -- | The four merge laws of Data.Profunctor.Row read here, for
--- | `m = recordToRecord w1 w2`, inputs shared (`SharedRecordInputs`, one row `i`: both
+-- | `m = recordToRecord w1 w2`, inputs shared (one row `i`: both
 -- | operands are fed the merge's whole row), outputs owned
--- | (`OwnedRecordOutputs`) — the **pairing** `⟨f, g⟩ : C -> A × B` of the
+-- | (`OwnedFieldsOut`) — the **pairing** `⟨f, g⟩ : C -> A × B` of the
 -- | product:
 -- |
 -- |   3. **Symmetry and associativity** — up to `≈`.
 -- |   4. **Projection** — `π_k` is the whole row: every feed of `m`
 -- |      reaches each operand whole, and nothing else does — a sibling's
 -- |      emission never reaches it; cross-feed is `looped`'s, and only
--- |      there. `exact` trims:
--- |      `recordToRecord w1 w2 ≈ recordToRecord (rmap exactRow w1) w2`.
+-- |      there. `exact` trims: an operand's emission counts at the
+-- |      labels it owns and at no other, whatever its runtime object
+-- |      carries beyond them.
 -- |   5. **Preservation** — if `w1` and `w2` obey 1 and 2, `m` does: one
 -- |      release per feed, the union of both answers, so a feed changing
 -- |      several fields never emits a torn row; a one-sided emission
@@ -148,25 +149,23 @@ module Data.Profunctor.Row.RecordToRecord
   )
   where
 
-import Data.Profunctor.Row (class OwnedRecordOutputs, class RecordToRecord, class SharedRecordInputs, recordToRecord)
+import Data.Profunctor.Row (class OwnedFieldsOut, class RecordToRecord, recordToRecord)
 import Data.Unit (Unit, unit)
 
 bind
-  :: forall p i1 i2 i o1 o2 o o1l o2l
+  :: forall p i o1 o2 o
    . RecordToRecord p
-  => SharedRecordInputs i1 i2 i
-  => OwnedRecordOutputs o1 o2 o o1l o2l
-  => p { | i1 } { | o1 }
-  -> (p { | i1 } { | o1 } -> p { | i2 } { | o2 })
+  => OwnedFieldsOut o1 o2 o
+  => p { | i } { | o1 }
+  -> (p { | i } { | o1 } -> p { | i } { | o2 })
   -> p { | i } { | o }
 bind first cont = recordToRecord first (cont first)
 
 discard
-  :: forall p i1 i2 i o1 o2 o o1l o2l
+  :: forall p i o1 o2 o
    . RecordToRecord p
-  => SharedRecordInputs i1 i2 i
-  => OwnedRecordOutputs o1 o2 o o1l o2l
-  => p { | i1 } { | o1 }
-  -> (Unit -> p { | i2 } { | o2 })
+  => OwnedFieldsOut o1 o2 o
+  => p { | i } { | o1 }
+  -> (Unit -> p { | i } { | o2 })
   -> p { | i } { | o }
 discard first cont = bind first (\_ -> cont unit)

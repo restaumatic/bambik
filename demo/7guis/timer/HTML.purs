@@ -3,7 +3,7 @@ module Timer.HTML (timer) where
 import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Effect (Effect)
 import PUI (action, capture, closed, edits, looped, stepped, with)

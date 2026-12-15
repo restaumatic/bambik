@@ -18,11 +18,11 @@ compiler, and the library needs both:
 
 | Dependency      | Named in         | Pin                                                   |
 |-----------------|------------------|-------------------------------------------------------|
-| bambik          | `packages.dhall` (and the second `sources` glob in `spago.dhall`) | tag `v0.1.10` of `restaumatic/bambik` |
-| variant fork    | `packages.dhall` | tag `v8.0.0-prim-variant.1` of `erykciepiela/purescript-variant` |
+| bambik          | `packages.dhall` (and the second `sources` glob in `spago.dhall`) | tag `v0.1.11` of `restaumatic/bambik` |
+| variant fork    | `packages.dhall` | tag `v8.0.0-prim-variant.2` of `erykciepiela/purescript-variant` |
 | forked compiler | `package.json`   | release `v0.15.16-variant.9` of `erykciepiela/purescript` |
 
-Below, `<tag>` is the bambik tag (`v0.1.10`).
+Below, `<tag>` is the bambik tag (`v0.1.11`).
 
 ## Steps
 
@@ -165,7 +165,7 @@ let upstream =
 
 in  upstream
   with variant.repo = "https://github.com/erykciepiela/purescript-variant.git"
-  with variant.version = "v8.0.0-prim-variant.1"
+  with variant.version = "v8.0.0-prim-variant.2"
   with convertable-options =
     { dependencies = [ "console", "effect", "maybe", "record" ]
     , repo = "https://github.com/natefaubion/purescript-convertable-options.git"

@@ -3,7 +3,7 @@ module EspressoBar.MDC3 (espressoBar) where
 import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)

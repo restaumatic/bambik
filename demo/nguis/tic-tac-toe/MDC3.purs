@@ -3,7 +3,7 @@ module TicTacToe.MDC3 (ticTacToe) where
 import Prelude ((#), ($), (<>), (>>>), Unit)
 
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToRecord as Conclusion
 import Data.Variant (match)
 import Effect (Effect)

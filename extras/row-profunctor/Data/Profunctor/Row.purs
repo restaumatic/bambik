@@ -3,8 +3,8 @@
 -- |
 -- |   1. A row profunctor has a record or a variant on each side, and each
 -- |      of the four combinations is a shape, named by its class.
--- |   2. Each shape's class is one merge, `p i1 o1 -> p i2 o2 -> p i o`,
--- |      with one side shared and one owned, decided by its input alone.
+-- |   2. Each shape's class is one merge of two operands, with one side
+-- |      shared and one owned, decided by its input alone.
 -- |   3. A merge fed a record has its shape's tensor type, up to copying
 -- |      the record; a merge fed a variant is the copairing.
 -- |   4. Every merge has a unit that owns nothing, and with it the merge is
@@ -16,15 +16,16 @@
 -- |      loop is dead unprimed.
 -- |   7. At one label a record and a variant are both their payload, and
 -- |      the single-label grid uses that three ways.
--- |   8. `joined` and `unshown` each specialise one shape.
+-- |   8. `joined` and `untold` each specialise one shape.
 -- |   9. A stage is typed at one row, so no word narrows its input or
 -- |      widens its output.
 -- |  10. Along a diagonal, composition refines a row and a merge
 -- |      re-presents it.
 -- |  11. The six laws are read off the shapes alone: two bind components,
 -- |      four bind merges.
--- |  12. A merge's signature is its two sides' classes, and the rest of the
--- |      constraint vocabulary is evidence for them.
+-- |  12. A merge's signature is one row variable on its shared side and
+-- |      one class on its owned side, and the rest of the constraint
+-- |      vocabulary is evidence for that class.
 -- |
 -- | ## Shapes
 -- |
@@ -51,8 +52,8 @@
 -- |
 -- | ## The merge
 -- |
--- | **Each shape's class is one merge, `p i1 o1 -> p i2 o2 -> p i o`,
--- | with one side shared and one owned, decided by its input alone.**
+-- | **Each shape's class is one merge of two operands, with one side
+-- | shared and one owned, decided by its input alone.**
 -- |
 -- | A record is copied, so a record input is shared: every operand is fed
 -- | and every operand answers, so each gives a part of the output, and the
@@ -61,16 +62,13 @@
 -- | output, and the output is shared.
 -- |
 -- | ```
--- | shape  merge             input   output
--- | -----  ----------------  ------  ------
--- | ×→×    recordToRecord    shared  owned
--- | ×→+    recordToVariant   shared  owned
--- | +→+    variantToVariant  owned   shared
--- | +→×    variantToRecord   owned   shared
+-- | shape  merge             in           out
+-- | -----  ----------------  -----------  ------------
+-- | ×→×    recordToRecord    shared       fields owned
+-- | ×→+    recordToVariant   shared       cases owned
+-- | +→+    variantToVariant  cases owned  shared
+-- | +→×    variantToRecord   cases owned  shared
 -- | ```
--- |
--- | One block adds a constraint under a free map: `summed` is the `+→+`
--- | merge with its outputs owned too.
 -- |
 -- | ## The tensor law
 -- |
@@ -148,10 +146,10 @@
 -- |
 -- | ## The other words
 -- |
--- | **`joined` and `unshown` each specialise one shape.**
+-- | **`joined` and `untold` each specialise one shape.**
 -- |
 -- | `joined @l` is the record strength at `×→+`: each occurrence of `l`
--- | leaves as `{ event, model }`. `unshown @l` is the `+→×` unit owning
+-- | leaves as `{ event, model }`. `untold @l` is the `+→×` unit owning
 -- | case `l`.
 -- |
 -- | ## What is deliberately not here
@@ -209,36 +207,33 @@
 -- |
 -- | ## The constraint vocabulary
 -- |
--- | **A merge's signature is its two sides' classes, and the rest of the
--- | constraint vocabulary is evidence for them.**
+-- | **A merge's signature is one row variable on its shared side and one
+-- | class on its owned side, and the rest of the constraint vocabulary is
+-- | evidence for that class.**
 -- |
--- | The side classes are `SharedRecordInputs`, `OwnedRecordOutputs`,
--- | `OwnedVariantOutputs`, `OwnedVariantInputs`, `SharedVariantOutputs`
--- | and `SharedRecordOutputs`.
--- | Beneath them, `ExclusiveRows`, `DispatchableVariants`,
--- | `MergeableRecords`, `RowLabels` and the duplicate-label detectors
--- | supply disjointness and runtime evidence.
+-- | A shared side is the same row on both operands and on the merge, so
+-- | it is written as one variable and needs no class: `recordToRecord ::
+-- | p { | i } { | o1 } -> p { | i } { | o2 } -> p { | i } { | o }`. An
+-- | owned side is three rows, each operand's part and their whole, related
+-- | by `OwnedFieldsOut`, `OwnedCasesOut` or
+-- | `OwnedCasesIn`: the parts have no label in common
+-- | (`DisjointLabels`, which names the label), and the whole is their
+-- | union. A side whose parts the carrier tells apart at run time has one
+-- | member, each part's labels as strings (`casesOwnedIn`,
+-- | `fieldsOwnedOut`): a variant input is routed by comparing a case's
+-- | tag with them, and a record output is put together from each
+-- | operand's own fields, read by them. An emitted case is forwarded as
+-- | it is, so `OwnedCasesOut` has no member.
 module Data.Profunctor.Row
-  ( class ExclusiveRows
-  , class DispatchableVariants
-  , class MergeableRecords
-  , class FieldNames
-  , class OwnedVariantInputs
-  , class SharedRecordInputs
-  , class SharedVariantOutputs
-  , class SharedRecordOutputs
-  , class OwnedRecordOutputs
-  , class OwnedVariantOutputs
+  ( class OwnedCasesIn
+  , casesOwnedIn
+  , class OwnedFieldsOut
+  , fieldsOwnedOut
+  , class OwnedCasesOut
   , class DisjointLabels
   , class LabelsDoc
   , class LabelAbsent
   , class LabelAbsentK
-  , class NoDuplicateLabels
-  , class NoDuplicateLabelsK
-  , class RowLabels
-  , exactRow
-  , fieldNames
-  , rowLabels
   , class RecordToRecord
   , recordToRecord
   , recordToRecordUnit
@@ -247,7 +242,6 @@ module Data.Profunctor.Row
   , recordToVariant
   , recordToVariantUnit
   , recordToVariantResidual
-  , summed
   , class VariantToVariant
   , variantToVariant
   , variantToVariantUnit
@@ -263,146 +257,39 @@ module Data.Profunctor.Row
   , focusField
   , focusCase
   , joined
-  , unshown
+  , untold
   , class JoinedCases
   , Or
   , type (+)
   )
   where
 
-import Prelude (class Category, const, identity, ($), (<<<), (<>))
+import Prelude (class Category, const, identity, ($), (<<<))
 
 import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
-import Data.Symbol (class IsSymbol, reflectSymbol)
+import Data.Symbol (class IsSymbol)
 import Data.Variant (case_, inj, match, on)
-import Data.Variant.Internal (class VariantTags, VariantRep(..))
+import Data.Array (fromFoldable)
+import Data.Variant.Internal (class RowLabels, VariantRep(..), rowLabels)
 import Prim.Ordering (Ordering, LT, EQ, GT)
-import Prim.Row (class Cons, class Lacks, class Nub, class Union) as Row
+import Prim.Row (class Cons, class Nub, class Union) as Row
 import Prim.RowList (class RowToList, RowList)
 import Prim.RowList (Cons, Nil) as RL
 import Prim.Symbol (class Append, class Compare) as Symbol
 import Prim.TypeError (class Fail, Above, Beside, Text)
 import Record (get, insert, set) as Record
-import Record.Builder (Builder)
-import Record.Builder (buildFromScratch, insert) as Builder
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
-
--- =====================================================================
--- Row-constraint vocabulary
--- =====================================================================
-
--- r1 and r2 are disjoint; their union is r.
-class ExclusiveRows :: forall k. Row k -> Row k -> Row k -> Constraint
-class
-  ( Row.Union r1 r2 r
-  , Row.Union r2 r1 r
-  ) <= ExclusiveRows r1 r2 r
-
-instance
-  ( Row.Union r1 r2 r
-  , Row.Union r2 r1 r
-  ) => ExclusiveRows r1 r2 r
-
--- Variants r1 and r2 carry runtime tag info for dispatch.
--- Witness lists: r1l = RowToList r1, r2l = RowToList r2.
-class DispatchableVariants :: forall k1 k2. Row k1 -> Row k2 -> RowList k1 -> RowList k2 -> Constraint
-class
-  ( RowToList r1 r1l
-  , VariantTags r1l
-  , RowToList r2 r2l
-  , VariantTags r2l
-  ) <= DispatchableVariants r1 r2 r1l r2l
-
-instance
-  ( RowToList r1 r1l
-  , VariantTags r1l
-  , RowToList r2 r2l
-  , VariantTags r2l
-  ) => DispatchableVariants r1 r2 r1l r2l
-
--- =====================================================================
--- Runtime exactness
--- =====================================================================
-
--- | Rebuild a record field-by-field so its **runtime** shape is exactly its
--- | row — no more, no less. A record's type never guarantees its runtime
--- | object carries only the declared labels: a shared record input is one
--- | row every operand is fed whole, so a UI component that echoes or
--- | lens-rebuilds its input emits an object runtime-carrying every field of
--- | the *merged* row while typed at its own slice. The gated merge uses `exactRow` to trim each
--- | operand's emission to its declared output row before the left-biased
--- | `Record.union`, so stale runtime copies of *sibling* fields can never
--- | shadow the siblings' genuine contributions.
-exactRow :: forall r rl. RowToList r rl => FieldNames rl r r => { | r } -> { | r }
-exactRow r = Builder.buildFromScratch (fieldNames (Proxy @rl) r)
-
--- | Rows o1 and o2 carry runtime rebuild evidence for the gated merge's
--- | exactness trim (`exactRow`). Witness lists: o1l = RowToList o1,
--- | o2l = RowToList o2 — the `DispatchableVariants` pattern, so the merge
--- | instances can discharge `exactRow`'s constraints from the givens'
--- | superclasses.
-class MergeableRecords :: Row Type -> Row Type -> RowList Type -> RowList Type -> Constraint
-class
-  ( RowToList o1 o1l
-  , FieldNames o1l o1 o1
-  , RowLabels o1l
-  , RowToList o2 o2l
-  , FieldNames o2l o2 o2
-  , RowLabels o2l
-  ) <= MergeableRecords o1 o2 o1l o2l
-
-instance
-  ( RowToList o1 o1l
-  , FieldNames o1l o1 o1
-  , RowLabels o1l
-  , RowToList o2 o2l
-  , FieldNames o2l o2 o2
-  , RowLabels o2l
-  ) => MergeableRecords o1 o2 o1l o2l
-
--- | `RowList`-indexed worker for `exactRow`: copies exactly the listed
--- | labels out of `from` into a freshly built record.
-class FieldNames :: RowList Type -> Row Type -> Row Type -> Constraint
-class FieldNames rl from to | rl -> to where
-  fieldNames :: Proxy rl -> { | from } -> Builder {} { | to }
-
-instance FieldNames RL.Nil from () where
-  fieldNames _ _ = identity
-
-instance
-  ( IsSymbol l
-  , Row.Cons l a fromRest from
-  , Row.Cons l a toRest to
-  , Row.Lacks l toRest
-  , FieldNames rl from toRest
-  ) => FieldNames (RL.Cons l a rl) from to where
-  fieldNames _ r = Builder.insert (Proxy @l) (Record.get (Proxy @l) r) <<< fieldNames (Proxy @rl) r
-
--- | Reify a `RowList`'s labels as runtime strings — the evidence the gated
--- | merges' **starvation diagnostics** use to *name* the fields a gate is
--- | still waiting for (the compile-time sibling of `FieldNames`, which
--- | copies the fields' values).
-class RowLabels :: forall k. RowList k -> Constraint
-class RowLabels rl where
-  rowLabels :: Proxy rl -> Array String
-
-instance RowLabels RL.Nil where
-  rowLabels _ = []
-
-instance (IsSymbol l, RowLabels rest) => RowLabels (RL.Cons l a rest) where
-  rowLabels _ = [ reflectSymbol (Proxy @l) ] <> rowLabels (Proxy @rest)
 
 -- =====================================================================
 -- Custom diagnostics
 -- =====================================================================
 --
--- A duplicated label on an owned merge side otherwise dies deep inside the
--- exactness evidence as an anonymous `Lacks` failure. This detector
--- walks both label lists and, on the first shared
--- label, fails with a message that *names* it — and, so the offending
--- operand can be found at a glance, renders **both operands' full label
--- sets** into the error via `LabelsDoc`.
+-- A label duplicated on an owned merge side is named: this detector
+-- walks both label lists and, on the first shared label, fails with a
+-- message that *names* it — and, so the offending operand can be found
+-- at a glance, renders **both operands' full label sets** into the error
+-- via `LabelsDoc`.
 
 -- | Render a `RowList`'s labels as one type-level `Symbol` — `"a, b, c"` —
 -- | for use inside `Fail` messages (the `Text`-level sibling of
@@ -448,156 +335,93 @@ instance
 instance LabelAbsent l rest own other => LabelAbsentK LT l rest own other
 instance LabelAbsent l rest own other => LabelAbsentK GT l rest own other
 
--- The same defect can also surface *within* one operand's inferred row:
--- unification can build a single row carrying a label twice (e.g. the tail
--- of a `do` block against a pinned total row). `RowToList` sorts, so
--- duplicates are adjacent — one pass catches them; the original list rides
--- along (callers pass the list twice: `NoDuplicateLabels rl rl`) so the
--- failure names the whole row.
-
-class NoDuplicateLabels :: forall k. RowList k -> RowList k -> Constraint
-class NoDuplicateLabels walk orig
-
-instance NoDuplicateLabels RL.Nil orig
-else instance NoDuplicateLabels (RL.Cons l a RL.Nil) orig
-else instance (Symbol.Compare l l' ord, NoDuplicateLabelsK ord l (RL.Cons l' b rest) orig) => NoDuplicateLabels (RL.Cons l a (RL.Cons l' b rest)) orig
-
-class NoDuplicateLabelsK :: forall k. Ordering -> Symbol -> RowList k -> RowList k -> Constraint
-class NoDuplicateLabelsK ord l rest orig
-
-instance
-  ( LabelsDoc orig origDoc
-  , Fail
-      ( Above
-          (Beside (Beside (Text "A merge operand's row owns the label \"") (Text l)) (Text "\" twice."))
-          (Above
-            (Beside (Beside (Text "The row is { ") (Text origDoc)) (Text " }."))
-            (Above
-              (Text "On an owned merge side each label belongs to exactly one operand: every record-output field has ONE producer, every variant-input case has ONE handler, every emitted case has ONE emitter.")
-              (Text "Look for the label written twice in this `do` block.")))
-      )
-  ) => NoDuplicateLabelsK EQ l rest orig
-instance NoDuplicateLabels rest orig => NoDuplicateLabelsK LT l rest orig
-instance NoDuplicateLabels rest orig => NoDuplicateLabelsK GT l rest orig
-
 -- =====================================================================
--- The merge sides: one class per side
+-- The owned merge sides: one class per side
 -- =====================================================================
+--
+-- Each relates three rows, the operands' parts and their whole: the
+-- parts disjoint, the whole their union. The two the carrier acts on by
+-- label have one member, each part's labels, and what produces it is
+-- their instance's context and nothing else. A word typed at rows it
+-- cannot inspect (`supplied`, `acknowledged`, a block's `bind`) holds
+-- the class and hands its merge exactly those rows, so the solver
+-- answers with the word's own constraint and never opens the instance;
+-- a word whose operand's row inference leaves open states it
+-- (`introduced`).
 
--- | A merge's **shared record-input side**: the three rows are one. Every
--- | operand is fed the merge's whole row — the copy, which is free — and
--- | the functional dependencies are what type an operand written at an
--- | open row: knowing any one of the three fixes the others.
-class SharedRecordInputs :: Row Type -> Row Type -> Row Type -> Constraint
-class SharedRecordInputs i1 i2 i | i1 -> i2 i, i2 -> i1 i, i -> i1 i2
-
-instance SharedRecordInputs i i i
-
--- | A merge's **shared variant-output side**: the three rows are one.
--- | Every operand is typed at the merge's whole row and may emit any of
--- | its cases — the collapse, which is free.
-class SharedVariantOutputs :: Row Type -> Row Type -> Row Type -> Constraint
-class SharedVariantOutputs o1 o2 o | o1 -> o2 o, o2 -> o1 o, o -> o1 o2
-
-instance SharedVariantOutputs o o o
-
--- | A merge's **shared record-output side**: the three rows are one. One
--- | operand is fed at a time, and what it releases is the merge's whole
--- | row.
-class SharedRecordOutputs :: Row Type -> Row Type -> Row Type -> Constraint
-class SharedRecordOutputs o1 o2 o | o1 -> o2 o, o2 -> o1 o, o -> o1 o2
-
-instance SharedRecordOutputs o o o
-
--- | A merge's **variant-input side**: every case has exactly one handler
--- | (disjoint rows), and routing a value to its handler is label-driven —
--- | `DispatchableVariants` supplies the runtime tags `contract` compares.
-class OwnedVariantInputs :: Row Type -> Row Type -> Row Type -> RowList Type -> RowList Type -> Constraint
-class
-  ( NoDuplicateLabels i1l i1l
-  , NoDuplicateLabels i2l i2l
-  , DisjointLabels i1l i2l i1l i2l
-  , ExclusiveRows i1 i2 i
-  , DispatchableVariants i1 i2 i1l i2l
-  ) <= OwnedVariantInputs i1 i2 i i1l i2l
+-- | **Cases owned in**, a merge's variant input: every case has exactly
+-- | one handler. A case of the whole is routed to the operand owning it by
+-- | its tag, compared with that operand's labels (`casesOwnedIn`).
+class OwnedCasesIn :: Row Type -> Row Type -> Row Type -> Constraint
+class OwnedCasesIn i1 i2 i where
+  casesOwnedIn :: Proxy i1 -> Proxy i2 -> Proxy i -> { first :: Array String, second :: Array String }
 
 instance
   ( RowToList i1 i1l
   , RowToList i2 i2l
-  , NoDuplicateLabels i1l i1l
-  , NoDuplicateLabels i2l i2l
   , DisjointLabels i1l i2l i1l i2l
-  , ExclusiveRows i1 i2 i
-  , DispatchableVariants i1 i2 i1l i2l
-  ) => OwnedVariantInputs i1 i2 i i1l i2l
+  , Row.Union i1 i2 i
+  , RowLabels i1l
+  , RowLabels i2l
+  ) => OwnedCasesIn i1 i2 i where
+  casesOwnedIn _ _ _ = { first: fromFoldable (rowLabels (Proxy @i1l)), second: fromFoldable (rowLabels (Proxy @i2l)) }
 
--- | A merge's **record-output side**: every field has exactly one producer
--- | (disjoint rows), and combining contributions is label-driven —
--- | `MergeableRecords` supplies the runtime field names `exactRow` trims
--- | with before the gates' union.
-class OwnedRecordOutputs :: Row Type -> Row Type -> Row Type -> RowList Type -> RowList Type -> Constraint
-class
-  ( NoDuplicateLabels o1l o1l
-  , NoDuplicateLabels o2l o2l
-  , DisjointLabels o1l o2l o1l o2l
-  , ExclusiveRows o1 o2 o
-  , MergeableRecords o1 o2 o1l o2l
-  ) <= OwnedRecordOutputs o1 o2 o o1l o2l | o1 -> o1l, o2 -> o2l
+-- | **Fields owned out**, a merge's record output: every field has
+-- | exactly one producer. The whole is put together from each operand's
+-- | own fields, read by label (`fieldsOwnedOut`, each part's labels). A
+-- | record's type never guarantees that its runtime object carries only
+-- | the declared labels: a shared input is fed whole to every operand, so
+-- | one that echoes its input emits every field of the whole while typed
+-- | at its own part. Reading by label keeps a stale copy of a sibling's
+-- | field from shadowing the sibling's own.
+class OwnedFieldsOut :: Row Type -> Row Type -> Row Type -> Constraint
+class OwnedFieldsOut o1 o2 o where
+  fieldsOwnedOut :: Proxy o1 -> Proxy o2 -> Proxy o -> { first :: Array String, second :: Array String }
 
 instance
   ( RowToList o1 o1l
   , RowToList o2 o2l
-  , NoDuplicateLabels o1l o1l
-  , NoDuplicateLabels o2l o2l
   , DisjointLabels o1l o2l o1l o2l
-  , ExclusiveRows o1 o2 o
-  , MergeableRecords o1 o2 o1l o2l
-  ) => OwnedRecordOutputs o1 o2 o o1l o2l
+  , Row.Union o1 o2 o
+  , RowLabels o1l
+  , RowLabels o2l
+  ) => OwnedFieldsOut o1 o2 o where
+  fieldsOwnedOut _ _ _ = { first: fromFoldable (rowLabels (Proxy @o1l)), second: fromFoldable (rowLabels (Proxy @o2l)) }
 
--- | A merge's **owned variant-output side** (the `×→+` merge, an emitter
--- | block, and `summed`): every case has exactly one emitter (disjoint
--- | rows), and the merged row is
+-- | **Cases owned out**, a merge's variant output (the `×→+` merge, an
+-- | emitter block): every case has exactly one emitter, and the whole is
 -- | exactly the cases its operands emit — so a block of emitters lists
 -- | the events that can occur, a case written twice is the detector's
 -- | error, and a handler for a case nothing emits does not unify. No
 -- | runtime evidence: a variant carries its one tag, so an operand's
--- | emission enters the merged row as it is.
-class OwnedVariantOutputs :: Row Type -> Row Type -> Row Type -> RowList Type -> RowList Type -> Constraint
-class
-  ( RowToList o1 o1l
-  , RowToList o2 o2l
-  , NoDuplicateLabels o1l o1l
-  , NoDuplicateLabels o2l o2l
-  , DisjointLabels o1l o2l o1l o2l
-  ) <= OwnedVariantOutputs o1 o2 o o1l o2l | o1 o2 -> o o1l o2l
+-- | emission enters the whole as it is.
+class OwnedCasesOut :: Row Type -> Row Type -> Row Type -> Constraint
+class OwnedCasesOut o1 o2 o
 
--- The merged row is the operands' union with its duplicates removed, so
--- that a case two operands emit reaches the detector above and is named,
--- where a bare `Union` against a row the handlers have already fixed
--- would fail first, as an anonymous mismatch at the handlers.
+-- The whole is the operands' union with its duplicates removed, so that
+-- a case two operands emit reaches the detector and is named, where a
+-- bare `Union` against a row the handlers have already fixed would fail
+-- first, as an anonymous mismatch at the handlers.
 instance
   ( RowToList o1 o1l
   , RowToList o2 o2l
-  , NoDuplicateLabels o1l o1l
-  , NoDuplicateLabels o2l o2l
   , DisjointLabels o1l o2l o1l o2l
   , Row.Union o1 o2 u
   , Row.Nub u o
-  ) => OwnedVariantOutputs o1 o2 o o1l o2l
+  ) => OwnedCasesOut o1 o2 o
 
 -- =====================================================================
--- The four merges, and the one block that asks for more
+-- The four merges
 -- =====================================================================
 
 
 -- | The `×→×` merge: the pairing, input shared, fields owned.
 class (Profunctor p, Category p) <= RecordToRecord p where
   recordToRecord
-    :: forall i1 i2 i o1 o2 o o1l o2l
-     . SharedRecordInputs i1 i2 i
-    => OwnedRecordOutputs o1 o2 o o1l o2l
-    => p { | i1 } { | o1 }
-    -> p { | i2 } { | o2 }
+    :: forall i o1 o2 o
+     . OwnedFieldsOut o1 o2 o
+    => p { | i } { | o1 }
+    -> p { | i } { | o2 }
     -> p { | i } { | o }
 
 -- | The `×→+` merge: input shared, cases owned. Every operand is fed
@@ -608,22 +432,20 @@ class (Profunctor p, Category p) <= RecordToRecord p where
 -- | maps `{}` into `[]`, so no wire is it.
 class Profunctor p <= RecordToVariant p where
   recordToVariant
-    :: forall i1 i2 i o1 o2 o o1l o2l
-     . SharedRecordInputs i1 i2 i
-    => OwnedVariantOutputs o1 o2 o o1l o2l
-    => p { | i1 } [ | o1 ]
-    -> p { | i2 } [ | o2 ]
+    :: forall i o1 o2 o
+     . OwnedCasesOut o1 o2 o
+    => p { | i } [ | o1 ]
+    -> p { | i } [ | o2 ]
     -> p { | i } [ | o ]
   recordToVariantUnit :: forall r. p { | r } []
 
 -- | The `+→+` merge: the copairing, cases owned, output shared.
 class (Profunctor p, Category p) <= VariantToVariant p where
   variantToVariant
-    :: forall i1 i2 i o1 o2 o i1l i2l
-     . OwnedVariantInputs i1 i2 i i1l i2l
-    => SharedVariantOutputs o1 o2 o
-    => p [ | i1 ] [ | o1 ]
-    -> p [ | i2 ] [ | o2 ]
+    :: forall i1 i2 i o
+     . OwnedCasesIn i1 i2 i
+    => p [ | i1 ] [ | o ]
+    -> p [ | i2 ] [ | o ]
     -> p [ | i ] [ | o ]
 
 -- | The `+→×` merge: the copairing into a record, cases owned, output
@@ -635,32 +457,12 @@ class (Profunctor p, Category p) <= VariantToVariant p where
 -- | case_ identity`.
 class Profunctor p <= VariantToRecord p where
   variantToRecord
-    :: forall i1 i2 i o1 o2 o i1l i2l
-     . OwnedVariantInputs i1 i2 i i1l i2l
-    => SharedRecordOutputs o1 o2 o
-    => p [ | i1 ] { | o1 }
-    -> p [ | i2 ] { | o2 }
+    :: forall i1 i2 i o
+     . OwnedCasesIn i1 i2 i
+    => p [ | i1 ] { | o }
+    -> p [ | i2 ] { | o }
     -> p [ | i ] { | o }
   variantToRecordUnit :: forall o. p [] { | o }
-
--- | The `+→+` merge with **both sides owned**: each operand owns the
--- | cases it is fed and the cases it answers with, and the block's rows
--- | are the unions — the coproduct's own tensor `f + g`, where the merge
--- | is its copairing `[f, g]` into one shared row. Stricter than the
--- | merge by one check: a case nothing answers with is not in the row,
--- | so a conclusion waiting for it does not unify.
-summed
-  :: forall p i1 i2 i o1 o2 o i1l i2l o1l o2l
-   . VariantToVariant p
-  => OwnedVariantInputs i1 i2 i i1l i2l
-  => OwnedVariantOutputs o1 o2 o o1l o2l
-  => p [ | i1 ] [ | o1 ]
-  -> p [ | i2 ] [ | o2 ]
-  -> p [ | i ] [ | o ]
-summed a b = variantToVariant (rmap widened a) (rmap widened b)
-  where
-  widened :: forall v1. [ | v1 ] -> [ | o ]
-  widened = unsafeCoerce
 
 -- =====================================================================
 -- Units and residual operands: the wire at zero labels and at one
@@ -822,7 +624,7 @@ else instance
 -- | joined there, leaves with that element's row. On `PUI` the
 -- | collection words do this themselves, nesting the element's event
 -- | under a label of the row fed (`gatheredOf @k @p`), so no application
--- | writes `joined`: an event already carries the row it was shown. The label
+-- | writes `joined`: an event already carries the row it was told. The label
 -- | **closes the source** to case `l`, and the joined case leaves closed
 -- | to it too, so the source stands in an emitter block as the one
 -- | emitter of `l`; a source of several
@@ -836,10 +638,7 @@ joined
   => RecordToRecord p
   => p { | r } [ | v ]
   -> p { | r } [ | v1 ]
-joined = joinedEvery
-
-joinedEvery :: forall p r v v1. RecordToRecord p => p { | r } [ | v ] -> p { | r } [ | v1 ]
-joinedEvery source = rmap (\o -> withModel o.model o.event) $ recordToRecord
+joined source = rmap (\o -> withModel o.model o.event) $ recordToRecord
   (toField @"event" source)
   (toField @"model" identity)
   where
@@ -847,12 +646,10 @@ joinedEvery source = rmap (\o -> withModel o.model o.event) $ recordToRecord
   withModel r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { event: rep.value, model: r } })
 
--- | Case `l`, **unshown**: the faceless `+→×` leaf owning case `l` and
--- | showing nothing of it — `blank` with a name — wherever the case came
+-- | Case `l`, **untold**: the faceless `+→×` leaf owning case `l` and
+-- | telling nothing of it — `blank` with a name — wherever the case came
 -- | from, an emitter or a `+→+` block. It is the status `PUI`'s `capture @l`
--- | opens with (`capture @l = unshown @l # concluding @l`), and it declares an
--- | outcome case of an action that is only merged, never concluded, where
--- | the merge needs the case named and there is no face to name it
--- | (`unshown @l # action f`). `lcmap (const {}) identity`, like `blank`.
-unshown :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
-unshown = lcmap (const {}) identity
+-- | opens with (`capture @l = untold @l # concluding @l`). `lcmap (const
+-- | {}) identity`, like `blank`.
+untold :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
+untold = lcmap (const {}) identity

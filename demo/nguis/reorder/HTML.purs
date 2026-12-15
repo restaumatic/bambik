@@ -3,7 +3,7 @@ module Reorder.HTML (reorder) where
 import Prelude ((#), ($), (>>>), Unit)
 
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Effect (Effect)
 import PUI (actedAt, action, capture, closed, looped, static, stepped, with)
 import PUI.Web (el, staticText, textAt, (:=))

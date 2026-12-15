@@ -676,7 +676,7 @@ textLeaf f = PUI do
     pure node
   modify_ _ { sibling = newNode}
   node <- gets (_.sibling)
-  -- the display's answer to the feed is the row it was shown, so the
+  -- the display's answer to the feed is the row it was told, so the
   -- stage after it is fed it (`confirmed`'s confirm replays what its
   -- content last answered). Nothing at registration, since an answer
   -- needs a feed. Every display follows this protocol (`recordToRecordLeaf` with nothing reported).
@@ -791,7 +791,7 @@ attrAt name = attrWith name (Record.get (Proxy @l))
 -- | The canvas gesture, where the place clicked *is* the interaction:
 -- | `svg >>> "viewBox" := "0 0 500 300" $ onClickedXY @"Canvas clicked"
 -- | @"at" $ …`. An event source: case `l` leaves carrying the row the
--- | container was shown with the point under field `p`, as a stamped
+-- | container was told with the point under field `p`, as a stamped
 -- | button carries its time. The primary button only; a right click is
 -- | `onContextMenuXY`'s.
 onClickedXY :: forall @l @p r rp a v. IsSymbol l => IsSymbol p => Cons p { x :: Number, y :: Number } r rp => Cons l { | rp } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]

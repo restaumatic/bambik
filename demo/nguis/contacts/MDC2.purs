@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Contacts (addContact, addressBook, entries, entryLine, isPicked, pick, pickedContact, removePicked, summaryLine)
 import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.Transaction as Transaction
+import Data.Profunctor.Row.VariantToVariant as Transaction
 import Data.Profunctor.Row.VariantToVariant as VariantToVariant
 import Effect (Effect)
 import PUI (actedWithin, action, capture, closed, looped, stepped, with)
