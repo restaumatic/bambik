@@ -1,12 +1,12 @@
 {
  "meta": {
-  "date": "2026-11-25T21:15:40.782Z",
-  "commit": "32a6f1af",
+  "date": "2026-12-15T11:03:18.423Z",
+  "commit": "35c58258",
   "quick": false,
-  "machine": "11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz, 16 threads, 63 GB",
-  "node": "v25.6.0",
-  "chrome": "Chrome/158.0.8127.88",
-  "seconds": 1333
+  "machine": "11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz, 16 threads, 61 GB",
+  "node": "v22.22.1",
+  "chrome": "Chrome/159.0.8154.58",
+  "seconds": 1701
  },
  "results": {
   "viewmodel": {
@@ -17,246 +17,246 @@
     64
    ],
    "generation": {
-    "1": 2.1,
-    "4": 7.31,
-    "16": 29.25,
-    "64": 95.89
+    "1": 2.25,
+    "4": 12.18,
+    "16": 25.41,
+    "64": 93.33
    },
    "stations": {
     "Magazyn": {
      "1": {
       "browseState": 0.0001,
-      "searchState": 0.0675,
-      "stockPage": 0.1999,
-      "pageLine": 0.0559,
-      "isFirstPage": 0.0552,
-      "isLastPage": 0.0572
+      "searchState": 0.0644,
+      "stockPage": 0.1725,
+      "pageLine": 0.0567,
+      "isFirstPage": 0.06,
+      "isLastPage": 0.0564
      },
      "4": {
       "browseState": 0.0002,
-      "searchState": 0.2311,
-      "stockPage": 0.8035,
-      "pageLine": 0.232,
-      "isFirstPage": 0.222,
-      "isLastPage": 0.2869
+      "searchState": 0.2403,
+      "stockPage": 1.0262,
+      "pageLine": 0.2917,
+      "isFirstPage": 0.259,
+      "isLastPage": 0.2544
      },
      "16": {
       "browseState": 0.0002,
-      "searchState": 0.971,
-      "stockPage": 4.5447,
-      "pageLine": 0.9212,
-      "isFirstPage": 0.9205,
-      "isLastPage": 0.901
+      "searchState": 1.0004,
+      "stockPage": 4.2287,
+      "pageLine": 0.9497,
+      "isFirstPage": 0.963,
+      "isLastPage": 0.9922
      },
      "64": {
       "browseState": 0.0002,
-      "searchState": 3.7877,
-      "stockPage": 17.5277,
-      "pageLine": 3.7865,
-      "isFirstPage": 3.7073,
-      "isLastPage": 3.9654
+      "searchState": 4.2288,
+      "stockPage": 20.8702,
+      "pageLine": 4.6516,
+      "isFirstPage": 4.3562,
+      "isLastPage": 3.9871
      }
     },
     "Sala": {
      "1": {
-      "seatings": 0.0366,
-      "servedLine": 0.0017,
-      "tableAvailability": 0.0016,
-      "tableState": 0.0031,
-      "tableLines": 0.0016,
+      "seatings": 0.0425,
+      "servedLine": 0.0016,
+      "tableAvailability": 0.0017,
+      "tableState": 0.003,
+      "tableLines": 0.0017,
       "orderTotalLine": 0.0018,
       "browseState": 0.0002,
-      "searchState": 0.0546,
-      "menuPage": 0.1726,
-      "pageLine": 0.0572,
-      "isFirstPage": 0.0546,
-      "isLastPage": 0.0583
+      "searchState": 0.0688,
+      "menuPage": 0.1629,
+      "pageLine": 0.0544,
+      "isFirstPage": 0.0561,
+      "isLastPage": 0.0546
      },
      "4": {
-      "seatings": 0.1609,
-      "servedLine": 0.0057,
-      "tableAvailability": 0.0054,
-      "tableState": 0.0105,
-      "tableLines": 0.0055,
-      "orderTotalLine": 0.0057,
+      "seatings": 0.1874,
+      "servedLine": 0.005,
+      "tableAvailability": 0.0047,
+      "tableState": 0.0094,
+      "tableLines": 0.0048,
+      "orderTotalLine": 0.0055,
       "browseState": 0.0002,
-      "searchState": 0.2219,
-      "menuPage": 0.8666,
-      "pageLine": 0.2214,
-      "isFirstPage": 0.2281,
-      "isLastPage": 0.2561
+      "searchState": 0.277,
+      "menuPage": 0.8362,
+      "pageLine": 0.2168,
+      "isFirstPage": 0.2247,
+      "isLastPage": 0.2475
      },
      "16": {
-      "seatings": 0.7991,
-      "servedLine": 0.0216,
-      "tableAvailability": 0.021,
-      "tableState": 0.0446,
-      "tableLines": 0.0233,
-      "orderTotalLine": 0.0234,
+      "seatings": 0.8514,
+      "servedLine": 0.0179,
+      "tableAvailability": 0.0191,
+      "tableState": 0.0395,
+      "tableLines": 0.0199,
+      "orderTotalLine": 0.0216,
       "browseState": 0.0002,
-      "searchState": 0.8915,
-      "menuPage": 4.1084,
-      "pageLine": 0.8233,
-      "isFirstPage": 0.812,
-      "isLastPage": 0.8142
+      "searchState": 1.0144,
+      "menuPage": 5.3425,
+      "pageLine": 1.0078,
+      "isFirstPage": 0.9252,
+      "isLastPage": 0.998
      },
      "64": {
-      "seatings": 3.9017,
-      "servedLine": 0.0974,
-      "tableAvailability": 0.1048,
-      "tableState": 0.1899,
-      "tableLines": 0.0941,
-      "orderTotalLine": 0.08,
+      "seatings": 4.3748,
+      "servedLine": 0.072,
+      "tableAvailability": 0.0757,
+      "tableState": 0.1466,
+      "tableLines": 0.0725,
+      "orderTotalLine": 0.0804,
       "browseState": 0.0002,
-      "searchState": 3.3321,
-      "menuPage": 16.5454,
-      "pageLine": 3.5,
-      "isFirstPage": 3.8319,
-      "isLastPage": 3.6781
+      "searchState": 3.835,
+      "menuPage": 20.1277,
+      "pageLine": 4.7127,
+      "isFirstPage": 3.7574,
+      "isLastPage": 4.7204
      }
     },
     "Kuchnia": {
      "1": {
-      "kitchenState": 0.0041,
-      "ticketsPage": 0.015,
-      "pageLine": 0.015,
-      "isFirstPage": 0.0142,
-      "isLastPage": 0.0142
+      "kitchenState": 0.0053,
+      "ticketsPage": 0.0179,
+      "pageLine": 0.0162,
+      "isFirstPage": 0.0164,
+      "isLastPage": 0.0155
      },
      "4": {
-      "kitchenState": 0.0148,
-      "ticketsPage": 0.0682,
-      "pageLine": 0.068,
-      "isFirstPage": 0.0907,
-      "isLastPage": 0.0728
+      "kitchenState": 0.0205,
+      "ticketsPage": 0.0805,
+      "pageLine": 0.0823,
+      "isFirstPage": 0.0772,
+      "isLastPage": 0.0777
      },
      "16": {
-      "kitchenState": 0.0666,
-      "ticketsPage": 0.4028,
-      "pageLine": 0.4252,
-      "isFirstPage": 0.3823,
-      "isLastPage": 0.4957
+      "kitchenState": 0.0862,
+      "ticketsPage": 0.4267,
+      "pageLine": 0.4181,
+      "isFirstPage": 0.4479,
+      "isLastPage": 0.4399
      },
      "64": {
-      "kitchenState": 0.2968,
-      "ticketsPage": 2.1338,
-      "pageLine": 2.1171,
-      "isFirstPage": 2.5442,
-      "isLastPage": 2.2176
+      "kitchenState": 0.3929,
+      "ticketsPage": 2.2685,
+      "pageLine": 2.5907,
+      "isFirstPage": 2.6679,
+      "isLastPage": 2.3134
      }
     },
     "Wydawka": {
      "1": {
-      "billsState": 0.0037,
-      "billsPage": 0.0094,
-      "pageLine": 0.0055,
-      "isFirstPage": 0.0047,
-      "isLastPage": 0.0053
+      "billsState": 0.005,
+      "billsPage": 0.0107,
+      "pageLine": 0.0067,
+      "isFirstPage": 0.0061,
+      "isLastPage": 0.0065
      },
      "4": {
-      "billsState": 0.0161,
-      "billsPage": 0.0385,
-      "pageLine": 0.018,
-      "isFirstPage": 0.0208,
-      "isLastPage": 0.0186
+      "billsState": 0.0196,
+      "billsPage": 0.0458,
+      "pageLine": 0.0248,
+      "isFirstPage": 0.0234,
+      "isLastPage": 0.0241
      },
      "16": {
-      "billsState": 0.0624,
-      "billsPage": 0.2083,
-      "pageLine": 0.0816,
-      "isFirstPage": 0.0758,
-      "isLastPage": 0.0819
+      "billsState": 0.082,
+      "billsPage": 0.2423,
+      "pageLine": 0.1038,
+      "isFirstPage": 0.1095,
+      "isLastPage": 0.105
      },
      "64": {
-      "billsState": 0.2781,
-      "billsPage": 1.1025,
-      "pageLine": 0.3181,
-      "isFirstPage": 0.3884,
-      "isLastPage": 0.3423
+      "billsState": 0.3553,
+      "billsPage": 1.224,
+      "pageLine": 0.4261,
+      "isFirstPage": 0.5292,
+      "isLastPage": 0.471
      }
     },
     "Raport": {
      "1": {
-      "paidState": 0.0141,
-      "takingsLine": 0.0177,
-      "paidPage": 0.0598,
-      "pageLine": 0.0148,
-      "isFirstPage": 0.0147,
-      "isLastPage": 0.0177
+      "paidState": 0.0158,
+      "takingsLine": 0.0197,
+      "paidPage": 0.0634,
+      "pageLine": 0.017,
+      "isFirstPage": 0.0178,
+      "isLastPage": 0.0158
      },
      "4": {
-      "paidState": 0.0702,
-      "takingsLine": 0.0896,
-      "paidPage": 0.3265,
-      "pageLine": 0.0723,
-      "isFirstPage": 0.0575,
-      "isLastPage": 0.0565
+      "paidState": 0.0632,
+      "takingsLine": 0.0756,
+      "paidPage": 0.3632,
+      "pageLine": 0.0787,
+      "isFirstPage": 0.0733,
+      "isLastPage": 0.07
      },
      "16": {
-      "paidState": 0.2581,
-      "takingsLine": 0.3426,
-      "paidPage": 1.5684,
-      "pageLine": 0.2502,
-      "isFirstPage": 0.2398,
-      "isLastPage": 0.2463
+      "paidState": 0.2934,
+      "takingsLine": 0.4144,
+      "paidPage": 1.9819,
+      "pageLine": 0.2681,
+      "isFirstPage": 0.292,
+      "isLastPage": 0.2899
      },
      "64": {
-      "paidState": 1.1531,
-      "takingsLine": 1.5973,
-      "paidPage": 8.311,
-      "pageLine": 1.0316,
-      "isFirstPage": 1.0482,
-      "isLastPage": 1.0014
+      "paidState": 1.5118,
+      "takingsLine": 2.0892,
+      "paidPage": 10.3658,
+      "pageLine": 1.2684,
+      "isFirstPage": 1.4305,
+      "isLastPage": 1.2922
      }
     },
     "Statystyki": {
      "1": {
-      "paidState": 0.0147,
+      "paidState": 0.0172,
       "browseState": 0.0002,
-      "soughtSales": 0.6975,
+      "soughtSales": 0.7594,
       "soughtState": 0.0001,
-      "soldQuantityLine": 0.0017,
-      "soldAmountLine": 0.0019,
-      "salesPage": 0.0006,
-      "salesPageLine": 0.0007,
-      "isFirstSalesPage": 0.0002,
-      "isLastSalesPage": 0.0004
-     },
-     "4": {
-      "paidState": 0.0622,
-      "browseState": 0.0002,
-      "soughtSales": 3.4701,
-      "soughtState": 0.0001,
-      "soldQuantityLine": 0.0062,
-      "soldAmountLine": 0.0065,
-      "salesPage": 0.0006,
-      "salesPageLine": 0.0007,
-      "isFirstSalesPage": 0.0003,
-      "isLastSalesPage": 0.0004
-     },
-     "16": {
-      "paidState": 0.2581,
-      "browseState": 0.0002,
-      "soughtSales": 19.4019,
-      "soughtState": 0.0001,
-      "soldQuantityLine": 0.0248,
-      "soldAmountLine": 0.0258,
-      "salesPage": 0.0006,
-      "salesPageLine": 0.0007,
+      "soldQuantityLine": 0.002,
+      "soldAmountLine": 0.0022,
+      "salesPage": 0.0007,
+      "salesPageLine": 0.0008,
       "isFirstSalesPage": 0.0003,
       "isLastSalesPage": 0.0005
      },
-     "64": {
-      "paidState": 1.0647,
+     "4": {
+      "paidState": 0.0679,
       "browseState": 0.0002,
-      "soughtSales": 103.2554,
+      "soughtSales": 4.024,
       "soughtState": 0.0001,
-      "soldQuantityLine": 0.1125,
-      "soldAmountLine": 0.1064,
-      "salesPage": 0.0006,
+      "soldQuantityLine": 0.0072,
+      "soldAmountLine": 0.0076,
+      "salesPage": 0.0007,
       "salesPageLine": 0.0007,
-      "isFirstSalesPage": 0.0002,
-      "isLastSalesPage": 0.0004
+      "isFirstSalesPage": 0.0003,
+      "isLastSalesPage": 0.0006
+     },
+     "16": {
+      "paidState": 0.2995,
+      "browseState": 0.0002,
+      "soughtSales": 24.4173,
+      "soughtState": 0.0001,
+      "soldQuantityLine": 0.0266,
+      "soldAmountLine": 0.0314,
+      "salesPage": 0.0009,
+      "salesPageLine": 0.0008,
+      "isFirstSalesPage": 0.0003,
+      "isLastSalesPage": 0.0006
+     },
+     "64": {
+      "paidState": 1.533,
+      "browseState": 0.0003,
+      "soughtSales": 152.0508,
+      "soughtState": 0.0001,
+      "soldQuantityLine": 0.126,
+      "soldAmountLine": 0.1217,
+      "salesPage": 0.0008,
+      "salesPageLine": 0.0009,
+      "isFirstSalesPage": 0.0003,
+      "isLastSalesPage": 0.0005
      }
     }
    }
@@ -268,1180 +268,1185 @@
      "stock: a portion more": {
       "total": {
        "n": 30,
-       "p50": 8.73,
-       "p95": 13.47,
-       "max": 15.39
+       "p50": 11.88,
+       "p95": 15.54,
+       "max": 20.94
       },
-      "script": 2.55,
-      "style": 0.54,
-      "layout": 0.31,
-      "rest": 5.31
+      "script": 3.49,
+      "style": 1.11,
+      "layout": 0.56,
+      "rest": 6.4
      },
      "stock: a portion fewer": {
       "total": {
        "n": 30,
-       "p50": 8.75,
-       "p95": 13.05,
-       "max": 14.69
+       "p50": 11.13,
+       "p95": 13.83,
+       "max": 16.36
       },
-      "script": 2.61,
-      "style": 0.55,
-      "layout": 0.31,
-      "rest": 5.4
+      "script": 3.64,
+      "style": 0.77,
+      "layout": 0.37,
+      "rest": 6.46
      },
      "stock: a key in a portion count": {
       "total": {
        "n": 30,
-       "p50": 5.82,
-       "p95": 8.6,
-       "max": 9.98
+       "p50": 5.9,
+       "p95": 7.23,
+       "max": 8.7
       },
       "script": 2.3,
-      "style": 0.16,
-      "layout": 0.24,
-      "rest": 3.16
+      "style": 0.03,
+      "layout": 0.25,
+      "rest": 3.19
      },
      "stock: a key in a price": {
       "total": {
        "n": 30,
-       "p50": 5.3,
-       "p95": 6.43,
-       "max": 6.72
+       "p50": 5.22,
+       "p95": 6.46,
+       "max": 6.84
       },
-      "script": 2.2,
+      "script": 2.17,
       "style": 0,
-      "layout": 0.22,
-      "rest": 2.8
+      "layout": 0.21,
+      "rest": 2.78
      },
      "stock: a page turned": {
       "total": {
        "n": 30,
-       "p50": 31.71,
-       "p95": 44.19,
-       "max": 61.17
+       "p50": 35.15,
+       "p95": 44.21,
+       "max": 46.05
       },
-      "script": 12.79,
-      "style": 4.68,
-      "layout": 2.59,
-      "rest": 12.4
+      "script": 12.11,
+      "style": 5.87,
+      "layout": 2.61,
+      "rest": 15.07
      },
      "stock: a group picked": {
       "total": {
        "n": 30,
-       "p50": 33.98,
-       "p95": 46.76,
-       "max": 56.95
+       "p50": 43.54,
+       "p95": 57.16,
+       "max": 66.32
       },
-      "script": 11.65,
-      "style": 6.07,
-      "layout": 2.44,
-      "rest": 14.43
+      "script": 12.12,
+      "style": 8.13,
+      "layout": 3.32,
+      "rest": 18.49
      },
      "stock: a key in the search": {
       "total": {
        "n": 32,
-       "p50": 7.72,
-       "p95": 27.52,
-       "max": 29.85
+       "p50": 9.51,
+       "p95": 38.7,
+       "max": 57.44
       },
-      "script": 3.21,
-      "style": 0.29,
-      "layout": 0.31,
-      "rest": 3.79
+      "script": 4.02,
+      "style": 0.26,
+      "layout": 0.3,
+      "rest": 4.8
      },
      "hall: a dish added": {
       "total": {
        "n": 30,
-       "p50": 8.51,
-       "p95": 12.94,
-       "max": 13.64
+       "p50": 8.27,
+       "p95": 14.47,
+       "max": 16.56
       },
-      "script": 4.25,
-      "style": 0.33,
+      "script": 4.21,
+      "style": 0.12,
       "layout": 0.43,
-      "rest": 3.52
+      "rest": 3.45
      },
      "hall: a portion more on a line": {
       "total": {
        "n": 30,
-       "p50": 9.8,
-       "p95": 11.43,
-       "max": 12.87
+       "p50": 11.19,
+       "p95": 14.9,
+       "max": 15.41
       },
-      "script": 4.03,
-      "style": 0.82,
-      "layout": 0.54,
-      "rest": 4.28
+      "script": 4.84,
+      "style": 1,
+      "layout": 0.59,
+      "rest": 4.79
      },
      "hall: a portion fewer on a line": {
       "total": {
        "n": 30,
-       "p50": 10.36,
-       "p95": 12.8,
-       "max": 13.47
+       "p50": 10.84,
+       "p95": 14.13,
+       "max": 14.95
       },
-      "script": 4.08,
-      "style": 1,
-      "layout": 0.57,
-      "rest": 4.77
+      "script": 4.6,
+      "style": 0.84,
+      "layout": 0.48,
+      "rest": 4.75
      },
      "hall: a table picked": {
       "total": {
        "n": 30,
-       "p50": 9.1,
-       "p95": 12.47,
-       "max": 16.21
+       "p50": 8.98,
+       "p95": 10.94,
+       "max": 12.93
       },
-      "script": 4.22,
-      "style": 1.18,
-      "layout": 0.82,
-      "rest": 3.31
+      "script": 4.23,
+      "style": 1.14,
+      "layout": 0.89,
+      "rest": 3.13
      },
      "hall: a page turned": {
       "total": {
        "n": 30,
-       "p50": 12.26,
-       "p95": 14.14,
-       "max": 14.39
+       "p50": 11.87,
+       "p95": 15.83,
+       "max": 19.9
       },
-      "script": 5.91,
-      "style": 1.21,
-      "layout": 0.83,
-      "rest": 4.35
+      "script": 5.71,
+      "style": 1.05,
+      "layout": 0.73,
+      "rest": 4.51
      },
      "hall: a group picked": {
       "total": {
        "n": 30,
-       "p50": 13.64,
-       "p95": 15.66,
-       "max": 16.41
+       "p50": 12.56,
+       "p95": 15.15,
+       "max": 18.43
       },
-      "script": 5.92,
-      "style": 2.34,
-      "layout": 0.81,
-      "rest": 4.49
+      "script": 4.56,
+      "style": 1.9,
+      "layout": 0.73,
+      "rest": 5.23
      },
      "hall: a key in the search": {
       "total": {
        "n": 32,
-       "p50": 8.35,
-       "p95": 18.33,
-       "max": 22.58
+       "p50": 8.89,
+       "p95": 14.28,
+       "max": 21.9
       },
-      "script": 4.58,
-      "style": 0.43,
-      "layout": 0.72,
-      "rest": 2.84
+      "script": 4.7,
+      "style": 0.37,
+      "layout": 0.8,
+      "rest": 2.85
      },
      "kitchen: a page turned": {
       "total": {
        "n": 30,
-       "p50": 20.77,
-       "p95": 29.57,
-       "max": 38.02
+       "p50": 20.86,
+       "p95": 27.39,
+       "max": 30.16
       },
-      "script": 9.52,
-      "style": 2.93,
-      "layout": 1.64,
-      "rest": 7.06
+      "script": 8.4,
+      "style": 3.13,
+      "layout": 1.66,
+      "rest": 7.36
      },
      "kitchen: a line plated": {
       "total": {
        "n": 7,
-       "p50": 6.77,
-       "p95": 9.65,
-       "max": 10.64
+       "p50": 7.35,
+       "p95": 9.05,
+       "max": 9.38
       },
-      "script": 2.44,
-      "style": 0.68,
-      "layout": 0.36,
-      "rest": 3.12
+      "script": 1.84,
+      "style": 1.06,
+      "layout": 0.45,
+      "rest": 3.69
      },
      "kitchen: an order passed on, asked": {
       "total": {
        "n": 12,
-       "p50": 10.05,
-       "p95": 15.01,
-       "max": 15.69
+       "p50": 9.8,
+       "p95": 13.74,
+       "max": 15.31
       },
-      "script": 0.48,
-      "style": 4.21,
-      "layout": 0.38,
-      "rest": 4.91
+      "script": 0.61,
+      "style": 4.1,
+      "layout": 0.64,
+      "rest": 4.68
      },
      "kitchen: an order passed on, confirmed": {
       "total": {
        "n": 12,
-       "p50": 38.89,
-       "p95": 56.28,
-       "max": 66.7
+       "p50": 38.35,
+       "p95": 45.83,
+       "max": 48.06
       },
-      "script": 3.85,
+      "script": 3.9,
       "style": 11.2,
-      "layout": 2.97,
-      "rest": 21.14
+      "layout": 3.3,
+      "rest": 19.28
      },
      "pass: a payment, asked": {
       "total": {
        "n": 10,
-       "p50": 6.46,
-       "p95": 10.72,
-       "max": 13.59
+       "p50": 6.63,
+       "p95": 11.04,
+       "max": 12.94
       },
-      "script": 0.57,
-      "style": 2.4,
-      "layout": 0.42,
-      "rest": 3.32
+      "script": 0.67,
+      "style": 2.12,
+      "layout": 0.48,
+      "rest": 3.59
      },
      "pass: a payment, confirmed": {
       "total": {
        "n": 10,
-       "p50": 26.02,
-       "p95": 27.06,
-       "max": 27.06
+       "p50": 27.35,
+       "p95": 28.87,
+       "max": 29.36
       },
-      "script": 2.13,
-      "style": 7.51,
-      "layout": 1.71,
-      "rest": 14.5
+      "script": 2.33,
+      "style": 7.79,
+      "layout": 1.9,
+      "rest": 14.92
      },
      "report: a page turned": {
       "total": {
        "n": 30,
-       "p50": 6.9,
-       "p95": 8.93,
-       "max": 9.53
+       "p50": 6.3,
+       "p95": 9.57,
+       "max": 11.71
       },
-      "script": 2.47,
-      "style": 0.89,
-      "layout": 0.6,
-      "rest": 2.97
+      "script": 2.07,
+      "style": 0.88,
+      "layout": 0.61,
+      "rest": 2.8
      },
      "statistics: a page turned": {
       "total": {
        "n": 30,
-       "p50": 7.64,
-       "p95": 9.43,
-       "max": 13.08
+       "p50": 8.2,
+       "p95": 9.82,
+       "max": 16.15
       },
-      "script": 2.97,
-      "style": 0.85,
-      "layout": 0.57,
-      "rest": 3.25
+      "script": 3.41,
+      "style": 0.98,
+      "layout": 0.64,
+      "rest": 3.22
      },
      "statistics: a group picked": {
       "total": {
        "n": 30,
-       "p50": 9.31,
-       "p95": 15.3,
-       "max": 16.47
+       "p50": 10.2,
+       "p95": 12.53,
+       "max": 13.15
       },
-      "script": 3.48,
-      "style": 1.8,
-      "layout": 0.59,
-      "rest": 3.44
+      "script": 3.71,
+      "style": 2.02,
+      "layout": 0.62,
+      "rest": 4.04
      },
      "statistics: a key in the search": {
       "total": {
        "n": 32,
-       "p50": 6.23,
-       "p95": 9.27,
-       "max": 12.74
+       "p50": 6.4,
+       "p95": 9.18,
+       "max": 10.71
       },
-      "script": 3.18,
-      "style": 0.2,
-      "layout": 0.61,
-      "rest": 2.12
+      "script": 3.25,
+      "style": 0.19,
+      "layout": 0.66,
+      "rest": 2.28
      },
      "app: a frame with nothing done": {
       "total": {
        "n": 6,
-       "p50": 0.86,
-       "p95": 1.5,
-       "max": 1.52
+       "p50": 0.5,
+       "p95": 0.62,
+       "max": 0.63
       },
       "script": 0.05,
-      "style": 0.13,
+      "style": 0,
       "layout": 0,
-      "rest": 0.68
+      "rest": 0.43
      },
      "app: a second passes at Magazyn": {
       "total": {
        "n": 6,
-       "p50": 1.91,
-       "p95": 7.23,
-       "max": 8.67
+       "p50": 0.99,
+       "p95": 1.6,
+       "max": 1.78
       },
-      "script": 0.25,
-      "style": 0.14,
+      "script": 0.21,
+      "style": 0,
       "layout": 0,
-      "rest": 1.96
+      "rest": 0.81
      },
      "app: a second passes at Sala": {
       "total": {
        "n": 6,
-       "p50": 1.55,
-       "p95": 1.62,
-       "max": 1.63
+       "p50": 1.01,
+       "p95": 1.45,
+       "max": 1.5
       },
-      "script": 0.25,
-      "style": 0.13,
+      "script": 0.24,
+      "style": 0,
       "layout": 0,
-      "rest": 1.17
+      "rest": 0.77
      },
      "app: a second passes at Kuchnia": {
       "total": {
        "n": 6,
-       "p50": 1.93,
-       "p95": 8.4,
-       "max": 10.36
+       "p50": 1.26,
+       "p95": 1.56,
+       "max": 1.63
       },
-      "script": 0.47,
-      "style": 0.08,
+      "script": 0.37,
+      "style": 0,
       "layout": 0,
-      "rest": 1.39
+      "rest": 0.88
      },
      "app: a second passes at Wydawka": {
       "total": {
        "n": 6,
-       "p50": 1.69,
-       "p95": 2.23,
-       "max": 2.24
+       "p50": 1.11,
+       "p95": 1.71,
+       "max": 1.89
       },
-      "script": 0.47,
-      "style": 0.11,
+      "script": 0.23,
+      "style": 0,
       "layout": 0,
-      "rest": 1.33
+      "rest": 0.9
      },
      "app: a second passes at Raport": {
       "total": {
        "n": 6,
-       "p50": 1.54,
-       "p95": 2.38,
-       "max": 2.54
+       "p50": 1.77,
+       "p95": 2.46,
+       "max": 2.48
       },
-      "script": 0.35,
-      "style": 0.11,
+      "script": 0.29,
+      "style": 0,
       "layout": 0,
-      "rest": 1.12
+      "rest": 1.59
      },
      "app: a second passes at Statystyki": {
       "total": {
        "n": 6,
-       "p50": 1.45,
-       "p95": 2.27,
-       "max": 2.34
+       "p50": 1.35,
+       "p95": 2.07,
+       "max": 2.27
       },
-      "script": 0.21,
-      "style": 0.08,
+      "script": 0.17,
+      "style": 0,
       "layout": 0,
-      "rest": 1.33
+      "rest": 1.2
      },
      "app: switched to Magazyn": {
       "total": {
        "n": 20,
-       "p50": 26.39,
-       "p95": 45.15,
-       "max": 46.91
+       "p50": 29.34,
+       "p95": 32.23,
+       "max": 48.78
       },
-      "script": 5.16,
-      "style": 8.26,
-      "layout": 2.6,
-      "rest": 10.5
+      "script": 5.04,
+      "style": 9.01,
+      "layout": 3.1,
+      "rest": 11.99
      },
      "app: switched to Sala": {
       "total": {
        "n": 20,
-       "p50": 24.04,
-       "p95": 40.27,
-       "max": 41.64
+       "p50": 24.56,
+       "p95": 32.33,
+       "max": 44.42
       },
-      "script": 6.73,
-      "style": 5.54,
-      "layout": 1.73,
-      "rest": 9.81
+      "script": 6.69,
+      "style": 5.73,
+      "layout": 1.83,
+      "rest": 10.49
      },
      "app: switched to Kuchnia": {
       "total": {
        "n": 20,
-       "p50": 16.59,
-       "p95": 26.29,
-       "max": 34.56
+       "p50": 17.34,
+       "p95": 23.84,
+       "max": 27.53
       },
-      "script": 3.15,
-      "style": 5.39,
-      "layout": 1.59,
-      "rest": 6.32
+      "script": 3.07,
+      "style": 5.56,
+      "layout": 1.79,
+      "rest": 7
      },
      "app: switched to Wydawka": {
       "total": {
        "n": 20,
-       "p50": 11.42,
-       "p95": 13.38,
-       "max": 15.72
+       "p50": 12.89,
+       "p95": 15.26,
+       "max": 19.92
       },
-      "script": 1.93,
-      "style": 3.16,
-      "layout": 0.94,
-      "rest": 5.62
+      "script": 2.13,
+      "style": 3.34,
+      "layout": 1.04,
+      "rest": 6.34
      },
      "app: switched to Raport": {
       "total": {
        "n": 20,
-       "p50": 9.1,
-       "p95": 11.08,
-       "max": 14.72
+       "p50": 9.46,
+       "p95": 12.37,
+       "max": 13.96
       },
-      "script": 2.12,
-      "style": 2.58,
-      "layout": 0.66,
-      "rest": 4.01
+      "script": 1.86,
+      "style": 2.6,
+      "layout": 0.77,
+      "rest": 4.37
      },
      "app: switched to Statystyki": {
       "total": {
        "n": 20,
-       "p50": 13.71,
-       "p95": 17.54,
-       "max": 24.15
+       "p50": 13.93,
+       "p95": 19.93,
+       "max": 22.42
       },
-      "script": 4.22,
-      "style": 4.12,
-      "layout": 1.03,
-      "rest": 4.38
+      "script": 3.72,
+      "style": 4.32,
+      "layout": 1.15,
+      "rest": 4.72
      },
      "app: started, until it waits for its day": {
       "total": {
        "n": 6,
-       "p50": 49.53,
-       "p95": 53.23,
-       "max": 53.35
+       "p50": 49.14,
+       "p95": 56.95,
+       "max": 59.42
       },
-      "script": 39.17,
-      "style": 1.21,
+      "script": 37.73,
+      "style": 1.17,
       "layout": 0.17,
-      "rest": 9.35
+      "rest": 9.79
      },
      "app: started, the day drawn": {
       "total": {
        "n": 6,
-       "p50": 73.46,
-       "p95": 80.25,
-       "max": 82.06
+       "p50": 65.8,
+       "p95": 70.28,
+       "max": 70.94
       },
-      "script": 41.31,
-      "style": 4.27,
-      "layout": 12.86,
-      "rest": 16.28
+      "script": 33.12,
+      "style": 4.14,
+      "layout": 13.07,
+      "rest": 15.98
      }
     },
     "4": {
      "stock: a portion more": {
       "total": {
        "n": 30,
-       "p50": 32.54,
-       "p95": 55.02,
-       "max": 81.64
+       "p50": 40.51,
+       "p95": 57.62,
+       "max": 71.4
       },
-      "script": 11.25,
-      "style": 1.97,
-      "layout": 1.4,
-      "rest": 19.63
+      "script": 13.45,
+      "style": 3.5,
+      "layout": 2.03,
+      "rest": 22.34
      },
      "stock: a portion fewer": {
       "total": {
        "n": 30,
-       "p50": 33.33,
-       "p95": 49.56,
-       "max": 51.39
+       "p50": 36.36,
+       "p95": 50.55,
+       "max": 57.19
       },
-      "script": 11.42,
-      "style": 2.05,
-      "layout": 1.26,
-      "rest": 19.46
+      "script": 12.53,
+      "style": 2.56,
+      "layout": 1.36,
+      "rest": 20.46
      },
      "stock: a key in a portion count": {
       "total": {
        "n": 30,
-       "p50": 22.26,
-       "p95": 29.54,
-       "max": 30.24
+       "p50": 20.54,
+       "p95": 31.96,
+       "max": 36.61
       },
-      "script": 9.05,
-      "style": 0.17,
-      "layout": 0.94,
-      "rest": 11.69
+      "script": 9,
+      "style": 0,
+      "layout": 0.9,
+      "rest": 11.06
      },
      "stock: a key in a price": {
       "total": {
        "n": 30,
-       "p50": 20.82,
-       "p95": 24.68,
-       "max": 26.67
+       "p50": 19.77,
+       "p95": 25.66,
+       "max": 26.43
       },
-      "script": 8.92,
+      "script": 8.74,
       "style": 0,
-      "layout": 0.8,
-      "rest": 10.8
+      "layout": 1,
+      "rest": 10.03
      },
      "stock: a page turned": {
       "total": {
        "n": 30,
-       "p50": 139.96,
-       "p95": 190.35,
-       "max": 204.99
+       "p50": 159.97,
+       "p95": 214.19,
+       "max": 245.7
       },
-      "script": 53.64,
-      "style": 20.69,
-      "layout": 11.71,
-      "rest": 54.44
+      "script": 57.69,
+      "style": 26.5,
+      "layout": 12.29,
+      "rest": 66.61
      },
      "stock: a group picked": {
       "total": {
        "n": 30,
-       "p50": 145.76,
-       "p95": 190.07,
-       "max": 196.15
+       "p50": 177.74,
+       "p95": 217.39,
+       "max": 268.47
       },
-      "script": 52.02,
-      "style": 26.42,
-      "layout": 10.86,
-      "rest": 59.87
+      "script": 52.61,
+      "style": 34.29,
+      "layout": 13.07,
+      "rest": 74.7
      },
      "stock: a key in the search": {
       "total": {
        "n": 32,
-       "p50": 28.68,
-       "p95": 112.22,
-       "max": 123.2
+       "p50": 27.98,
+       "p95": 136.86,
+       "max": 146.7
       },
-      "script": 13.44,
-      "style": 1.03,
-      "layout": 1.22,
-      "rest": 14.45
+      "script": 12.93,
+      "style": 0.75,
+      "layout": 1.49,
+      "rest": 14.08
      },
      "hall: a dish added": {
       "total": {
        "n": 30,
-       "p50": 27.21,
-       "p95": 48.74,
-       "max": 58.65
+       "p50": 25.35,
+       "p95": 44.65,
+       "max": 45.22
       },
-      "script": 13.8,
-      "style": 0.93,
-      "layout": 1.44,
-      "rest": 11.06
+      "script": 14.24,
+      "style": 0.39,
+      "layout": 1.74,
+      "rest": 8.85
      },
      "hall: a portion more on a line": {
       "total": {
        "n": 30,
-       "p50": 41.27,
-       "p95": 55.13,
-       "max": 71.38
+       "p50": 38.38,
+       "p95": 50.38,
+       "max": 67.69
       },
-      "script": 17.39,
-      "style": 3.41,
-      "layout": 2.49,
-      "rest": 18.2
+      "script": 17.12,
+      "style": 3.36,
+      "layout": 2.42,
+      "rest": 15.76
      },
      "hall: a portion fewer on a line": {
       "total": {
        "n": 30,
-       "p50": 42.92,
-       "p95": 53.67,
-       "max": 67
+       "p50": 34.45,
+       "p95": 38.69,
+       "max": 42.7
       },
-      "script": 17.62,
-      "style": 3.82,
-      "layout": 2.43,
-      "rest": 19.29
+      "script": 16.36,
+      "style": 2.27,
+      "layout": 1.89,
+      "rest": 13.77
      },
      "hall: a table picked": {
       "total": {
        "n": 30,
-       "p50": 37.99,
-       "p95": 45.53,
-       "max": 47.32
+       "p50": 35.43,
+       "p95": 42.5,
+       "max": 48.95
       },
-      "script": 17.58,
-      "style": 4.58,
-      "layout": 3.61,
-      "rest": 12.8
+      "script": 16.97,
+      "style": 3.93,
+      "layout": 3.28,
+      "rest": 10.07
      },
      "hall: a page turned": {
       "total": {
        "n": 30,
-       "p50": 49.36,
-       "p95": 63.38,
-       "max": 102.83
+       "p50": 42.27,
+       "p95": 68.91,
+       "max": 75.11
       },
-      "script": 24.02,
-      "style": 4.56,
-      "layout": 3.72,
-      "rest": 16.57
+      "script": 21.83,
+      "style": 4.18,
+      "layout": 3.04,
+      "rest": 14.21
      },
      "hall: a group picked": {
       "total": {
        "n": 30,
-       "p50": 55.07,
-       "p95": 76.66,
-       "max": 79.75
+       "p50": 50.53,
+       "p95": 59.25,
+       "max": 60.9
       },
-      "script": 23.46,
-      "style": 8.48,
-      "layout": 3.17,
-      "rest": 20.92
+      "script": 18.71,
+      "style": 7.28,
+      "layout": 3.03,
+      "rest": 20.71
      },
      "hall: a key in the search": {
       "total": {
        "n": 32,
-       "p50": 36.22,
-       "p95": 49.28,
-       "max": 61.29
+       "p50": 33.1,
+       "p95": 55.92,
+       "max": 59.87
       },
-      "script": 18.56,
-      "style": 1.83,
-      "layout": 3.01,
-      "rest": 12.24
+      "script": 18.52,
+      "style": 1.18,
+      "layout": 3.19,
+      "rest": 10.72
      },
      "kitchen: a page turned": {
       "total": {
        "n": 30,
-       "p50": 82.33,
-       "p95": 127.51,
-       "max": 163
+       "p50": 78.73,
+       "p95": 117.91,
+       "max": 140.51
       },
-      "script": 38.45,
-      "style": 11.79,
-      "layout": 7.08,
-      "rest": 27.18
+      "script": 33.63,
+      "style": 11.5,
+      "layout": 6.84,
+      "rest": 26.23
      },
      "kitchen: a line plated": {
       "total": {
        "n": 7,
-       "p50": 31.17,
-       "p95": 57.32,
-       "max": 67.07
+       "p50": 25.69,
+       "p95": 27.98,
+       "max": 28.29
       },
-      "script": 7.55,
-      "style": 4.53,
-      "layout": 1.5,
-      "rest": 16.2
+      "script": 7.32,
+      "style": 3.66,
+      "layout": 1.37,
+      "rest": 12.86
      },
      "kitchen: an order passed on, asked": {
       "total": {
        "n": 12,
-       "p50": 34.15,
-       "p95": 54.25,
-       "max": 56.42
+       "p50": 38.51,
+       "p95": 58.03,
+       "max": 61.51
       },
-      "script": 2.1,
-      "style": 16.04,
-      "layout": 1.54,
-      "rest": 16.36
+      "script": 2.11,
+      "style": 17.6,
+      "layout": 2.66,
+      "rest": 16.97
      },
      "kitchen: an order passed on, confirmed": {
       "total": {
        "n": 12,
-       "p50": 114.36,
-       "p95": 156.4,
-       "max": 160.91
+       "p50": 114.28,
+       "p95": 147.4,
+       "max": 157.75
       },
-      "script": 15.83,
-      "style": 30.28,
-      "layout": 10.42,
-      "rest": 60.41
+      "script": 14.38,
+      "style": 31.46,
+      "layout": 11.11,
+      "rest": 55.9
      },
      "pass: a payment, asked": {
       "total": {
        "n": 10,
-       "p50": 25.76,
-       "p95": 44.76,
-       "max": 50.43
+       "p50": 24.13,
+       "p95": 46.91,
+       "max": 61.42
       },
-      "script": 2.03,
+      "script": 2.3,
       "style": 9.36,
-      "layout": 2.16,
-      "rest": 13.09
+      "layout": 2.48,
+      "rest": 11.98
      },
      "pass: a payment, confirmed": {
       "total": {
        "n": 10,
-       "p50": 66.29,
-       "p95": 75.86,
-       "max": 77.43
+       "p50": 59.34,
+       "p95": 85.32,
+       "max": 101.57
       },
-      "script": 7.48,
-      "style": 15.59,
-      "layout": 5.5,
-      "rest": 39.13
+      "script": 8.58,
+      "style": 15.05,
+      "layout": 4.46,
+      "rest": 33.47
      },
      "report: a page turned": {
       "total": {
        "n": 30,
-       "p50": 22.42,
-       "p95": 36.87,
-       "max": 40.98
+       "p50": 20.11,
+       "p95": 25.21,
+       "max": 42.44
       },
-      "script": 8.56,
-      "style": 3.05,
-      "layout": 2.52,
-      "rest": 8.45
+      "script": 7.22,
+      "style": 2.51,
+      "layout": 2.34,
+      "rest": 8.17
      },
      "statistics: a page turned": {
       "total": {
        "n": 30,
-       "p50": 25.47,
-       "p95": 32.32,
-       "max": 43.74
+       "p50": 25.51,
+       "p95": 36.35,
+       "max": 50.74
       },
-      "script": 10.27,
-      "style": 2.61,
-      "layout": 2.27,
-      "rest": 9.98
+      "script": 11.26,
+      "style": 3.15,
+      "layout": 2.29,
+      "rest": 8.95
      },
      "statistics: a group picked": {
       "total": {
        "n": 30,
-       "p50": 33.84,
-       "p95": 42.5,
-       "max": 46.39
+       "p50": 39.15,
+       "p95": 49.44,
+       "max": 51.63
       },
-      "script": 13.86,
-      "style": 6.26,
-      "layout": 2.23,
-      "rest": 12.04
+      "script": 13.92,
+      "style": 8.26,
+      "layout": 2.39,
+      "rest": 14.37
      },
      "statistics: a key in the search": {
       "total": {
        "n": 32,
-       "p50": 20.25,
-       "p95": 31.12,
-       "max": 36.25
+       "p50": 22.94,
+       "p95": 32.87,
+       "max": 57.16
       },
-      "script": 11.03,
-      "style": 0.57,
-      "layout": 2.26,
-      "rest": 7.07
+      "script": 12.3,
+      "style": 0.63,
+      "layout": 2.58,
+      "rest": 7.38
      },
      "app: a frame with nothing done": {
       "total": {
        "n": 6,
-       "p50": 2.08,
-       "p95": 2.66,
-       "max": 2.7
+       "p50": 0.93,
+       "p95": 1.2,
+       "max": 1.26
       },
-      "script": 0.12,
-      "style": 0.55,
+      "script": 0.05,
+      "style": 0,
       "layout": 0,
-      "rest": 1.5
+      "rest": 0.93
      },
      "app: a second passes at Magazyn": {
       "total": {
        "n": 6,
-       "p50": 5.11,
-       "p95": 6.84,
-       "max": 7.17
+       "p50": 2.51,
+       "p95": 4.76,
+       "max": 5.14
       },
       "script": 0.41,
-      "style": 0.43,
+      "style": 0,
       "layout": 0,
-      "rest": 4.86
+      "rest": 2.57
      },
      "app: a second passes at Sala": {
       "total": {
        "n": 6,
-       "p50": 4.09,
-       "p95": 5.13,
-       "max": 5.45
+       "p50": 1.9,
+       "p95": 2.83,
+       "max": 2.98
       },
-      "script": 0.8,
-      "style": 0.54,
+      "script": 0.74,
+      "style": 0,
       "layout": 0,
-      "rest": 3.19
+      "rest": 1.5
      },
      "app: a second passes at Kuchnia": {
       "total": {
        "n": 6,
-       "p50": 5.28,
-       "p95": 8.7,
-       "max": 9.64
+       "p50": 2.55,
+       "p95": 3.4,
+       "max": 3.44
       },
-      "script": 0.91,
-      "style": 0.37,
+      "script": 0.52,
+      "style": 0,
       "layout": 0,
-      "rest": 4.33
+      "rest": 1.93
      },
      "app: a second passes at Wydawka": {
       "total": {
        "n": 6,
-       "p50": 5.57,
-       "p95": 21.04,
-       "max": 26.06
+       "p50": 2.68,
+       "p95": 20.35,
+       "max": 25.86
       },
-      "script": 1.07,
-      "style": 0.55,
+      "script": 0.89,
+      "style": 0,
       "layout": 0,
-      "rest": 4.36
+      "rest": 2.28
      },
      "app: a second passes at Raport": {
       "total": {
        "n": 6,
-       "p50": 3.48,
-       "p95": 6.75,
-       "max": 7.32
+       "p50": 3.49,
+       "p95": 5.77,
+       "max": 6.23
       },
-      "script": 0.94,
-      "style": 0.19,
+      "script": 0.52,
+      "style": 0,
       "layout": 0,
-      "rest": 2.28
+      "rest": 3.86
      },
      "app: a second passes at Statystyki": {
       "total": {
        "n": 6,
-       "p50": 4.73,
-       "p95": 6.63,
-       "max": 6.71
+       "p50": 3.2,
+       "p95": 4.32,
+       "max": 4.39
       },
-      "script": 0.15,
-      "style": 0.12,
+      "script": 0.14,
+      "style": 0,
       "layout": 0,
-      "rest": 4.46
+      "rest": 3.71
      },
      "app: switched to Magazyn": {
       "total": {
        "n": 20,
-       "p50": 127.94,
-       "p95": 146,
-       "max": 150.4
+       "p50": 136.78,
+       "p95": 155.77,
+       "max": 157.67
       },
-      "script": 22.01,
-      "style": 33.99,
-      "layout": 10.63,
-      "rest": 57.46
+      "script": 24.39,
+      "style": 39.84,
+      "layout": 13.9,
+      "rest": 60.89
      },
      "app: switched to Sala": {
       "total": {
        "n": 20,
-       "p50": 136.48,
-       "p95": 147.75,
-       "max": 180.13
+       "p50": 111.99,
+       "p95": 167.63,
+       "max": 172
       },
-      "script": 37.85,
-      "style": 24.65,
-      "layout": 11.28,
-      "rest": 58.83
+      "script": 31.49,
+      "style": 24.11,
+      "layout": 8.24,
+      "rest": 47.72
      },
      "app: switched to Kuchnia": {
       "total": {
        "n": 20,
-       "p50": 78.84,
-       "p95": 97.34,
-       "max": 100.09
+       "p50": 84.55,
+       "p95": 113.21,
+       "max": 161.68
       },
-      "script": 13.4,
-      "style": 23.06,
-      "layout": 9.03,
-      "rest": 34.45
+      "script": 12.99,
+      "style": 23.39,
+      "layout": 7.97,
+      "rest": 37.49
      },
      "app: switched to Wydawka": {
       "total": {
        "n": 20,
-       "p50": 45.99,
-       "p95": 57.04,
-       "max": 94.3
+       "p50": 55.09,
+       "p95": 76.29,
+       "max": 87
       },
-      "script": 8.69,
-      "style": 11.16,
-      "layout": 3.57,
-      "rest": 22.78
+      "script": 9.42,
+      "style": 13.21,
+      "layout": 4.53,
+      "rest": 28.36
      },
      "app: switched to Raport": {
       "total": {
        "n": 20,
-       "p50": 33.24,
-       "p95": 47.19,
-       "max": 63.34
+       "p50": 39.83,
+       "p95": 50.91,
+       "max": 51
       },
-      "script": 10.02,
-      "style": 9.3,
-      "layout": 2.39,
-      "rest": 13.12
+      "script": 8.56,
+      "style": 10.45,
+      "layout": 2.98,
+      "rest": 18.66
      },
      "app: switched to Statystyki": {
       "total": {
        "n": 20,
-       "p50": 56.98,
-       "p95": 63.73,
-       "max": 68.23
+       "p50": 70.43,
+       "p95": 85.16,
+       "max": 88.61
       },
-      "script": 17.93,
-      "style": 15.84,
-      "layout": 4,
-      "rest": 20.35
+      "script": 20.11,
+      "style": 19.51,
+      "layout": 5.51,
+      "rest": 24.58
      },
      "app: started, until it waits for its day": {
       "total": {
        "n": 6,
-       "p50": 202.94,
-       "p95": 211.85,
-       "max": 212.43
+       "p50": 193.34,
+       "p95": 201.26,
+       "max": 202.51
       },
-      "script": 156.49,
-      "style": 4.69,
-      "layout": 0.89,
-      "rest": 39.29
+      "script": 151.58,
+      "style": 4.8,
+      "layout": 1.18,
+      "rest": 38.61
      },
      "app: started, the day drawn": {
       "total": {
        "n": 6,
-       "p50": 272.95,
-       "p95": 286.01,
-       "max": 286.8
+       "p50": 263.97,
+       "p95": 286.28,
+       "max": 290.17
       },
-      "script": 154.36,
-      "style": 17.91,
-      "layout": 50.59,
-      "rest": 55.78
+      "script": 136.66,
+      "style": 18.86,
+      "layout": 52.85,
+      "rest": 57.16
      }
     }
    },
    "layers": {
     "Stock": {
      "layers": {
-      "browser": 644.77,
-      "design system": 495.56,
-      "carrier": 313.36,
-      "view model": 83.02,
-      "garbage collector": 63.79
+      "browser": 719.68,
+      "design system": 496.45,
+      "carrier": 296.86,
+      "view model": 74.3,
+      "garbage collector": 64.67
      },
      "top": [
       {
        "fn": "(program)",
        "module": "",
-       "ms": 627.59
+       "ms": 683.08
       },
       {
        "fn": "scrollToTab",
        "module": "node_modules/@material/web/tabs/internal/tabs.js",
-       "ms": 79.47
+       "ms": 75.71
       },
       {
        "fn": "(garbage collector)",
        "module": "",
-       "ms": 63.79
+       "ms": 64.67
       },
       {
        "fn": "showStringImpl",
        "module": "Data.Show",
-       "ms": 34.21
-      },
-      {
-       "fn": "insertBefore",
-       "module": "",
-       "ms": 30.53
+       "ms": 38.39
       },
       {
        "fn": "setAttribute",
        "module": "",
-       "ms": 28.65
-      },
-      {
-       "fn": "importNode",
-       "module": "",
-       "ms": 24.97
-      },
-      {
-       "fn": "(anonymous)",
-       "module": "Data.Ord",
-       "ms": 24.94
+       "ms": 33.75
       },
       {
        "fn": "removeChild",
        "module": "",
-       "ms": 23.61
+       "ms": 27.1
+      },
+      {
+       "fn": "insertBefore",
+       "module": "",
+       "ms": 26.35
+      },
+      {
+       "fn": "importNode",
+       "module": "",
+       "ms": 25.61
       },
       {
        "fn": "(anonymous)",
-       "module": "Effect",
-       "ms": 23.55
+       "module": "Data.Ord",
+       "ms": 24.36
       },
       {
        "fn": "getAnimations",
        "module": "",
-       "ms": 19.4
+       "ms": 19.94
+      },
+      {
+       "fn": "performUpdate",
+       "module": "node_modules/@lit/reactive-element/reactive-element.js",
+       "ms": 17.52
       },
       {
        "fn": "get",
        "module": "node_modules/@material/web/internal/aria/delegate.js",
-       "ms": 14.01
+       "ms": 17.19
       }
      ]
     },
     "Hall": {
      "layers": {
-      "browser": 402.19,
-      "carrier": 312.13,
-      "view model": 135.83,
-      "design system": 63.81,
-      "garbage collector": 46.68
+      "browser": 456.26,
+      "carrier": 298.08,
+      "view model": 129.47,
+      "design system": 70.59,
+      "garbage collector": 50.59
      },
      "top": [
       {
        "fn": "(program)",
        "module": "",
-       "ms": 382.37
+       "ms": 407.27
       },
       {
        "fn": "(garbage collector)",
        "module": "",
-       "ms": 46.68
-      },
-      {
-       "fn": "(anonymous)",
-       "module": "Effect",
-       "ms": 36.29
-      },
-      {
-       "fn": "__do3",
-       "module": "PUI",
-       "ms": 24.87
-      },
-      {
-       "fn": "setAttribute",
-       "module": "",
-       "ms": 23.94
+       "ms": 50.59
       },
       {
        "fn": "getBoundingClientRect",
        "module": "",
-       "ms": 20.48
+       "ms": 34.37
       },
       {
-       "fn": "variantTags",
-       "module": "Data.Variant.Internal",
-       "ms": 18.11
+       "fn": "(anonymous)",
+       "module": "Effect",
+       "ms": 22.19
       },
       {
-       "fn": "getAnimations",
+       "fn": "setAttribute",
        "module": "",
-       "ms": 14.8
-      },
-      {
-       "fn": "showStringImpl",
-       "module": "Data.Show",
-       "ms": 14.63
+       "ms": 21.31
       },
       {
        "fn": "(anonymous)",
-       "module": "Data.Ord",
-       "ms": 14.62
+       "module": "Data.Array",
+       "ms": 15.93
       },
       {
-       "fn": "(anonymous)",
-       "module": "Data.String.CodePoints",
-       "ms": 11
+       "fn": "rowLabels",
+       "module": "Data.Variant.Internal",
+       "ms": 14.27
       },
       {
        "fn": "(anonymous)",
        "module": "PUI.Web",
-       "ms": 9.71
+       "ms": 14.12
+      },
+      {
+       "fn": "(anonymous)",
+       "module": "Data.Ord",
+       "ms": 13.66
+      },
+      {
+       "fn": "(anonymous)",
+       "module": "",
+       "ms": 12.89
+      },
+      {
+       "fn": "showStringImpl",
+       "module": "Data.Show",
+       "ms": 12.36
+      },
+      {
+       "fn": "(anonymous)",
+       "module": "Data.String.CodePoints",
+       "ms": 10.55
       }
      ]
     },
     "Kitchen": {
      "layers": {
-      "browser": 450.07,
-      "design system": 190.38,
-      "carrier": 134.01,
-      "view model": 14.76,
-      "garbage collector": 31.82
+      "browser": 454.06,
+      "design system": 200.17,
+      "carrier": 140.72,
+      "view model": 14.09,
+      "garbage collector": 21.51
      },
      "top": [
       {
        "fn": "(program)",
        "module": "",
-       "ms": 439.69
+       "ms": 436.24
       },
       {
        "fn": "animate",
        "module": "",
-       "ms": 45.84
-      },
-      {
-       "fn": "(garbage collector)",
-       "module": "",
-       "ms": 31.82
+       "ms": 49.76
       },
       {
        "fn": "showModal",
        "module": "",
-       "ms": 31.66
-      },
-      {
-       "fn": "(anonymous)",
-       "module": "Effect",
-       "ms": 12.63
+       "ms": 35.23
       },
       {
        "fn": "setAttribute",
        "module": "",
-       "ms": 12.06
+       "ms": 22.82
+      },
+      {
+       "fn": "(garbage collector)",
+       "module": "",
+       "ms": 21.51
       },
       {
        "fn": "appendChild",
        "module": "",
-       "ms": 11.81
+       "ms": 12.32
       },
       {
-       "fn": "removeChild",
-       "module": "",
-       "ms": 7.55
-      },
-      {
-       "fn": "insertBefore",
-       "module": "",
-       "ms": 7.39
+       "fn": "(anonymous)",
+       "module": "Effect",
+       "ms": 11.53
       },
       {
        "fn": "importNode",
        "module": "",
-       "ms": 7.16
+       "ms": 9.51
       },
       {
-       "fn": "get",
-       "module": "node_modules/@material/web/internal/aria/delegate.js",
-       "ms": 4.87
+       "fn": "insertBefore",
+       "module": "",
+       "ms": 8.45
+      },
+      {
+       "fn": "removeChild",
+       "module": "",
+       "ms": 7.74
       },
       {
        "fn": "(anonymous)",
-       "module": "Control.Monad.State.Trans",
-       "ms": 4.55
+       "module": "",
+       "ms": 6.78
+      },
+      {
+       "fn": "performUpdate",
+       "module": "node_modules/@lit/reactive-element/reactive-element.js",
+       "ms": 5.56
       }
      ]
     },
     "Pass": {
      "layers": {
-      "browser": 245.16,
-      "design system": 51.33,
-      "carrier": 10.69,
-      "view model": 4.41,
-      "garbage collector": 2.05
+      "browser": 220.41,
+      "design system": 54.8,
+      "carrier": 19.05,
+      "view model": 4.44,
+      "garbage collector": 1.83
      },
      "top": [
       {
        "fn": "(program)",
        "module": "",
-       "ms": 237.55
+       "ms": 212.56
       },
       {
        "fn": "animate",
        "module": "",
-       "ms": 17.82
+       "ms": 17.44
       },
       {
        "fn": "showModal",
        "module": "",
-       "ms": 15.71
+       "ms": 15.76
+      },
+      {
+       "fn": "setAttribute",
+       "module": "",
+       "ms": 6.85
       },
       {
        "fn": "(anonymous)",
@@ -1451,184 +1456,179 @@
       {
        "fn": "(garbage collector)",
        "module": "",
-       "ms": 2.05
+       "ms": 1.83
       },
       {
        "fn": "animateDialog",
        "module": "node_modules/@material/web/dialog/internal/dialog.js",
-       "ms": 1.81
+       "ms": 1.8
       },
       {
-       "fn": "handleEvent",
-       "module": "node_modules/@material/web/ripple/internal/ripple.js",
-       "ms": 1.76
-      },
-      {
-       "fn": "scrollIntoView",
+       "fn": "querySelector",
        "module": "",
-       "ms": 1.75
-      },
-      {
-       "fn": "filterImpl",
-       "module": "Data.Array",
-       "ms": 1.65
-      },
-      {
-       "fn": "(anonymous)",
-       "module": "Data.Array",
-       "ms": 1.59
+       "ms": 1.56
       },
       {
        "fn": "show",
        "module": "node_modules/@material/web/dialog/internal/dialog.js",
+       "ms": 1.32
+      },
+      {
+       "fn": "startPressAnimation",
+       "module": "node_modules/@material/web/ripple/internal/ripple.js",
        "ms": 1.3
       },
       {
-       "fn": "__do3",
-       "module": "PUI",
-       "ms": 1.29
+       "fn": "(anonymous)",
+       "module": "Data.Array",
+       "ms": 1.02
+      },
+      {
+       "fn": "addEventListener",
+       "module": "",
+       "ms": 0.85
       }
      ]
     },
     "Report": {
      "layers": {
-      "browser": 67.53,
-      "carrier": 25.4,
-      "design system": 6.62,
-      "view model": 4.98,
-      "garbage collector": 4.58
+      "browser": 74.77,
+      "design system": 8.75,
+      "carrier": 20.79,
+      "view model": 5.06,
+      "garbage collector": 3.34
      },
      "top": [
       {
        "fn": "(program)",
        "module": "",
-       "ms": 65.26
+       "ms": 70.88
       },
       {
        "fn": "(garbage collector)",
        "module": "",
-       "ms": 4.58
-      },
-      {
-       "fn": "setAttribute",
-       "module": "",
-       "ms": 4.08
+       "ms": 3.34
       },
       {
        "fn": "(anonymous)",
        "module": "Effect",
-       "ms": 3.73
+       "ms": 2.07
       },
       {
-       "fn": "mergeFromTo",
-       "module": "Data.Array",
-       "ms": 1.06
-      },
-      {
-       "fn": "(anonymous)",
-       "module": "Control.Bind",
-       "ms": 1
+       "fn": "setAttribute",
+       "module": "",
+       "ms": 1.89
       },
       {
        "fn": "getBoundingClientRect",
        "module": "",
-       "ms": 0.92
+       "ms": 1.85
       },
       {
-       "fn": "keyOf",
-       "module": "Data.Structural",
-       "ms": 0.78
-      },
-      {
-       "fn": "appendChild",
+       "fn": "focus",
        "module": "",
-       "ms": 0.78
+       "ms": 1.53
+      },
+      {
+       "fn": "(anonymous)",
+       "module": "Control.Bind",
+       "ms": 1.28
+      },
+      {
+       "fn": "(anonymous)",
+       "module": "",
+       "ms": 1
+      },
+      {
+       "fn": "mergeFromTo",
+       "module": "Data.Array",
+       "ms": 1
       },
       {
        "fn": "(anonymous)",
        "module": "Control.Monad",
+       "ms": 0.99
+      },
+      {
+       "fn": "add",
+       "module": "",
        "ms": 0.78
       },
       {
-       "fn": "startPressAnimation",
-       "module": "node_modules/@material/web/ripple/internal/ripple.js",
+       "fn": "run3",
+       "module": "Effect.Aff",
        "ms": 0.78
-      },
-      {
-       "fn": "callAfterDispatch",
-       "module": "node_modules/@material/web/internal/events/dispatch-hooks.js",
-       "ms": 0.77
       }
      ]
     },
     "Statistics": {
      "layers": {
-      "browser": 150.71,
-      "design system": 41.28,
-      "carrier": 67.1,
-      "view model": 78.2,
-      "garbage collector": 17.99
+      "browser": 193.09,
+      "design system": 45.14,
+      "carrier": 59.65,
+      "view model": 81.34,
+      "garbage collector": 16.34
      },
      "top": [
       {
        "fn": "(program)",
        "module": "",
-       "ms": 144.07
-      },
-      {
-       "fn": "(garbage collector)",
-       "module": "",
-       "ms": 17.99
+       "ms": 181.16
       },
       {
        "fn": "(anonymous)",
        "module": "Data.Ord",
-       "ms": 16.25
+       "ms": 22.52
+      },
+      {
+       "fn": "(garbage collector)",
+       "module": "",
+       "ms": 16.34
       },
       {
        "fn": "getAnimations",
        "module": "",
-       "ms": 10.12
+       "ms": 9.66
       },
       {
-       "fn": "(anonymous)",
-       "module": "Data.Map.Internal",
-       "ms": 5.69
-      },
-      {
-       "fn": "(anonymous)",
-       "module": "Effect",
-       "ms": 5.63
-      },
-      {
-       "fn": "$tco_loop",
-       "module": "Data.Map.Internal",
-       "ms": 5.36
-      },
-      {
-       "fn": "setAttribute",
+       "fn": "getBoundingClientRect",
        "module": "",
-       "ms": 5.36
+       "ms": 7.09
       },
       {
        "fn": "go",
        "module": "Data.Map.Internal",
-       "ms": 5.33
+       "ms": 6.98
       },
       {
-       "fn": "filterImpl",
+       "fn": "(anonymous)",
+       "module": "Data.Map.Internal",
+       "ms": 5.66
+      },
+      {
+       "fn": "mergeFromTo",
        "module": "Data.Array",
-       "ms": 5.05
-      },
-      {
-       "fn": "go",
-       "module": "Data.Map.Internal",
-       "ms": 4.79
+       "ms": 4.89
       },
       {
        "fn": "scrollToTab",
        "module": "node_modules/@material/web/tabs/internal/tabs.js",
+       "ms": 4.75
+      },
+      {
+       "fn": "go",
+       "module": "Data.Map.Internal",
+       "ms": 4.15
+      },
+      {
+       "fn": "(anonymous)",
+       "module": "Effect",
        "ms": 4.11
+      },
+      {
+       "fn": "filterImpl",
+       "module": "Data.Array",
+       "ms": 3.84
       }
      ]
     }
@@ -1652,128 +1652,128 @@
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 105,
-        "p95": 115.14,
-        "max": 116.26
+        "p50": 128.62,
+        "p95": 129.83,
+        "max": 129.97
        },
-       "nodes": 6184,
-       "heapMB": 6.3,
+       "nodes": 6979,
+       "heapMB": 6,
        "rows": 10,
        "layers": {
-        "browser": 28.3,
-        "garbage collector": 6.71,
-        "view model": 19.52,
-        "carrier": 26.19,
-        "design system": 62.53
+        "browser": 33.45,
+        "view model": 17.73,
+        "carrier": 22.87,
+        "design system": 64,
+        "garbage collector": 5.63
        }
       },
       "tick": {
        "n": 8,
-       "p50": 0.57,
-       "p95": 0.94,
-       "max": 1.07
+       "p50": 0.72,
+       "p95": 1.2,
+       "max": 1.25
       },
       "doing": {
        "n": 12,
-       "p50": 9.83,
-       "p95": 11.57,
-       "max": 11.95
+       "p50": 11.74,
+       "p95": 16.27,
+       "max": 19.18
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 135.21,
-        "p95": 176.49,
-        "max": 181.08
+        "p50": 134.35,
+        "p95": 135.96,
+        "max": 136.14
        },
-       "nodes": 6192,
-       "heapMB": 5.9,
+       "nodes": 6987,
+       "heapMB": 6.9,
        "rows": 10,
        "layers": {
-        "browser": 25.76,
-        "carrier": 29.19,
-        "design system": 60.23,
-        "garbage collector": 8.25,
-        "view model": 28.93
+        "browser": 32.33,
+        "view model": 30.91,
+        "design system": 64.05,
+        "garbage collector": 6.68,
+        "carrier": 29.42
        }
       },
       "tick": {
        "n": 8,
-       "p50": 0.65,
-       "p95": 1.22,
-       "max": 1.44
+       "p50": 0.79,
+       "p95": 1.14,
+       "max": 1.21
       },
       "doing": {
        "n": 12,
-       "p50": 14.76,
-       "p95": 16.85,
-       "max": 18.27
+       "p50": 16.17,
+       "p95": 21.09,
+       "max": 22.99
       }
      },
      "16": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 163.28,
-        "p95": 189.12,
-        "max": 191.99
+        "p50": 169.67,
+        "p95": 190.29,
+        "max": 192.58
        },
-       "nodes": 6192,
-       "heapMB": 10.4,
+       "nodes": 6987,
+       "heapMB": 7.7,
        "rows": 10,
        "layers": {
-        "browser": 27.22,
-        "design system": 59.71,
-        "garbage collector": 12.5,
-        "carrier": 35.15,
-        "view model": 62.96
+        "browser": 29.94,
+        "carrier": 33.56,
+        "design system": 58.09,
+        "garbage collector": 10.91,
+        "view model": 60.73
        }
       },
       "tick": {
        "n": 8,
-       "p50": 0.71,
-       "p95": 1.26,
-       "max": 1.35
+       "p50": 0.7,
+       "p95": 1.13,
+       "max": 1.19
       },
       "doing": {
        "n": 12,
-       "p50": 30.12,
-       "p95": 39.12,
-       "max": 40.49
+       "p50": 30.11,
+       "p95": 36.48,
+       "max": 40.72
       }
      },
      "64": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 294.47,
-        "p95": 311.79,
-        "max": 313.72
+        "p50": 302.99,
+        "p95": 304.96,
+        "max": 305.18
        },
-       "nodes": 6192,
-       "heapMB": 17.2,
+       "nodes": 6987,
+       "heapMB": 22.6,
        "rows": 10,
        "layers": {
-        "browser": 30.92,
-        "carrier": 72.34,
-        "design system": 67.21,
-        "garbage collector": 23.2,
-        "view model": 177.37
+        "browser": 28.85,
+        "view model": 169.02,
+        "carrier": 69.7,
+        "design system": 64.47,
+        "garbage collector": 24.31
        }
       },
       "tick": {
        "n": 8,
-       "p50": 0.56,
-       "p95": 0.86,
-       "max": 0.93
+       "p50": 0.6,
+       "p95": 1.3,
+       "max": 1.63
       },
       "doing": {
        "n": 12,
-       "p50": 89.88,
-       "p95": 114.09,
-       "max": 128.15
+       "p50": 89.86,
+       "p95": 122.09,
+       "max": 124.16
       }
      }
     },
@@ -1782,128 +1782,128 @@
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 106.85,
-        "p95": 109.42,
-        "max": 109.71
+        "p50": 99.36,
+        "p95": 100.15,
+        "max": 100.24
        },
-       "nodes": 2457,
-       "heapMB": 7.2,
+       "nodes": 2625,
+       "heapMB": 6.3,
        "rows": 66,
        "layers": {
-        "browser": 27.32,
-        "view model": 21.93,
-        "carrier": 41.85,
-        "garbage collector": 8.63,
-        "design system": 41.89
+        "browser": 28.24,
+        "view model": 20.9,
+        "carrier": 29.51,
+        "design system": 41.33,
+        "garbage collector": 5.65
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.36,
-       "p95": 1.56,
-       "max": 1.63
+       "p50": 0.92,
+       "p95": 1.51,
+       "max": 1.52
       },
       "doing": {
        "n": 12,
-       "p50": 8.67,
-       "p95": 15.19,
-       "max": 18.42
+       "p50": 7.62,
+       "p95": 14.38,
+       "max": 17.05
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 152.64,
-        "p95": 154.6,
-        "max": 154.82
+        "p50": 141.6,
+        "p95": 148.78,
+        "max": 149.58
        },
-       "nodes": 5121,
-       "heapMB": 11.9,
+       "nodes": 5289,
+       "heapMB": 7.9,
        "rows": 192,
        "layers": {
-        "browser": 28.27,
-        "view model": 35.85,
-        "carrier": 67.9,
-        "design system": 41.9,
-        "garbage collector": 16.76
+        "browser": 30.68,
+        "carrier": 56.01,
+        "design system": 43.01,
+        "garbage collector": 10.7,
+        "view model": 33.65
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.65,
-       "p95": 2.04,
-       "max": 2.04
+       "p50": 1.07,
+       "p95": 1.73,
+       "max": 1.84
       },
       "doing": {
        "n": 12,
-       "p50": 12.98,
-       "p95": 19.27,
-       "max": 24.94
+       "p50": 12.88,
+       "p95": 20.95,
+       "max": 26.93
       }
      },
      "16": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 314.56,
-        "p95": 315.15,
-        "max": 315.22
+        "p50": 281.36,
+        "p95": 292.73,
+        "max": 293.99
        },
-       "nodes": 15777,
-       "heapMB": 18.8,
+       "nodes": 15945,
+       "heapMB": 14.8,
        "rows": 696,
        "layers": {
-        "browser": 49.29,
-        "carrier": 172.37,
-        "design system": 66.63,
-        "garbage collector": 37.28,
-        "view model": 101.04
+        "browser": 44.87,
+        "carrier": 126.91,
+        "design system": 62.93,
+        "garbage collector": 24.75,
+        "view model": 71.19
        }
       },
       "tick": {
        "n": 8,
-       "p50": 2.32,
-       "p95": 2.84,
-       "max": 2.89
+       "p50": 1.04,
+       "p95": 1.8,
+       "max": 1.88
       },
       "doing": {
        "n": 12,
-       "p50": 38.74,
-       "p95": 56.78,
-       "max": 58.03
+       "p50": 32.99,
+       "p95": 48.34,
+       "max": 55.86
       }
      },
      "64": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 883.79,
-        "p95": 902.12,
-        "max": 904.16
+        "p50": 775.25,
+        "p95": 810.69,
+        "max": 814.63
        },
-       "nodes": 54027,
-       "heapMB": 51.6,
+       "nodes": 54173,
+       "heapMB": 34.6,
        "rows": 2712,
        "layers": {
-        "browser": 186.86,
-        "garbage collector": 95.59,
-        "carrier": 457.96,
-        "design system": 151.21,
-        "view model": 214.24
+        "browser": 191.85,
+        "carrier": 336.76,
+        "design system": 129.33,
+        "garbage collector": 69.18,
+        "view model": 191.59
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.58,
-       "p95": 2.56,
-       "max": 2.65
+       "p50": 1.61,
+       "p95": 2.3,
+       "max": 2.55
       },
       "doing": {
        "n": 12,
-       "p50": 130.06,
-       "p95": 155.26,
-       "max": 178.14
+       "p50": 111.99,
+       "p95": 175.11,
+       "max": 180.47
       }
      }
     },
@@ -1912,128 +1912,128 @@
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 95.4,
-        "p95": 116.7,
-        "max": 119.07
+        "p50": 88.23,
+        "p95": 88.75,
+        "max": 88.81
        },
-       "nodes": 3286,
-       "heapMB": 4.9,
+       "nodes": 3409,
+       "heapMB": 4.8,
        "rows": 10,
        "layers": {
-        "browser": 37.05,
-        "design system": 29,
-        "garbage collector": 4.79,
-        "carrier": 21.05,
-        "view model": 15.62
+        "browser": 36.33,
+        "garbage collector": 5.77,
+        "carrier": 22.45,
+        "design system": 27.46,
+        "view model": 13.31
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.44,
-       "p95": 2,
-       "max": 2.22
+       "p50": 1.26,
+       "p95": 1.8,
+       "max": 1.88
       },
       "doing": {
        "n": 12,
-       "p50": 21.85,
-       "p95": 27.27,
-       "max": 29.21
+       "p50": 23.26,
+       "p95": 28.8,
+       "max": 30.28
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 93.38,
-        "p95": 113.99,
-        "max": 116.28
+        "p50": 93.68,
+        "p95": 118.54,
+        "max": 121.3
        },
-       "nodes": 3143,
-       "heapMB": 7.5,
+       "nodes": 3266,
+       "heapMB": 5.5,
        "rows": 10,
        "layers": {
-        "browser": 33.94,
-        "carrier": 25.15,
-        "design system": 27.28,
-        "garbage collector": 6.44,
-        "view model": 23.85
+        "browser": 35.24,
+        "view model": 23.28,
+        "carrier": 19.84,
+        "design system": 25.02,
+        "garbage collector": 6.48
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.51,
-       "p95": 2.24,
-       "max": 2.43
+       "p50": 1.04,
+       "p95": 1.94,
+       "max": 2.02
       },
       "doing": {
        "n": 12,
-       "p50": 23.03,
-       "p95": 28.4,
-       "max": 30.5
+       "p50": 23.39,
+       "p95": 28.45,
+       "max": 30.6
       }
      },
      "16": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 116.92,
-        "p95": 120.72,
-        "max": 121.15
+        "p50": 117.08,
+        "p95": 118.83,
+        "max": 119.03
        },
-       "nodes": 3325,
-       "heapMB": 7.5,
+       "nodes": 3448,
+       "heapMB": 8.9,
        "rows": 10,
        "layers": {
-        "browser": 38.74,
-        "view model": 46.93,
-        "carrier": 25.11,
-        "design system": 28.05,
-        "garbage collector": 11.28
+        "browser": 36.11,
+        "design system": 27.96,
+        "garbage collector": 9.67,
+        "carrier": 19.67,
+        "view model": 49.02
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.55,
-       "p95": 2.15,
-       "max": 2.2
+       "p50": 1.24,
+       "p95": 1.54,
+       "max": 1.65
       },
       "doing": {
        "n": 12,
-       "p50": 27,
-       "p95": 37.45,
-       "max": 39.16
+       "p50": 23.27,
+       "p95": 30.12,
+       "max": 31.32
       }
      },
      "64": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 195.11,
-        "p95": 200.75,
-        "max": 201.38
+        "p50": 189.52,
+        "p95": 193.84,
+        "max": 194.32
        },
-       "nodes": 2896,
-       "heapMB": 13.4,
+       "nodes": 3019,
+       "heapMB": 13.1,
        "rows": 10,
        "layers": {
-        "browser": 36.25,
-        "carrier": 25.18,
-        "design system": 28.51,
-        "garbage collector": 17.06,
-        "view model": 116.16
+        "browser": 32.3,
+        "design system": 26.85,
+        "garbage collector": 20.58,
+        "carrier": 20.32,
+        "view model": 109.57
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.24,
-       "p95": 2.05,
-       "max": 2.11
+       "p50": 1.29,
+       "p95": 1.85,
+       "max": 1.95
       },
       "doing": {
        "n": 12,
-       "p50": 31.48,
-       "p95": 41.38,
-       "max": 44.46
+       "p50": 31.81,
+       "p95": 40.21,
+       "max": 44.27
       }
      }
     },
@@ -2042,128 +2042,128 @@
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 63.12,
-        "p95": 63.62,
-        "max": 63.67
+        "p50": 62.57,
+        "p95": 63.81,
+        "max": 63.95
        },
-       "nodes": 922,
-       "heapMB": 4.7,
+       "nodes": 1021,
+       "heapMB": 5.1,
        "rows": 10,
        "layers": {
-        "browser": 30.06,
-        "view model": 15.96,
-        "design system": 20.89,
-        "garbage collector": 3.61,
-        "carrier": 15.8
+        "browser": 25.29,
+        "view model": 13.39,
+        "carrier": 14.26,
+        "design system": 20.56,
+        "garbage collector": 3.25
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.39,
-       "p95": 2.02,
-       "max": 2.05
+       "p50": 1.72,
+       "p95": 2.13,
+       "max": 2.14
       },
       "doing": {
        "n": 6,
-       "p50": 34.89,
-       "p95": 40.73,
-       "max": 42.09
+       "p50": 34.92,
+       "p95": 44.69,
+       "max": 46.93
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 71.23,
-        "p95": 71.53,
-        "max": 71.56
+        "p50": 69.7,
+        "p95": 69.98,
+        "max": 70.01
        },
-       "nodes": 924,
-       "heapMB": 4.7,
+       "nodes": 1023,
+       "heapMB": 5.2,
        "rows": 10,
        "layers": {
-        "browser": 28.5,
-        "view model": 25.37,
-        "carrier": 15.68,
-        "design system": 22.48,
-        "garbage collector": 5.94
+        "browser": 27.93,
+        "carrier": 13.33,
+        "design system": 20.85,
+        "garbage collector": 4.85,
+        "view model": 20.99
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.14,
-       "p95": 1.54,
-       "max": 1.59
+       "p50": 0.96,
+       "p95": 2.36,
+       "max": 2.84
       },
       "doing": {
        "n": 6,
-       "p50": 34.98,
-       "p95": 41.5,
-       "max": 42.75
+       "p50": 37.63,
+       "p95": 47.9,
+       "max": 50.06
       }
      },
      "16": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 91.26,
-        "p95": 130.3,
-        "max": 134.64
+        "p50": 95.44,
+        "p95": 96.35,
+        "max": 96.45
        },
-       "nodes": 924,
+       "nodes": 1023,
        "heapMB": 6.3,
        "rows": 10,
        "layers": {
-        "browser": 26.32,
-        "view model": 45.4,
-        "carrier": 18.08,
-        "design system": 22.04,
-        "garbage collector": 9.5
+        "browser": 30.67,
+        "view model": 38.94,
+        "carrier": 12.91,
+        "design system": 20.72,
+        "garbage collector": 10.48
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.06,
-       "p95": 1.56,
-       "max": 1.56
+       "p50": 1.34,
+       "p95": 1.69,
+       "max": 1.84
       },
       "doing": {
        "n": 6,
-       "p50": 38.03,
-       "p95": 46.97,
-       "max": 48.79
+       "p50": 35.78,
+       "p95": 47.72,
+       "max": 50.66
       }
      },
      "64": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 148.02,
-        "p95": 150.09,
-        "max": 150.31
+        "p50": 159.9,
+        "p95": 166.68,
+        "max": 167.44
        },
-       "nodes": 924,
-       "heapMB": 15.6,
+       "nodes": 1023,
+       "heapMB": 16.7,
        "rows": 10,
        "layers": {
-        "browser": 31.11,
-        "carrier": 23.63,
-        "design system": 24.84,
-        "garbage collector": 20.42,
-        "view model": 130.82
+        "browser": 33.29,
+        "carrier": 14.39,
+        "design system": 19.24,
+        "garbage collector": 19.94,
+        "view model": 100.1
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.34,
-       "p95": 1.85,
-       "max": 2.07
+       "p50": 1.26,
+       "p95": 2.28,
+       "max": 2.35
       },
       "doing": {
        "n": 6,
-       "p50": 46.04,
-       "p95": 55.76,
-       "max": 58.47
+       "p50": 40.78,
+       "p95": 52.48,
+       "max": 56.26
       }
      }
     },
@@ -2172,128 +2172,128 @@
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 58.34,
-        "p95": 60.72,
-        "max": 60.98
+        "p50": 56.82,
+        "p95": 57.9,
+        "max": 58.02
        },
-       "nodes": 301,
-       "heapMB": 4.4,
+       "nodes": 376,
+       "heapMB": 4.8,
        "rows": 11,
        "layers": {
-        "browser": 25.89,
-        "view model": 17.16,
-        "carrier": 16.99,
-        "design system": 16.65,
-        "garbage collector": 4.08
+        "browser": 26.67,
+        "view model": 14.8,
+        "carrier": 13.97,
+        "design system": 16.71,
+        "garbage collector": 3.83
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.05,
-       "p95": 1.52,
-       "max": 1.73
+       "p50": 1.12,
+       "p95": 1.71,
+       "max": 1.78
       },
       "doing": {
        "n": 12,
-       "p50": 6.81,
-       "p95": 8.64,
-       "max": 8.94
+       "p50": 7.27,
+       "p95": 9.43,
+       "max": 11.16
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 68.57,
-        "p95": 69,
-        "max": 69.05
+        "p50": 66.4,
+        "p95": 80.09,
+        "max": 81.61
        },
-       "nodes": 301,
-       "heapMB": 5.1,
+       "nodes": 376,
+       "heapMB": 5.5,
        "rows": 11,
        "layers": {
-        "browser": 28.09,
-        "view model": 26.88,
-        "carrier": 18.09,
-        "design system": 18.6,
-        "garbage collector": 7.55
+        "browser": 28.23,
+        "carrier": 12.2,
+        "design system": 16.51,
+        "garbage collector": 4.41,
+        "view model": 25.19
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.1,
-       "p95": 1.42,
-       "max": 1.46
+       "p50": 0.95,
+       "p95": 1.41,
+       "max": 1.54
       },
       "doing": {
        "n": 12,
-       "p50": 8.08,
-       "p95": 11.69,
-       "max": 13.2
+       "p50": 7.19,
+       "p95": 10.42,
+       "max": 12.41
       }
      },
      "16": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 92.34,
-        "p95": 94.63,
-        "max": 94.89
+        "p50": 89.72,
+        "p95": 100.41,
+        "max": 101.6
        },
-       "nodes": 301,
-       "heapMB": 7.7,
+       "nodes": 376,
+       "heapMB": 6.1,
        "rows": 11,
        "layers": {
-        "browser": 32.39,
-        "view model": 56.89,
-        "carrier": 17.67,
-        "design system": 16.42,
-        "garbage collector": 12.04
+        "browser": 30.1,
+        "view model": 46.13,
+        "carrier": 13.16,
+        "design system": 17.37,
+        "garbage collector": 9.38
        }
       },
       "tick": {
        "n": 8,
-       "p50": 1.1,
-       "p95": 1.36,
-       "max": 1.45
+       "p50": 1.02,
+       "p95": 1.51,
+       "max": 1.72
       },
       "doing": {
        "n": 12,
-       "p50": 10.21,
-       "p95": 13.4,
-       "max": 15.11
+       "p50": 10.47,
+       "p95": 13.76,
+       "max": 16.25
       }
      },
      "64": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 165.77,
-        "p95": 168.32,
-        "max": 168.61
+        "p50": 169,
+        "p95": 174.28,
+        "max": 174.87
        },
-       "nodes": 301,
-       "heapMB": 20.5,
+       "nodes": 376,
+       "heapMB": 14.6,
        "rows": 11,
        "layers": {
-        "browser": 27.22,
-        "carrier": 17.42,
-        "design system": 15.25,
-        "garbage collector": 24.31,
-        "view model": 122.22
+        "browser": 25.02,
+        "carrier": 13,
+        "design system": 15.68,
+        "garbage collector": 22.41,
+        "view model": 114.14
        }
       },
       "tick": {
        "n": 8,
-       "p50": 0.93,
-       "p95": 1.95,
-       "max": 2.32
+       "p50": 1.14,
+       "p95": 1.55,
+       "max": 1.63
       },
       "doing": {
        "n": 12,
-       "p50": 21.05,
-       "p95": 24.95,
-       "max": 24.99
+       "p50": 20.28,
+       "p95": 26.85,
+       "max": 27.89
       }
      }
     },
@@ -2302,128 +2302,128 @@
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 81.5,
-        "p95": 86.29,
-        "max": 86.82
+        "p50": 74.08,
+        "p95": 76.4,
+        "max": 76.66
        },
-       "nodes": 924,
-       "heapMB": 4.4,
+       "nodes": 999,
+       "heapMB": 4.8,
        "rows": 11,
        "layers": {
-        "browser": 21.28,
-        "carrier": 16.59,
-        "design system": 29.19,
-        "garbage collector": 4.52,
-        "view model": 22.24
+        "browser": 24.69,
+        "carrier": 14.04,
+        "design system": 35.55,
+        "garbage collector": 3.47,
+        "view model": 22
        }
       },
       "tick": {
        "n": 8,
-       "p50": 0.79,
-       "p95": 1.04,
-       "max": 1.07
+       "p50": 0.55,
+       "p95": 1.37,
+       "max": 1.53
       },
       "doing": {
        "n": 12,
-       "p50": 8.58,
-       "p95": 13.5,
-       "max": 15.06
+       "p50": 8.36,
+       "p95": 11.51,
+       "max": 13.54
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 90.14,
-        "p95": 91.4,
-        "max": 91.54
+        "p50": 92.94,
+        "p95": 94.79,
+        "max": 94.99
        },
-       "nodes": 924,
-       "heapMB": 5.2,
+       "nodes": 999,
+       "heapMB": 7.3,
        "rows": 11,
        "layers": {
-        "browser": 21.45,
-        "carrier": 15.5,
-        "design system": 32.06,
-        "garbage collector": 7.02,
-        "view model": 40.58
+        "browser": 22.66,
+        "carrier": 15.78,
+        "design system": 29.83,
+        "garbage collector": 6.07,
+        "view model": 42.63
        }
       },
       "tick": {
        "n": 8,
-       "p50": 0.72,
-       "p95": 1.14,
-       "max": 1.22
+       "p50": 0.78,
+       "p95": 0.91,
+       "max": 0.96
       },
       "doing": {
        "n": 12,
-       "p50": 11.44,
-       "p95": 15.58,
-       "max": 17.51
+       "p50": 12.5,
+       "p95": 16.41,
+       "max": 19.78
       }
      },
      "16": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 166.77,
-        "p95": 184.99,
-        "max": 187.01
+        "p50": 154.02,
+        "p95": 154.94,
+        "max": 155.04
        },
-       "nodes": 924,
-       "heapMB": 9.5,
+       "nodes": 999,
+       "heapMB": 11.9,
        "rows": 11,
        "layers": {
-        "browser": 22.16,
-        "view model": 119.74,
-        "carrier": 16.78,
-        "design system": 34.73,
-        "garbage collector": 15.22
+        "browser": 21.92,
+        "design system": 31.05,
+        "garbage collector": 15.86,
+        "carrier": 13.8,
+        "view model": 102.44
        }
       },
       "tick": {
        "n": 8,
-       "p50": 0.77,
-       "p95": 1.24,
-       "max": 1.29
+       "p50": 0.81,
+       "p95": 1.35,
+       "max": 1.43
       },
       "doing": {
        "n": 12,
-       "p50": 27.19,
-       "p95": 31.63,
-       "max": 34.56
+       "p50": 27.13,
+       "p95": 40.52,
+       "max": 48.14
       }
      },
      "64": {
       "mount": {
        "ms": {
         "n": 3,
-        "p50": 384.36,
-        "p95": 418.89,
-        "max": 422.73
+        "p50": 400.51,
+        "p95": 409.12,
+        "max": 410.08
        },
-       "nodes": 924,
-       "heapMB": 25.6,
+       "nodes": 999,
+       "heapMB": 40.9,
        "rows": 11,
        "layers": {
-        "browser": 21.73,
-        "carrier": 16.74,
-        "design system": 30.62,
-        "garbage collector": 35.17,
-        "view model": 310.02
+        "browser": 24.5,
+        "carrier": 18.43,
+        "design system": 32.98,
+        "garbage collector": 39.54,
+        "view model": 340.81
        }
       },
       "tick": {
        "n": 8,
-       "p50": 0.6,
-       "p95": 1.31,
-       "max": 1.54
+       "p50": 0.63,
+       "p95": 1.47,
+       "max": 1.81
       },
       "doing": {
        "n": 12,
-       "p50": 107.08,
-       "p95": 127.54,
-       "max": 131.18
+       "p50": 95.47,
+       "p95": 117.88,
+       "max": 123.23
       }
      }
     }
@@ -2434,52 +2434,52 @@
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 942.54,
-        "p95": 993.9,
-        "max": 998.93
+        "p50": 997.45,
+        "p95": 1005.66,
+        "max": 1005.88
        },
-       "nodes": 144136,
-       "heapMB": 25.4,
+       "nodes": 164267,
+       "heapMB": 24.6,
        "rows": 304,
        "layers": {
-        "browser": 163.83,
-        "carrier": 170.48,
-        "design system": 621.49,
-        "garbage collector": 44.67,
-        "view model": 18.63
+        "browser": 205.62,
+        "carrier": 164.95,
+        "design system": 666.68,
+        "garbage collector": 43.38,
+        "view model": 16.56
        }
       },
       "tick": {
        "n": 6,
-       "p50": 0.77,
-       "p95": 9.73,
-       "max": 12.27
+       "p50": 0.91,
+       "p95": 1.94,
+       "max": 2.25
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 3250.01,
-        "p95": 3411.11,
-        "max": 3450.55
+        "p50": 3474.22,
+        "p95": 3521.47,
+        "max": 3522.57
        },
-       "nodes": 641133,
-       "heapMB": 90.4,
+       "nodes": 728760,
+       "heapMB": 84.1,
        "rows": 1216,
        "layers": {
-        "browser": 885.15,
-        "carrier": 542.04,
-        "design system": 2129.32,
-        "garbage collector": 145.4,
-        "view model": 33.16
+        "browser": 955.36,
+        "carrier": 500.33,
+        "design system": 2220.24,
+        "garbage collector": 147.05,
+        "view model": 36.94
        }
       },
       "tick": {
        "n": 6,
-       "p50": 1.34,
-       "p95": 1.55,
-       "max": 1.58
+       "p50": 1.85,
+       "p95": 2.18,
+       "max": 2.2
       }
      }
     },
@@ -2488,52 +2488,52 @@
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 183.05,
-        "p95": 188.8,
-        "max": 189.75
+        "p50": 164.55,
+        "p95": 169.54,
+        "max": 169.72
        },
-       "nodes": 6655,
-       "heapMB": 9.4,
+       "nodes": 6823,
+       "heapMB": 12.7,
        "rows": 346,
        "layers": {
-        "browser": 41.14,
-        "view model": 26.66,
-        "carrier": 91.01,
-        "design system": 47.74,
-        "garbage collector": 17.24
+        "browser": 40.52,
+        "carrier": 79.33,
+        "design system": 48.83,
+        "garbage collector": 11.29,
+        "view model": 31.11
        }
       },
       "tick": {
        "n": 6,
-       "p50": 1.7,
-       "p95": 2.45,
-       "max": 2.64
+       "p50": 1.13,
+       "p95": 1.34,
+       "max": 1.36
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 495.21,
-        "p95": 532.14,
-        "max": 536.68
+        "p50": 432.31,
+        "p95": 443.6,
+        "max": 446.21
        },
-       "nodes": 22999,
-       "heapMB": 39.9,
+       "nodes": 23167,
+       "heapMB": 23.2,
        "rows": 1384,
        "layers": {
-        "browser": 128.94,
-        "garbage collector": 41.23,
-        "view model": 67.24,
-        "carrier": 264.55,
-        "design system": 85.94
+        "browser": 126.57,
+        "carrier": 214.31,
+        "design system": 83.16,
+        "garbage collector": 33.83,
+        "view model": 56.67
        }
       },
       "tick": {
        "n": 6,
-       "p50": 2.32,
-       "p95": 3.33,
-       "max": 3.59
+       "p50": 1.09,
+       "p95": 1.26,
+       "max": 1.29
       }
      }
     },
@@ -2542,52 +2542,52 @@
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 104.22,
-        "p95": 106.17,
-        "max": 106.36
+        "p50": 101.08,
+        "p95": 103.01,
+        "max": 103.31
        },
-       "nodes": 6085,
-       "heapMB": 7.5,
+       "nodes": 6208,
+       "heapMB": 7.1,
        "rows": 20,
        "layers": {
-        "browser": 50.33,
-        "carrier": 32.32,
-        "design system": 39.29,
-        "garbage collector": 7.04,
-        "view model": 16.69
+        "browser": 41.31,
+        "carrier": 28.33,
+        "design system": 34.95,
+        "garbage collector": 5.81,
+        "view model": 13.95
        }
       },
       "tick": {
        "n": 6,
-       "p50": 1.72,
-       "p95": 2.7,
-       "max": 2.85
+       "p50": 1.62,
+       "p95": 2.77,
+       "max": 3.09
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 232.48,
-        "p95": 240.88,
-        "max": 242.27
+        "p50": 210.13,
+        "p95": 214.09,
+        "max": 214.14
        },
-       "nodes": 22345,
-       "heapMB": 14.9,
+       "nodes": 22468,
+       "heapMB": 10,
        "rows": 80,
        "layers": {
-        "browser": 82.29,
-        "design system": 60.71,
-        "garbage collector": 14.3,
-        "carrier": 75.54,
-        "view model": 24.9
+        "browser": 88.28,
+        "carrier": 74.41,
+        "design system": 68.64,
+        "garbage collector": 13.09,
+        "view model": 25.03
        }
       },
       "tick": {
        "n": 6,
-       "p50": 4.21,
-       "p95": 6.11,
-       "max": 6.43
+       "p50": 3.01,
+       "p95": 5.12,
+       "max": 5.36
       }
      }
     },
@@ -2596,52 +2596,52 @@
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 63.06,
-        "p95": 82.5,
-        "max": 84.16
+        "p50": 63.09,
+        "p95": 67.8,
+        "max": 68.65
        },
-       "nodes": 922,
-       "heapMB": 4.7,
+       "nodes": 1021,
+       "heapMB": 5.1,
        "rows": 10,
        "layers": {
-        "browser": 27.12,
-        "garbage collector": 3.81,
-        "view model": 15.36,
-        "carrier": 15.09,
-        "design system": 21.74
+        "browser": 28.8,
+        "design system": 18.84,
+        "garbage collector": 3.56,
+        "carrier": 14.63,
+        "view model": 13.03
        }
       },
       "tick": {
        "n": 6,
-       "p50": 1.32,
-       "p95": 1.58,
-       "max": 1.65
+       "p50": 1.04,
+       "p95": 1.7,
+       "max": 1.86
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 87.45,
-        "p95": 106.99,
-        "max": 111.84
+        "p50": 97.53,
+        "p95": 105.22,
+        "max": 106.6
        },
-       "nodes": 2422,
-       "heapMB": 7.5,
+       "nodes": 2521,
+       "heapMB": 7.8,
        "rows": 40,
        "layers": {
-        "browser": 35.19,
-        "garbage collector": 8.03,
-        "view model": 22.69,
-        "carrier": 23.55,
-        "design system": 27.47
+        "browser": 38.44,
+        "design system": 27.45,
+        "garbage collector": 5.47,
+        "carrier": 18.09,
+        "view model": 21.48
        }
       },
       "tick": {
        "n": 6,
-       "p50": 2.24,
-       "p95": 2.93,
-       "max": 3
+       "p50": 2.11,
+       "p95": 2.95,
+       "max": 3.01
       }
      }
     },
@@ -2650,52 +2650,52 @@
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 108.59,
-        "p95": 127.39,
-        "max": 130.74
+        "p50": 97.84,
+        "p95": 99.54,
+        "max": 99.89
        },
-       "nodes": 2598,
-       "heapMB": 6.9,
+       "nodes": 2673,
+       "heapMB": 5.1,
        "rows": 220,
        "layers": {
-        "browser": 44.47,
-        "view model": 17.35,
-        "carrier": 50.98,
-        "design system": 15.34,
-        "garbage collector": 11.69
+        "browser": 43.25,
+        "garbage collector": 7.01,
+        "carrier": 41.04,
+        "design system": 15.54,
+        "view model": 14.77
        }
       },
       "tick": {
        "n": 6,
-       "p50": 2.23,
-       "p95": 2.71,
-       "max": 2.86
+       "p50": 2.02,
+       "p95": 2.42,
+       "max": 2.48
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 253.54,
-        "p95": 290.07,
-        "max": 290.23
+        "p50": 214,
+        "p95": 254.68,
+        "max": 255.54
        },
-       "nodes": 9825,
-       "heapMB": 17.7,
+       "nodes": 9900,
+       "heapMB": 8.8,
        "rows": 877,
        "layers": {
-        "browser": 116.7,
-        "view model": 32.11,
-        "carrier": 137.04,
-        "design system": 16.57,
-        "garbage collector": 23.96
+        "browser": 97.88,
+        "view model": 27.55,
+        "carrier": 92.2,
+        "design system": 15.5,
+        "garbage collector": 14.75
        }
       },
       "tick": {
        "n": 6,
-       "p50": 4.58,
-       "p95": 5.69,
-       "max": 5.85
+       "p50": 2.97,
+       "p95": 3.39,
+       "max": 3.42
       }
      }
     },
@@ -2704,52 +2704,52 @@
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 131.82,
-        "p95": 137.54,
-        "max": 138.01
+        "p50": 121.09,
+        "p95": 125.64,
+        "max": 125.88
        },
-       "nodes": 3442,
-       "heapMB": 7.9,
+       "nodes": 3517,
+       "heapMB": 5.9,
        "rows": 263,
        "layers": {
-        "browser": 33.25,
-        "design system": 46.94,
-        "garbage collector": 11.37,
-        "carrier": 59.17,
-        "view model": 22.54
+        "browser": 30.92,
+        "view model": 21.43,
+        "design system": 42,
+        "garbage collector": 7.53,
+        "carrier": 45.11
        }
       },
       "tick": {
        "n": 6,
-       "p50": 0.63,
-       "p95": 0.97,
-       "max": 0.97
+       "p50": 0.59,
+       "p95": 1.38,
+       "max": 1.47
       }
      },
      "4": {
       "mount": {
        "ms": {
         "n": 5,
-        "p50": 321,
-        "p95": 352.09,
-        "max": 353.02
+        "p50": 304.74,
+        "p95": 326.88,
+        "max": 330.17
        },
-       "nodes": 11212,
-       "heapMB": 12.2,
+       "nodes": 11287,
+       "heapMB": 9.4,
        "rows": 1040,
        "layers": {
-        "browser": 107.46,
-        "carrier": 162.55,
-        "design system": 83.35,
-        "garbage collector": 27.92,
-        "view model": 43.19
+        "browser": 66.55,
+        "view model": 49.76,
+        "design system": 67.17,
+        "garbage collector": 20.66,
+        "carrier": 127.89
        }
       },
       "tick": {
        "n": 6,
-       "p50": 0.68,
-       "p95": 1.48,
-       "max": 1.7
+       "p50": 0.65,
+       "p95": 1.3,
+       "max": 1.46
       }
      }
     }
@@ -2759,7 +2759,7 @@
    "seed": 20261120,
    "steps": 3000,
    "asked": 3000,
-   "seconds": 156,
+   "seconds": 379,
    "done": {
     "next page": 326,
     "add": 186,
@@ -2788,9 +2788,14 @@
   "races": {
    "checks": [
     {
-     "name": "twelve clicks on a dish with no wait between them put twelve portions on the order",
+     "name": "twelve clicks on a dish with no wait between them are one click: one portion on the order",
      "ok": true,
-     "detail": "{\"line\":\"12\",\"tile\":\"Arancini z orzechami\\n×12\\n9,00 zł · dostępne: 5\"}"
+     "detail": "{\"line\":\"1\",\"tile\":\"Arancini z orzechami\\n×1\\n9,00 zł · dostępne: 16\"}"
+    },
+    {
+     "name": "three dishes clicked with no wait between them are each a portion on the order",
+     "ok": true,
+     "detail": "[\"2\",\"1\",\"1\"]"
     },
     {
      "name": "three digits typed while 4 seconds pass stay as typed, the caret after them",
@@ -2803,9 +2808,9 @@
      "detail": "\"123\""
     },
     {
-     "name": "a dish clicked while the order was on its way went with it or stayed in stock, never both or neither",
+     "name": "a dish and a table clicked while the order was on its way are overwritten by its answer: the order goes as it was sent, the dish stays in stock, the table it was sent from is served",
      "ok": true,
-     "detail": "{\"served\":\"Stolik 7 · wolny\",\"sent\":\"Stolik 5 · zamówienie #253 w kuchni, złożone 0 min temu\",\"lines\":[\"12 × Arancini z orzechami\",\"1 × Arancini\"],\"left\":\"14\"}"
+     "detail": "{\"from\":\"5\",\"served\":\"Stolik 5 · zamówienie #253 w kuchni, złożone 0 min temu\",\"lines\":[\"2 × Arancini z orzechami\",\"1 × Affogato z pomidorami\",\"1 × Affogato z gorgonzolą\"],\"left\":\"15\"}"
     },
     {
      "name": "the last page losing its only row falls back to the page before",
@@ -2822,2463 +2827,1713 @@
   },
   "soak": {
    "seconds": 240,
-   "actions": 10047,
+   "actions": 6900,
    "samples": [
     {
-     "t": 0.529,
-     "heapMB": 6.376552581787109,
-     "nodes": 7957,
-     "listeners": 873
+     "t": 1.135,
+     "heapMB": 5.993350982666016,
+     "nodes": 8843,
+     "listeners": 887
     },
     {
-     "t": 1.128,
-     "heapMB": 7.575004577636719,
-     "nodes": 11957,
-     "listeners": 1582
+     "t": 2.603,
+     "heapMB": 6.910495758056641,
+     "nodes": 13062,
+     "listeners": 1595
     },
     {
-     "t": 1.661,
-     "heapMB": 7.745746612548828,
-     "nodes": 12384,
-     "listeners": 1341
-    },
-    {
-     "t": 2.247,
-     "heapMB": 8.358253479003906,
-     "nodes": 16184,
-     "listeners": 2233
-    },
-    {
-     "t": 2.827,
-     "heapMB": 7.893039703369141,
-     "nodes": 12193,
-     "listeners": 1248
-    },
-    {
-     "t": 3.387,
-     "heapMB": 7.842674255371094,
-     "nodes": 11976,
-     "listeners": 1582
-    },
-    {
-     "t": 3.845,
-     "heapMB": 7.866962432861328,
-     "nodes": 12024,
-     "listeners": 1593
-    },
-    {
-     "t": 4.358,
-     "heapMB": 8.023674011230469,
-     "nodes": 13004,
-     "listeners": 1891
-    },
-    {
-     "t": 4.883,
-     "heapMB": 7.939971923828125,
-     "nodes": 12031,
-     "listeners": 1294
-    },
-    {
-     "t": 5.415,
-     "heapMB": 8.06875991821289,
-     "nodes": 12437,
-     "listeners": 1342
-    },
-    {
-     "t": 5.979,
-     "heapMB": 8.025001525878906,
-     "nodes": 12191,
-     "listeners": 1616
-    },
-    {
-     "t": 6.577,
-     "heapMB": 8.164093017578125,
-     "nodes": 12547,
-     "listeners": 1623
-    },
-    {
-     "t": 7.132,
-     "heapMB": 8.148818969726562,
-     "nodes": 12462,
-     "listeners": 1452
-    },
-    {
-     "t": 7.715,
-     "heapMB": 8.092948913574219,
-     "nodes": 11988,
-     "listeners": 1313
-    },
-    {
-     "t": 8.229,
-     "heapMB": 8.135047912597656,
-     "nodes": 12052,
-     "listeners": 1374
-    },
-    {
-     "t": 8.847,
-     "heapMB": 8.590248107910156,
-     "nodes": 15013,
-     "listeners": 2120
-    },
-    {
-     "t": 9.386,
-     "heapMB": 8.212722778320312,
-     "nodes": 12275,
-     "listeners": 1488
-    },
-    {
-     "t": 9.992,
-     "heapMB": 8.755767822265625,
-     "nodes": 15982,
-     "listeners": 2226
-    },
-    {
-     "t": 10.613,
-     "heapMB": 8.511512756347656,
-     "nodes": 14129,
-     "listeners": 2030
-    },
-    {
-     "t": 11.144,
-     "heapMB": 8.256820678710938,
-     "nodes": 12272,
-     "listeners": 1615
-    },
-    {
-     "t": 11.644,
-     "heapMB": 8.54355239868164,
-     "nodes": 13612,
-     "listeners": 1768
-    },
-    {
-     "t": 12.119,
-     "heapMB": 8.26431655883789,
-     "nodes": 12322,
-     "listeners": 1636
-    },
-    {
-     "t": 12.64,
-     "heapMB": 8.276874542236328,
-     "nodes": 12323,
-     "listeners": 1636
-    },
-    {
-     "t": 13.228,
-     "heapMB": 8.273483276367188,
-     "nodes": 12482,
-     "listeners": 1649
-    },
-    {
-     "t": 13.691,
-     "heapMB": 8.214229583740234,
-     "nodes": 11932,
-     "listeners": 1210
-    },
-    {
-     "t": 14.213,
-     "heapMB": 8.384746551513672,
-     "nodes": 12423,
-     "listeners": 1402
-    },
-    {
-     "t": 14.732,
-     "heapMB": 8.380706787109375,
-     "nodes": 12353,
-     "listeners": 1480
-    },
-    {
-     "t": 15.293,
-     "heapMB": 8.431106567382812,
-     "nodes": 12663,
-     "listeners": 1287
-    },
-    {
-     "t": 15.914,
-     "heapMB": 8.356197357177734,
-     "nodes": 12128,
-     "listeners": 1794
-    },
-    {
-     "t": 16.6,
-     "heapMB": 8.614887237548828,
-     "nodes": 13280,
-     "listeners": 1578
-    },
-    {
-     "t": 17.146,
-     "heapMB": 8.613784790039062,
-     "nodes": 13259,
-     "listeners": 1916
-    },
-    {
-     "t": 17.727,
-     "heapMB": 8.720577239990234,
-     "nodes": 13950,
-     "listeners": 1422
-    },
-    {
-     "t": 18.242,
-     "heapMB": 8.46371078491211,
-     "nodes": 12098,
-     "listeners": 1226
-    },
-    {
-     "t": 18.811,
-     "heapMB": 8.789871215820312,
-     "nodes": 13891,
-     "listeners": 1421
-    },
-    {
-     "t": 19.333,
-     "heapMB": 8.648845672607422,
-     "nodes": 12846,
-     "listeners": 1878
-    },
-    {
-     "t": 19.897,
-     "heapMB": 8.73647689819336,
-     "nodes": 13198,
-     "listeners": 1487
-    },
-    {
-     "t": 20.407,
-     "heapMB": 8.556365966796875,
-     "nodes": 12400,
-     "listeners": 1640
-    },
-    {
-     "t": 20.994,
-     "heapMB": 8.780704498291016,
-     "nodes": 13266,
-     "listeners": 1359
-    },
-    {
-     "t": 21.544,
-     "heapMB": 8.986930847167969,
-     "nodes": 14333,
-     "listeners": 1830
-    },
-    {
-     "t": 22.091,
-     "heapMB": 8.649234771728516,
-     "nodes": 12947,
-     "listeners": 1343
-    },
-    {
-     "t": 22.594,
-     "heapMB": 8.606708526611328,
-     "nodes": 12409,
-     "listeners": 1641
-    },
-    {
-     "t": 23.145,
-     "heapMB": 9.090229034423828,
-     "nodes": 14672,
-     "listeners": 1866
-    },
-    {
-     "t": 23.693,
-     "heapMB": 8.73074722290039,
-     "nodes": 12730,
-     "listeners": 1309
-    },
-    {
-     "t": 24.277,
-     "heapMB": 8.73879623413086,
-     "nodes": 12834,
-     "listeners": 1321
-    },
-    {
-     "t": 24.838,
-     "heapMB": 8.771297454833984,
-     "nodes": 12962,
-     "listeners": 1901
-    },
-    {
-     "t": 25.375,
-     "heapMB": 8.783153533935547,
-     "nodes": 12833,
-     "listeners": 1321
-    },
-    {
-     "t": 25.958,
-     "heapMB": 8.622184753417969,
-     "nodes": 12364,
-     "listeners": 1341
-    },
-    {
-     "t": 26.521,
-     "heapMB": 8.765029907226562,
-     "nodes": 13343,
-     "listeners": 1739
-    },
-    {
-     "t": 27.065,
-     "heapMB": 8.880901336669922,
-     "nodes": 13465,
-     "listeners": 1369
-    },
-    {
-     "t": 27.593,
-     "heapMB": 8.571102142333984,
-     "nodes": 12087,
-     "listeners": 1226
-    },
-    {
-     "t": 28.142,
-     "heapMB": 8.656494140625,
-     "nodes": 12390,
-     "listeners": 1262
-    },
-    {
-     "t": 28.759,
-     "heapMB": 8.79012680053711,
-     "nodes": 13310,
-     "listeners": 1360
-    },
-    {
-     "t": 29.404,
-     "heapMB": 9.130340576171875,
-     "nodes": 15382,
-     "listeners": 2148
-    },
-    {
-     "t": 29.993,
-     "heapMB": 8.920913696289062,
-     "nodes": 14035,
-     "listeners": 1434
-    },
-    {
-     "t": 30.612,
-     "heapMB": 8.972686767578125,
-     "nodes": 13659,
-     "listeners": 1533
-    },
-    {
-     "t": 31.225,
-     "heapMB": 8.86355972290039,
-     "nodes": 12935,
-     "listeners": 1333
-    },
-    {
-     "t": 31.774,
-     "heapMB": 8.632030487060547,
-     "nodes": 12254,
-     "listeners": 1817
-    },
-    {
-     "t": 32.449,
-     "heapMB": 8.851455688476562,
-     "nodes": 13692,
-     "listeners": 1965
-    },
-    {
-     "t": 32.96,
-     "heapMB": 8.67648696899414,
-     "nodes": 12299,
-     "listeners": 1639
-    },
-    {
-     "t": 33.476,
-     "heapMB": 9.05624008178711,
-     "nodes": 14124,
-     "listeners": 1809
-    },
-    {
-     "t": 34.012,
-     "heapMB": 8.81207275390625,
-     "nodes": 12722,
-     "listeners": 1866
-    },
-    {
-     "t": 34.813,
-     "heapMB": 9.092586517333984,
-     "nodes": 14469,
-     "listeners": 1562
-    },
-    {
-     "t": 35.498,
-     "heapMB": 9.006378173828125,
-     "nodes": 14104,
-     "listeners": 1632
-    },
-    {
-     "t": 36.013,
-     "heapMB": 8.854557037353516,
-     "nodes": 12711,
-     "listeners": 1319
-    },
-    {
-     "t": 36.659,
-     "heapMB": 9.008010864257812,
-     "nodes": 13956,
-     "listeners": 1682
-    },
-    {
-     "t": 37.274,
-     "heapMB": 8.992813110351562,
-     "nodes": 13904,
-     "listeners": 1989
-    },
-    {
-     "t": 37.861,
-     "heapMB": 9.17050552368164,
-     "nodes": 14071,
-     "listeners": 1455
-    },
-    {
-     "t": 38.397,
-     "heapMB": 8.882915496826172,
-     "nodes": 12752,
-     "listeners": 1379
-    },
-    {
-     "t": 38.947,
-     "heapMB": 9.04238510131836,
-     "nodes": 13537,
-     "listeners": 1456
-    },
-    {
-     "t": 39.477,
-     "heapMB": 8.98892593383789,
-     "nodes": 13351,
-     "listeners": 1932
-    },
-    {
-     "t": 39.992,
-     "heapMB": 8.917194366455078,
-     "nodes": 12858,
-     "listeners": 1391
-    },
-    {
-     "t": 40.617,
-     "heapMB": 9.122249603271484,
-     "nodes": 13879,
-     "listeners": 1920
-    },
-    {
-     "t": 41.182,
-     "heapMB": 8.818305969238281,
-     "nodes": 12410,
-     "listeners": 1263
-    },
-    {
-     "t": 41.708,
-     "heapMB": 8.819896697998047,
-     "nodes": 12386,
-     "listeners": 1263
-    },
-    {
-     "t": 42.346,
-     "heapMB": 9.015144348144531,
-     "nodes": 14329,
-     "listeners": 1859
-    },
-    {
-     "t": 42.86,
-     "heapMB": 8.893199920654297,
-     "nodes": 12825,
-     "listeners": 1311
-    },
-    {
-     "t": 43.452,
-     "heapMB": 8.89113998413086,
-     "nodes": 12785,
-     "listeners": 1589
-    },
-    {
-     "t": 43.979,
-     "heapMB": 8.936511993408203,
-     "nodes": 13037,
-     "listeners": 1903
-    },
-    {
-     "t": 44.676,
-     "heapMB": 9.255477905273438,
-     "nodes": 15081,
-     "listeners": 1864
-    },
-    {
-     "t": 45.245,
-     "heapMB": 8.888916015625,
-     "nodes": 12732,
-     "listeners": 1867
-    },
-    {
-     "t": 45.947,
-     "heapMB": 9.568225860595703,
-     "nodes": 17350,
-     "listeners": 2357
-    },
-    {
-     "t": 46.628,
-     "heapMB": 9.232627868652344,
-     "nodes": 14937,
-     "listeners": 1672
-    },
-    {
-     "t": 47.143,
-     "heapMB": 8.884563446044922,
-     "nodes": 12692,
-     "listeners": 1687
-    },
-    {
-     "t": 47.643,
-     "heapMB": 8.892902374267578,
-     "nodes": 12691,
-     "listeners": 1687
-    },
-    {
-     "t": 48.133,
-     "heapMB": 8.992137908935547,
-     "nodes": 13028,
-     "listeners": 1704
-    },
-    {
-     "t": 48.685,
-     "heapMB": 8.906841278076172,
-     "nodes": 12712,
-     "listeners": 1518
-    },
-    {
-     "t": 49.248,
-     "heapMB": 8.890132904052734,
-     "nodes": 12704,
-     "listeners": 1856
-    },
-    {
-     "t": 49.792,
-     "heapMB": 9.05404281616211,
-     "nodes": 13589,
-     "listeners": 1784
-    },
-    {
-     "t": 50.308,
-     "heapMB": 9.000431060791016,
-     "nodes": 12877,
-     "listeners": 1312
-    },
-    {
-     "t": 50.88,
-     "heapMB": 9.027179718017578,
-     "nodes": 12981,
-     "listeners": 1344
-    },
-    {
-     "t": 51.381,
-     "heapMB": 9.027519226074219,
-     "nodes": 12983,
-     "listeners": 1344
-    },
-    {
-     "t": 51.943,
-     "heapMB": 8.983711242675781,
-     "nodes": 12779,
-     "listeners": 1300
-    },
-    {
-     "t": 52.579,
-     "heapMB": 9.04330062866211,
-     "nodes": 13113,
-     "listeners": 1904
-    },
-    {
-     "t": 53.14,
-     "heapMB": 8.994926452636719,
-     "nodes": 13096,
-     "listeners": 1585
-    },
-    {
-     "t": 53.695,
-     "heapMB": 9.11019515991211,
-     "nodes": 13567,
-     "listeners": 1953
-    },
-    {
-     "t": 54.289,
-     "heapMB": 9.094379425048828,
-     "nodes": 13220,
-     "listeners": 1916
-    },
-    {
-     "t": 54.974,
-     "heapMB": 9.06002426147461,
-     "nodes": 13497,
-     "listeners": 1374
-    },
-    {
-     "t": 55.477,
-     "heapMB": 9.05001449584961,
-     "nodes": 13061,
-     "listeners": 1734
-    },
-    {
-     "t": 56.01,
-     "heapMB": 8.928756713867188,
-     "nodes": 12626,
-     "listeners": 1536
-    },
-    {
-     "t": 56.636,
-     "heapMB": 9.554710388183594,
-     "nodes": 16873,
-     "listeners": 2297
-    },
-    {
-     "t": 57.245,
-     "heapMB": 9.421977996826172,
-     "nodes": 15942,
-     "listeners": 2199
-    },
-    {
-     "t": 57.882,
-     "heapMB": 9.398216247558594,
-     "nodes": 15679,
-     "listeners": 2174
-    },
-    {
-     "t": 58.431,
-     "heapMB": 9.02459716796875,
-     "nodes": 12946,
-     "listeners": 1632
-    },
-    {
-     "t": 58.984,
-     "heapMB": 9.027481079101562,
-     "nodes": 12919,
-     "listeners": 1392
-    },
-    {
-     "t": 59.613,
-     "heapMB": 9.13766098022461,
-     "nodes": 13381,
-     "listeners": 1830
-    },
-    {
-     "t": 60.268,
-     "heapMB": 9.195724487304688,
-     "nodes": 13528,
-     "listeners": 1464
-    },
-    {
-     "t": 60.911,
-     "heapMB": 9.695003509521484,
-     "nodes": 16947,
-     "listeners": 2318
-    },
-    {
-     "t": 61.408,
-     "heapMB": 9.155258178710938,
-     "nodes": 13209,
-     "listeners": 1358
-    },
-    {
-     "t": 61.913,
-     "heapMB": 9.017345428466797,
-     "nodes": 12826,
-     "listeners": 1878
-    },
-    {
-     "t": 62.464,
-     "heapMB": 8.989578247070312,
-     "nodes": 12672,
+     "t": 3.753,
+     "heapMB": 6.996273040771484,
+     "nodes": 13104,
      "listeners": 1606
     },
     {
-     "t": 63.023,
-     "heapMB": 9.062030792236328,
-     "nodes": 12811,
-     "listeners": 1310
+     "t": 4.355,
+     "heapMB": 7.623260498046875,
+     "nodes": 17375,
+     "listeners": 2206
     },
     {
-     "t": 63.609,
-     "heapMB": 9.107940673828125,
-     "nodes": 13106,
-     "listeners": 1724
+     "t": 5.236,
+     "heapMB": 7.231952667236328,
+     "nodes": 13370,
+     "listeners": 1615
     },
     {
-     "t": 64.162,
-     "heapMB": 9.56100082397461,
-     "nodes": 16368,
-     "listeners": 1998
+     "t": 6.043,
+     "heapMB": 7.232513427734375,
+     "nodes": 13105,
+     "listeners": 1606
     },
     {
-     "t": 64.825,
-     "heapMB": 9.028610229492188,
-     "nodes": 12774,
-     "listeners": 1618
+     "t": 7.667,
+     "heapMB": 7.260467529296875,
+     "nodes": 13154,
+     "listeners": 1617
     },
     {
-     "t": 65.4,
-     "heapMB": 9.393718719482422,
-     "nodes": 14645,
-     "listeners": 1585
+     "t": 8.685,
+     "heapMB": 7.281040191650391,
+     "nodes": 13165,
+     "listeners": 1617
     },
     {
-     "t": 65.96,
-     "heapMB": 9.115032196044922,
-     "nodes": 13013,
-     "listeners": 1712
+     "t": 9.972,
+     "heapMB": 7.310573577880859,
+     "nodes": 13114,
+     "listeners": 1307
     },
     {
-     "t": 66.442,
-     "heapMB": 9.088611602783203,
-     "nodes": 12819,
-     "listeners": 1310
+     "t": 11.303,
+     "heapMB": 7.316658020019531,
+     "nodes": 13117,
+     "listeners": 1307
     },
     {
-     "t": 66.962,
-     "heapMB": 9.085479736328125,
-     "nodes": 12946,
-     "listeners": 1890
+     "t": 11.837,
+     "heapMB": 7.3377838134765625,
+     "nodes": 13104,
+     "listeners": 1367
     },
     {
-     "t": 67.56,
-     "heapMB": 9.279205322265625,
-     "nodes": 14334,
-     "listeners": 2037
+     "t": 12.482,
+     "heapMB": 7.434608459472656,
+     "nodes": 13486,
+     "listeners": 1633
     },
     {
-     "t": 68.092,
-     "heapMB": 9.101573944091797,
-     "nodes": 12923,
-     "listeners": 1322
-    },
-    {
-     "t": 68.663,
-     "heapMB": 9.287124633789062,
-     "nodes": 13805,
-     "listeners": 1559
-    },
-    {
-     "t": 69.204,
-     "heapMB": 9.314083099365234,
-     "nodes": 13905,
-     "listeners": 1999
-    },
-    {
-     "t": 69.861,
-     "heapMB": 9.32861328125,
-     "nodes": 14023,
-     "listeners": 2011
-    },
-    {
-     "t": 70.473,
-     "heapMB": 9.47347640991211,
-     "nodes": 14818,
-     "listeners": 1529
-    },
-    {
-     "t": 71.073,
-     "heapMB": 9.10782241821289,
-     "nodes": 12918,
-     "listeners": 1322
-    },
-    {
-     "t": 71.698,
-     "heapMB": 9.17153549194336,
-     "nodes": 13203,
-     "listeners": 1756
-    },
-    {
-     "t": 72.192,
-     "heapMB": 9.07253646850586,
-     "nodes": 12948,
-     "listeners": 1708
-    },
-    {
-     "t": 72.73,
-     "heapMB": 9.170551300048828,
-     "nodes": 13492,
-     "listeners": 1951
-    },
-    {
-     "t": 73.257,
-     "heapMB": 9.20553970336914,
-     "nodes": 13351,
-     "listeners": 1378
-    },
-    {
-     "t": 73.876,
-     "heapMB": 9.129463195800781,
-     "nodes": 13692,
-     "listeners": 1972
-    },
-    {
-     "t": 74.496,
-     "heapMB": 9.504562377929688,
-     "nodes": 15417,
-     "listeners": 2176
-    },
-    {
-     "t": 75.197,
-     "heapMB": 9.302574157714844,
-     "nodes": 13785,
-     "listeners": 1994
-    },
-    {
-     "t": 75.89,
-     "heapMB": 9.313285827636719,
-     "nodes": 13717,
+     "t": 13.354,
+     "heapMB": 7.417049407958984,
+     "nodes": 13166,
      "listeners": 1418
     },
     {
-     "t": 76.473,
-     "heapMB": 9.313972473144531,
-     "nodes": 13910,
-     "listeners": 1559
+     "t": 14.488,
+     "heapMB": 7.456958770751953,
+     "nodes": 13160,
+     "listeners": 1328
     },
     {
-     "t": 77.063,
-     "heapMB": 9.550952911376953,
-     "nodes": 15970,
-     "listeners": 2210
+     "t": 15.133,
+     "heapMB": 7.484142303466797,
+     "nodes": 13175,
+     "listeners": 1388
     },
     {
-     "t": 77.659,
-     "heapMB": 9.219905853271484,
-     "nodes": 13436,
-     "listeners": 1782
+     "t": 15.803,
+     "heapMB": 7.953067779541016,
+     "nodes": 16531,
+     "listeners": 2140
     },
     {
-     "t": 78.287,
-     "heapMB": 8.858222961425781,
-     "nodes": 12699,
-     "listeners": 1653
-    },
-    {
-     "t": 78.791,
-     "heapMB": 9.20577621459961,
-     "nodes": 14291,
-     "listeners": 1847
-    },
-    {
-     "t": 79.31,
-     "heapMB": 9.088874816894531,
-     "nodes": 13303,
-     "listeners": 1385
-    },
-    {
-     "t": 79.935,
-     "heapMB": 8.813362121582031,
-     "nodes": 12480,
-     "listeners": 1667
-    },
-    {
-     "t": 80.391,
-     "heapMB": 8.83083724975586,
-     "nodes": 12472,
-     "listeners": 1667
-    },
-    {
-     "t": 80.985,
-     "heapMB": 9.36260986328125,
-     "nodes": 15440,
-     "listeners": 2152
-    },
-    {
-     "t": 81.494,
-     "heapMB": 8.882888793945312,
-     "nodes": 12642,
-     "listeners": 1701
-    },
-    {
-     "t": 82.18,
-     "heapMB": 9.040977478027344,
-     "nodes": 13575,
-     "listeners": 1421
-    },
-    {
-     "t": 82.793,
-     "heapMB": 9.194206237792969,
-     "nodes": 13191,
-     "listeners": 1736
-    },
-    {
-     "t": 83.311,
-     "heapMB": 9.20962142944336,
-     "nodes": 13247,
-     "listeners": 1926
-    },
-    {
-     "t": 83.946,
-     "heapMB": 9.025260925292969,
-     "nodes": 12562,
-     "listeners": 1564
-    },
-    {
-     "t": 84.518,
-     "heapMB": 9.176513671875,
-     "nodes": 13103,
-     "listeners": 1724
-    },
-    {
-     "t": 85.126,
-     "heapMB": 9.552413940429688,
-     "nodes": 14846,
-     "listeners": 1918
-    },
-    {
-     "t": 85.775,
-     "heapMB": 9.700355529785156,
-     "nodes": 16072,
-     "listeners": 2231
-    },
-    {
-     "t": 86.373,
-     "heapMB": 9.186389923095703,
-     "nodes": 13014,
-     "listeners": 1334
-    },
-    {
-     "t": 86.927,
-     "heapMB": 9.28384017944336,
-     "nodes": 13322,
-     "listeners": 1370
-    },
-    {
-     "t": 87.475,
-     "heapMB": 9.639469146728516,
-     "nodes": 15044,
-     "listeners": 1946
-    },
-    {
-     "t": 88.27,
-     "heapMB": 9.32895278930664,
-     "nodes": 13808,
-     "listeners": 1879
-    },
-    {
-     "t": 88.807,
-     "heapMB": 9.669570922851562,
-     "nodes": 16132,
-     "listeners": 2064
-    },
-    {
-     "t": 89.258,
-     "heapMB": 9.266300201416016,
-     "nodes": 13348,
-     "listeners": 1770
-    },
-    {
-     "t": 89.797,
-     "heapMB": 9.346538543701172,
-     "nodes": 13582,
-     "listeners": 1416
-    },
-    {
-     "t": 90.442,
-     "heapMB": 9.420124053955078,
-     "nodes": 13881,
-     "listeners": 1830
-    },
-    {
-     "t": 91.055,
-     "heapMB": 9.16884994506836,
-     "nodes": 13373,
-     "listeners": 1387
-    },
-    {
-     "t": 91.599,
-     "heapMB": 9.361141204833984,
-     "nodes": 14862,
-     "listeners": 1944
-    },
-    {
-     "t": 92.145,
-     "heapMB": 9.252857208251953,
-     "nodes": 13803,
-     "listeners": 2073
-    },
-    {
-     "t": 92.72,
-     "heapMB": 9.411121368408203,
-     "nodes": 13908,
-     "listeners": 2040
-    },
-    {
-     "t": 93.283,
-     "heapMB": 9.27142333984375,
-     "nodes": 13375,
-     "listeners": 1830
-    },
-    {
-     "t": 93.926,
-     "heapMB": 9.258766174316406,
-     "nodes": 13371,
-     "listeners": 1800
-    },
-    {
-     "t": 94.612,
-     "heapMB": 9.793926239013672,
-     "nodes": 16517,
-     "listeners": 2280
-    },
-    {
-     "t": 95.366,
-     "heapMB": 9.521465301513672,
-     "nodes": 15052,
-     "listeners": 2012
-    },
-    {
-     "t": 95.975,
-     "heapMB": 9.245197296142578,
-     "nodes": 13193,
-     "listeners": 1736
-    },
-    {
-     "t": 96.519,
-     "heapMB": 9.602108001708984,
-     "nodes": 15522,
-     "listeners": 2161
-    },
-    {
-     "t": 97.14,
-     "heapMB": 9.262886047363281,
-     "nodes": 13157,
-     "listeners": 1348
-    },
-    {
-     "t": 97.725,
-     "heapMB": 9.239219665527344,
-     "nodes": 13152,
-     "listeners": 1746
-    },
-    {
-     "t": 98.294,
-     "heapMB": 9.157543182373047,
-     "nodes": 12896,
-     "listeners": 1880
-    },
-    {
-     "t": 98.823,
-     "heapMB": 9.298942565917969,
-     "nodes": 13788,
-     "listeners": 1808
-    },
-    {
-     "t": 99.374,
-     "heapMB": 9.406780242919922,
-     "nodes": 13684,
-     "listeners": 1408
-    },
-    {
-     "t": 99.989,
-     "heapMB": 9.82076644897461,
-     "nodes": 16825,
-     "listeners": 2257
-    },
-    {
-     "t": 100.556,
-     "heapMB": 9.296161651611328,
-     "nodes": 13272,
-     "listeners": 1360
-    },
-    {
-     "t": 101.09,
-     "heapMB": 9.180488586425781,
-     "nodes": 12866,
-     "listeners": 1312
-    },
-    {
-     "t": 101.726,
-     "heapMB": 9.526817321777344,
-     "nodes": 15315,
-     "listeners": 2137
-    },
-    {
-     "t": 102.423,
-     "heapMB": 9.404182434082031,
-     "nodes": 13683,
-     "listeners": 1806
-    },
-    {
-     "t": 102.971,
-     "heapMB": 9.94418716430664,
-     "nodes": 16651,
-     "listeners": 2277
-    },
-    {
-     "t": 103.575,
-     "heapMB": 9.471694946289062,
-     "nodes": 13797,
-     "listeners": 1808
-    },
-    {
-     "t": 104.106,
-     "heapMB": 9.682640075683594,
-     "nodes": 15235,
-     "listeners": 2145
-    },
-    {
-     "t": 104.681,
-     "heapMB": 9.694564819335938,
-     "nodes": 14948,
-     "listeners": 1561
-    },
-    {
-     "t": 105.338,
-     "heapMB": 9.707744598388672,
-     "nodes": 15298,
-     "listeners": 1659
-    },
-    {
-     "t": 105.946,
-     "heapMB": 9.331809997558594,
-     "nodes": 13285,
-     "listeners": 1500
-    },
-    {
-     "t": 106.561,
-     "heapMB": 9.691822052001953,
-     "nodes": 16167,
-     "listeners": 2234
-    },
-    {
-     "t": 107.243,
-     "heapMB": 9.48019790649414,
-     "nodes": 13987,
-     "listeners": 1444
-    },
-    {
-     "t": 107.872,
-     "heapMB": 9.802486419677734,
-     "nodes": 16199,
-     "listeners": 1697
-    },
-    {
-     "t": 108.465,
-     "heapMB": 9.263858795166016,
-     "nodes": 13259,
-     "listeners": 1788
-    },
-    {
-     "t": 109.013,
-     "heapMB": 9.315868377685547,
-     "nodes": 13278,
-     "listeners": 1380
-    },
-    {
-     "t": 109.592,
-     "heapMB": 9.416389465332031,
-     "nodes": 14002,
-     "listeners": 1808
-    },
-    {
-     "t": 110.157,
-     "heapMB": 9.321002960205078,
-     "nodes": 13556,
-     "listeners": 1823
-    },
-    {
-     "t": 110.78,
-     "heapMB": 9.783958435058594,
-     "nodes": 16188,
-     "listeners": 1676
-    },
-    {
-     "t": 111.391,
-     "heapMB": 9.275619506835938,
-     "nodes": 13317,
-     "listeners": 1361
-    },
-    {
-     "t": 111.96,
-     "heapMB": 9.444442749023438,
-     "nodes": 13771,
-     "listeners": 1998
-    },
-    {
-     "t": 112.526,
-     "heapMB": 9.531173706054688,
-     "nodes": 14010,
-     "listeners": 2012
-    },
-    {
-     "t": 113.187,
-     "heapMB": 9.35770034790039,
-     "nodes": 13515,
-     "listeners": 1952
-    },
-    {
-     "t": 113.86,
-     "heapMB": 9.615371704101562,
-     "nodes": 14308,
-     "listeners": 2118
-    },
-    {
-     "t": 114.472,
-     "heapMB": 9.545516967773438,
-     "nodes": 13983,
-     "listeners": 1464
-    },
-    {
-     "t": 114.956,
-     "heapMB": 9.566211700439453,
-     "nodes": 14037,
-     "listeners": 1453
-    },
-    {
-     "t": 115.557,
-     "heapMB": 9.601448059082031,
-     "nodes": 14204,
-     "listeners": 1856
-    },
-    {
-     "t": 116.195,
-     "heapMB": 9.356208801269531,
-     "nodes": 13432,
-     "listeners": 1950
-    },
-    {
-     "t": 116.793,
-     "heapMB": 9.836002349853516,
-     "nodes": 16130,
-     "listeners": 1675
-    },
-    {
-     "t": 117.379,
-     "heapMB": 9.4383544921875,
-     "nodes": 14160,
-     "listeners": 2024
-    },
-    {
-     "t": 118.108,
-     "heapMB": 9.443229675292969,
-     "nodes": 14125,
-     "listeners": 1834
-    },
-    {
-     "t": 118.639,
-     "heapMB": 9.514900207519531,
-     "nodes": 13823,
-     "listeners": 1430
-    },
-    {
-     "t": 119.157,
-     "heapMB": 9.54708480834961,
-     "nodes": 13981,
-     "listeners": 1464
-    },
-    {
-     "t": 119.844,
-     "heapMB": 10.083580017089844,
-     "nodes": 17815,
-     "listeners": 2416
-    },
-    {
-     "t": 120.465,
-     "heapMB": 9.7220458984375,
-     "nodes": 15383,
-     "listeners": 2229
-    },
-    {
-     "t": 121.107,
-     "heapMB": 9.678474426269531,
-     "nodes": 14481,
-     "listeners": 1902
-    },
-    {
-     "t": 121.623,
-     "heapMB": 9.588481903076172,
-     "nodes": 14203,
-     "listeners": 2166
-    },
-    {
-     "t": 122.244,
-     "heapMB": 9.683292388916016,
-     "nodes": 15190,
-     "listeners": 2135
-    },
-    {
-     "t": 122.79,
-     "heapMB": 9.47286605834961,
-     "nodes": 13771,
-     "listeners": 1818
-    },
-    {
-     "t": 123.392,
-     "heapMB": 9.612640380859375,
-     "nodes": 14708,
-     "listeners": 1916
-    },
-    {
-     "t": 123.857,
-     "heapMB": 9.486526489257812,
-     "nodes": 13771,
-     "listeners": 1818
-    },
-    {
-     "t": 124.453,
-     "heapMB": 9.684497833251953,
-     "nodes": 14540,
-     "listeners": 2072
-    },
-    {
-     "t": 125.041,
-     "heapMB": 10.063175201416016,
-     "nodes": 17206,
-     "listeners": 2354
-    },
-    {
-     "t": 125.777,
-     "heapMB": 9.715526580810547,
-     "nodes": 14538,
-     "listeners": 1584
-    },
-    {
-     "t": 126.464,
-     "heapMB": 9.858551025390625,
-     "nodes": 15821,
-     "listeners": 2397
-    },
-    {
-     "t": 127.006,
-     "heapMB": 9.67281723022461,
-     "nodes": 14390,
-     "listeners": 1890
-    },
-    {
-     "t": 127.506,
-     "heapMB": 9.324378967285156,
-     "nodes": 13165,
-     "listeners": 1746
-    },
-    {
-     "t": 128.107,
-     "heapMB": 9.450305938720703,
-     "nodes": 13680,
-     "listeners": 1806
-    },
-    {
-     "t": 128.77,
-     "heapMB": 9.654998779296875,
-     "nodes": 14301,
-     "listeners": 1480
-    },
-    {
-     "t": 129.407,
-     "heapMB": 9.619285583496094,
-     "nodes": 14207,
-     "listeners": 1468
-    },
-    {
-     "t": 130.026,
-     "heapMB": 9.253185272216797,
-     "nodes": 13384,
-     "listeners": 1407
-    },
-    {
-     "t": 130.72,
-     "heapMB": 9.623897552490234,
-     "nodes": 14324,
-     "listeners": 2148
-    },
-    {
-     "t": 131.374,
-     "heapMB": 9.631702423095703,
-     "nodes": 14589,
-     "listeners": 2073
-    },
-    {
-     "t": 132.005,
-     "heapMB": 9.505008697509766,
-     "nodes": 13835,
-     "listeners": 1428
-    },
-    {
-     "t": 132.638,
-     "heapMB": 9.542648315429688,
-     "nodes": 13940,
-     "listeners": 1440
-    },
-    {
-     "t": 133.289,
-     "heapMB": 9.33935546875,
-     "nodes": 13457,
-     "listeners": 1948
-    },
-    {
-     "t": 133.927,
-     "heapMB": 9.611339569091797,
-     "nodes": 14375,
-     "listeners": 2246
-    },
-    {
-     "t": 134.576,
-     "heapMB": 9.618553161621094,
-     "nodes": 15311,
-     "listeners": 2144
-    },
-    {
-     "t": 135.185,
-     "heapMB": 9.68267822265625,
-     "nodes": 14589,
-     "listeners": 2330
-    },
-    {
-     "t": 135.757,
-     "heapMB": 9.333274841308594,
-     "nodes": 13325,
-     "listeners": 1766
-    },
-    {
-     "t": 136.391,
-     "heapMB": 9.72757339477539,
-     "nodes": 14732,
-     "listeners": 1555
-    },
-    {
-     "t": 137.011,
-     "heapMB": 9.864246368408203,
-     "nodes": 15632,
-     "listeners": 2194
-    },
-    {
-     "t": 137.559,
-     "heapMB": 9.938358306884766,
-     "nodes": 16131,
-     "listeners": 1702
-    },
-    {
-     "t": 138.125,
-     "heapMB": 10.052001953125,
-     "nodes": 16710,
-     "listeners": 2301
-    },
-    {
-     "t": 138.656,
-     "heapMB": 9.700054168701172,
-     "nodes": 14525,
-     "listeners": 1910
-    },
-    {
-     "t": 139.212,
-     "heapMB": 9.782440185546875,
-     "nodes": 14894,
-     "listeners": 1549
-    },
-    {
-     "t": 139.757,
-     "heapMB": 9.643608093261719,
-     "nodes": 14113,
-     "listeners": 1536
-    },
-    {
-     "t": 140.239,
-     "heapMB": 9.64736557006836,
-     "nodes": 14179,
-     "listeners": 1866
-    },
-    {
-     "t": 140.813,
-     "heapMB": 9.926765441894531,
-     "nodes": 15969,
-     "listeners": 1732
-    },
-    {
-     "t": 141.464,
-     "heapMB": 9.838577270507812,
-     "nodes": 15564,
-     "listeners": 2013
-    },
-    {
-     "t": 142.071,
-     "heapMB": 9.437969207763672,
-     "nodes": 13371,
-     "listeners": 1372
-    },
-    {
-     "t": 142.8,
-     "heapMB": 9.940559387207031,
-     "nodes": 15558,
-     "listeners": 1694
-    },
-    {
-     "t": 143.468,
-     "heapMB": 10.066856384277344,
-     "nodes": 16572,
-     "listeners": 2292
-    },
-    {
-     "t": 144.024,
-     "heapMB": 9.937931060791016,
-     "nodes": 15617,
-     "listeners": 2024
-    },
-    {
-     "t": 144.848,
-     "heapMB": 10.290489196777344,
-     "nodes": 17845,
-     "listeners": 1859
-    },
-    {
-     "t": 145.425,
-     "heapMB": 9.842002868652344,
-     "nodes": 14834,
-     "listeners": 2108
-    },
-    {
-     "t": 146.128,
-     "heapMB": 9.803604125976562,
-     "nodes": 14638,
-     "listeners": 2304
-    },
-    {
-     "t": 146.813,
-     "heapMB": 9.942672729492188,
-     "nodes": 16905,
-     "listeners": 2308
-    },
-    {
-     "t": 147.505,
-     "heapMB": 9.70102310180664,
-     "nodes": 15159,
-     "listeners": 2124
-    },
-    {
-     "t": 148.206,
-     "heapMB": 9.920486450195312,
-     "nodes": 16077,
-     "listeners": 2033
-    },
-    {
-     "t": 148.872,
-     "heapMB": 9.697074890136719,
-     "nodes": 14797,
-     "listeners": 2047
-    },
-    {
-     "t": 149.455,
-     "heapMB": 9.79815673828125,
-     "nodes": 14418,
-     "listeners": 1880
-    },
-    {
-     "t": 149.922,
-     "heapMB": 9.988811492919922,
-     "nodes": 15472,
-     "listeners": 1999
-    },
-    {
-     "t": 150.42,
-     "heapMB": 9.786022186279297,
-     "nodes": 14418,
-     "listeners": 1632
-    },
-    {
-     "t": 151.029,
-     "heapMB": 9.516250610351562,
-     "nodes": 13514,
-     "listeners": 1464
-    },
-    {
-     "t": 151.687,
-     "heapMB": 9.600727081298828,
-     "nodes": 13948,
-     "listeners": 1433
-    },
-    {
-     "t": 152.362,
-     "heapMB": 9.82540512084961,
-     "nodes": 14883,
-     "listeners": 2299
-    },
-    {
-     "t": 153.054,
-     "heapMB": 9.52694320678711,
-     "nodes": 13511,
-     "listeners": 1464
-    },
-    {
-     "t": 153.591,
-     "heapMB": 9.616912841796875,
-     "nodes": 13689,
-     "listeners": 1427
-    },
-    {
-     "t": 154.216,
-     "heapMB": 9.831188201904297,
-     "nodes": 15126,
-     "listeners": 2133
-    },
-    {
-     "t": 154.738,
-     "heapMB": 9.62765884399414,
-     "nodes": 13698,
-     "listeners": 1796
-    },
-    {
-     "t": 155.339,
-     "heapMB": 9.76193618774414,
-     "nodes": 14630,
-     "listeners": 1894
-    },
-    {
-     "t": 155.789,
-     "heapMB": 9.641304016113281,
-     "nodes": 13697,
-     "listeners": 1796
-    },
-    {
-     "t": 156.325,
-     "heapMB": 9.662464141845703,
-     "nodes": 13894,
-     "listeners": 2000
-    },
-    {
-     "t": 156.859,
-     "heapMB": 10.134231567382812,
-     "nodes": 15981,
-     "listeners": 1719
-    },
-    {
-     "t": 157.455,
-     "heapMB": 9.643318176269531,
-     "nodes": 13957,
-     "listeners": 1821
-    },
-    {
-     "t": 158.025,
-     "heapMB": 9.533832550048828,
-     "nodes": 13370,
-     "listeners": 1518
-    },
-    {
-     "t": 158.758,
-     "heapMB": 10.04195785522461,
-     "nodes": 16016,
-     "listeners": 1670
-    },
-    {
-     "t": 159.304,
-     "heapMB": 9.965801239013672,
-     "nodes": 15099,
-     "listeners": 1644
-    },
-    {
-     "t": 159.859,
-     "heapMB": 9.942474365234375,
-     "nodes": 15023,
-     "listeners": 1637
-    },
-    {
-     "t": 160.397,
-     "heapMB": 9.710773468017578,
-     "nodes": 14257,
-     "listeners": 1864
-    },
-    {
-     "t": 160.889,
-     "heapMB": 9.727325439453125,
-     "nodes": 14262,
-     "listeners": 1864
-    },
-    {
-     "t": 161.594,
-     "heapMB": 9.548480987548828,
-     "nodes": 13931,
-     "listeners": 1477
-    },
-    {
-     "t": 162.191,
-     "heapMB": 9.983367919921875,
-     "nodes": 17179,
-     "listeners": 2368
-    },
-    {
-     "t": 163.011,
-     "heapMB": 9.520648956298828,
-     "nodes": 13954,
-     "listeners": 2215
-    },
-    {
-     "t": 163.586,
-     "heapMB": 9.567672729492188,
-     "nodes": 14022,
-     "listeners": 1469
-    },
-    {
-     "t": 164.227,
-     "heapMB": 10.100074768066406,
-     "nodes": 17752,
-     "listeners": 2429
-    },
-    {
-     "t": 164.904,
-     "heapMB": 9.770973205566406,
-     "nodes": 14382,
-     "listeners": 1498
-    },
-    {
-     "t": 165.599,
-     "heapMB": 9.94451904296875,
-     "nodes": 15100,
-     "listeners": 2392
-    },
-    {
-     "t": 166.179,
-     "heapMB": 9.80191421508789,
-     "nodes": 14583,
-     "listeners": 2362
-    },
-    {
-     "t": 166.725,
-     "heapMB": 10.088150024414062,
-     "nodes": 16415,
-     "listeners": 2278
-    },
-    {
-     "t": 167.205,
-     "heapMB": 9.964916229248047,
-     "nodes": 15445,
-     "listeners": 1990
-    },
-    {
-     "t": 167.873,
-     "heapMB": 9.460918426513672,
-     "nodes": 13219,
-     "listeners": 1358
-    },
-    {
-     "t": 168.469,
-     "heapMB": 9.940231323242188,
-     "nodes": 15615,
-     "listeners": 2162
-    },
-    {
-     "t": 169.003,
-     "heapMB": 9.54751205444336,
-     "nodes": 13803,
-     "listeners": 1987
-    },
-    {
-     "t": 169.605,
-     "heapMB": 9.75439453125,
-     "nodes": 15157,
-     "listeners": 1944
-    },
-    {
-     "t": 170.224,
-     "heapMB": 9.798938751220703,
-     "nodes": 14468,
-     "listeners": 2070
-    },
-    {
-     "t": 170.774,
-     "heapMB": 9.809196472167969,
-     "nodes": 14482,
-     "listeners": 2070
-    },
-    {
-     "t": 171.479,
-     "heapMB": 10.095497131347656,
-     "nodes": 16190,
-     "listeners": 1686
-    },
-    {
-     "t": 172.023,
-     "heapMB": 9.831016540527344,
-     "nodes": 14343,
-     "listeners": 1510
-    },
-    {
-     "t": 172.607,
-     "heapMB": 9.800395965576172,
-     "nodes": 14389,
-     "listeners": 1498
-    },
-    {
-     "t": 173.318,
-     "heapMB": 9.96767807006836,
-     "nodes": 14960,
-     "listeners": 1562
-    },
-    {
-     "t": 173.921,
-     "heapMB": 9.605171203613281,
-     "nodes": 13720,
-     "listeners": 1796
-    },
-    {
-     "t": 174.521,
-     "heapMB": 9.973087310791016,
-     "nodes": 15668,
-     "listeners": 2010
-    },
-    {
-     "t": 175.129,
-     "heapMB": 9.929244995117188,
-     "nodes": 15182,
-     "listeners": 1640
-    },
-    {
-     "t": 175.688,
-     "heapMB": 9.699050903320312,
-     "nodes": 14085,
-     "listeners": 1456
-    },
-    {
-     "t": 176.336,
-     "heapMB": 9.68166732788086,
-     "nodes": 14124,
-     "listeners": 1464
-    },
-    {
-     "t": 177.039,
-     "heapMB": 9.933929443359375,
-     "nodes": 15025,
-     "listeners": 2132
-    },
-    {
-     "t": 177.587,
-     "heapMB": 10.259208679199219,
-     "nodes": 16424,
-     "listeners": 2085
-    },
-    {
-     "t": 178.225,
-     "heapMB": 9.666797637939453,
-     "nodes": 13939,
-     "listeners": 2080
-    },
-    {
-     "t": 178.832,
-     "heapMB": 9.660892486572266,
-     "nodes": 13935,
-     "listeners": 2080
-    },
-    {
-     "t": 179.522,
-     "heapMB": 9.56662368774414,
-     "nodes": 13621,
-     "listeners": 1984
-    },
-    {
-     "t": 180.112,
-     "heapMB": 9.78085708618164,
-     "nodes": 14248,
-     "listeners": 1618
-    },
-    {
-     "t": 180.693,
-     "heapMB": 9.439563751220703,
-     "nodes": 13259,
-     "listeners": 1854
-    },
-    {
-     "t": 181.235,
-     "heapMB": 9.755233764648438,
-     "nodes": 14512,
-     "listeners": 2058
-    },
-    {
-     "t": 182.074,
-     "heapMB": 9.658302307128906,
-     "nodes": 14010,
-     "listeners": 2029
-    },
-    {
-     "t": 182.654,
-     "heapMB": 9.582878112792969,
-     "nodes": 13396,
-     "listeners": 1760
-    },
-    {
-     "t": 183.232,
-     "heapMB": 9.921180725097656,
-     "nodes": 15342,
-     "listeners": 2145
-    },
-    {
-     "t": 183.798,
-     "heapMB": 9.788864135742188,
-     "nodes": 14829,
-     "listeners": 2097
-    },
-    {
-     "t": 184.522,
-     "heapMB": 9.684581756591797,
-     "nodes": 13798,
-     "listeners": 1808
-    },
-    {
-     "t": 185.091,
-     "heapMB": 9.868549346923828,
-     "nodes": 14342,
-     "listeners": 1630
-    },
-    {
-     "t": 185.669,
-     "heapMB": 10.153919219970703,
-     "nodes": 16018,
-     "listeners": 1673
-    },
-    {
-     "t": 186.29,
-     "heapMB": 9.641071319580078,
-     "nodes": 13636,
-     "listeners": 1974
-    },
-    {
-     "t": 187.043,
-     "heapMB": 10.139938354492188,
-     "nodes": 15409,
-     "listeners": 2578
-    },
-    {
-     "t": 187.711,
-     "heapMB": 10.006229400634766,
-     "nodes": 14825,
-     "listeners": 1928
-    },
-    {
-     "t": 188.31,
-     "heapMB": 10.0430908203125,
-     "nodes": 14872,
-     "listeners": 1630
-    },
-    {
-     "t": 188.885,
-     "heapMB": 9.791496276855469,
-     "nodes": 13918,
-     "listeners": 1442
-    },
-    {
-     "t": 189.355,
-     "heapMB": 9.803028106689453,
-     "nodes": 14010,
-     "listeners": 1832
-    },
-    {
-     "t": 189.916,
-     "heapMB": 10.348579406738281,
-     "nodes": 17768,
-     "listeners": 2414
-    },
-    {
-     "t": 190.421,
-     "heapMB": 9.877517700195312,
-     "nodes": 14478,
-     "listeners": 1881
-    },
-    {
-     "t": 190.953,
-     "heapMB": 9.595043182373047,
-     "nodes": 13354,
-     "listeners": 1938
-    },
-    {
-     "t": 191.57,
-     "heapMB": 10.352741241455078,
-     "nodes": 17568,
-     "listeners": 2211
-    },
-    {
-     "t": 192.256,
-     "heapMB": 10.282379150390625,
-     "nodes": 17147,
-     "listeners": 2352
-    },
-    {
-     "t": 192.834,
-     "heapMB": 9.999458312988281,
-     "nodes": 15040,
-     "listeners": 2131
-    },
-    {
-     "t": 193.516,
-     "heapMB": 9.700859069824219,
-     "nodes": 13763,
-     "listeners": 1986
-    },
-    {
-     "t": 194.172,
-     "heapMB": 10.275924682617188,
-     "nodes": 16358,
-     "listeners": 2095
-    },
-    {
-     "t": 194.832,
-     "heapMB": 10.040138244628906,
-     "nodes": 15044,
-     "listeners": 2472
-    },
-    {
-     "t": 195.553,
-     "heapMB": 9.955047607421875,
-     "nodes": 14588,
-     "listeners": 1516
-    },
-    {
-     "t": 196.363,
-     "heapMB": 9.658981323242188,
-     "nodes": 13667,
-     "listeners": 1956
-    },
-    {
-     "t": 197.042,
-     "heapMB": 10.210601806640625,
-     "nodes": 17399,
-     "listeners": 2368
-    },
-    {
-     "t": 197.724,
-     "heapMB": 9.878036499023438,
-     "nodes": 14980,
-     "listeners": 1683
-    },
-    {
-     "t": 198.254,
-     "heapMB": 9.932708740234375,
-     "nodes": 14493,
-     "listeners": 1524
-    },
-    {
-     "t": 199.067,
-     "heapMB": 10.061004638671875,
-     "nodes": 14919,
-     "listeners": 1692
-    },
-    {
-     "t": 199.809,
-     "heapMB": 10.207324981689453,
-     "nodes": 16206,
-     "listeners": 2255
-    },
-    {
-     "t": 200.495,
-     "heapMB": 10.102611541748047,
-     "nodes": 15920,
-     "listeners": 2057
-    },
-    {
-     "t": 200.985,
-     "heapMB": 10.295646667480469,
-     "nodes": 16332,
-     "listeners": 1687
-    },
-    {
-     "t": 201.636,
-     "heapMB": 9.775413513183594,
-     "nodes": 14660,
-     "listeners": 2081
-    },
-    {
-     "t": 202.285,
-     "heapMB": 9.628498077392578,
-     "nodes": 13449,
-     "listeners": 1390
-    },
-    {
-     "t": 202.872,
-     "heapMB": 9.74798583984375,
-     "nodes": 13931,
-     "listeners": 1828
-    },
-    {
-     "t": 203.545,
-     "heapMB": 10.113029479980469,
-     "nodes": 16205,
-     "listeners": 1823
-    },
-    {
-     "t": 204.091,
-     "heapMB": 10.02822494506836,
-     "nodes": 16005,
-     "listeners": 2227
-    },
-    {
-     "t": 204.588,
-     "heapMB": 10.067314147949219,
-     "nodes": 15469,
-     "listeners": 1992
-    },
-    {
-     "t": 205.138,
-     "heapMB": 9.764904022216797,
-     "nodes": 14274,
-     "listeners": 1875
-    },
-    {
-     "t": 205.706,
-     "heapMB": 10.07418441772461,
-     "nodes": 15077,
-     "listeners": 1652
-    },
-    {
-     "t": 206.271,
-     "heapMB": 10.383331298828125,
-     "nodes": 16484,
-     "listeners": 2098
-    },
-    {
-     "t": 206.94,
-     "heapMB": 10.541595458984375,
-     "nodes": 18145,
-     "listeners": 2041
-    },
-    {
-     "t": 207.553,
-     "heapMB": 10.138870239257812,
-     "nodes": 15349,
-     "listeners": 1607
-    },
-    {
-     "t": 208.037,
-     "heapMB": 10.044864654541016,
-     "nodes": 14791,
-     "listeners": 1546
-    },
-    {
-     "t": 208.754,
-     "heapMB": 9.613471984863281,
-     "nodes": 13368,
-     "listeners": 1866
-    },
-    {
-     "t": 209.368,
-     "heapMB": 9.852386474609375,
-     "nodes": 14040,
-     "listeners": 1454
-    },
-    {
-     "t": 209.943,
-     "heapMB": 9.928569793701172,
-     "nodes": 14796,
-     "listeners": 1608
-    },
-    {
-     "t": 210.517,
-     "heapMB": 9.775463104248047,
-     "nodes": 13879,
-     "listeners": 1438
-    },
-    {
-     "t": 211.137,
-     "heapMB": 10.213401794433594,
-     "nodes": 15975,
-     "listeners": 2063
-    },
-    {
-     "t": 211.74,
-     "heapMB": 9.77581787109375,
-     "nodes": 13977,
-     "listeners": 2148
-    },
-    {
-     "t": 212.457,
-     "heapMB": 10.150787353515625,
-     "nodes": 15145,
-     "listeners": 1586
-    },
-    {
-     "t": 212.968,
-     "heapMB": 10.243083953857422,
-     "nodes": 15686,
-     "listeners": 1631
-    },
-    {
-     "t": 213.471,
-     "heapMB": 9.86971664428711,
-     "nodes": 14202,
-     "listeners": 1608
-    },
-    {
-     "t": 214.255,
-     "heapMB": 10.073593139648438,
-     "nodes": 15689,
-     "listeners": 2195
-    },
-    {
-     "t": 215.139,
-     "heapMB": 10.21527099609375,
-     "nodes": 16618,
-     "listeners": 2293
-    },
-    {
-     "t": 215.773,
-     "heapMB": 9.941482543945312,
-     "nodes": 14670,
-     "listeners": 1657
-    },
-    {
-     "t": 216.418,
-     "heapMB": 9.743453979492188,
-     "nodes": 13810,
-     "listeners": 1500
-    },
-    {
-     "t": 217.087,
-     "heapMB": 9.727787017822266,
-     "nodes": 13682,
-     "listeners": 1428
-    },
-    {
-     "t": 217.764,
-     "heapMB": 10.169143676757812,
-     "nodes": 15378,
-     "listeners": 2538
-    },
-    {
-     "t": 218.47,
-     "heapMB": 10.24417495727539,
-     "nodes": 16697,
-     "listeners": 2135
-    },
-    {
-     "t": 219.124,
-     "heapMB": 9.995929718017578,
-     "nodes": 14732,
-     "listeners": 2286
-    },
-    {
-     "t": 219.906,
-     "heapMB": 9.911537170410156,
-     "nodes": 14666,
-     "listeners": 2185
-    },
-    {
-     "t": 220.503,
-     "heapMB": 9.785999298095703,
-     "nodes": 13881,
-     "listeners": 1432
-    },
-    {
-     "t": 221.043,
-     "heapMB": 9.761070251464844,
-     "nodes": 13882,
-     "listeners": 2040
-    },
-    {
-     "t": 221.665,
-     "heapMB": 9.994853973388672,
-     "nodes": 14741,
-     "listeners": 2376
-    },
-    {
-     "t": 222.269,
-     "heapMB": 10.038703918457031,
-     "nodes": 14942,
-     "listeners": 1958
-    },
-    {
-     "t": 222.737,
-     "heapMB": 10.049217224121094,
-     "nodes": 14945,
-     "listeners": 1958
-    },
-    {
-     "t": 223.365,
-     "heapMB": 9.81937026977539,
-     "nodes": 14170,
-     "listeners": 2032
-    },
-    {
-     "t": 223.984,
-     "heapMB": 9.802478790283203,
-     "nodes": 13793,
-     "listeners": 1420
-    },
-    {
-     "t": 224.63,
-     "heapMB": 10.072071075439453,
-     "nodes": 14840,
-     "listeners": 2328
-    },
-    {
-     "t": 225.29,
-     "heapMB": 10.25979232788086,
-     "nodes": 15946,
-     "listeners": 2230
-    },
-    {
-     "t": 225.939,
-     "heapMB": 10.115886688232422,
-     "nodes": 15015,
-     "listeners": 2132
-    },
-    {
-     "t": 226.687,
-     "heapMB": 10.125736236572266,
-     "nodes": 15005,
-     "listeners": 1962
-    },
-    {
-     "t": 227.22,
-     "heapMB": 10.045513153076172,
-     "nodes": 14609,
-     "listeners": 1536
-    },
-    {
-     "t": 227.975,
-     "heapMB": 10.472663879394531,
-     "nodes": 17154,
-     "listeners": 2366
-    },
-    {
-     "t": 228.553,
-     "heapMB": 10.44241714477539,
-     "nodes": 16982,
-     "listeners": 2160
-    },
-    {
-     "t": 229.183,
-     "heapMB": 10.456417083740234,
-     "nodes": 17333,
-     "listeners": 2775
-    },
-    {
-     "t": 229.823,
-     "heapMB": 9.827350616455078,
-     "nodes": 14189,
-     "listeners": 2075
-    },
-    {
-     "t": 230.455,
-     "heapMB": 9.968521118164062,
-     "nodes": 14372,
-     "listeners": 1570
-    },
-    {
-     "t": 230.939,
-     "heapMB": 9.951217651367188,
-     "nodes": 14366,
-     "listeners": 2058
-    },
-    {
-     "t": 231.592,
-     "heapMB": 10.089813232421875,
-     "nodes": 14781,
-     "listeners": 1618
-    },
-    {
-     "t": 232.175,
-     "heapMB": 9.95367431640625,
-     "nodes": 14380,
-     "listeners": 2278
-    },
-    {
-     "t": 232.856,
-     "heapMB": 10.324283599853516,
-     "nodes": 16363,
-     "listeners": 2277
-    },
-    {
-     "t": 233.402,
-     "heapMB": 10.303016662597656,
-     "nodes": 16232,
-     "listeners": 2075
-    },
-    {
-     "t": 233.869,
-     "heapMB": 10.10763931274414,
-     "nodes": 14831,
-     "listeners": 1928
-    },
-    {
-     "t": 234.485,
-     "heapMB": 9.979522705078125,
-     "nodes": 14339,
-     "listeners": 1490
-    },
-    {
-     "t": 235.132,
-     "heapMB": 10.007476806640625,
-     "nodes": 14596,
-     "listeners": 2332
-    },
-    {
-     "t": 235.651,
-     "heapMB": 10.19338607788086,
-     "nodes": 15042,
-     "listeners": 1952
-    },
-    {
-     "t": 236.266,
-     "heapMB": 10.015090942382812,
-     "nodes": 14446,
+     "t": 16.81,
+     "heapMB": 7.589332580566406,
+     "nodes": 13389,
      "listeners": 1502
     },
     {
-     "t": 237.004,
-     "heapMB": 10.16457748413086,
-     "nodes": 14976,
+     "t": 17.661,
+     "heapMB": 8.008068084716797,
+     "nodes": 16377,
+     "listeners": 2124
+    },
+    {
+     "t": 18.328,
+     "heapMB": 8.03369140625,
+     "nodes": 16378,
+     "listeners": 2124
+    },
+    {
+     "t": 19.716,
+     "heapMB": 7.698097229003906,
+     "nodes": 13359,
+     "listeners": 1628
+    },
+    {
+     "t": 21.418,
+     "heapMB": 7.7072601318359375,
+     "nodes": 13406,
+     "listeners": 1649
+    },
+    {
+     "t": 22.704,
+     "heapMB": 7.721309661865234,
+     "nodes": 13326,
+     "listeners": 1259
+    },
+    {
+     "t": 23.312,
+     "heapMB": 7.71966552734375,
+     "nodes": 13370,
+     "listeners": 1641
+    },
+    {
+     "t": 24.566,
+     "heapMB": 7.679546356201172,
+     "nodes": 13172,
+     "listeners": 1617
+    },
+    {
+     "t": 25.566,
+     "heapMB": 7.705799102783203,
+     "nodes": 13086,
+     "listeners": 1227
+    },
+    {
+     "t": 26.185,
+     "heapMB": 7.807865142822266,
+     "nodes": 13517,
+     "listeners": 1415
+    },
+    {
+     "t": 26.757,
+     "heapMB": 7.785205841064453,
+     "nodes": 13341,
+     "listeners": 1451
+    },
+    {
+     "t": 27.7,
+     "heapMB": 7.839298248291016,
+     "nodes": 13294,
+     "listeners": 1251
+    },
+    {
+     "t": 28.336,
+     "heapMB": 7.841106414794922,
+     "nodes": 13322,
+     "listeners": 1819
+    },
+    {
+     "t": 29.428,
+     "heapMB": 7.887687683105469,
+     "nodes": 13446,
+     "listeners": 1493
+    },
+    {
+     "t": 30.788,
+     "heapMB": 8.131359100341797,
+     "nodes": 15208,
+     "listeners": 2005
+    },
+    {
+     "t": 31.631,
+     "heapMB": 7.934558868408203,
+     "nodes": 13498,
+     "listeners": 1275
+    },
+    {
+     "t": 32.398,
+     "heapMB": 7.979530334472656,
+     "nodes": 13500,
+     "listeners": 1275
+    },
+    {
+     "t": 33.584,
+     "heapMB": 8.158527374267578,
+     "nodes": 14671,
+     "listeners": 1388
+    },
+    {
+     "t": 34.405,
+     "heapMB": 7.902080535888672,
+     "nodes": 13230,
+     "listeners": 1807
+    },
+    {
+     "t": 35.058,
+     "heapMB": 8.174293518066406,
+     "nodes": 15288,
+     "listeners": 1817
+    },
+    {
+     "t": 36.277,
+     "heapMB": 8.013195037841797,
+     "nodes": 13558,
+     "listeners": 1505
+    },
+    {
+     "t": 36.998,
+     "heapMB": 7.927974700927734,
+     "nodes": 13138,
+     "listeners": 1235
+    },
+    {
+     "t": 38.133,
+     "heapMB": 8.21639633178711,
+     "nodes": 14809,
+     "listeners": 1797
+    },
+    {
+     "t": 38.75,
+     "heapMB": 8.176197052001953,
+     "nodes": 14777,
+     "listeners": 1785
+    },
+    {
+     "t": 40.317,
+     "heapMB": 8.14542007446289,
+     "nodes": 14237,
+     "listeners": 1728
+    },
+    {
+     "t": 40.934,
+     "heapMB": 8.093975067138672,
+     "nodes": 13947,
+     "listeners": 1343
+    },
+    {
+     "t": 42.049,
+     "heapMB": 8.107498168945312,
+     "nodes": 13690,
+     "listeners": 1309
+    },
+    {
+     "t": 42.651,
+     "heapMB": 8.069446563720703,
+     "nodes": 13381,
+     "listeners": 1273
+    },
+    {
+     "t": 44.033,
+     "heapMB": 8.106391906738281,
+     "nodes": 13823,
+     "listeners": 1889
+    },
+    {
+     "t": 44.781,
+     "heapMB": 8.173004150390625,
+     "nodes": 13893,
+     "listeners": 1333
+    },
+    {
+     "t": 45.414,
+     "heapMB": 8.010856628417969,
+     "nodes": 13220,
+     "listeners": 1329
+    },
+    {
+     "t": 46,
+     "heapMB": 8.05331802368164,
+     "nodes": 13299,
+     "listeners": 1261
+    },
+    {
+     "t": 46.651,
+     "heapMB": 8.115623474121094,
+     "nodes": 13773,
+     "listeners": 1300
+    },
+    {
+     "t": 47.482,
+     "heapMB": 8.077510833740234,
+     "nodes": 13493,
+     "listeners": 1275
+    },
+    {
+     "t": 48.23,
+     "heapMB": 8.111564636230469,
+     "nodes": 13595,
+     "listeners": 1287
+    },
+    {
+     "t": 48.882,
+     "heapMB": 8.25537109375,
+     "nodes": 14647,
+     "listeners": 1387
+    },
+    {
+     "t": 49.612,
+     "heapMB": 8.559818267822266,
+     "nodes": 16993,
+     "listeners": 2180
+    },
+    {
+     "t": 50.331,
+     "heapMB": 8.205669403076172,
+     "nodes": 14120,
+     "listeners": 1338
+    },
+    {
+     "t": 51.469,
+     "heapMB": 8.305641174316406,
+     "nodes": 14762,
+     "listeners": 1547
+    },
+    {
+     "t": 52.184,
+     "heapMB": 8.15545654296875,
+     "nodes": 13699,
+     "listeners": 1589
+    },
+    {
+     "t": 53.363,
+     "heapMB": 8.137115478515625,
+     "nodes": 13660,
+     "listeners": 1867
+    },
+    {
+     "t": 54.362,
+     "heapMB": 8.35928726196289,
+     "nodes": 15168,
+     "listeners": 1458
+    },
+    {
+     "t": 55.149,
+     "heapMB": 8.183109283447266,
+     "nodes": 13710,
+     "listeners": 1689
+    },
+    {
+     "t": 56.016,
+     "heapMB": 8.313983917236328,
+     "nodes": 14564,
+     "listeners": 1763
+    },
+    {
+     "t": 56.821,
+     "heapMB": 8.208465576171875,
+     "nodes": 13716,
+     "listeners": 1868
+    },
+    {
+     "t": 57.631,
+     "heapMB": 8.529682159423828,
+     "nodes": 16261,
+     "listeners": 1618
+    },
+    {
+     "t": 58.513,
+     "heapMB": 8.16823959350586,
+     "nodes": 13444,
+     "listeners": 1494
+    },
+    {
+     "t": 59.135,
+     "heapMB": 8.263896942138672,
+     "nodes": 13798,
+     "listeners": 1332
+    },
+    {
+     "t": 59.711,
+     "heapMB": 8.597206115722656,
+     "nodes": 16574,
+     "listeners": 2142
+    },
+    {
+     "t": 60.378,
+     "heapMB": 8.612838745117188,
+     "nodes": 16571,
+     "listeners": 2142
+    },
+    {
+     "t": 61.233,
+     "heapMB": 8.348705291748047,
+     "nodes": 14281,
+     "listeners": 1375
+    },
+    {
+     "t": 62.166,
+     "heapMB": 8.264213562011719,
+     "nodes": 13761,
+     "listeners": 1322
+    },
+    {
+     "t": 62.769,
+     "heapMB": 8.360641479492188,
+     "nodes": 14540,
+     "listeners": 1458
+    },
+    {
+     "t": 63.343,
+     "heapMB": 8.434310913085938,
+     "nodes": 14937,
+     "listeners": 1985
+    },
+    {
+     "t": 64.23,
+     "heapMB": 8.337730407714844,
+     "nodes": 13994,
+     "listeners": 1406
+    },
+    {
+     "t": 64.924,
+     "heapMB": 8.475757598876953,
+     "nodes": 14557,
+     "listeners": 1856
+    },
+    {
+     "t": 66.071,
+     "heapMB": 8.296627044677734,
+     "nodes": 13654,
+     "listeners": 1290
+    },
+    {
+     "t": 67.166,
+     "heapMB": 8.274959564208984,
+     "nodes": 13551,
+     "listeners": 1278
+    },
+    {
+     "t": 67.85,
+     "heapMB": 8.576549530029297,
+     "nodes": 15631,
+     "listeners": 1886
+    },
+    {
+     "t": 69.281,
+     "heapMB": 8.379783630371094,
+     "nodes": 13965,
+     "listeners": 1326
+    },
+    {
+     "t": 70.104,
+     "heapMB": 8.292793273925781,
+     "nodes": 13559,
+     "listeners": 1298
+    },
+    {
+     "t": 70.79,
+     "heapMB": 8.44040298461914,
+     "nodes": 14307,
+     "listeners": 1930
+    },
+    {
+     "t": 71.678,
+     "heapMB": 8.351127624511719,
+     "nodes": 13875,
+     "listeners": 1882
+    },
+    {
+     "t": 73.068,
+     "heapMB": 8.357673645019531,
+     "nodes": 13974,
+     "listeners": 1894
+    },
+    {
+     "t": 73.72,
+     "heapMB": 8.60943603515625,
+     "nodes": 15787,
+     "listeners": 2068
+    },
+    {
+     "t": 74.698,
+     "heapMB": 8.41455078125,
+     "nodes": 14159,
+     "listeners": 1748
+    },
+    {
+     "t": 75.571,
+     "heapMB": 8.435325622558594,
+     "nodes": 14202,
+     "listeners": 1918
+    },
+    {
+     "t": 76.749,
+     "heapMB": 8.375770568847656,
+     "nodes": 13961,
+     "listeners": 1724
+    },
+    {
+     "t": 77.877,
+     "heapMB": 8.4810791015625,
+     "nodes": 14362,
+     "listeners": 1802
+    },
+    {
+     "t": 78.512,
+     "heapMB": 8.696102142333984,
+     "nodes": 16414,
+     "listeners": 1552
+    },
+    {
+     "t": 79.171,
+     "heapMB": 8.364143371582031,
+     "nodes": 13879,
+     "listeners": 1882
+    },
+    {
+     "t": 80.466,
+     "heapMB": 8.368186950683594,
+     "nodes": 13847,
+     "listeners": 1712
+    },
+    {
+     "t": 81.397,
+     "heapMB": 8.44329833984375,
+     "nodes": 14060,
+     "listeners": 1338
+    },
+    {
+     "t": 82.316,
+     "heapMB": 8.406608581542969,
+     "nodes": 13884,
+     "listeners": 1334
+    },
+    {
+     "t": 82.805,
+     "heapMB": 8.412433624267578,
+     "nodes": 13860,
+     "listeners": 1334
+    },
+    {
+     "t": 83.682,
+     "heapMB": 8.410869598388672,
+     "nodes": 13949,
+     "listeners": 1724
+    },
+    {
+     "t": 84.827,
+     "heapMB": 8.699665069580078,
+     "nodes": 16106,
+     "listeners": 2094
+    },
+    {
+     "t": 85.465,
+     "heapMB": 8.685798645019531,
+     "nodes": 16035,
+     "listeners": 1834
+    },
+    {
+     "t": 86.118,
+     "heapMB": 8.442741394042969,
+     "nodes": 13983,
+     "listeners": 1894
+    },
+    {
+     "t": 86.802,
+     "heapMB": 8.597579956054688,
+     "nodes": 14526,
+     "listeners": 1408
+    },
+    {
+     "t": 88.179,
+     "heapMB": 8.424453735351562,
+     "nodes": 13868,
+     "listeners": 1712
+    },
+    {
+     "t": 89.581,
+     "heapMB": 8.427993774414062,
+     "nodes": 13870,
+     "listeners": 1712
+    },
+    {
+     "t": 90.146,
+     "heapMB": 8.497520446777344,
+     "nodes": 14095,
+     "listeners": 1685
+    },
+    {
+     "t": 90.682,
+     "heapMB": 8.457588195800781,
+     "nodes": 13870,
      "listeners": 1702
     },
     {
-     "t": 237.653,
-     "heapMB": 10.05026626586914,
-     "nodes": 14557,
-     "listeners": 1534
+     "t": 91.619,
+     "heapMB": 9.034122467041016,
+     "nodes": 18671,
+     "listeners": 2342
     },
     {
-     "t": 238.24,
-     "heapMB": 10.260269165039062,
-     "nodes": 16227,
-     "listeners": 1766
+     "t": 92.337,
+     "heapMB": 8.836841583251953,
+     "nodes": 17085,
+     "listeners": 2192
     },
     {
-     "t": 238.85,
-     "heapMB": 10.128711700439453,
-     "nodes": 14864,
-     "listeners": 1550
+     "t": 93.204,
+     "heapMB": 8.501838684082031,
+     "nodes": 14058,
+     "listeners": 1746
     },
     {
-     "t": 239.554,
-     "heapMB": 9.796867370605469,
-     "nodes": 13668,
-     "listeners": 1486
+     "t": 93.989,
+     "heapMB": 8.45248031616211,
+     "nodes": 13816,
+     "listeners": 1392
+    },
+    {
+     "t": 94.836,
+     "heapMB": 8.440570831298828,
+     "nodes": 13736,
+     "listeners": 1380
+    },
+    {
+     "t": 95.738,
+     "heapMB": 8.563179016113281,
+     "nodes": 14259,
+     "listeners": 1441
+    },
+    {
+     "t": 96.521,
+     "heapMB": 8.923439025878906,
+     "nodes": 17451,
+     "listeners": 2230
+    },
+    {
+     "t": 97.63,
+     "heapMB": 8.541030883789062,
+     "nodes": 14166,
+     "listeners": 1350
+    },
+    {
+     "t": 98.45,
+     "heapMB": 8.481304168701172,
+     "nodes": 13995,
+     "listeners": 1894
+    },
+    {
+     "t": 99.084,
+     "heapMB": 8.86551284790039,
+     "nodes": 17162,
+     "listeners": 2194
+    },
+    {
+     "t": 99.7,
+     "heapMB": 8.61978530883789,
+     "nodes": 15017,
+     "listeners": 1824
+    },
+    {
+     "t": 100.664,
+     "heapMB": 8.518718719482422,
+     "nodes": 14171,
+     "listeners": 1727
+    },
+    {
+     "t": 101.527,
+     "heapMB": 8.866172790527344,
+     "nodes": 16999,
+     "listeners": 2180
+    },
+    {
+     "t": 102.275,
+     "heapMB": 8.477115631103516,
+     "nodes": 13767,
+     "listeners": 1590
+    },
+    {
+     "t": 103.705,
+     "heapMB": 8.459068298339844,
+     "nodes": 13640,
+     "listeners": 1368
+    },
+    {
+     "t": 104.332,
+     "heapMB": 8.992023468017578,
+     "nodes": 17705,
+     "listeners": 2064
+    },
+    {
+     "t": 104.897,
+     "heapMB": 8.541084289550781,
+     "nodes": 13910,
+     "listeners": 1324
+    },
+    {
+     "t": 105.548,
+     "heapMB": 8.54867935180664,
+     "nodes": 14048,
+     "listeners": 1904
+    },
+    {
+     "t": 106.098,
+     "heapMB": 8.545307159423828,
+     "nodes": 13924,
+     "listeners": 1344
+    },
+    {
+     "t": 106.978,
+     "heapMB": 8.6436767578125,
+     "nodes": 14422,
+     "listeners": 1384
+    },
+    {
+     "t": 108.111,
+     "heapMB": 8.623260498046875,
+     "nodes": 14451,
+     "listeners": 1952
+    },
+    {
+     "t": 109.063,
+     "heapMB": 8.613235473632812,
+     "nodes": 14323,
+     "listeners": 1372
+    },
+    {
+     "t": 109.668,
+     "heapMB": 8.650154113769531,
+     "nodes": 14561,
+     "listeners": 1964
+    },
+    {
+     "t": 110.663,
+     "heapMB": 8.644302368164062,
+     "nodes": 14426,
+     "listeners": 1384
+    },
+    {
+     "t": 111.929,
+     "heapMB": 8.634761810302734,
+     "nodes": 14325,
+     "listeners": 1372
+    },
+    {
+     "t": 112.682,
+     "heapMB": 8.670490264892578,
+     "nodes": 14525,
+     "listeners": 1884
+    },
+    {
+     "t": 113.777,
+     "heapMB": 8.445480346679688,
+     "nodes": 13622,
+     "listeners": 1574
+    },
+    {
+     "t": 114.718,
+     "heapMB": 8.63992691040039,
+     "nodes": 14458,
+     "listeners": 1952
+    },
+    {
+     "t": 115.345,
+     "heapMB": 8.597068786621094,
+     "nodes": 14025,
+     "listeners": 1336
+    },
+    {
+     "t": 116.063,
+     "heapMB": 8.66006088256836,
+     "nodes": 14680,
+     "listeners": 1966
+    },
+    {
+     "t": 116.635,
+     "heapMB": 8.597885131835938,
+     "nodes": 14163,
+     "listeners": 1916
+    },
+    {
+     "t": 118.046,
+     "heapMB": 8.615253448486328,
+     "nodes": 14266,
+     "listeners": 1760
+    },
+    {
+     "t": 118.804,
+     "heapMB": 8.6766357421875,
+     "nodes": 14796,
+     "listeners": 1810
+    },
+    {
+     "t": 119.932,
+     "heapMB": 8.514617919921875,
+     "nodes": 13785,
+     "listeners": 1382
+    },
+    {
+     "t": 120.567,
+     "heapMB": 9.040534973144531,
+     "nodes": 18114,
+     "listeners": 2282
+    },
+    {
+     "t": 121.211,
+     "heapMB": 8.719390869140625,
+     "nodes": 14679,
+     "listeners": 1840
+    },
+    {
+     "t": 121.898,
+     "heapMB": 8.751171112060547,
+     "nodes": 14763,
+     "listeners": 1820
+    },
+    {
+     "t": 122.863,
+     "heapMB": 8.897216796875,
+     "nodes": 15813,
+     "listeners": 1921
+    },
+    {
+     "t": 123.397,
+     "heapMB": 8.76693344116211,
+     "nodes": 14675,
+     "listeners": 1410
+    },
+    {
+     "t": 124.322,
+     "heapMB": 8.630638122558594,
+     "nodes": 14165,
+     "listeners": 1748
+    },
+    {
+     "t": 125.113,
+     "heapMB": 8.705547332763672,
+     "nodes": 14771,
+     "listeners": 1802
+    },
+    {
+     "t": 125.775,
+     "heapMB": 8.915050506591797,
+     "nodes": 16088,
+     "listeners": 2104
+    },
+    {
+     "t": 126.399,
+     "heapMB": 8.77767562866211,
+     "nodes": 15000,
+     "listeners": 1834
+    },
+    {
+     "t": 127.303,
+     "heapMB": 8.737049102783203,
+     "nodes": 14482,
+     "listeners": 1406
+    },
+    {
+     "t": 128.046,
+     "heapMB": 8.404930114746094,
+     "nodes": 12472,
+     "listeners": 1316
+    },
+    {
+     "t": 128.733,
+     "heapMB": 8.691650390625,
+     "nodes": 14274,
+     "listeners": 1362
+    },
+    {
+     "t": 129.589,
+     "heapMB": 8.54117202758789,
+     "nodes": 13597,
+     "listeners": 1358
+    },
+    {
+     "t": 130.123,
+     "heapMB": 8.518741607666016,
+     "nodes": 13491,
+     "listeners": 1654
+    },
+    {
+     "t": 131.114,
+     "heapMB": 8.971080780029297,
+     "nodes": 15970,
+     "listeners": 1922
+    },
+    {
+     "t": 132.075,
+     "heapMB": 9.387004852294922,
+     "nodes": 19179,
+     "listeners": 2412
+    },
+    {
+     "t": 132.979,
+     "heapMB": 8.694305419921875,
+     "nodes": 14003,
+     "listeners": 1336
+    },
+    {
+     "t": 133.566,
+     "heapMB": 8.687389373779297,
+     "nodes": 14005,
+     "listeners": 1336
+    },
+    {
+     "t": 134.579,
+     "heapMB": 8.968303680419922,
+     "nodes": 15839,
+     "listeners": 1924
+    },
+    {
+     "t": 135.477,
+     "heapMB": 8.763641357421875,
+     "nodes": 14558,
+     "listeners": 1886
+    },
+    {
+     "t": 136.432,
+     "heapMB": 8.767826080322266,
+     "nodes": 14563,
+     "listeners": 1796
+    },
+    {
+     "t": 137.495,
+     "heapMB": 8.782520294189453,
+     "nodes": 14559,
+     "listeners": 1796
+    },
+    {
+     "t": 138.294,
+     "heapMB": 8.772083282470703,
+     "nodes": 14601,
+     "listeners": 1966
+    },
+    {
+     "t": 138.996,
+     "heapMB": 8.886436462402344,
+     "nodes": 15092,
+     "listeners": 1856
+    },
+    {
+     "t": 139.727,
+     "heapMB": 8.824905395507812,
+     "nodes": 14997,
+     "listeners": 1433
+    },
+    {
+     "t": 140.337,
+     "heapMB": 8.887893676757812,
+     "nodes": 15683,
+     "listeners": 1876
+    },
+    {
+     "t": 141.422,
+     "heapMB": 8.825641632080078,
+     "nodes": 14730,
+     "listeners": 1998
+    },
+    {
+     "t": 142.671,
+     "heapMB": 8.894954681396484,
+     "nodes": 14948,
+     "listeners": 2082
+    },
+    {
+     "t": 143.778,
+     "heapMB": 8.876819610595703,
+     "nodes": 14917,
+     "listeners": 1822
+    },
+    {
+     "t": 144.632,
+     "heapMB": 8.795955657958984,
+     "nodes": 14444,
+     "listeners": 1385
+    },
+    {
+     "t": 145.5,
+     "heapMB": 9.220108032226562,
+     "nodes": 17608,
+     "listeners": 2262
+    },
+    {
+     "t": 146.522,
+     "heapMB": 8.720775604248047,
+     "nodes": 14207,
+     "listeners": 1788
+    },
+    {
+     "t": 147.428,
+     "heapMB": 8.908565521240234,
+     "nodes": 14938,
+     "listeners": 1464
+    },
+    {
+     "t": 148.081,
+     "heapMB": 9.161201477050781,
+     "nodes": 17083,
+     "listeners": 2212
+    },
+    {
+     "t": 148.776,
+     "heapMB": 8.897804260253906,
+     "nodes": 14832,
+     "listeners": 1432
+    },
+    {
+     "t": 149.91,
+     "heapMB": 8.613277435302734,
+     "nodes": 13586,
+     "listeners": 1666
+    },
+    {
+     "t": 150.447,
+     "heapMB": 8.7777099609375,
+     "nodes": 14770,
+     "listeners": 1967
+    },
+    {
+     "t": 151.327,
+     "heapMB": 8.675323486328125,
+     "nodes": 13857,
+     "listeners": 1314
+    },
+    {
+     "t": 152.235,
+     "heapMB": 8.771995544433594,
+     "nodes": 14357,
+     "listeners": 1802
+    },
+    {
+     "t": 153.024,
+     "heapMB": 9.42367935180664,
+     "nodes": 19013,
+     "listeners": 2530
+    },
+    {
+     "t": 153.678,
+     "heapMB": 9.036468505859375,
+     "nodes": 16061,
+     "listeners": 1538
+    },
+    {
+     "t": 154.559,
+     "heapMB": 8.656055450439453,
+     "nodes": 13748,
+     "listeners": 1302
+    },
+    {
+     "t": 155.179,
+     "heapMB": 9.117752075195312,
+     "nodes": 17549,
+     "listeners": 2062
+    },
+    {
+     "t": 156.477,
+     "heapMB": 8.867515563964844,
+     "nodes": 14666,
+     "listeners": 1808
+    },
+    {
+     "t": 157.597,
+     "heapMB": 9.027019500732422,
+     "nodes": 15628,
+     "listeners": 1524
+    },
+    {
+     "t": 158.341,
+     "heapMB": 8.991539001464844,
+     "nodes": 15592,
+     "listeners": 2064
+    },
+    {
+     "t": 159.046,
+     "heapMB": 9.329547882080078,
+     "nodes": 18247,
+     "listeners": 2314
+    },
+    {
+     "t": 159.835,
+     "heapMB": 8.94485855102539,
+     "nodes": 15104,
+     "listeners": 1468
+    },
+    {
+     "t": 160.483,
+     "heapMB": 9.131732940673828,
+     "nodes": 16821,
+     "listeners": 2178
+    },
+    {
+     "t": 161.164,
+     "heapMB": 8.996524810791016,
+     "nodes": 15114,
+     "listeners": 1598
+    },
+    {
+     "t": 161.782,
+     "heapMB": 9.375743865966797,
+     "nodes": 18389,
+     "listeners": 2338
+    },
+    {
+     "t": 162.73,
+     "heapMB": 8.935688018798828,
+     "nodes": 14889,
+     "listeners": 1434
+    },
+    {
+     "t": 163.328,
+     "heapMB": 9.197181701660156,
+     "nodes": 17098,
+     "listeners": 2044
+    },
+    {
+     "t": 164.437,
+     "heapMB": 8.558242797851562,
+     "nodes": 12818,
+     "listeners": 1769
+    },
+    {
+     "t": 164.982,
+     "heapMB": 8.526054382324219,
+     "nodes": 12514,
+     "listeners": 1205
+    },
+    {
+     "t": 165.549,
+     "heapMB": 8.36355209350586,
+     "nodes": 11933,
+     "listeners": 1681
+    },
+    {
+     "t": 166.413,
+     "heapMB": 8.655235290527344,
+     "nodes": 13353,
+     "listeners": 1819
+    },
+    {
+     "t": 166.999,
+     "heapMB": 8.88382339477539,
+     "nodes": 15382,
+     "listeners": 1449
+    },
+    {
+     "t": 167.644,
+     "heapMB": 8.407772064208984,
+     "nodes": 11857,
+     "listeners": 1110
+    },
+    {
+     "t": 168.45,
+     "heapMB": 8.701637268066406,
+     "nodes": 13287,
+     "listeners": 1975
+    },
+    {
+     "t": 169.363,
+     "heapMB": 8.62466049194336,
+     "nodes": 12844,
+     "listeners": 1789
+    },
+    {
+     "t": 170.294,
+     "heapMB": 8.662471771240234,
+     "nodes": 13055,
+     "listeners": 1813
+    },
+    {
+     "t": 171.212,
+     "heapMB": 8.618724822998047,
+     "nodes": 12724,
+     "listeners": 1209
+    },
+    {
+     "t": 172.344,
+     "heapMB": 8.639720916748047,
+     "nodes": 12854,
+     "listeners": 1301
+    },
+    {
+     "t": 172.926,
+     "heapMB": 8.802009582519531,
+     "nodes": 13880,
+     "listeners": 1321
+    },
+    {
+     "t": 173.777,
+     "heapMB": 9.023735046386719,
+     "nodes": 15495,
+     "listeners": 1886
+    },
+    {
+     "t": 174.649,
+     "heapMB": 8.960014343261719,
+     "nodes": 14903,
+     "listeners": 2002
+    },
+    {
+     "t": 175.613,
+     "heapMB": 8.933029174804688,
+     "nodes": 14672,
+     "listeners": 1410
+    },
+    {
+     "t": 176.86,
+     "heapMB": 8.827850341796875,
+     "nodes": 14160,
+     "listeners": 1350
+    },
+    {
+     "t": 177.562,
+     "heapMB": 9.033195495605469,
+     "nodes": 15173,
+     "listeners": 1868
+    },
+    {
+     "t": 178.244,
+     "heapMB": 9.001861572265625,
+     "nodes": 14978,
+     "listeners": 2027
+    },
+    {
+     "t": 179.23,
+     "heapMB": 8.967048645019531,
+     "nodes": 14750,
+     "listeners": 1988
+    },
+    {
+     "t": 180.016,
+     "heapMB": 9.629653930664062,
+     "nodes": 20036,
+     "listeners": 2488
+    },
+    {
+     "t": 181.1,
+     "heapMB": 8.931243896484375,
+     "nodes": 14419,
+     "listeners": 1404
+    },
+    {
+     "t": 181.73,
+     "heapMB": 8.96234130859375,
+     "nodes": 14601,
+     "listeners": 1786
+    },
+    {
+     "t": 182.833,
+     "heapMB": 8.961784362792969,
+     "nodes": 14729,
+     "listeners": 1998
+    },
+    {
+     "t": 183.778,
+     "heapMB": 9.010406494140625,
+     "nodes": 15243,
+     "listeners": 1863
+    },
+    {
+     "t": 184.763,
+     "heapMB": 8.579788208007812,
+     "nodes": 12536,
+     "listeners": 1265
+    },
+    {
+     "t": 185.429,
+     "heapMB": 8.977397918701172,
+     "nodes": 15481,
+     "listeners": 1611
+    },
+    {
+     "t": 187.695,
+     "heapMB": 8.971073150634766,
+     "nodes": 14879,
+     "listeners": 1832
+    },
+    {
+     "t": 188.506,
+     "heapMB": 8.660942077636719,
+     "nodes": 12846,
+     "listeners": 1789
+    },
+    {
+     "t": 189.33,
+     "heapMB": 9.237564086914062,
+     "nodes": 16922,
+     "listeners": 2190
+    },
+    {
+     "t": 190.076,
+     "heapMB": 9.153278350830078,
+     "nodes": 15539,
+     "listeners": 1587
+    },
+    {
+     "t": 191.037,
+     "heapMB": 9.295814514160156,
+     "nodes": 17019,
+     "listeners": 2372
+    },
+    {
+     "t": 192.259,
+     "heapMB": 8.864086151123047,
+     "nodes": 14192,
+     "listeners": 1504
+    },
+    {
+     "t": 192.876,
+     "heapMB": 8.70993423461914,
+     "nodes": 12963,
+     "listeners": 1234
+    },
+    {
+     "t": 194.079,
+     "heapMB": 8.873298645019531,
+     "nodes": 13822,
+     "listeners": 2118
+    },
+    {
+     "t": 194.792,
+     "heapMB": 8.694801330566406,
+     "nodes": 12867,
+     "listeners": 1222
+    },
+    {
+     "t": 195.828,
+     "heapMB": 9.103973388671875,
+     "nodes": 15632,
+     "listeners": 1899
+    },
+    {
+     "t": 196.428,
+     "heapMB": 9.070209503173828,
+     "nodes": 15085,
+     "listeners": 1856
+    },
+    {
+     "t": 197.523,
+     "heapMB": 9.044837951660156,
+     "nodes": 14722,
+     "listeners": 1440
+    },
+    {
+     "t": 198.159,
+     "heapMB": 9.24338150024414,
+     "nodes": 16435,
+     "listeners": 2150
+    },
+    {
+     "t": 198.91,
+     "heapMB": 9.025630950927734,
+     "nodes": 14661,
+     "listeners": 1416
+    },
+    {
+     "t": 199.791,
+     "heapMB": 8.993473052978516,
+     "nodes": 14420,
+     "listeners": 1384
+    },
+    {
+     "t": 200.497,
+     "heapMB": 8.986770629882812,
+     "nodes": 14422,
+     "listeners": 1404
+    },
+    {
+     "t": 201.582,
+     "heapMB": 9.08096694946289,
+     "nodes": 14942,
+     "listeners": 2082
+    },
+    {
+     "t": 202.733,
+     "heapMB": 9.323970794677734,
+     "nodes": 16971,
+     "listeners": 2200
+    },
+    {
+     "t": 203.519,
+     "heapMB": 9.1595458984375,
+     "nodes": 15275,
+     "listeners": 2208
+    },
+    {
+     "t": 204.26,
+     "heapMB": 8.9554443359375,
+     "nodes": 14257,
+     "listeners": 1368
+    },
+    {
+     "t": 204.878,
+     "heapMB": 9.234100341796875,
+     "nodes": 15706,
+     "listeners": 1546
+    },
+    {
+     "t": 205.499,
+     "heapMB": 9.21761703491211,
+     "nodes": 16057,
+     "listeners": 2120
+    },
+    {
+     "t": 206.114,
+     "heapMB": 9.4769287109375,
+     "nodes": 18070,
+     "listeners": 1880
+    },
+    {
+     "t": 206.962,
+     "heapMB": 9.290069580078125,
+     "nodes": 16589,
+     "listeners": 2170
+    },
+    {
+     "t": 207.643,
+     "heapMB": 9.221149444580078,
+     "nodes": 16020,
+     "listeners": 1930
+    },
+    {
+     "t": 208.549,
+     "heapMB": 9.175453186035156,
+     "nodes": 15402,
+     "listeners": 1490
+    },
+    {
+     "t": 209.163,
+     "heapMB": 9.23281478881836,
+     "nodes": 16144,
+     "listeners": 1626
+    },
+    {
+     "t": 209.714,
+     "heapMB": 9.3153076171875,
+     "nodes": 16730,
+     "listeners": 1986
+    },
+    {
+     "t": 210.49,
+     "heapMB": 8.954841613769531,
+     "nodes": 14024,
+     "listeners": 1336
+    },
+    {
+     "t": 211.62,
+     "heapMB": 9.246208190917969,
+     "nodes": 15455,
+     "listeners": 1883
+    },
+    {
+     "t": 212.575,
+     "heapMB": 9.128402709960938,
+     "nodes": 14841,
+     "listeners": 1432
+    },
+    {
+     "t": 214.217,
+     "heapMB": 9.304088592529297,
+     "nodes": 15994,
+     "listeners": 1564
+    },
+    {
+     "t": 215.374,
+     "heapMB": 9.244121551513672,
+     "nodes": 15371,
+     "listeners": 2060
+    },
+    {
+     "t": 216.132,
+     "heapMB": 9.202194213867188,
+     "nodes": 15154,
+     "listeners": 2106
+    },
+    {
+     "t": 216.949,
+     "heapMB": 9.754646301269531,
+     "nodes": 19710,
+     "listeners": 2532
+    },
+    {
+     "t": 218.011,
+     "heapMB": 9.22970199584961,
+     "nodes": 15156,
+     "listeners": 2036
+    },
+    {
+     "t": 218.832,
+     "heapMB": 9.333698272705078,
+     "nodes": 15903,
+     "listeners": 1617
+    },
+    {
+     "t": 219.773,
+     "heapMB": 9.216354370117188,
+     "nodes": 15126,
+     "listeners": 1466
+    },
+    {
+     "t": 220.375,
+     "heapMB": 9.487388610839844,
+     "nodes": 17089,
+     "listeners": 2224
+    },
+    {
+     "t": 221.733,
+     "heapMB": 9.265518188476562,
+     "nodes": 15445,
+     "listeners": 1640
+    },
+    {
+     "t": 222.374,
+     "heapMB": 8.91973876953125,
+     "nodes": 13288,
+     "listeners": 1938
+    },
+    {
+     "t": 223.242,
+     "heapMB": 8.947334289550781,
+     "nodes": 13267,
+     "listeners": 1270
+    },
+    {
+     "t": 224.798,
+     "heapMB": 9.247936248779297,
+     "nodes": 13612,
+     "listeners": 2064
+    },
+    {
+     "t": 225.475,
+     "heapMB": 8.997066497802734,
+     "nodes": 13489,
+     "listeners": 1444
+    },
+    {
+     "t": 226.344,
+     "heapMB": 8.96826171875,
+     "nodes": 13291,
+     "listeners": 1420
+    },
+    {
+     "t": 227.008,
+     "heapMB": 9.470409393310547,
+     "nodes": 16580,
+     "listeners": 1599
+    },
+    {
+     "t": 227.74,
+     "heapMB": 9.463542938232422,
+     "nodes": 16361,
+     "listeners": 2440
+    },
+    {
+     "t": 228.511,
+     "heapMB": 9.695869445800781,
+     "nodes": 18452,
+     "listeners": 1802
+    },
+    {
+     "t": 229.262,
+     "heapMB": 9.35123062133789,
+     "nodes": 15520,
+     "listeners": 1645
+    },
+    {
+     "t": 229.989,
+     "heapMB": 9.46896743774414,
+     "nodes": 16731,
+     "listeners": 2186
+    },
+    {
+     "t": 231.018,
+     "heapMB": 9.244255065917969,
+     "nodes": 15247,
+     "listeners": 2148
+    },
+    {
+     "t": 231.659,
+     "heapMB": 9.256816864013672,
+     "nodes": 15121,
+     "listeners": 1468
+    },
+    {
+     "t": 232.825,
+     "heapMB": 9.300750732421875,
+     "nodes": 15420,
+     "listeners": 1882
+    },
+    {
+     "t": 233.51,
+     "heapMB": 9.39202880859375,
+     "nodes": 15816,
+     "listeners": 1682
+    },
+    {
+     "t": 234.227,
+     "heapMB": 9.541545867919922,
+     "nodes": 17202,
+     "listeners": 1748
+    },
+    {
+     "t": 234.875,
+     "heapMB": 9.481979370117188,
+     "nodes": 16647,
+     "listeners": 2004
+    },
+    {
+     "t": 235.457,
+     "heapMB": 9.465980529785156,
+     "nodes": 16574,
+     "listeners": 1994
+    },
+    {
+     "t": 236.324,
+     "heapMB": 9.777828216552734,
+     "nodes": 19138,
+     "listeners": 1854
+    },
+    {
+     "t": 236.923,
+     "heapMB": 9.464664459228516,
+     "nodes": 16364,
+     "listeners": 1674
+    },
+    {
+     "t": 237.579,
+     "heapMB": 9.342876434326172,
+     "nodes": 15622,
+     "listeners": 1598
+    },
+    {
+     "t": 238.459,
+     "heapMB": 9.262523651123047,
+     "nodes": 15298,
+     "listeners": 2180
+    },
+    {
+     "t": 239.342,
+     "heapMB": 9.296634674072266,
+     "nodes": 15374,
+     "listeners": 1892
+    },
+    {
+     "t": 240.03,
+     "heapMB": 9.378650665283203,
+     "nodes": 15762,
+     "listeners": 2348
     }
    ],
    "cycles": 150,
    "before": {
     "t": 0,
-    "heapMB": 7.311939239501953,
-    "nodes": 11626,
-    "listeners": 1276
+    "heapMB": 6.566974639892578,
+    "nodes": 12726,
+    "listeners": 1289
    },
    "after": {
     "t": 0,
-    "heapMB": 7.917385101318359,
-    "nodes": 11626,
-    "listeners": 1276
+    "heapMB": 7.1663360595703125,
+    "nodes": 12726,
+    "listeners": 1289
    },
    "left": {
     "stockroom: a page turned": {
-     "nodes": -0.1,
+     "nodes": 0.1,
      "listeners": 0,
-     "heapKB": 18.6
+     "heapKB": 21.4
     },
     "hall: a page turned": {
      "nodes": -0.1,
      "listeners": 0,
-     "heapKB": 15.8
+     "heapKB": 19.7
     },
     "hall: a group picked": {
      "nodes": 0,
      "listeners": 0,
-     "heapKB": 14.4
+     "heapKB": 14.8
     },
     "hall: a table picked": {
      "nodes": 0,
      "listeners": 0,
-     "heapKB": 4.6
+     "heapKB": 6.6
     },
     "kitchen: a page turned": {
-     "nodes": -0.1,
+     "nodes": 0,
      "listeners": 0,
-     "heapKB": 16
+     "heapKB": 19.8
     },
     "report: a page turned": {
      "nodes": -0.1,
      "listeners": 0,
-     "heapKB": 8.5
+     "heapKB": 11.6
     },
     "statistics: a page turned": {
      "nodes": -0.1,
      "listeners": 0,
-     "heapKB": 8.7
+     "heapKB": 12.1
     }
    },
    "clock": {
@@ -5286,7 +4541,7 @@
     "rate": 1,
     "frozen": {
      "seconds": 7.2,
-     "ticks": 0
+     "ticks": 1
     }
    },
    "problems": []
@@ -5298,105 +4553,105 @@
     24,
     48
    ],
-   "idleCompileSeconds": 0.2,
+   "idleCompileSeconds": 0.3,
    "by": {
     "6": {
-     "compileSeconds": 0.2,
-     "bundleKB": 500.1,
-     "gzipKB": 95.8,
+     "compileSeconds": 0.3,
+     "bundleKB": 503.6,
+     "gzipKB": 96.4,
      "drawn": {
       "n": 4,
-      "p50": 58.23,
-      "p95": 60.51,
-      "max": 60.9
+      "p50": 58.64,
+      "p95": 59.28,
+      "max": 59.34
      },
-     "nodes": 966,
+     "nodes": 1104,
      "feed": {
       "n": 8,
-      "p50": 1.46,
-      "p95": 2.21,
-      "max": 2.36
+      "p50": 1.89,
+      "p95": 2.77,
+      "max": 2.79
      },
      "click": {
       "n": 8,
-      "p50": 3.51,
-      "p95": 5.28,
-      "max": 5.96
+      "p50": 5.21,
+      "p95": 7.63,
+      "max": 8.72
      },
      "problems": []
     },
     "12": {
-     "compileSeconds": 0.7,
-     "bundleKB": 521.3,
-     "gzipKB": 97.5,
+     "compileSeconds": 0.9,
+     "bundleKB": 527.8,
+     "gzipKB": 98.6,
      "drawn": {
       "n": 4,
-      "p50": 68.35,
-      "p95": 74.47,
-      "max": 75.2
+      "p50": 72.44,
+      "p95": 77.17,
+      "max": 77.66
      },
-     "nodes": 1356,
+     "nodes": 1512,
      "feed": {
       "n": 8,
-      "p50": 1.62,
-      "p95": 2.56,
-      "max": 2.73
+      "p50": 2.02,
+      "p95": 3.31,
+      "max": 3.76
      },
      "click": {
       "n": 8,
-      "p50": 3.86,
-      "p95": 5.46,
-      "max": 5.78
+      "p50": 6.15,
+      "p95": 7.48,
+      "max": 7.66
      },
      "problems": []
     },
     "24": {
-     "compileSeconds": 2.1,
-     "bundleKB": 594,
-     "gzipKB": 100.9,
+     "compileSeconds": 2.8,
+     "bundleKB": 606.4,
+     "gzipKB": 103.1,
      "drawn": {
       "n": 4,
-      "p50": 74.73,
-      "p95": 75.51,
-      "max": 75.59
+      "p50": 78.37,
+      "p95": 82.57,
+      "max": 83.1
      },
-     "nodes": 2136,
+     "nodes": 2328,
      "feed": {
       "n": 8,
-      "p50": 1.65,
-      "p95": 2.1,
-      "max": 2.16
+      "p50": 2.54,
+      "p95": 3.2,
+      "max": 3.3
      },
      "click": {
       "n": 8,
-      "p50": 3.9,
-      "p95": 5.88,
-      "max": 6.22
+      "p50": 5.53,
+      "p95": 8.15,
+      "max": 8.81
      },
      "problems": []
     },
     "48": {
-     "compileSeconds": 8.3,
-     "bundleKB": 858.4,
-     "gzipKB": 108.7,
+     "compileSeconds": 10,
+     "bundleKB": 882.5,
+     "gzipKB": 112.4,
      "drawn": {
       "n": 4,
-      "p50": 97.28,
-      "p95": 109.52,
-      "max": 111.36
+      "p50": 96.4,
+      "p95": 99.59,
+      "max": 100.11
      },
-     "nodes": 3696,
+     "nodes": 3960,
      "feed": {
       "n": 8,
-      "p50": 1.61,
-      "p95": 2.78,
-      "max": 2.85
+      "p50": 2.38,
+      "p95": 3.48,
+      "max": 3.69
      },
      "click": {
       "n": 8,
-      "p50": 5.46,
-      "p95": 6.34,
-      "max": 6.42
+      "p50": 6.13,
+      "p95": 9.01,
+      "max": 10.27
      },
      "problems": []
     }

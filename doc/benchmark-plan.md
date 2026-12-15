@@ -113,7 +113,7 @@ What Part A found, before any measurement:
 ## Part B — the benchmark (built 2026-11-21)
 
 `npm run bench` (scripts/bench/, its manual the header of run.mjs): seven
-scenarios, about 18 minutes in full, `-- quick` shortened, `-- <scenario>`
+scenarios, about half an hour in full, `-- quick` shortened, `-- <scenario>`
 selected, `-- compare` a run against bench/baseline.json. Every run writes
 bench/results/<date>-<commit>.json (every sample summarised) and a markdown
 summary beside it; **bench/baseline.md is the committed run to read**.
@@ -152,7 +152,7 @@ application has none), `check-determined` time on the synthetic
 applications, accelerated time in the soak (it runs four real minutes), a
 pass/fail budget subset for CI.
 
-## Findings (baseline of 2026-11-25, bench/baseline.md)
+## Findings (baseline of 2026-11-25, `git show eca35189:bench/baseline.md`)
 
 i7-11850H, Chrome 158 headless. "At ¼" is 4× CPU throttle, the stand-in for
 a mid-range phone. No library change was made in this work; each finding
@@ -403,3 +403,30 @@ model as it goes.
   (a page turned 14.6 → 7.6 ms at ¼, mount at 64× 1 635 → 384); the two
   rising, a second passing at Wydawka and at Statystyki at ¼, by a
   millisecond or two, within a beat's noise.
+- 2026-12-15: the scenarios follow "every handler is an action"
+  (09fb1806). The walk asks the application's handlers with the row
+  their emitter was told and runs their `Aff` in node. A click waits out
+  the 300 ms its emitter is withheld, the wait none of the doing
+  measured. A burst of twelve clicks on one dish is one portion, and a
+  dish and a table clicked while an order is on its way are overwritten
+  by its answer. The synthetic application's handlers are actions. The
+  first full run (2b9ca937) read the stockroom far above the baseline: a
+  frame with nothing done 0.77 → 19 ms with 304 rows on screen and 1.3 →
+  74 with 1 216, a portion more at ¼ 33 → 85. Each handler's indicator,
+  hidden by `visibility: hidden`, kept its indeterminate animation, and
+  every frame paid for each: three a stock row, 912 at 304 rows, about
+  0.02 ms apiece. Fixed in the six vocabularies (35c58258): an indicator
+  animates only during a run, and the every-demo smoke check asserts
+  that nothing out of sight animates. Baseline replaced by the full run
+  on 35c58258 (`git show eca35189:bench/baseline.md` for the one before;
+  Chrome 159 against 158). 3 000 steps and all seven races hold. The
+  stockroom's frame is back at 0.91 and 1.85 ms. 25 of 186 medians moved
+  by more than 25%. 17 fall: a second passing at every station but the
+  report and a frame with nothing done (2.1 → 0.9 ms at ¼), since the
+  baseline before held hidden indicators of its own, animating. 8 rise:
+  a portion more or fewer in the stockroom (8.7 → 11.9 ms; 33 → 41 at
+  ¼) and a group picked there (34 → 44), each now an action with its
+  indicator and its emitter withheld; the synthetic application's click
+  and feed (3.5–3.9 → 5.2–6.2 ms and 1.6 → 2.4–2.5), on a different
+  generated application; and a second in the stockroom unpaged at 4×
+  (1.3 → 1.9).
