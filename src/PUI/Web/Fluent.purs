@@ -533,11 +533,12 @@ foreign import adoptTheme :: Effect Unit
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
 indeterminateLinearProgress = PUI do
   element "fluent-progress-bar" (pure unit)
+  attribute "value" "0"
   attribute "style" hiddenStyle
   node <- gets _.sibling
   pure \_ -> pure $ (_ $> pure unit) <<< Variant.match
-    { started: \_ -> setAttribute node "style" visibleStyle
-    , ended: \_ -> setAttribute node "style" hiddenStyle }
+    { started: \_ -> removeAttribute node "value" *> setAttribute node "style" visibleStyle
+    , ended: \_ -> setAttribute node "style" hiddenStyle *> setAttribute node "value" "0" }
   where
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"

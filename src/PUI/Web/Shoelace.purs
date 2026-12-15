@@ -439,12 +439,11 @@ foreign import adoptIconBasePath :: Effect Unit
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
 indeterminateLinearProgress = PUI do
   element "sl-progress-bar" (pure unit)
-  attribute "indeterminate" ""
   attribute "style" hiddenStyle
   node <- gets _.sibling
   pure \_ -> pure $ (_ $> pure unit) <<< Variant.match
-    { started: \_ -> setAttribute node "style" visibleStyle
-    , ended: \_ -> setAttribute node "style" hiddenStyle }
+    { started: \_ -> setAttribute node "indeterminate" "" *> setAttribute node "style" visibleStyle
+    , ended: \_ -> setAttribute node "style" hiddenStyle *> removeAttribute node "indeterminate" }
   where
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"

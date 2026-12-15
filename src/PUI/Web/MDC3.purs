@@ -943,16 +943,16 @@ tabBar options = fieldLeaf @l $ el "md-tabs" >>> "style" := "align-self: stretch
 -- | `PUI.Web.MDC2.indeterminateLinearProgress`: a status fed the run's
 -- | `started` and `ended`, shown between them, `PUI.action`'s slot
 -- | (`indeterminateLinearProgress # action submit`); no label, `{}` out.
--- | Over `md-linear-progress`, hidden rather than removed between runs.
+-- | Over `md-linear-progress`, hidden rather than removed between runs,
+-- | and indeterminate, so animating, only during one.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
 indeterminateLinearProgress = PUI do
   element "md-linear-progress" (pure unit)
-  attribute "indeterminate" ""
   attribute "style" hiddenStyle
   node <- gets _.sibling
   pure \_ -> pure $ (_ $> pure unit) <<< Variant.match
-    { started: \_ -> setAttribute node "style" visibleStyle
-    , ended: \_ -> setAttribute node "style" hiddenStyle }
+    { started: \_ -> setAttribute node "indeterminate" "" *> setAttribute node "style" visibleStyle
+    , ended: \_ -> setAttribute node "style" hiddenStyle *> removeAttribute node "indeterminate" }
   where
   visibleStyle = "min-width: 200px;"
   hiddenStyle = "min-width: 200px; visibility: hidden;"
@@ -977,12 +977,11 @@ linearProgress f = PUI do
 indeterminateCircularProgress :: PUI Web [ started :: {}, ended :: {} ] {}
 indeterminateCircularProgress = PUI do
   element "md-circular-progress" (pure unit)
-  attribute "indeterminate" ""
   attribute "style" hiddenStyle
   node <- gets _.sibling
   pure \_ -> pure $ (_ $> pure unit) <<< Variant.match
-    { started: \_ -> setAttribute node "style" visibleStyle
-    , ended: \_ -> setAttribute node "style" hiddenStyle }
+    { started: \_ -> setAttribute node "indeterminate" "" *> setAttribute node "style" visibleStyle
+    , ended: \_ -> setAttribute node "style" hiddenStyle *> removeAttribute node "indeterminate" }
   where
   visibleStyle = "width: 48px; height: 48px;"
   hiddenStyle = "width: 48px; height: 48px; visibility: hidden;"

@@ -6,6 +6,9 @@
 // business, checked by the compiler and the laws; this checks that the
 // carrier actually runs it in a browser. A vocabulary's `body` also dresses
 // the page at mount where the dressing leaves a DOM footprint (guardrails L11).
+// And a page at rest is still where it is not seen: every handler has a
+// progress indicator, and one that animated between runs would be paid for
+// in every frame.
 import { all } from '../../demos.mjs'
 
 const pages = all.filter(d => d.set !== 'laws')
@@ -28,6 +31,21 @@ const mounted = `(() => {
   return !!host && [...host.childNodes].some(n => n.id !== 'demo-note' && !['SCRIPT', 'STYLE', 'TEMPLATE'].includes(n.nodeName) && (n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim() !== '')))
 })()`
 
+// animations with no end running on an element that is out of sight
+const animatingUnseen = `(() => {
+  const roots = [document]
+  const walk = r => { for (const el of r.querySelectorAll('*')) if (el.shadowRoot) { roots.push(el.shadowRoot); walk(el.shadowRoot) } }
+  walk(document)
+  const unseen = new Set()
+  for (const r of roots) for (const a of r.getAnimations()) {
+    if (a.playState !== 'running' || a.effect?.getComputedTiming().iterations !== Infinity) continue
+    let host = a.effect.target
+    while (host && host.getRootNode() !== document) host = host.getRootNode().host
+    if (host && !host.checkVisibility({ opacityProperty: true, visibilityProperty: true })) unseen.add(a)
+  }
+  return unseen.size
+})()`
+
 export const run = async ({ open, assertEq, sleep }) => {
   for (let i = 0; i < pages.length; i += batch) {
     const chunk = pages.slice(i, i + batch)
@@ -38,6 +56,7 @@ export const run = async ({ open, assertEq, sleep }) => {
       const at = d.page
       assertEq(await s.ev(mounted), true, `${at} mounts`)
       assertEq(s.events, [], `${at} runs clean: no exception, warning or error`)
+      assertEq(await s.ev(animatingUnseen), 0, `${at} is still where it is not seen: no hidden indicator animates`)
       if (dressed[d.variant]) assertEq(await s.ev(dressed[d.variant]), true, `${at} is dressed by its vocabulary's body`)
       await s.close()
     }

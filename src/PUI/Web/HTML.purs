@@ -90,7 +90,7 @@ import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
 import PUI (Gesture(..), gestures, begun, eventLeaf, CollectionOcular, Ocular, NarrationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
-import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
+import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, removeAttribute, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
 
@@ -588,11 +588,12 @@ mounted ui = do
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
 indeterminateLinearProgress = PUI do
   element "progress" (pure unit)
+  attribute "value" "0"
   attribute "style" hiddenStyle
   node <- gets _.sibling
   pure \_ -> pure $ (_ $> pure unit) <<< match
-    { started: \_ -> setAttribute node "style" visibleStyle
-    , ended: \_ -> setAttribute node "style" hiddenStyle }
+    { started: \_ -> removeAttribute node "value" *> setAttribute node "style" visibleStyle
+    , ended: \_ -> setAttribute node "style" hiddenStyle *> setAttribute node "value" "0" }
   where
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"

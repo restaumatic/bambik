@@ -346,18 +346,20 @@ mounted = HTML.mounted
 -- | f`). No label: it names no field and no case.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
 indeterminateLinearProgress = PUI do
-  _ <- element "div" do
+  bar <- element "div" do
     element "div" (pure unit)
     bar <- gets _.sibling
-    liftEffect $ setAttribute bar "class" "progress-bar progress-bar-striped progress-bar-animated w-100"
+    liftEffect $ setAttribute bar "class" resting
+    pure bar
   node <- gets _.sibling
   liftEffect do
     setAttribute node "class" "progress"
     setAttribute node "role" "progressbar"
     setAttribute node "style" hiddenStyle
   pure \_ -> pure $ (_ $> pure unit) <<< Variant.match
-    { started: \_ -> setAttribute node "style" visibleStyle
-    , ended: \_ -> setAttribute node "style" hiddenStyle }
+    { started: \_ -> setAttribute bar "class" (resting <> " progress-bar-animated") *> setAttribute node "style" visibleStyle
+    , ended: \_ -> setAttribute node "style" hiddenStyle *> setAttribute bar "class" resting }
   where
+  resting = "progress-bar progress-bar-striped w-100"
   visibleStyle = "width: 100%; min-width: 200px;"
   hiddenStyle = "width: 100%; min-width: 200px; visibility: hidden;"

@@ -154,7 +154,7 @@ import Data.Newtype (un)
 import PUI (CollectionOcular, Decoration, Gesture(..), InteractionOcular, Ocular, PUI(..), NarrationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (onClosed, chrome, removeAttribute, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
+import PUI.Web (onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
@@ -1133,14 +1133,18 @@ tabWith glyph = PUI do
 -- | slot dispatches (`indeterminateLinearProgress # action submit`). It
 -- | carries no label (it names no field and no case) and releases nothing,
 -- | so its output is `{}`, the row `action` takes its slot at:
--- | a line after it that reads a field is a type error.
+-- | a line after it that reads a field is a type error. Between runs it
+-- | keeps its place, out of sight and still: every handler has one, and
+-- | an indicator that animated unseen would be paid for in every frame.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
 indeterminateLinearProgress = PUI do
   chrome $ div >>> "role" := "progressbar" >>> cl "mdc-linear-progress" >>> cl "mdc-linear-progress--indeterminate" >>> "aria-valuemin" := "0" >>> "aria-valuemax" := "1" >>> "aria-valuenow" := "0" $ linearProgressInnards
   node <- gets _.sibling
   comp <- liftEffect $ newComponent material.linearProgress."MDCLinearProgress" node
-  liftEffect $ close comp
-  pure \_ -> pure $ (_ $> pure unit) <<< Variant.match { started: \_ -> open comp, ended: \_ -> close comp }
+  liftEffect $ close comp *> addClass node still
+  pure \_ -> pure $ (_ $> pure unit) <<< Variant.match { started: \_ -> open comp, ended: \_ -> close comp *> addClass node still }
+  where
+  still = "mdc-linear-progress--closed-animation-off"
 
 -- | The **determinate progress bar**: how far along something is, `value`
 -- | running 0 to 1. As much a gauge as a progress indicator — a quiz's
@@ -1175,9 +1179,10 @@ indeterminateCircularProgress = PUI do
   chrome $ div >>> cl "mdc-circular-progress" >>> cl "mdc-circular-progress--indeterminate" >>> "style" := "width: 48px; height: 48px;" >>> "role" := "progressbar" >>> "aria-valuemin" := "0" >>> "aria-valuemax" := "1" $ staticHTML innards
   node <- gets _.sibling
   comp <- liftEffect $ newComponent material.circularProgress."MDCCircularProgress" node
-  liftEffect $ close comp
-  pure \_ -> pure $ (_ $> pure unit) <<< Variant.match { started: \_ -> open comp, ended: \_ -> close comp }
+  liftEffect $ close comp *> removeClass node spinning
+  pure \_ -> pure $ (_ $> pure unit) <<< Variant.match { started: \_ -> addClass node spinning *> open comp, ended: \_ -> close comp *> removeClass node spinning }
   where
+  spinning = "mdc-circular-progress--indeterminate"
   innards = """
     <div class="mdc-circular-progress__determinate-container">
       <svg class="mdc-circular-progress__determinate-circle-graphic" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
