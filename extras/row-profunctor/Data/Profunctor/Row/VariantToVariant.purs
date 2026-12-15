@@ -1,4 +1,4 @@
--- | `Variant → Variant` ([>]) row profunctors. Three structures meet
+-- | `Variant → Variant` (`[>]`) row profunctors. Three structures meet
 -- | at this shape, each built on the one before:
 -- |
 -- |   * **`Category`** — `identity`, the wire passing every occurrence,

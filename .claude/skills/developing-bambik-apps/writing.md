@@ -95,7 +95,7 @@ Data.Profunctor.Row.RecordToRecord as RecordToRecord`, `…VariantToVariant
 as VariantToVariant`). A block of one operand is written as its line
 alone.
 
-- `RecordToRecord.do` ({>}) — **sources** and **derivations**, each
+- `RecordToRecord.do` (`{>}`) — **sources** and **derivations**, each
   owning the one field it produces. A source is what the user gives
   through the platform rather than an editor (`filePicked @"Photo"`). A
   derivation is a read several lines share, computed once per feed
@@ -117,13 +117,13 @@ alone.
   its field into the row (incident-report). The rule: **merge what
   writes without reading, sequence everything else** — editors and
   displays read the row, so they are lines, never operands.
-- `Interaction.do` ({>]) — a row of emitters over what is told, each
+- `Interaction.do` (`{>]`) — a row of emitters over what is told, each
   owning the case it emits, and each case asked carrying the row the
   block was told. The block lists what can be asked, and the handlers
   after it name exactly the same cases: a case written twice, a handler
   for a case nothing emits and an emitted case with no handler are
   compile errors.
-- `Transaction.do` ([>]) — the handlers, one per case asked, each
+- `Transaction.do` (`[>]`) — the handlers, one per case asked, each
   owning that case and answering into the one row of cases done, which
   the conclusions after the block take. Every handler is an action,
   opened by its progress indicator: `indeterminateLinearProgress #
@@ -131,7 +131,7 @@ alone.
   was done. One that need not wait answers with `pure`, within the step
   that asked; two handlers may answer with the same case. This block is
   all of the app's business.
-- `Conclusion.do` ([>}) — one leaf per case done, however many
+- `Conclusion.do` (`[>}`) — one leaf per case done, however many
   handlers answer with it, each owning its case and releasing what is
   known next, the whole model: `capture @l`, or the status that tells
   it. A conclusion decides nothing, so it takes no function but copy.
@@ -142,11 +142,11 @@ feeds every line the whole row, and each line gives a part of its own:
 a field, a case. A block fed a variant (`Transaction.do`,
 `Conclusion.do`, `VariantToVariant.do`) feeds one line, the one owning
 the case, and what that line gives is the block's whole output.
-- `VariantToVariant.do` ([>]) — one leaf per case, in the order shown,
+- `VariantToVariant.do` (`[>]`) — one leaf per case, in the order shown,
   all typed at one row: a selector's options (`select @"Flight type"
   $ VariantToVariant.do` over `option @"one-way flight"`, `option
   @"return flight"`), or the modals one `# acknowledged` closes.
-- `VariantToRecord.do` ([>}), under its shape's name — a block of cues
+- `VariantToRecord.do` (`[>}`), under its shape's name — a block of cues
   at an application's head ([App shape](#app-shape)).
 
 **A line refines, a block re-presents.** Read a pipeline as what each
@@ -584,8 +584,8 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   shows it.
 - **The architecture reads off the pipeline**: a load, if any, before the
   knot; inside it, lines in screen order — editors, displays, and each
-  event line where its buttons are, its emitters ({>]), then its dialogs
-  and handlers ([>]), then its conclusions ([>}); the knot closing
+  event line where its buttons are, its emitters (`{>]`), then its dialogs
+  and handlers (`[>]`), then its conclusions (`[>}`); the knot closing
   them. No registries, config objects or reflective assembly.
 - **A line leads with what is seen, via `$`, and trails with data
   concerns, via `#`**; a decorator rides its element. How lines break,

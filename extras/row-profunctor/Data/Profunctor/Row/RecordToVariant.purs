@@ -1,4 +1,4 @@
--- | `Record → Variant` ({>]) row profunctors. Unlike the diagonals the
+-- | `Record → Variant` (`{>]`) row profunctors. Unlike the diagonals the
 -- | shape class has no `Category` above it: an emitter's output is not
 -- | its input, so there is no `>>>` within the shape, and the class
 -- | carries its unit, `recordToVariantUnit`, fed anything and emitting

@@ -1,4 +1,4 @@
--- | `Variant → Record` ([>}) row profunctors. As at `{>]`, the shape
+-- | `Variant → Record` (`[>}`) row profunctors. As at `{>]`, the shape
 -- | class has no `Category` above it: a conclusion's output is not its input,
 -- | so there is no wire of this shape but at one label, where a variant
 -- | and a record are both their payload, and no `>>>` within it. Two

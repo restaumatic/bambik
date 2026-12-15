@@ -1,4 +1,4 @@
--- | `Record → Record` ({>}) row profunctors. Three structures meet at
+-- | `Record → Record` (`{>}`) row profunctors. Three structures meet at
 -- | this shape, each built on the one before:
 -- |
 -- |   * **`Category`** — `identity`, the wire, and `>>>`, a pipeline of

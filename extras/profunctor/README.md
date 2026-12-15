@@ -78,8 +78,8 @@ are unlikely to add features for solving that need inside."* This root is
 living proof the classes *can* live downstream — so that argument alone
 loses. The winning argument is the one PR #13 made for `Costrong`/`Cochoice`:
 these are the **missing complements of an existing family** (the four corners
-of strength: `Strong` {>}, `Choice` [>], and the two mixed diagonals {>] and
-[>}), and a concrete downstream consumer needs them to exist upstream —
+of strength: `Strong` `{>}`, `Choice` `[>]`, and the two mixed shapes `{>]`
+and `[>}`), and a concrete downstream consumer needs them to exist upstream —
 PR #13 cited profunctor-lenses' `re`; this PR can cite a carrier with
 lawful instances of all four, `resolve` written as its shape's merge
 beside the wire and `retain` with a body of its own (the `[>}` merge
