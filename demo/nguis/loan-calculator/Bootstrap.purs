@@ -2,7 +2,7 @@ module LoanCalculator.Bootstrap (loanCalculator) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import LoanCalculator (applyForLoan, cityCarLoan, interestShare, monthlyLine, rateLine, totalInterestLine)
 import PUI (action, closed, looped, stepped, with)
@@ -17,7 +17,7 @@ loanCalculator =
     textField @"Applicant"
     sliderLive' @"Amount" { unit: "€" }
     sliderLive' @"Term" { unit: "years" }
-    select @"Purpose" $ VariantToVariant.do
+    select @"Purpose" $ OneOf.do
       option @"Car"
       option @"Home improvement"
       option @"Holiday"

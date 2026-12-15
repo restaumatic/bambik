@@ -1,5 +1,5 @@
 // Selectors as a group over option leaves (MDC3, MDC2): each option is a
-// leaf of one case of the field, merged `VariantToVariant.do`. Walks
+// leaf of one case of the field, merged `OneOf.do`. Walks
 // espresso-bar's four selectors with real clicks, checking that a pick is
 // stored (the summary line follows) and exclusive (exactly one option shows
 // picked), and that a model change made elsewhere (the "The usual" preset)

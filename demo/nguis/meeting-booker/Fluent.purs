@@ -2,7 +2,7 @@ module MeetingBooker.Fluent (meetingBooker) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import MeetingBooker (blankBooking, bookRoom, plan, planLine, roomStars, seatOccupancy, seatsInRoom)
 import PUI (action, capture, closed, edits, looped, stepped, with)
@@ -16,17 +16,17 @@ meetingBooker =
   body $ Semigroupoid.do
     textField @"Meeting title"
     ( Semigroupoid.do
-      ( dropdownUnpicked @"Room" @"chosen" $ VariantToVariant.do
+      ( dropdownUnpicked @"Room" @"chosen" $ OneOf.do
         option @"Focus pod"
         option @"Boardroom"
         option @"Auditorium" ) # edits @"Room chosen"
       indeterminateLinearProgress # action @"Room chosen" seatsInRoom
       capture @"Seats fitted" ) # stepped
-    radioGroupUnpicked @"Duration" @"chosen" $ VariantToVariant.do
+    radioGroupUnpicked @"Duration" @"chosen" $ OneOf.do
       radio @"15 min"
       radio @"30 min"
       radio @"60 min"
-    dropdownOptional @"Catering" @"ordered" @"none" $ VariantToVariant.do
+    dropdownOptional @"Catering" @"ordered" @"none" $ OneOf.do
       option @"Coffee and pastries"
       option @"Sandwich lunch"
     toggleSwitch @"Teams link"

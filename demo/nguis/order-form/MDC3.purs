@@ -2,10 +2,9 @@ module OrderForm.MDC3 (orderForm) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import OrderForm (distanceLine, estimateDistance, fulfillmentMode, loadOrder, orderLine, payingLine, printReceipt, staleDistanceForgotten, submitOrder, summaryLine)
 import PUI (acknowledged, action, capture, closed, edits, feeds, looped, stepped)
@@ -29,7 +28,7 @@ orderForm =
         filledTextField @"First name"
         filledTextField @"Last name"
       group @"Fulfillment" $ Semigroupoid.do
-        tabBar @"Mode" $ VariantToVariant.do
+        tabBar @"Mode" $ OneOf.do
           tab @"Dine in"
           tab @"Takeaway"
           tab @"Delivery"
@@ -43,7 +42,7 @@ orderForm =
           ( bodyLarge $ text distanceLine ) # inCaseAt @"estimated" @"distance" ) # inCaseAt @"Delivery" @"Mode"
       group @"Payment" $ Semigroupoid.do
         filledTextField @"Total"
-        segmentedButton @"Method" $ VariantToVariant.do
+        segmentedButton @"Method" $ OneOf.do
           segment @"Cash"
           segment @"Card"
         filledTextField @"Paid"
@@ -51,16 +50,16 @@ orderForm =
       group @"Kitchen" $ filledTextArea @"Remarks" { columns: 80, rows: 3 }
       card $ bodyLarge $ text summaryLine
       ( Semigroupoid.do
-        Interaction.do
+        AnyOf.do
           button' @"Estimate distance" { icon: "near_me" } # provided @"Delivery" fulfillmentMode
           button' @"Submit order" { icon: "save" }
           button' @"Receipt" { icon: "file" }
-        Transaction.do
+        OneOf.do
           indeterminateLinearProgress # action @"Estimate distance" estimateDistance
           indeterminateLinearProgress # action @"Submit order" submitOrder
           indeterminateLinearProgress # action @"Receipt" printReceipt
         ( modal @"Total missing" $ bodyLarge $ staticText "Enter the order's total before submitting it." ) # acknowledged
-        Conclusion.do
+        EachOf.do
           capture @"Distance estimated"
           snackbar @"Order submitted"
           snackbar @"Receipt printed" ) # stepped ) # looped # closed

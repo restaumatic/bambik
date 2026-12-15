@@ -2,7 +2,7 @@ module LawBenchFluent (lawBenchFluent) where
 
 import Prelude
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import LawBench (bench, runBench)
 import PUI (acknowledged, closed, PUI)
@@ -43,11 +43,11 @@ lawBenchFluent = do
   fractions = [ { fraction: 0.25 }, { fraction: 0.75 } ]
   runs = [ .started {}, .ended {} ]
   dropdownOptions :: PUI Web [ one :: {}, two :: {} ] [ one :: {}, two :: {} ]
-  dropdownOptions = VariantToVariant.do
+  dropdownOptions = OneOf.do
     option @"one"
     option @"two"
   radioOptions :: PUI Web [ one :: {}, two :: {} ] [ one :: {}, two :: {} ]
-  radioOptions = VariantToVariant.do
+  radioOptions = OneOf.do
     radio @"one"
     radio @"two"
   chosen = [ { "Pick": .one {} }, { "Pick": .two {} } ]

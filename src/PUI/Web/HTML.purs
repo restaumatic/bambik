@@ -159,7 +159,7 @@ textArea = fieldLeaf @l $ PUI do
     }
 
 -- | One choice out of a fixed list — the native `<select>` of `option`
--- | leaves merged `VariantToVariant.do`, with no chrome and no label of its
+-- | leaves merged `OneOf.do`, with no chrome and no label of its
 -- | own. The field holds the option itself; the siblings `selectUnpicked
 -- | @l @c` (a choice owed) and `selectOptional @l @c @n` (a choice that may
 -- | be left unmade) hold a variant. Every one is an editor: every feed is
@@ -569,7 +569,7 @@ body app = mounted (begun >>> app)
 -- | registered and never fed — nothing can be, and nothing leaves. The
 -- | host supplies no feed; whatever starts the component stands at its
 -- | head as a cue, and the application is fed once per cue: `mounted $
--- | windowFocused >>> ( … # closed )`, cues merged by `VariantToRecord.do`
+-- | windowFocused >>> ( … # closed )`, cues merged by `EachOf.do`
 -- | (at-a-glance). `body app` is `mounted (begun >>> app)`. Every
 -- | design-system module exports a `mounted` of the same signature that
 -- | first dresses the page, as its `body` does.

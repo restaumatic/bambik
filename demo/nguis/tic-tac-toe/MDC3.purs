@@ -2,9 +2,9 @@ module TicTacToe.MDC3 (ticTacToe) where
 
 import Prelude ((#), ($), (<>), (>>>), Unit)
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Data.Variant (match)
 import Effect (Effect)
 import PUI (action, capture, closed, gatheredOf, looped, stepped, with)
@@ -21,14 +21,14 @@ ticTacToe =
     ( headlineSmall $ staticText "Draw" ) # inCase @"drawn" gameOutcome
     ( headlineSmall $ text toMoveLine ) # inCase @"toMove" gameOutcome
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         div >>> "style" := "display: grid; grid-template-columns: repeat(3, 72px); gap: 4px; width: max-content; margin-bottom: 10px;" $
           ( tile @"Cell claimed" $ text cellMark ) # attrWith "style" cellFace # gatheredOf @"key" @"claimed" cells
         button' @"New game" { icon: "replay" }
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Cell claimed" claimCell
         indeterminateLinearProgress # action @"New game" startOver
-      Conclusion.do
+      EachOf.do
         capture @"Move played"
         capture @"Game restarted" ) # stepped
   # looped # with openingPosition # closed

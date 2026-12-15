@@ -2,9 +2,9 @@ module Diner.View.Kitchen (kitchen) where
 
 import Prelude ((#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Diner (Diner, Line, Ticket, TicketRow, clockPeriod, isFirstPage, isLastPage, isPlated, itemLine, kitchenState, markReady, nextPage, paceFace, pageLine, plateDish, previousPage, readyLine, ticketLine, ticketState, ticketsPage, waitLine)
 import Diner.Design (dense, heading, headline, note, pager, station)
 import PUI (PUI, action, capture, gatheredOf, stepped)
@@ -19,10 +19,10 @@ kitchen =
     ( Semigroupoid.do
       layoutGrid $ ( layoutCell 4 $ ticket ) # gatheredOf @"number" @"ticket" ticketsPage
       confirmed' @"Zamówienie gotowe" { cancel: "Nie, jeszcze nie gotowe" } $ bodyMedium $ text readyLine
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Pozycja wydana" plateDish
         indeterminateLinearProgress # action @"Zamówienie gotowe" markReady
-      Conclusion.do
+      EachOf.do
         capture @"Danie na talerzu"
         capture @"Zamówienie na wydawce" ) # stepped
     pager pageLine { isFirst: isFirstPage, isLast: isLastPage, next: nextPage, previous: previousPage } # inCase @"busy" kitchenState
@@ -33,7 +33,7 @@ ticket =
     headline $ Semigroupoid.do
       heading ticketLine
       ( labelLarge $ text waitLine ) # attrWith "style" paceFace # timestamped @"time" clockPeriod
-    Interaction.do
+    AnyOf.do
       ( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem ) # dense
       button' @"Zamówienie gotowe" { icon: "room_service" } # provided @"plated" ticketState
 

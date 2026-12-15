@@ -2,9 +2,9 @@ module Inbox.MDC3 (inbox) where
 
 import Prelude ((#), ($), Unit)
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import Inbox (composeMessage, deleteMessage, deletionLine, fromLine, highlighted, inboxState, messageLine, mondayMail, openMessage, openMessages, sortBySender, sortBySubject, sortUnreadFirst, unreadLine)
 import PUI (action, capture, closed, gatheredOf, looped, stepped, with)
@@ -19,7 +19,7 @@ inbox =
     bodySmall $ text unreadLine
     ( bodyLarge $ staticText "Inbox zero!" ) # inCase @"empty" inboxState
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         listOfAt' @"Message opened" @"id" @"messages" @"message" { selected: highlighted } $ span $ text messageLine
         div $
           ( Semigroupoid.do
@@ -28,19 +28,19 @@ inbox =
             bodyLarge $ textAt @"body"
             iconButton @"Delete message" "delete" ) # gatheredOf @"id" @"message" openMessages
         fab @"Compose" "edit"
-        menu "Sort" $ Interaction.do
+        menu "Sort" $ AnyOf.do
           menuItem @"By sender"
           menuItem @"By subject"
           menuItem @"Unread first"
       confirmed @"Delete message" $ bodyMedium $ text deletionLine
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Message opened" openMessage
         indeterminateLinearProgress # action @"Delete message" deleteMessage
         indeterminateLinearProgress # action @"Compose" composeMessage
         indeterminateLinearProgress # action @"By sender" sortBySender
         indeterminateLinearProgress # action @"By subject" sortBySubject
         indeterminateLinearProgress # action @"Unread first" sortUnreadFirst
-      Conclusion.do
+      EachOf.do
         capture @"Message read"
         capture @"Mailbox changed"
         capture @"Messages sorted" ) # stepped

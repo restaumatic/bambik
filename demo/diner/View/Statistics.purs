@@ -2,7 +2,7 @@ module Diner.View.Statistics (statistics) where
 
 import Prelude ((#), ($))
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Diner (Diner, DishSales, Sales, browseState, isFirstSalesPage, isLastSalesPage, nextSalesPage, paidState, previousSalesPage, quantityLine, salesAmountLine, salesPage, salesPageLine, soldAmountLine, soldQuantityLine, soughtSales, soughtState)
 import Diner.Design (amountCell, amountHeader, note, pager, station, totalAmountCell, totalCell)
 import PUI (actedOf, derivation, derived, PUI)
@@ -16,7 +16,7 @@ statistics =
     note "Nic jeszcze nie sprzedano" # inCase @"none" paidState
     ( Semigroupoid.do
       filledTextField' @"Szukaj w statystykach" { hint: "nazwa dania, we wszystkich grupach" }
-      ( tabBar @"Grupa statystyk" $ VariantToVariant.do
+      ( tabBar @"Grupa statystyk" $ OneOf.do
         tab @"Wszystkie"
         tab @"Przystawki"
         tab @"Zupy"

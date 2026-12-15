@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Checkout (cartLine, checkoutStage, freshOrder, orderPlaced, paymentLine, placedLine, shippingLine)
 import Checkout.StepperMDC3 (step, stepper)
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, looped, stepped, with)
 import PUI.Web (inCaseAt, provided, text)
@@ -18,7 +18,7 @@ checkout =
       ( bodyMedium $ text cartLine ) # inCaseAt @"Cart" @"step"
       ( bodyMedium $ text shippingLine ) # inCaseAt @"Shipping" @"step"
       ( bodyMedium $ text paymentLine ) # inCaseAt @"Payment" @"step"
-      stepper @"step" $ VariantToVariant.do
+      stepper @"step" $ OneOf.do
         step @"Cart"
         step @"Shipping"
         step @"Payment" ) # inCaseAt @"pending" @"status"

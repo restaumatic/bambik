@@ -2,7 +2,7 @@ module Potluck.MDC3 (potluck) where
 
 import Prelude ((#), ($), Unit)
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import Potluck (guestCountLine, invitation, menuLine, menuState, waitingLine)
 import PUI (acted, closed, with)
@@ -17,7 +17,7 @@ potluck =
     group @"Guests" $ list $
       ( listItem $ Semigroupoid.do
         titleMedium $ textAt @"name"
-        segmentedButtonUnpicked @"Dish" @"chosen" $ VariantToVariant.do
+        segmentedButtonUnpicked @"Dish" @"chosen" $ OneOf.do
           segment @"Salad"
           segment @"Lasagna"
           segment @"Pavlova" ) # acted @"name"

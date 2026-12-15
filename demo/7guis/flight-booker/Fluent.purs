@@ -2,7 +2,7 @@ module FlightBooker.Fluent (flightBooker) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import FlightBooker (bookingLine, bookingState, plannedTrip, returnDateInvalid, startDateInvalid)
 import PUI (acknowledged, looped, with)
@@ -14,7 +14,7 @@ flightBooker :: Effect Unit
 flightBooker =
   body $ Semigroupoid.do
     ( Semigroupoid.do
-      dropdown @"Flight type" $ VariantToVariant.do
+      dropdown @"Flight type" $ OneOf.do
         option @"one-way flight"
         option @"return flight"
       textField' @"Start date" { hint: "DD.MM.YYYY" } # attrWith "aria-invalid" startDateInvalid

@@ -39,13 +39,13 @@ const viewModel = k => [
 
 const view = k => [
   `module Size${k}.View (app) where`, '', 'import Prelude ((#), ($), Unit)', '',
-  'import Data.Profunctor.Row.RecordToVariant as Interaction', 'import Data.Profunctor.Row.VariantToRecord as Conclusion',
-  'import Data.Profunctor.Row.VariantToVariant as Transaction', 'import Data.Profunctor.Row.VariantToVariant as VariantToVariant', 'import Effect (Effect)',
+  'import Data.Profunctor.Row.RecordToVariant as AnyOf', 'import Data.Profunctor.Row.VariantToRecord as EachOf',
+  'import Data.Profunctor.Row.VariantToVariant as OneOf', 'import Effect (Effect)',
   'import PUI (actedOf, action, capture, closed, looped, PUI, stepped, ticks, with)', 'import PUI.Web (Web, inCaseAt, text, textAt)',
   'import PUI.Web.MDC3 (body, button, columnHeader, dataCell, dataRow, dataTable, filledTextField, headlineSmall, indeterminateLinearProgress, tab, tabBar)',
   'import QualifiedDo.Semigroupoid as Semigroupoid',
   `import Size${k} (Size, fresh, ticked, ${names(k)})`, '',
-  'app :: Effect Unit', 'app =', '  body $ Semigroupoid.do', '    tabBar @"Stanowisko" $ VariantToVariant.do',
+  'app :: Effect Unit', 'app =', '  body $ Semigroupoid.do', '    tabBar @"Stanowisko" $ OneOf.do',
   ...range(k).map(i => `      tab @"S${i}"`),
   ...range(k).map(i => `    station${i} # inCaseAt @"S${i}" @"Stanowisko"`),
   '    ( Semigroupoid.do', `      ticks @"Tyknięcie" { ms: ${period}.0 }`, '      indeterminateLinearProgress # action @"Tyknięcie" ticked', '      capture @"Tyknięto" ) # stepped',
@@ -54,10 +54,10 @@ const view = k => [
     `station${i} :: PUI Web Size Size`, `station${i} = Semigroupoid.do`,
     `  headlineSmall $ text countLine${i}`, `  filledTextField @"Notatka ${i}"`,
     `  dataTable "S${i}" ( columnHeader "Pozycja" ) ( ( dataRow $ dataCell $ textAt @"label" ) # actedOf @"id" items${i} )`,
-    '  ( Semigroupoid.do', '    Interaction.do', `      button @"Dodaj ${i}"`, `      button @"Odejmij ${i}"`, `      button @"Wyzeruj ${i}"`,
-    '    Transaction.do', `      indeterminateLinearProgress # action @"Dodaj ${i}" added${i}`, `      indeterminateLinearProgress # action @"Odejmij ${i}" removed${i}`,
+    '  ( Semigroupoid.do', '    AnyOf.do', `      button @"Dodaj ${i}"`, `      button @"Odejmij ${i}"`, `      button @"Wyzeruj ${i}"`,
+    '    OneOf.do', `      indeterminateLinearProgress # action @"Dodaj ${i}" added${i}`, `      indeterminateLinearProgress # action @"Odejmij ${i}" removed${i}`,
     `      indeterminateLinearProgress # action @"Wyzeruj ${i}" zeroed${i}`,
-    '    Conclusion.do', `      capture @"Dodano ${i}"`, `      capture @"Odjęto ${i}"`, `      capture @"Wyzerowano ${i}" ) # stepped`, '',
+    '    EachOf.do', `      capture @"Dodano ${i}"`, `      capture @"Odjęto ${i}"`, `      capture @"Wyzerowano ${i}" ) # stepped`, '',
   ]),
 ].join('\n')
 

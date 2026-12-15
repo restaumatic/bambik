@@ -2,8 +2,8 @@ module Reorder.MDC3 (reorder) where
 
 import Prelude ((#), ($), (>>>), Unit)
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (acted, action, capture, closed, looped, static, stepped, with)
 import PUI.Web (el, (:=))
@@ -19,10 +19,10 @@ reorder =
         static (el "input" >>> "type" := "checkbox" >>> "aria-label" := "Mark track")
         filledTextField @"Title" ) # acted @"id"
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         button' @"Rotate" { icon: "sync" }
         button' @"Shuffle" { icon: "shuffle" }
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Rotate" rotateSetlist
         indeterminateLinearProgress # action @"Shuffle" shuffleSetlist
       capture @"Setlist reordered" ) # stepped

@@ -2,7 +2,7 @@ module TodoList.MDC2 (todoList) where
 
 import Prelude ((#), ($), (>>>), Unit)
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (actedWithin, action, capture, closed, looped, stepped, with)
 import PUI.Web (clWhen, text, textAt)
@@ -19,7 +19,7 @@ todoList =
       button @"Add"
       indeterminateLinearProgress # action @"Add" addTodo
       capture @"Todo added" ) # stepped
-    segmentedButton @"Visibility" $ VariantToVariant.do
+    segmentedButton @"Visibility" $ OneOf.do
       segment @"All"
       segment @"Active"
       segment @"Completed"

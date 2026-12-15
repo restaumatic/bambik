@@ -2,9 +2,9 @@ module Ticker.MDC2 (ticker) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import PUI (action, capture, closed, looped, stepped, ticks, with)
 import PUI.Web (inCaseAt, providedAt, text)
@@ -19,15 +19,15 @@ ticker =
     body1 $ text tickLine
     body1 $ text quoteLine
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         button' @"Watch" { icon: "visibility" } # providedAt @"away" @"phase"
         button' @"Step away" { icon: "visibility_off" } # providedAt @"watching" @"phase"
         ticks @"Clock ticked" tickPeriod # providedAt @"watching" @"phase"
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Watch" watch
         indeterminateLinearProgress # action @"Step away" stepAway
         indeterminateLinearProgress # action @"Clock ticked" tick
-      Conclusion.do
+      EachOf.do
         capture @"Watch switched"
         capture @"Clock advanced" ) # stepped
     ( Semigroupoid.do

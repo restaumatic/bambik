@@ -509,8 +509,8 @@ checkbox = fieldLeaf @l $
 -- | the options don't deserve the space, use `select`.
 -- |
 -- | The options are leaves, one per case of the field, merged
--- | `VariantToVariant.do` in the order they are shown:
--- | `radioButton @"Roast" $ VariantToVariant.do radio @"Light"; radio @"Dark"`.
+-- | `OneOf.do` in the order they are shown:
+-- | `radioButton @"Roast" $ OneOf.do radio @"Light"; radio @"Dark"`.
 -- | The block closes the field's cases; the group lifts it onto field `l`.
 -- A selector group in three forms, over one clearing of its options:
 -- every feed first shows nothing picked, then the one option owning the

@@ -25,8 +25,8 @@ module Diner.Design
 
 import Prelude ((#), ($), (<>), (>>>))
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Symbol (class IsSymbol)
 import Effect.Aff (Aff)
 import PUI (Ocular, PUI, action, capture, stepped)
@@ -135,10 +135,10 @@ pager line { isFirst, isLast, next, previous } =
   ( Semigroupoid.do
     div >>> "style" := "display: flex; align-items: center; justify-content: flex-end; gap: 4px;" $ Semigroupoid.do
       labelLarge $ text line
-      Interaction.do
+      AnyOf.do
         iconButton' @"Poprzednia strona" "chevron_left" { disabled: isFirst }
         iconButton' @"Następna strona" "chevron_right" { disabled: isLast }
-    Transaction.do
+    OneOf.do
       indeterminateLinearProgress # action @"Poprzednia strona" previous
       indeterminateLinearProgress # action @"Następna strona" next
     capture @"Strona odwrócona" ) # stepped

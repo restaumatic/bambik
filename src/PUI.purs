@@ -331,7 +331,7 @@ variantToVariantLeaf leaf prop = do
 
 
 -- | The **option leaf** — one case `c` of a selector's field,
--- | `[ c :: {} ] → [ | o ]`: options are merged `VariantToVariant.do` under
+-- | `[ c :: {} ] → [ | o ]`: options are merged `OneOf.do` under
 -- | a selector group, so each is fed only when the field holds its case.
 -- | Fed, it `show`s itself picked and **echoes** its case, so the group's
 -- | lifted editor answers every feed (one feed, one option, one echo).
@@ -529,7 +529,7 @@ introduced init editor = recordToRecord field identity >>> keepingEdits @l edito
 -- | change the platform reports leaves as the row last fed with the new
 -- | value; a report before any feed is withheld (the merge's: the row
 -- | is not known yet). Sources that open a flow together are merged,
--- | `RecordToRecord.do`, and such a block may stand under `supplied` as
+-- | `AllOf.do`, and such a block may stand under `supplied` as
 -- | well, each source owning its field. It takes no label: the source it
 -- | follows is closed on its output, so its fields are read off its row
 -- | (the square, at `introduced`). It is the source fed `{}`, merged with
@@ -1375,7 +1375,7 @@ ticks interval = PUI do
 -- | named cases (`filePicked`'s `picked`/`none`), never a `Maybe`, so the
 -- | gate never starves on it. The watch is quiet while the scope is
 -- | suspended (a detached pane) and ends when it is cancelled. Several
--- | sources are merged, `RecordToRecord.do`, each owning its field — the
+-- | sources are merged, `AllOf.do`, each owning its field — the
 -- | `{>}` merge's application shape, since every editor owns the whole
 -- | row.
 source
@@ -1402,7 +1402,7 @@ source now watch = PUI do
 
 -- | A field **derived** from the row: the `{>}` producer that reads the
 -- | row and owns one field, `f` of what it is fed, answering every feed —
--- | the operand of a block of derivations (`RecordToRecord.do`), each
+-- | the operand of a block of derivations (`AllOf.do`), each
 -- | computed once per feed and released together, the row the screen
 -- | re-presented in its own terms. It is what a source is with the row
 -- | read instead of `{}` fed: the second operand kind of the `{>}`
@@ -1762,8 +1762,8 @@ modalOver modal content = toCase @l $ atCase @l $ modal
 -- | closes is not ephemeral, so its content may read the payload. It takes
 -- | no label: the leaf it follows is closed on its input, so its cases are
 -- | read off its row (the square, at `introduced`) — one modal's, or a
--- | `VariantToVariant.do` block's, each modal owning its case (`(
--- | VariantToVariant.do { modal @"Station offline" $ …; modal @"Station
+-- | `OneOf.do` block's, each modal owning its case (`(
+-- | OneOf.do { modal @"Station offline" $ …; modal @"Station
 -- | under maintenance" $ … } ) # acknowledged`, weather). It is the leaf
 -- | with its exit into `[]` (`silent`, placed by `rmap case_`), merged
 -- | with the wire.
@@ -1781,8 +1781,8 @@ acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
 -- | passing untouched. Written after a modal, it is the notice the user
 -- | must read before the flow goes on as it would have: a warning that
 -- | comes with a forecast, which then is the forecast; over a
--- | `VariantToVariant.do` block of modals, several such notices (`(
--- | VariantToVariant.do { modal @"Weather warning" $ …; modal @"Heat
+-- | `OneOf.do` block of modals, several such notices (`(
+-- | OneOf.do { modal @"Weather warning" $ …; modal @"Heat
 -- | warning" $ … } ) # continued asForecast`, then `capture @"Forecast
 -- | fetched"`, weather). `exit` is a view model function of
 -- | the leaf's cases, `asForecast :: [ "Heat warning" :: Report, "Weather
@@ -2010,8 +2010,8 @@ feeds = toCase @l identity
 -- | The event path as **one line of the body** (`{>}` over `{>] … [>}`):
 -- | fed a row it passes the row on, like every other line, and an event
 -- | releases what is known next — the row its handler answered with and
--- | its conclusion passed on (`( Semigroupoid.do Interaction.do …;
--- | Transaction.do …; Conclusion.do … ) # stepped`). It is what one knot
+-- | its conclusion passed on (`( Semigroupoid.do AnyOf.do …;
+-- | OneOf.do …; EachOf.do … ) # stepped`). It is what one knot
 -- | per application asks of an event path (guardrails L7): a bare path
 -- | answers no feed and would leave the knot holding the row
 -- | from before an edit above it, so the path answers every feed with the
@@ -2037,7 +2037,7 @@ stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"event") identity ca
 -- | nothing needs telling. Where it needs telling, the case's status
 -- | concludes it (`snackbar @"Order submitted"`). A `[>}` leaf decides
 -- | nothing: what a case leaves known is its handler's to compute, so
--- | the leaves of a `Conclusion.do` block take no function but copy.
+-- | the leaves of an `EachOf.do` block take no function but copy.
 capture
   :: forall @l m v o
    . Applicative m

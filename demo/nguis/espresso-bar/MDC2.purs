@@ -2,10 +2,9 @@ module EspressoBar.MDC2 (espressoBar) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import EspressoBar (caffeineFraction, cupLine, placeOrder, plainEspresso, theUsual, usualOrder)
 import PUI (action, capture, closed, looped, stepped, with)
@@ -17,21 +16,21 @@ import QualifiedDo.Semigroupoid as Semigroupoid
 espressoBar :: Effect Unit
 espressoBar =
   body $ topAppBar "Espresso Bar" $ Semigroupoid.do
-    tabBar @"Drink" $ VariantToVariant.do
+    tabBar @"Drink" $ OneOf.do
       tab @"Espresso"
       tab @"Cappuccino"
       tab @"Latte"
     filledTextField @"Name"
-    segmentedButton @"Size" $ VariantToVariant.do
+    segmentedButton @"Size" $ OneOf.do
       segment @"Small"
       segment @"Medium"
       segment @"Large"
-    select @"Milk" $ VariantToVariant.do
+    select @"Milk" $ OneOf.do
       option @"Whole milk"
       option @"Oat milk"
       option @"Almond milk"
       option @"No milk"
-    radioButton @"Roast" $ VariantToVariant.do
+    radioButton @"Roast" $ OneOf.do
       radio @"Light"
       radio @"Medium"
       radio @"Dark"
@@ -48,16 +47,16 @@ espressoBar =
         caption $ staticText "Caffeine"
         linearProgress caffeineFraction
     ( Semigroupoid.do
-      Interaction.do
-        menu "Presets" $ Interaction.do
+      AnyOf.do
+        menu "Presets" $ AnyOf.do
           menuItem @"The usual"
           menuItem @"Plain espresso"
         button' @"Place order" { icon: "local_cafe" }
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"The usual" theUsual
         indeterminateLinearProgress # action @"Plain espresso" plainEspresso
         indeterminateLinearProgress # action @"Place order" placeOrder
-      Conclusion.do
+      EachOf.do
         capture @"Order preset"
         snackbar @"Order placed" ) # stepped
   # looped # with usualOrder # closed

@@ -26,8 +26,10 @@
 -- | the closed singleton `focusField @l ≈ toField @l <<< atField @l`. The
 -- | class, the merge and the words are stated in `Data.Profunctor.Row`;
 -- | this module is the shape's reading and its block form,
--- | `RecordToRecord.do`. The co-strength `Costrong` ties the knot, which
--- | at this shape is the carrier's whole-row `looped`.
+-- | `RecordToRecord.do`, which an application writes `AllOf.do`: every
+-- | operand is fed and all give their fields together. The co-strength
+-- | `Costrong` ties the knot, which at this shape is the carrier's
+-- | whole-row `looped`.
 -- |
 -- | ## What the shape models
 -- |

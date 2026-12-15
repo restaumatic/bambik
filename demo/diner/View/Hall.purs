@@ -2,10 +2,9 @@ module Diner.View.Hall (hall) where
 
 import Prelude (const, (#), ($), (>>>))
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Diner (Diner, Offer, OnLine, Seating, Standing, TableLine, addUnit, addedLine, browseState, clockPeriod, isAdded, isFirstPage, isLastPage, isLineSoldOut, isOffMenu, isSinglePortion, lineTotalLine, menuPage, nextPage, numberLine, offerLine, offerState, orderDish, orderTotalLine, pageLine, placeOrder, previousPage, quantityLine, removalLine, removeDish, returnUnit, searchState, seatings, serveTable, servedLine, standings, swatchFace, tableAvailability, tableFace, tableLines, tableName, tableState)
 import Diner.Design (controls, entry, floor, glyph, heading, headline, legend, note, pager, scrolling, shelf, station, surfaceTile, tray)
 import PUI (PUI, actedOf, action, capture, gatheredOf, stepped)
@@ -27,7 +26,7 @@ hall =
       tray $ Semigroupoid.do
         note "Żadnych dań jeszcze nie wybrano" # inCase @"idle" tableState
         ( Semigroupoid.do
-          ( Interaction.do
+          ( AnyOf.do
             orderTable
             Semigroupoid.do
               headline $ Semigroupoid.do
@@ -35,12 +34,12 @@ hall =
                 labelLarge $ text orderTotalLine
               button' @"Wyślij do kuchni" { icon: "restaurant" } # timestamping @"time" ) # provided @"taking" tableState
           confirmed' @"Usuń danie" { cancel: "Nie, nie usuwaj dania" } $ bodyMedium $ text removalLine
-          Transaction.do
+          OneOf.do
             indeterminateLinearProgress # action @"Zwrócono porcję" returnUnit
             indeterminateLinearProgress # action @"Dodano porcję" addUnit
             indeterminateLinearProgress # action @"Usuń danie" removeDish
             indeterminateLinearProgress # action @"Wyślij do kuchni" placeOrder
-          Conclusion.do
+          EachOf.do
             capture @"Zamówienie zmienione"
             capture @"Zamówienie złożone" ) # stepped
       menu ) # inCase @"free" tableAvailability
@@ -77,7 +76,7 @@ orderRow =
     dataCell $ Semigroupoid.do
       bodyMedium $ textAt @"dish"
       bodySmall $ text lineTotalLine
-    dataCell $ controls $ Interaction.do
+    dataCell $ controls $ AnyOf.do
       iconButton' @"Zwrócono porcję" "remove" { disabled: isSinglePortion }
       Semigroupoid.do
         text quantityLine
@@ -87,7 +86,7 @@ orderRow =
 menu :: PUI Web Diner Diner
 menu = Semigroupoid.do
   filledTextField' @"Szukaj w menu" { hint: "nazwa dania, we wszystkich grupach" }
-  ( tabBar @"Grupa menu" $ VariantToVariant.do
+  ( tabBar @"Grupa menu" $ OneOf.do
     tab @"Wszystkie"
     tab @"Przystawki"
     tab @"Zupy"

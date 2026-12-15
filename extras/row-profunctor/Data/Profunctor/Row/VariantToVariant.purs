@@ -27,8 +27,10 @@
 -- | and at the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
 -- | The class, the merge and the words are stated in
 -- | `Data.Profunctor.Row`; this module is the shape's reading and its
--- | block form, `VariantToVariant.do`. The co-strength `Cochoice` holds
--- | raw here and needs no row form.
+-- | block form, `VariantToVariant.do`, which an application writes
+-- | `OneOf.do`: one operand is fed, the one owning the case, and it
+-- | answers. The co-strength `Cochoice` holds raw here and needs no row
+-- | form.
 -- |
 -- | ## Laws at `[>]`
 -- |
@@ -78,7 +80,7 @@
 -- | beside the wire, the cases ending there or going on as the exit
 -- | names. Either way a dialog among events names only its own cases, and
 -- | the handler block stays typed at exactly the model-changing ones. A
--- | block of handlers is the merge as it is, written `Transaction.do`.
+-- | block of handlers is the merge as it is, written `OneOf.do`.
 module Data.Profunctor.Row.VariantToVariant
   ( bind
   , discard

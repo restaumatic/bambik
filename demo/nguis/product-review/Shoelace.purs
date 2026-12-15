@@ -2,7 +2,7 @@ module ProductReview.Shoelace (productReview) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import ProductReview (freshImpression, previewLine, submitReview)
 import PUI (action, closed, looped, stepped, with)
@@ -17,7 +17,7 @@ productReview =
     rating @"Overall rating"
     textField @"Headline"
     textArea @"Review" { rows: 4 }
-    select @"Owned for" $ VariantToVariant.do
+    select @"Owned for" $ OneOf.do
       option @"Under a month"
       option @"Up to a year"
       option @"Over a year"

@@ -35,7 +35,7 @@ const source = m => {
   if (m.kind === 'app') return [...head, 'import Diner.View as App', '', 'main :: Effect Unit', 'main = App.diner', ''].join('\n')
   const seed = station => `( busyWith (${load(m.scale)}) { list: ${m.perPage.list}, tiles: ${m.perPage.tiles} } (."${station}" {}) )`
   const imports = [
-    'import Data.Profunctor.Row.VariantToVariant as VariantToVariant',
+    'import Data.Profunctor.Row.VariantToVariant as OneOf',
     'import Diner.Fixtures (busyWith)',
     'import Diner.Service (standardLoad)',
     'import PUI (closed, looped, with)',
@@ -51,7 +51,7 @@ const source = m => {
   }
   const parts = Object.entries(stations)
   return [...head, ...imports, ...parts.map(([part]) => `import Diner.View.${part} as ${part}`), '', 'main :: Effect Unit', 'main =',
-    '  body $', '    ( Semigroupoid.do', '      tabBar @"Stanowisko" $ VariantToVariant.do',
+    '  body $', '    ( Semigroupoid.do', '      tabBar @"Stanowisko" $ OneOf.do',
     ...parts.map(([, s]) => `        tab @"${s.tab}"`),
     ...parts.map(([part, s]) => `      ${part}.${s.fn} # inCaseAt @"${s.tab}" @"Stanowisko"`),
     `    ) # looped # with ${seed('Sala')} # closed`, '',

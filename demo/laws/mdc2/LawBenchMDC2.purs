@@ -2,7 +2,7 @@ module LawBenchMDC2 (lawBenchMDC2) where
 
 import Prelude
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (acknowledged, closed, PUI)
 import LawBench (bench, runBench)
@@ -81,23 +81,23 @@ lawBenchMDC2 = do
   images = [ { src: "a.png", alt: "A" }, { src: "b.png", alt: "B" } ]
   grouped = [ { "Customer": { "Name": "alpha" }, other: 1 }, { "Customer": { "Name": "beta" }, other: 2 } ]
   tabOptions :: PUI Web [ a :: {}, b :: {} ] [ a :: {}, b :: {} ]
-  tabOptions = VariantToVariant.do
+  tabOptions = OneOf.do
     tab @"a"
     tab @"b"
   iconTabOptions :: PUI Web [ a :: {}, b :: {} ] [ a :: {}, b :: {} ]
-  iconTabOptions = VariantToVariant.do
+  iconTabOptions = OneOf.do
     tab' @"a" { icon: "star" }
     tab' @"b" { icon: "home" }
   selectOptions :: PUI Web [ one :: {}, two :: {} ] [ one :: {}, two :: {} ]
-  selectOptions = VariantToVariant.do
+  selectOptions = OneOf.do
     option @"one"
     option @"two"
   radioOptions :: PUI Web [ one :: {}, two :: {} ] [ one :: {}, two :: {} ]
-  radioOptions = VariantToVariant.do
+  radioOptions = OneOf.do
     radio @"one"
     radio @"two"
   segmentOptions :: PUI Web [ one :: {}, two :: {} ] [ one :: {}, two :: {} ]
-  segmentOptions = VariantToVariant.do
+  segmentOptions = OneOf.do
     segment @"one"
     segment @"two"
   chosen = [ { "Pick": .one {} }, { "Pick": .two {} } ]

@@ -253,7 +253,7 @@ where it started none.
   leaf takes no options record unless one is genuinely needed; optional
   presentation is a primed sibling, so no call site writes `{}`. A
   selector's options are leaves, one per case (`radio`, `segment`,
-  `option`, `tab`), merged `VariantToVariant.do`, an option nothing but
+  `option`, `tab`), merged `OneOf.do`, an option nothing but
   its case and its primed leaf's presentation; their order MUST be the
   order written, never the variant row's, which the compiler sorts.
 - **The anchor invariant** (application side: writing.md's *The anchor
@@ -339,15 +339,15 @@ where it started none.
   operands' cases, each operand closed to the cases its labels name, so
   the union is solved under a typed hole.
 - **A block is its shape's merge**, with nothing added (2026-12-14).
-  `RecordToVariant.do`, written `Interaction.do`, is
+  `RecordToVariant.do`, written `AnyOf.do`, is
   `recordToVariant`: an emitter is closed to the case its label names,
   a `joined` source to the cases its label list names (`joined @l`,
   `joined @(l1 + l2)`), and the block's row is exactly the union of its
   operands' cases — so an emitter block lists the events that can
   occur, and a case emitted twice, a handler for a case nothing emits
   and a case with no handler are all compile errors.
-  `VariantToVariant.do`, written `Transaction.do` on an event path, is
-  `variantToVariant`: a handler owns the case it is asked and
+  `VariantToVariant.do`, written `OneOf.do`, is `variantToVariant`: on
+  an event path a handler owns the case it is asked and
   answers into the one row the block shares, which what follows the
   block fixes, its conclusions and its dialogs. A handler is an
   action typed at that row whole: its line names only the case it is
@@ -359,10 +359,11 @@ where it started none.
   A case the row names and no handler answers with is **not**: a shared
   output cannot say that each of its cases is given. That is the one
   check the rule costs. A selector's options and one `# acknowledged`'s
-  modals are the same merge under its shape's name,
-  `VariantToVariant.do`. `VariantToRecord.do`, written `Conclusion.do`,
-  is `variantToRecord`: a loop's conclusions are one per case answered,
-  each releasing the whole next model. A block MUST be its shape's
+  modals are the same merge, written the same. `VariantToRecord.do`,
+  written `EachOf.do`, is `variantToRecord`: a loop's conclusions are
+  one per case answered, each releasing the whole next model, and an
+  application's cues are the same merge at its head. `RecordToRecord.do`
+  is written `AllOf.do`. A block MUST be its shape's
   merge; it MUST NOT be a second carrier primitive, nor that merge
   under a constraint of its own.
   Variant handling MUST be disjoint, and so MUST production where the

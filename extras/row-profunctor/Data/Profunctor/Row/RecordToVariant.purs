@@ -25,7 +25,9 @@
 -- | the wire, `recordToRecord f identity`, the fed row riding beside the
 -- | emitter into its case. The class, the merge and
 -- | `joined` are stated in `Data.Profunctor.Row`; this module is the
--- | shape's reading and its block form, `RecordToVariant.do`. The
+-- | shape's reading and its block form, `RecordToVariant.do`, which an
+-- | application writes `AnyOf.do`: every operand is fed and any one may
+-- | answer, with its case. The
 -- | strength `Resolving` and the co-strength `Coresolving` mention no
 -- | row and live outside; a row form of either is deliberately absent
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).

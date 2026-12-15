@@ -191,8 +191,8 @@ sliderLeaf lbl measure = el "fluent-field" >>> "label-position" := "above" $ PUI
 -- | The **dropdown** (`<fluent-dropdown>` over a `<fluent-listbox>`,
 -- | which its options must sit in): one choice out of a list too long to
 -- | lay out in the open. Its options are `option` leaves, one per case of
--- | the field, merged `VariantToVariant.do` in the order listed:
--- | `dropdown @"Room" $ VariantToVariant.do option @"Focus pod"; option
+-- | the field, merged `OneOf.do` in the order listed:
+-- | `dropdown @"Room" $ OneOf.do option @"Focus pod"; option
 -- | @"Boardroom"`. The block closes the field's cases and the dropdown
 -- | lifts it onto field `l`, which holds the option itself. Two siblings
 -- | hold a variant instead: `dropdownUnpicked @l @c` for a choice owed
@@ -256,7 +256,7 @@ option = PUI do
 -- | The **radio group** (`<fluent-radio-group>`): one choice among a
 -- | handful, every option visible; beyond about five options use
 -- | `dropdown`. The selection contract is `dropdown`'s, its options
--- | `radio` leaves: `radioGroup @"Duration" $ VariantToVariant.do radio
+-- | `radio` leaves: `radioGroup @"Duration" $ OneOf.do radio
 -- | @"30 min"; radio @"1 hour"`.
 radioGroup :: forall @l w b r. IsSymbol l => Cons l [ | w ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 radioGroup options = fieldLeaf @l $ radioGroupOf @l options

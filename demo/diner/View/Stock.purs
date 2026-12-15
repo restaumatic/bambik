@@ -2,9 +2,8 @@ module Diner.View.Stock (stock) where
 
 import Prelude ((#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Diner (Diner, Dish, browseState, isFirstPage, isLastPage, isSoldOut, isZeroed, nextPage, pageLine, portionAdded, portionRemoved, portionsZeroed, previousPage, searchState, stockPage, zeroingLine)
 import Diner.Design (controls, note, pager, pair, priceField, station)
 import PUI (PUI, actedWithin, action, capture, stepped)
@@ -16,7 +15,7 @@ stock :: PUI Web Diner Diner
 stock =
   station $ Semigroupoid.do
     filledTextField' @"Szukaj w magazynie" { hint: "nazwa dania, we wszystkich grupach" }
-    ( tabBar @"Grupa magazynu" $ VariantToVariant.do
+    ( tabBar @"Grupa magazynu" $ OneOf.do
       tab @"Wszystkie"
       tab @"Przystawki"
       tab @"Zupy"
@@ -42,12 +41,12 @@ stockRow =
         filledIntegerField @"Porcje" @"count" @"invalid"
     dataCell $
       ( Semigroupoid.do
-        controls $ Interaction.do
+        controls $ AnyOf.do
           iconButton' @"Ubyła porcja" "remove" { disabled: isSoldOut }
           iconButton @"Przybyła porcja" "add"
           iconButton' @"Wyzeruj" "restart_alt" { disabled: isZeroed }
         confirmed' @"Wyzeruj" { cancel: "Nie, nie zeruj" } $ bodyMedium $ text zeroingLine
-        Transaction.do
+        OneOf.do
           indeterminateLinearProgress # action @"Ubyła porcja" portionRemoved
           indeterminateLinearProgress # action @"Przybyła porcja" portionAdded
           indeterminateLinearProgress # action @"Wyzeruj" portionsZeroed

@@ -2,7 +2,7 @@ module FlightBooker.HTML (flightBooker) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import FlightBooker (bookingLine, bookingState, plannedTrip, returnDateInvalid, startDateInvalid)
 import PUI (acknowledged, looped, with)
@@ -16,7 +16,7 @@ flightBooker =
     ( Semigroupoid.do
       p $ label $ Semigroupoid.do
         staticText "Flight type "
-        select @"Flight type" $ VariantToVariant.do
+        select @"Flight type" $ OneOf.do
           option @"one-way flight"
           option @"return flight"
       p $ label $ Semigroupoid.do

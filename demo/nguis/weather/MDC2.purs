@@ -2,7 +2,7 @@ module Weather.MDC2 (weather) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (acknowledged, action, capture, closed, continued, looped, stepped, with)
 import PUI.Web (captioned, text)
@@ -16,10 +16,10 @@ weather =
     ( Semigroupoid.do
       listOf' @"Forecast requested" @"request" @"requested" { selected: isCurrent } forecastRequests $ text cityLine
       caption $ captioned "Fetching the forecast…" indeterminateLinearProgress # action @"Forecast requested" fetchReport
-      ( VariantToVariant.do
+      ( OneOf.do
         modal @"Station offline" $ body1 $ text offlineLine
         modal @"Station under maintenance" $ body1 $ text maintenanceLine ) # acknowledged
-      ( VariantToVariant.do
+      ( OneOf.do
         modal @"Weather warning" $ body1 $ text warningLine
         modal @"Heat warning" $ body1 $ text heatLine ) # continued asForecast
       capture @"Forecast fetched" ) # stepped

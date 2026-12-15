@@ -3,9 +3,8 @@ module Contacts.MDC3 (contacts) where
 import Prelude ((#), ($), Unit)
 
 import Contacts (addContact, addressBook, entries, entryLine, isPicked, pick, pickedContact, removePicked, summaryLine)
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (actedWithin, action, capture, closed, looped, stepped, with)
 import PUI.Web (inCaseAt, providedAt, text)
@@ -23,17 +22,17 @@ contacts =
       capture @"Contact selected" ) # stepped
     div $
       ( Semigroupoid.do
-        segmentedButton @"Kind" $ VariantToVariant.do
+        segmentedButton @"Kind" $ OneOf.do
           segment @"Person"
           segment @"Company"
         filledTextField @"Name"
         filledTextField @"Phone"
         filledTextField @"Tax number" # inCaseAt @"Company" @"Kind" ) # actedWithin @"id" @"contacts" pickedContact
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         button' @"New contact" { icon: "person_add" }
         button' @"Delete contact" { icon: "delete" } # providedAt @"picked" @"selected"
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"New contact" addContact
         indeterminateLinearProgress # action @"Delete contact" removePicked
       capture @"Contacts changed" ) # stepped

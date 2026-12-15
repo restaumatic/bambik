@@ -2,7 +2,7 @@ module LawBenchHTML (lawBenchHTML) where
 
 import Prelude hiding (div)
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import LawBench (bench, runBench)
 import PUI (acknowledged, closed, PUI)
@@ -52,7 +52,7 @@ lawBenchHTML = do
   fractions = [ { fraction: 0.25 }, { fraction: 0.75 } ]
   runs = [ .started {}, .ended {} ]
   options :: PUI Web [ one :: {}, two :: {} ] [ one :: {}, two :: {} ]
-  options = VariantToVariant.do
+  options = OneOf.do
     option @"one"
     option @"two"
   chosen = [ { "Pick": .one {} }, { "Pick": .two {} } ]

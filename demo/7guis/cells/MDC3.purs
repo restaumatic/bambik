@@ -3,9 +3,9 @@ module Cells.MDC3 (cells) where
 import Prelude (Unit, (#), ($), (>>>), const)
 
 import Cells (columnHeaders, commit, edit, orderSheet, sheetRows)
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import PUI (actedOf, action, capture, closed, gatheredAt, gatheredOf, looped, stepped, with)
 import PUI.Web (providedAt, textAt, (:=))
@@ -21,13 +21,13 @@ cells =
         tr $ ( td >>> "style" := headerFace $ textAt @"text" ) # actedOf @"key" (const columnHeaders)
         ( tr $ Semigroupoid.do
           td >>> "style" := headerFace $ textAt @"rowKey"
-          ( td >>> "style" := cellFace $ Interaction.do
+          ( td >>> "style" := cellFace $ AnyOf.do
             ( doubleClickTile @"Cell double-clicked" $ textAt @"text" ) # providedAt @"shown" @"mode"
             inPlaceInput @"Formula entered" @"Formula" # providedAt @"editing" @"mode" ) # gatheredAt @"key" @"cells" @"cell" ) # gatheredOf @"rowKey" @"row" sheetRows
-    Transaction.do
+    OneOf.do
       indeterminateLinearProgress # action @"Cell double-clicked" edit
       indeterminateLinearProgress # action @"Formula entered" commit
-    Conclusion.do
+    EachOf.do
       capture @"Cell opened"
       capture @"Sheet recalculated"
   # stepped # looped # with orderSheet # closed

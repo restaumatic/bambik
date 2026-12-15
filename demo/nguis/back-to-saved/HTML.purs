@@ -3,10 +3,9 @@ module BackToSaved.HTML (backToSaved) where
 import Prelude (Unit, (#), ($), (>>>))
 
 import BackToSaved (fetchBooking, oneFewer, oneMore, partyLine, saveBooking, savedLine)
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
-import Data.Profunctor.Row.VariantToRecord as VariantToRecord
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import PUI (action, capture, closed, feeds, looped, stepped)
 import PUI.Web (pageReady, pageShown, staticText, text)
@@ -15,7 +14,7 @@ import QualifiedDo.Semigroupoid as Semigroupoid
 
 backToSaved :: Effect Unit
 backToSaved =
-  mounted $ VariantToRecord.do
+  mounted $ EachOf.do
     pageReady
     pageShown
   >>> ( div $ Semigroupoid.do
@@ -28,15 +27,15 @@ backToSaved =
       p $ strong $ text partyLine
       p $ text savedLine
       ( Semigroupoid.do
-        Interaction.do
+        AnyOf.do
           button @"One fewer"
           button @"One more"
           button @"Save"
-        Transaction.do
+        OneOf.do
           indeterminateLinearProgress # action @"One fewer" oneFewer
           indeterminateLinearProgress # action @"One more" oneMore
           indeterminateLinearProgress # action @"Save" saveBooking
-        Conclusion.do
+        EachOf.do
           capture @"Party resized"
           capture @"Booking saved" ) # stepped ) # looped )
   # closed

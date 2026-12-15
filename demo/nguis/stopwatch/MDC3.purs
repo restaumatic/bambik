@@ -2,9 +2,9 @@ module Stopwatch.MDC3 (stopwatch) where
 
 import Prelude ((#), ($), Unit)
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import PUI (actedOf, action, capture, closed, looped, stepped, with)
 import PUI.Web (providedAt, text, timed, timing)
@@ -18,17 +18,17 @@ stopwatch =
   body $ Semigroupoid.do
     ( displaySmall $ text elapsedLine ) # timed @"time" tickPeriod
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         button' @"Start" { icon: "play_arrow" } # timing @"time" # providedAt @"halted" @"phase"
         button' @"Stop" { icon: "stop" } # timing @"time" # providedAt @"timing" @"phase"
         button' @"Lap" { icon: "flag" } # timing @"time" # providedAt @"timing" @"phase"
         button' @"Reset" { icon: "replay" } # providedAt @"halted" @"phase"
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Start" beginTiming
         indeterminateLinearProgress # action @"Stop" haltTiming
         indeterminateLinearProgress # action @"Lap" recordLap
         indeterminateLinearProgress # action @"Reset" clearStopwatch
-      Conclusion.do
+      EachOf.do
         capture @"Timing switched"
         capture @"Lap recorded"
         capture @"Stopwatch cleared" ) # stepped

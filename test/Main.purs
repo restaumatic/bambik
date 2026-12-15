@@ -15,7 +15,7 @@ import Data.Profunctor.Coretaining (coretain)
 import Data.Tuple (Tuple(..))
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
-import Data.Profunctor.Row.VariantToVariant as Transaction
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
 import Data.Profunctor.Keyed.Gathering (gathering)
 import Type.Proxy (Proxy(..))
@@ -357,12 +357,12 @@ main = do
     m.toUser (."A" { n: 5 })
     m.toUser (."B" { n: 5 })
     Ref.read outs >>= assertEqual "[>} merge: each path releases the whole row" [ { n: 6 }, { n: 10 } ]
-  -- Transaction.do: handlers side by side, each owning the case it was
+  -- OneOf.do: handlers side by side, each owning the case it was
   -- asked, all answering into the one shared row — two may answer with
   -- the same case
   do
     outs <- Ref.new ([] :: Array [ "A" :: { n :: Int }, "Halved" :: { n :: Int }, "Odd" :: { n :: Int } ])
-    m <- handles (Transaction.do
+    m <- handles (OneOf.do
       (answering @"A" (\r -> ."A" r { n = r.n + 1 }) :: PUI Effect [ "A" :: { n :: Int } ] [ "A" :: { n :: Int }, "Halved" :: { n :: Int }, "Odd" :: { n :: Int } ])
       (dimap (on (Proxy :: Proxy "B") identity case_) (\r -> if r.n `mod` 2 == 0 then ."Halved" { n: r.n / 2 } else ."Odd" r) identity)
       (dimap (on (Proxy :: Proxy "C") identity case_) (."Odd") identity))
@@ -2001,7 +2001,7 @@ main = do
     -- `p { l | rest } { l | rest }`, so two editors merged in parallel fail
     -- with `Prim.Row.Union` having no instance. Sources can: each owns one
     -- field and answers every feed with its last value, so a feed to
-    -- a `RecordToRecord.do` block of sources is exactly this broadcast.
+    -- an `AllOf.do` block of sources is exactly this broadcast.
     outs <- Ref.new ([] :: Array { a :: Int, b :: Int })
     m <- handles disjointOperands
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs

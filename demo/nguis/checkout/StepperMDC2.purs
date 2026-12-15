@@ -19,7 +19,7 @@ import Type.Proxy (Proxy(..))
 
 -- | A wizard's step selector: Back · one dot per step · Next, the current
 -- | step named beneath the dots. Its options are `step` leaves, merged
--- | `VariantToVariant.do` in step order; Back and Next pick the dot beside
+-- | `OneOf.do` in step order; Back and Next pick the dot beside
 -- | the current one, so each step emits its own case.
 stepper :: forall @l w b r. IsSymbol l => Cons l [ | w ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 stepper steps = fieldLeaf @l $ "aria-label" := reflectSymbol (Proxy @l) $ stepperGroup steps

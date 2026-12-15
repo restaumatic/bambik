@@ -2,7 +2,7 @@ module MovieBrowser.MDC2 (movieBrowser) where
 
 import Prelude ((#), ($), (>>>), Unit)
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import MovieBrowser (favoritesLine, isFavorite, listingLine, movieCatalogue, visibleMovies)
 import PUI (actedWithin, closed, looped, with)
@@ -14,7 +14,7 @@ import QualifiedDo.Semigroupoid as Semigroupoid
 movieBrowser :: Effect Unit
 movieBrowser =
   body $ Semigroupoid.do
-    tabBar @"Category" $ VariantToVariant.do
+    tabBar @"Category" $ OneOf.do
       tab @"All"
       tab @"Action"
       tab @"Drama"

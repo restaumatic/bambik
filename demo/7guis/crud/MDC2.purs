@@ -3,9 +3,9 @@ module Crud.MDC2 (crud) where
 import Prelude ((#), ($), Unit)
 
 import Crud (createPerson, deletePerson, entries, filterChanged, freshCatalogue, isSelected, personLine, pick, updatePerson)
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, looped, stepped, with)
 import PUI.Web (providedAt, text)
@@ -22,17 +22,17 @@ crud =
     filledTextField @"Name"
     filledTextField @"Surname"
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine
         button @"Create"
         button @"Update" # providedAt @"picked" @"selected"
         button @"Delete" # providedAt @"picked" @"selected"
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Person picked" pick
         indeterminateLinearProgress # action @"Create" createPerson
         indeterminateLinearProgress # action @"Update" updatePerson
         indeterminateLinearProgress # action @"Delete" deletePerson
-      Conclusion.do
+      EachOf.do
         capture @"Person selected"
         capture @"People changed" ) # stepped
   # looped # with freshCatalogue # closed

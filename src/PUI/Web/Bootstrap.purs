@@ -156,7 +156,7 @@ rangeLeaf lbl measure = div >>> "style" := "width: 100%;" $ PUI do
 
 -- | The **select** (`.form-select` under its label): one choice out of a
 -- | list. Its options are `option` leaves (the native `<option>`), one
--- | per case of the field, merged `VariantToVariant.do` in the order
+-- | per case of the field, merged `OneOf.do` in the order
 -- | written; the block closes the field's cases and the select lifts it
 -- | onto field `l`, which holds the option itself. Two siblings hold a
 -- | variant instead: `selectUnpicked @l @c` for a choice owed but not yet

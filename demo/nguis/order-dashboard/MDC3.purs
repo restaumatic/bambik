@@ -2,7 +2,7 @@ module OrderDashboard.MDC3 (orderDashboard) where
 
 import Prelude ((#), ($), Unit)
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import OrderDashboard (kitchenLoad, openingDay, orderFlow, ordersArrive, ordersCount, revenue, tickPeriod, topDishes)
 import OrderDashboard.ControlsMDC3 (board, gauge, leaderboard, rangePicker, statTile, trendChart)
@@ -13,7 +13,7 @@ import QualifiedDo.Semigroupoid as Semigroupoid
 orderDashboard :: Effect Unit
 orderDashboard =
   body $ topAppBar "Order Dashboard" $ Semigroupoid.do
-    rangePicker @"Showing" $ VariantToVariant.do
+    rangePicker @"Showing" $ OneOf.do
       segment @"Last minute"
       segment @"Last 15 min"
       segment @"Since open"

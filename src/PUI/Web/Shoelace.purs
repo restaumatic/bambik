@@ -196,8 +196,8 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 
 -- | The **select** (`<sl-select>`): one choice out of a list too long to
 -- | lay out in the open. Its options are `option` leaves, one per case of
--- | the field, merged `VariantToVariant.do` in the order shown: `select
--- | @"Owned for" $ VariantToVariant.do option @"Under a month"; option
+-- | the field, merged `OneOf.do` in the order shown: `select
+-- | @"Owned for" $ OneOf.do option @"Under a month"; option
 -- | @"Over a year"`. The block closes the field's cases and the select
 -- | lifts it onto field `l`, which holds the option itself. Two siblings
 -- | hold a variant instead: `selectUnpicked @l @c` for a choice owed but

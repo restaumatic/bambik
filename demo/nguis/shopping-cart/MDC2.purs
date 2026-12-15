@@ -2,8 +2,8 @@ module ShoppingCart.MDC2 (shoppingCart) where
 
 import Prelude ((#), ($), Unit)
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, gatheredOf, looped, stepped, with)
 import PUI.Web (text, textAt)
@@ -16,7 +16,7 @@ shoppingCart =
   body $ Semigroupoid.do
     body1 $ text totalLine
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         listOf @"Unit added" @"name" @"added" shelf $ text shelfLine
         dataTable "Cart"
           ( Semigroupoid.do
@@ -30,7 +30,7 @@ shoppingCart =
             dataCell $ text lineTotalLine
             dataCell $ iconButton @"Unit removed" "remove" ) # gatheredOf @"product" @"removed" cartLines )
         button @"Empty cart"
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Unit added" addUnit
         indeterminateLinearProgress # action @"Unit removed" removeUnit
         indeterminateLinearProgress # action @"Empty cart" returnEverything

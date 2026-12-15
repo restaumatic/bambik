@@ -2,9 +2,9 @@ module Quiz.MDC3 (quiz) where
 
 import Prelude ((#), ($), Unit)
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import PUI (action, capture, closed, looped, stepped, with)
 import PUI.Web (provided, text, textAt)
@@ -17,7 +17,7 @@ quiz =
   body $ Semigroupoid.do
     linearProgress quizProgress
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         ( Semigroupoid.do
           bodyLarge $ text questionLine
           headlineMedium $ text askedPrompt
@@ -25,10 +25,10 @@ quiz =
         ( Semigroupoid.do
           headlineSmall $ text finalScoreLine
           button' @"Restart" { icon: "replay" } ) # provided @"finished" quizPhase
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Question answered" answer
         indeterminateLinearProgress # action @"Restart" restartQuiz
-      Conclusion.do
+      EachOf.do
         capture @"Answer recorded"
         capture @"Quiz restarted" ) # stepped
   # looped # with freshQuizRun # closed

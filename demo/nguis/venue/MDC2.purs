@@ -2,7 +2,7 @@ module Venue.MDC2 (venue) where
 
 import Prelude ((#), ($), Unit)
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (acted, actedAt, actedOf, closed, looped, with)
 import PUI.Web (inCaseAt, text, textAt)
@@ -14,7 +14,7 @@ venue :: Effect Unit
 venue =
   body $ Semigroupoid.do
     filledTextField @"Name"
-    select @"Cuisine" $ VariantToVariant.do
+    select @"Cuisine" $ OneOf.do
       option @"Italian"
       option @"Japanese"
       option @"Mexican"
@@ -29,13 +29,13 @@ venue =
         columnHeader "Closes" )
       ( ( dataRow $ Semigroupoid.do
         dataCell $ textAt @"day"
-        dataCell $ segmentedButton @"Trading" $ VariantToVariant.do
+        dataCell $ segmentedButton @"Trading" $ OneOf.do
           segment @"Open"
           segment @"Closed"
         dataCell $ filledTextField @"Opens" # inCaseAt @"Open" @"Trading"
         dataCell $ filledTextField @"Closes" # inCaseAt @"Open" @"Trading" ) # acted @"day" )
     group @"Delivery" $ Semigroupoid.do
-      segmentedButton @"Service" $ VariantToVariant.do
+      segmentedButton @"Service" $ OneOf.do
         segment @"None"
         segment @"Own couriers"
         segment @"Partner"

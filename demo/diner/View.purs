@@ -2,7 +2,7 @@ module Diner.View (diner) where
 
 import Prelude ((#), ($), Unit)
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Diner (openService)
 import Diner.View.Hall (hall)
 import Diner.View.Kitchen (kitchen)
@@ -24,7 +24,7 @@ diner =
       indeterminateLinearProgress # action @"Aplikacja otwarta" openService
       capture @"Serwis otwarty" )
     ( Semigroupoid.do
-      tabBar @"Stanowisko" $ VariantToVariant.do
+      tabBar @"Stanowisko" $ OneOf.do
         tab @"Magazyn"
         tab @"Sala"
         tab @"Kuchnia"

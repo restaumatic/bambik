@@ -562,8 +562,8 @@ checkbox = fieldLeaf @l $ PUI do
 -- | the options don't deserve the space, use `select`.
 -- |
 -- | The options are leaves, one per case of the field, merged
--- | `VariantToVariant.do` in the order they are shown:
--- | `radioButton @"Roast" $ VariantToVariant.do radio @"Light"; radio @"Dark"`.
+-- | `OneOf.do` in the order they are shown:
+-- | `radioButton @"Roast" $ OneOf.do radio @"Light"; radio @"Dark"`.
 -- | The block closes the field's cases; the group lifts it onto field `l`,
 -- | so the model always has one. Two siblings hold a variant instead:
 -- | `radioButtonUnpicked @l @c` for a choice owed but not yet made,
@@ -1404,7 +1404,7 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 -- | with the content's row; Escape and the scrim close it releasing
 -- | nothing. The "OK" decides nothing, so it is chrome and takes no
 -- | caption. It owns its case and is open on its output, so modals stand
--- | side by side in a `VariantToVariant.do` block; on an event path a
+-- | side by side in a `OneOf.do` block; on an event path a
 -- | modal or a block of them is followed by the word that says what
 -- | becomes of the cases — `# acknowledged`
 -- | (`PUI`) ends it there and lets every other case pass (`( modal @"About

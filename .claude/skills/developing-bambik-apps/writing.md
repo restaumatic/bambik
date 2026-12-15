@@ -81,21 +81,31 @@ The app is one pipeline composed with `Semigroupoid.do`
 is the next line's input, so **code order is screen order and data
 order**. Every line is a stage and passes the row it is fed, so the next
 line is fed what the line above shows. More qualified `do` blocks put
-several components over one value (none is a monad's `do`). Three are
-named for their place on the event path and imported under those names:
+several components over one value (none is a monad's `do`). There are
+four, one per shape, each imported under a name that says how its lines
+stand to one another:
 
 ```purescript
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
-import Data.Profunctor.Row.VariantToRecord as Conclusion
+import Data.Profunctor.Row.RecordToRecord as AllOf
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
+import Data.Profunctor.Row.VariantToRecord as EachOf
 ```
 
-The others keep their shape's name (`import
-Data.Profunctor.Row.RecordToRecord as RecordToRecord`, `…VariantToVariant
-as VariantToVariant`). A block of one operand is written as its line
-alone.
+| | gives a record | gives a variant |
+| --- | --- | --- |
+| **fed a record**: every line is fed the whole row | `AllOf.do` (`{>}`): all give their fields together | `AnyOf.do` (`{>]`): any one may answer, with its case |
+| **fed a variant**: one line is fed, the one owning the case | `EachOf.do` (`[>}`): each, in its turn, gives the whole row | `OneOf.do` (`[>]`): the one fed answers into the one row of cases |
 
-- `RecordToRecord.do` (`{>}`) — **sources** and **derivations**, each
+Every block has one shared side and one owned side, and its input says
+which. A block fed a record (`AllOf.do`, `AnyOf.do`) feeds every line
+the whole row, and each line gives a part of its own: a field, a case.
+A block fed a variant (`OneOf.do`, `EachOf.do`) feeds one line, the one
+owning the case, and what that line gives is the block's whole output.
+The same four names serve on an event path and off it. A block of one
+operand is written as its line alone.
+
+- `AllOf.do` (`{>}`) — **sources** and **derivations**, each
   owning the one field it produces. A source is what the user gives
   through the platform rather than an editor (`filePicked @"Photo"`). A
   derivation is a read several lines share, computed once per feed
@@ -117,37 +127,30 @@ alone.
   its field into the row (incident-report). The rule: **merge what
   writes without reading, sequence everything else** — editors and
   displays read the row, so they are lines, never operands.
-- `Interaction.do` (`{>]`) — a row of emitters over what is told, each
+- `AnyOf.do` (`{>]`) — a row of emitters over what is told, each
   owning the case it emits, and each case asked carrying the row the
   block was told. The block lists what can be asked, and the handlers
   after it name exactly the same cases: a case written twice, a handler
   for a case nothing emits and an emitted case with no handler are
   compile errors.
-- `Transaction.do` (`[>]`) — the handlers, one per case asked, each
-  owning that case and answering into the one row of cases done, which
-  the conclusions after the block take. Every handler is an action,
-  opened by its progress indicator: `indeterminateLinearProgress #
-  action @l f`, `f` a function from what was asked to an `Aff` of what
+- `OneOf.do` (`[>]`) — one leaf per case, in the order shown, all typed
+  at one row. On an event path they are the handlers, one per case
+  asked, each owning that case and answering into the one row of cases
+  done, which the conclusions after the block take. Every handler is an
+  action, opened by its progress indicator: `indeterminateLinearProgress
+  # action @l f`, `f` a function from what was asked to an `Aff` of what
   was done. One that need not wait answers with `pure`, within the step
-  that asked; two handlers may answer with the same case. This block is
-  all of the app's business.
-- `Conclusion.do` (`[>}`) — one leaf per case done, however many
-  handlers answer with it, each owning its case and releasing what is
-  known next, the whole model: `capture @l`, or the status that tells
-  it. A conclusion decides nothing, so it takes no function but copy.
-
-Every block has one shared side and one owned side, and its input says
-which. A block fed a record (`RecordToRecord.do`, `Interaction.do`)
-feeds every line the whole row, and each line gives a part of its own:
-a field, a case. A block fed a variant (`Transaction.do`,
-`Conclusion.do`, `VariantToVariant.do`) feeds one line, the one owning
-the case, and what that line gives is the block's whole output.
-- `VariantToVariant.do` (`[>]`) — one leaf per case, in the order shown,
-  all typed at one row: a selector's options (`select @"Flight type"
-  $ VariantToVariant.do` over `option @"one-way flight"`, `option
-  @"return flight"`), or the modals one `# acknowledged` closes.
-- `VariantToRecord.do` (`[>}`), under its shape's name — a block of cues
-  at an application's head ([App shape](#app-shape)).
+  that asked; two handlers may answer with the same case. That block is
+  all of the app's business. Off an event path they are a selector's
+  options (`select @"Flight type" $ OneOf.do` over `option @"one-way
+  flight"`, `option @"return flight"`), or the modals one `#
+  acknowledged` closes.
+- `EachOf.do` (`[>}`) — on an event path, one leaf per case done,
+  however many handlers answer with it, each owning its case and
+  releasing what is known next, the whole model: `capture @l`, or the
+  status that tells it. A conclusion decides nothing, so it takes no
+  function but copy. At an application's head, a block of cues, each
+  feeding the application again ([App shape](#app-shape)).
 
 **A line refines, a block re-presents.** Read a pipeline as what each
 line does to what it is told. Most lines pass the row with its shape
@@ -198,7 +201,7 @@ a guessed field fails as `TypesDoNotUnify` on the options record.
 - **Selectors** are editors in three words: the plain word when the
   field always holds an option, `…Unpicked` when a choice is owed,
   `…Optional` when it may be left unmade. Options are leaves in a
-  `VariantToVariant.do` block, named by the selector's leaf (`option`,
+  `OneOf.do` block, named by the selector's leaf (`option`,
   `radio`, `segment`, `tab`); they never read the model. A fact about an
   option (a room's seats) is model data, never part of its name; options
   the model rules out stay drawn and disabled, given as a function from
@@ -257,9 +260,9 @@ index from the line you need to the word and a demo that writes it.
 | a line that shows the time, or time passed: the time is not a model field | `( titleMedium $ text clockLine ) # timestamped @"time" clockPeriod`, `clockLine` typed at the line's row with `time` added; on a row of a list, the element's row | punch-clock, incident-report, here-and-now; diner |
 | an event stamped with the time it happened | `button @"Punch in" # timestamping @"time"`, handled by `… # action @"Punch in" punchIn`, the time a field of what was asked; a beat stamped is `ticks @"Clock ticked" clockPeriod # timestamping @"time"` | punch-clock, incident-report, departures; diner |
 | content that waits for the user to confirm | `confirmed @"Refund a customer" $ …`, between the emitters and the handlers, its handler among the handlers; `confirmed' @l { cancel: "…" }` to caption its Cancel | cashbox, inbox; diner |
-| a message the user must close | `( modal @"Total missing" $ … ) # acknowledged`; several, one modal per case, `( VariantToVariant.do { modal @"Station offline" $ …; modal @"Station under maintenance" $ … } ) # acknowledged` | order-form, incident-report, weather |
-| a notice, then the flow goes on | `( VariantToVariant.do { modal @"Weather warning" $ …; modal @"Heat warning" $ … } ) # continued asForecast`, `asForecast :: [ "Heat warning" :: Report, "Weather warning" :: Report ] -> [ "Forecast fetched" :: Report ]`; one modal alone for one case | weather |
-| the event path, one line of the body | `( Semigroupoid.do { button @"Count"; indeterminateLinearProgress # action @"Count" increment; capture @"Counted" } ) # stepped`; several emitters, handlers and conclusions are an `Interaction.do`, a `Transaction.do` and a `Conclusion.do` inside it, the dialogs between | counter; crud, cashbox |
+| a message the user must close | `( modal @"Total missing" $ … ) # acknowledged`; several, one modal per case, `( OneOf.do { modal @"Station offline" $ …; modal @"Station under maintenance" $ … } ) # acknowledged` | order-form, incident-report, weather |
+| a notice, then the flow goes on | `( OneOf.do { modal @"Weather warning" $ …; modal @"Heat warning" $ … } ) # continued asForecast`, `asForecast :: [ "Heat warning" :: Report, "Weather warning" :: Report ] -> [ "Forecast fetched" :: Report ]`; one modal alone for one case | weather |
+| the event path, one line of the body | `( Semigroupoid.do { button @"Count"; indeterminateLinearProgress # action @"Count" increment; capture @"Counted" } ) # stepped`; several emitters, handlers and conclusions are an `AnyOf.do`, a `OneOf.do` and an `EachOf.do` inside it, the dialogs between | counter; crud, cashbox |
 | an event answered with what is known next | `… # action @"Add" addTodo`, `addTodo :: Todos -> Aff [ "Todo added" :: Todos ]`, handed what its button was told and answering `pure $ ."Todo added" $ …`, then `capture @"Todo added"` | todo-list, counter |
 | an event that carries more than the model | `… # action @"Person picked" pick`, `pick :: Picked -> Aff Done`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
 | several handlers answering with one case | `createPerson`, `updatePerson` and `deletePerson` each answer `."People changed"`, concluded once by `capture @"People changed"`; the row a block's handlers share is named once, `type Done = [ "Person selected" :: Catalogue, "People changed" :: Catalogue ]` | crud, shopping-cart, inbox |
@@ -271,7 +274,7 @@ index from the line you need to the word and a demo that writes it.
 | an event stamped with the time run, to measure from | `button' @"Lap" { icon: "flag" } # timing @"time"`, handled by `… # action @"Lap" recordLap` | stopwatch, timer |
 | an edit with consequences: the edit leaves as an event | `( Semigroupoid.do { filledTextField @"Surname prefix" # edits @"Surname prefix edited"; indeterminateLinearProgress # action @"Surname prefix edited" filterChanged; capture @"Filter applied" } ) # stepped`; beside other emitters, in their block, and stamped like any event (`sliderLive @"Duration" # edits @"Duration changed" # timing @"time"`) | crud, temperature-converter, auction; timer, circle-drawer |
 | a periodic occurrence | `ticks @"Clock ticked" tickPeriod` | ticker, order-dashboard |
-| an effect beside other handlers | `indeterminateLinearProgress # action @"Place order" placeOrder` in the `Transaction.do` block, `snackbar @"Order placed"` in the `Conclusion.do` block | espresso-bar, order-form |
+| an effect beside other handlers | `indeterminateLinearProgress # action @"Place order" placeOrder` in the `OneOf.do` block, `snackbar @"Order placed"` in the `EachOf.do` block | espresso-bar, order-form |
 | an effect on the line after its button | `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, then `snackbar @"Card charged"` | payment, ticker |
 | an effect whose outcome needs no telling | `… # action @"Shuffle" shuffleSetlist`, then `capture @"Setlist reordered"` | reorder, password-generator |
 | an outcome told with a line of what is now known | `snackbar' @"Quote fetched" quoteLine`, `quoteLine` a copy function of the model | no demo; each vocabulary's header |
@@ -328,15 +331,15 @@ Semigroupoid.do
   headline4 $ text countLine                  -- {>} a display: shows the row and passes it on
   filledTextField @"Name"                     -- {>} an editor: edits its field and passes the row on
   ( Semigroupoid.do                           -- the event path, one line of the body
-    Interaction.do                            -- {>] every emitter and pane: what can be asked
+    AnyOf.do                                  -- {>] every emitter and pane: what can be asked
       button @"Create"
       listOf' @"Person picked" …
       button @"Place order"
-    Transaction.do                            -- [>] the handlers, one per case asked: the business
+    OneOf.do                                  -- [>] the handlers, one per case asked: the business
       indeterminateLinearProgress # action @"Create" createPerson       -- answers with `pure`, from what its button was told
       indeterminateLinearProgress # action @"Person picked" pick        -- an event carrying more than the model
       indeterminateLinearProgress # action @"Place order" placeOrder    -- answers when its effect is back
-    Conclusion.do                             -- [>} one leaf per case done, told or not
+    EachOf.do                                 -- [>} one leaf per case done, told or not
       capture @"People changed"
       capture @"Person selected"
       snackbar @"Order placed" ) # stepped
@@ -375,7 +378,7 @@ Semigroupoid.do
   its application once, at the start. One that starts again on an
   occasion of the host is entered by `mounted` instead, the occasion
   written at its head: `mounted $ windowFocused >>> ( … ) # closed`,
-  several occasions as a `VariantToRecord.do` block of cues
+  several occasions as an `EachOf.do` block of cues
   (`pageReady`, `pageShown`, `windowFocused`, `sentinel div`). Each cue feeds the
   application `{}` again: a line with no model reads its facts again, a
   load runs again and lands on the knot after it, replacing its model,
@@ -445,7 +448,7 @@ with the content's row, handled like any event, its Cancel consuming it;
 `( modal @l $ … ) # acknowledged` ends the case there whichever way the
 dialog closes; `( modal @l $ … ) # continued exit` lets it go on as the
 case `exit` names, and nothing goes on if closed another way. Either
-word may follow a `VariantToVariant.do` block of modals, one per case,
+word may follow a `OneOf.do` block of modals, one per case,
 ending or continuing each (weather). The bare
 `dialog` ocular remains for a dialog built by hand: it opens when fed
 and closes when its content emits. A drawer feeds its navigation and
@@ -525,7 +528,7 @@ line of its own (photo-gallery).
   concluded or closed after it. It is
   opened by its progress indicator, which owns the run's `started` and
   `ended` and nothing else; it stands after the emitters, on the line
-  after its button or in the `Transaction.do` block beside the other
+  after its button or in the `OneOf.do` block beside the other
   handlers. No
   word passes an event around a stage.
 - A run needs no "busy" in the model. A clicked button is unavailable

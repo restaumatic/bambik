@@ -2,8 +2,8 @@ module TemperatureConverter.Shoelace (temperatureConverter) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as Interaction
-import Data.Profunctor.Row.VariantToVariant as Transaction
+import Data.Profunctor.Row.RecordToVariant as AnyOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, looped, stepped, with)
 import PUI.Web.Shoelace (body, indeterminateLinearProgress, textField)
@@ -14,10 +14,10 @@ temperatureConverter :: Effect Unit
 temperatureConverter =
   body $
     ( Semigroupoid.do
-      Interaction.do
+      AnyOf.do
         textField @"Celsius" # edits @"Celsius edited"
         textField @"Fahrenheit" # edits @"Fahrenheit edited"
-      Transaction.do
+      OneOf.do
         indeterminateLinearProgress # action @"Celsius edited" fromCelsius
         indeterminateLinearProgress # action @"Fahrenheit edited" fromFahrenheit
       capture @"Converted" ) # stepped

@@ -2,7 +2,7 @@ module SignupForm.MDC2 (signupForm) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.VariantToVariant as VariantToVariant
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, closed, looped, stepped, with)
 import PUI.Web (inCase, provided, staticText, text)
@@ -15,11 +15,11 @@ signupForm =
   body $ Semigroupoid.do
     headline4 $ staticText "Create account"
     debouncedTextField @"Username" usernameSettleTime
-    radioButton @"Plan" $ VariantToVariant.do
+    radioButton @"Plan" $ OneOf.do
       radio @"Free"
       radio @"Pro"
       radio @"Team"
-    select @"Country" $ VariantToVariant.do
+    select @"Country" $ OneOf.do
       option @"Poland"
       option @"Germany"
       option @"France"
