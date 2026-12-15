@@ -1,4 +1,4 @@
--- | The **keyed dispatch**: the `+→+` member of the keyed square, `Choice`'s
+-- | The **keyed dispatch**: the `[>]` member of the keyed square, `Choice`'s
 -- | analogue over a runtime key — entities fed one at a time, each reaching
 -- | exactly the instance its key names, that instance's emissions leaving
 -- | as they come. Where `Choice` dispatches one *static* case to its one
@@ -68,7 +68,7 @@ dispatchedOf :: forall @l r r1 p k b1 b2 a. Dispatching p => IsSymbol l => Cons 
 dispatchedOf f w = lcmap f (dispatched @l w)
 
 -- | `dispatched` for an entity arriving as case `c` of an event row, every
--- | other case passing: the case prism `focusCase @c`, the `+→+` merge
+-- | other case passing: the case prism `focusCase @c`, the `[>]` merge
 -- | beside the wire, over the bare form.
 dispatchedOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. Dispatching p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
 dispatchedOn w = focusCase @c (dispatched @l w)

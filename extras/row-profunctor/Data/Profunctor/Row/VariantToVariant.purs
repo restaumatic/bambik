@@ -1,4 +1,4 @@
--- | `Variant → Variant` (+ → +) row profunctors. Three structures meet
+-- | `Variant → Variant` ([>]) row profunctors. Three structures meet
 -- | at this shape, each built on the one before:
 -- |
 -- |   * **`Category`** — `identity`, the wire passing every occurrence,
@@ -17,7 +17,7 @@
 -- |     `variantToVariantResidual`).
 -- |
 -- | The strength at row granularity needs no word of its own, as at
--- | `×→×`: it is the merge written with the wire, `variantToVariant block
+-- | `{>}`: it is the merge written with the wire, `variantToVariant block
 -- | identity`, the block handed its cases and every other case released
 -- | unchanged (a case in both is a compile error), under `PUI.acknowledged`
 -- | and `PUI.continued` over a modal or a block of modals. The strength
@@ -30,15 +30,15 @@
 -- | block form, `VariantToVariant.do`. The co-strength `Cochoice` holds
 -- | raw here and needs no row form.
 -- |
--- | ## Laws at `+→+`
+-- | ## Laws at `[>]`
 -- |
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
 -- | a component `w :: p [ | i ] [ | o ]` is a **handler** of occurrences;
 -- | the merge is `m = variantToVariant w1 w2`, inputs owned
 -- | (`OwnedCasesIn`: exactly one handler per case), outputs **one
 -- | row** every operand is typed at — the **copairing** `[f, g] : A + B ->
--- | C` of the coproduct, as at `+→×`; the shared row is one variable, as
--- | the `×→×` merge's inputs are.
+-- | C` of the coproduct, as at `[>}`; the shared row is one variable, as
+-- | the `{>}` merge's inputs are.
 -- |
 -- |   1–2. **Repetition, Answer** — not owed. A variant input is
 -- |      dispatched to one owner and `≈` counts every occurrence: a
@@ -46,7 +46,7 @@
 -- |      or never answer, and nothing coalesces two occurrences — no
 -- |      `Eq` is ever needed. Emitting inside a feed
 -- |      here is a response to an occurrence, not the echo law 2 forbids
--- |      at `×→+`.
+-- |      at `{>]`.
 -- |   3. **Symmetry and associativity** — up to `≈`.
 -- |   4. **Projection** — `π_k` is the operand's own cases: an occurrence
 -- |      of case `l` reaches the one handler owning `l` and no other

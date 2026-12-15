@@ -1,4 +1,4 @@
--- | `Record → Record` (× → ×) row profunctors. Three structures meet at
+-- | `Record → Record` ({>}) row profunctors. Three structures meet at
 -- | this shape, each built on the one before:
 -- |
 -- |   * **`Category`** — `identity`, the wire, and `>>>`, a pipeline of
@@ -31,7 +31,7 @@
 -- |
 -- | ## What the shape models
 -- |
--- | A `×→×` row is the **view model**: the one row the screen and the
+-- | A `{>}` row is the **view model**: the one row the screen and the
 -- | app share, the row the loop re-enters whole through `looped` and
 -- | the seed's signature states. Everything typed at this shape holds,
 -- | shows or edits it — editors and selectors (`focusField
@@ -51,7 +51,7 @@
 -- | (`capture @l`, a status — at mount, of the action `feeds @l` asks), out through a handler
 -- | (`action @l f`, `f :: row -> Aff outcomes`, where the view model is
 -- | parsed into what the domain takes and a failed parse is one of the
--- | outcomes). What `×→×` itself transforms is lawful only as long as it
+-- | outcomes). What `{>}` itself transforms is lawful only as long as it
 -- | stays total: a `dimap f g` bracket on an editor is an iso lens (a
 -- | lossy `g` loses what the user typed on the next broadcast) and
 -- | `introduced @l init` grows it by a field the user then owns.
@@ -88,9 +88,9 @@
 -- |      leaves answer on the nose (`identity` is the echo wire,
 -- |      `focusField @l` the echo with its background), a display
 -- |      answers with the row it shows, and a stage built from them
--- |      without a variant keeps it — by `>>>`, by 5, by the `×→×`
+-- |      without a variant keeps it — by `>>>`, by 5, by the `{>}`
 -- |      words — refining the liveness half at most in time (the gather
--- |      gate). A route through a variant, an event path, is `×→×`
+-- |      gate). A route through a variant, an event path, is `{>}`
 -- |      by type and answers no feed: it releases on occurrences, owing
 -- |      only that each release is a whole row. That stage is every
 -- |      loop's body and is lawful as such; it is only no answering
@@ -101,7 +101,7 @@
 -- | provider discharges at its leaves (`PUI.recordToRecordLeaf`), and
 -- | the leaf-law bench checks them on the real DOM.
 -- |
--- | ## The merge at `×→×`
+-- | ## The merge at `{>}`
 -- |
 -- | The four merge laws of Data.Profunctor.Row read here, for
 -- | `m = recordToRecord w1 w2`, inputs shared (one row `i`: both

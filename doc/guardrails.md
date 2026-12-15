@@ -95,7 +95,9 @@ where it started none.
 ### L3. The compass is closed: four shapes, and only four.
 
 - Models come in exactly two shapes — Record (`×`, all at once) and
-  Variant (`+`, one at a time) — giving exactly four component shapes.
+  Variant (`+`, one at a time) — giving exactly four component shapes,
+  each written with its input's opening bracket and its output's
+  closing one: `{>}`, `{>]`, `[>]`, `[>}`.
   There MUST NOT be a fifth: anything that looks like one is a corollary
   of closure (collections: the algebra closed under `μ`) or wrongly
   conceived.
@@ -106,20 +108,20 @@ where it started none.
 
   | Type | Shape | Sort |
   | --- | --- | --- |
-  | `PUI Web { \| a } { \| b }` | `×→×` | editors (selectors included, each with `…Unpicked` and `…Optional` siblings), the introducing form (`introduced @l init`), the labelled group (`group @l`), displays, panes (`inCase`), lists of displays (`actedOf`, `actedAt`), the updatable selection (`actedWithin`), the event path as a line (`stepped`), sources (fed `{}`, owning one field) and a source below a line (`# supplied`), derivations (`derivation @l f`, owning one field read from the row) and the lines over them (`# derived block`), stages |
-  | `PUI Web { \| a } [ \| b ]` | `×→+` | emitters (`button`, `listOf`, `tile`, `onClickedXY`), `ticks @l`, the feeds as a request (`feeds @l`), a source joined with its row (`joined @l`), an editor's edits (`edits @l`), the emitter pane `provided`, the emitting lists `gatheredOf` and `editsOf` |
-  | `PUI Web [ \| a ] { \| b }` | `+→×` | the conclusions: `capture @l` and the statuses, each a conclusion with a face (`snackbar @l`) — the record side is the **next model**, which is the case's payload, untouched: a `+→×` leaf decides nothing and takes no function but copy (`snackbar' @l line`); the action slot owns `started`/`ended` only, so a status is never the slot |
-  | `PUI Web [ \| a ] [ \| b ]` | `+→+` | the handlers — every one an action (`action @l f`, `f :: asked -> Aff [ | answers ]`), answering with a case of the one row its block shares, within the step that asked where its `Aff` is `pure`; the dialogs — `confirmed @l`, and `modal @l` under `# acknowledged` or `# continued exit`. The handler's payload is the row its emitter was told with whatever the view added beside it, and its answer carries the next model: all of an app's business is here |
+  | `PUI Web { \| a } { \| b }` | `{>}` | editors (selectors included, each with `…Unpicked` and `…Optional` siblings), the introducing form (`introduced @l init`), the labelled group (`group @l`), displays, panes (`inCase`), lists of displays (`actedOf`, `actedAt`), the updatable selection (`actedWithin`), the event path as a line (`stepped`), sources (fed `{}`, owning one field) and a source below a line (`# supplied`), derivations (`derivation @l f`, owning one field read from the row) and the lines over them (`# derived block`), stages |
+  | `PUI Web { \| a } [ \| b ]` | `{>]` | emitters (`button`, `listOf`, `tile`, `onClickedXY`), `ticks @l`, the feeds as a request (`feeds @l`), a source joined with its row (`joined @l`), an editor's edits (`edits @l`), the emitter pane `provided`, the emitting lists `gatheredOf` and `editsOf` |
+  | `PUI Web [ \| a ] { \| b }` | `[>}` | the conclusions: `capture @l` and the statuses, each a conclusion with a face (`snackbar @l`) — the record side is the **next model**, which is the case's payload, untouched: a `[>}` leaf decides nothing and takes no function but copy (`snackbar' @l line`); the action slot owns `started`/`ended` only, so a status is never the slot |
+  | `PUI Web [ \| a ] [ \| b ]` | `[>]` | the handlers — every one an action (`action @l f`, `f :: asked -> Aff [ | answers ]`), answering with a case of the one row its block shares, within the step that asked where its `Aff` is `pure`; the dialogs — `confirmed @l`, and `modal @l` under `# acknowledged` or `# continued exit`. The handler's payload is the row its emitter was told with whatever the view added beside it, and its answer carries the next model: all of an app's business is here |
 
   A closed row (`{}`, `[ event :: String ]`) is a row. A word that would
   need two shapes is two words, each lawful at its own: a pane is
-  `provided` for emitters (a detached one's silence is `×→+`'s answer)
+  `provided` for emitters (a detached one's silence is `{>]`'s answer)
   and `inCase` for displays and editors (the wire while detached); a
   list is `actedOf` for displays and `gatheredOf` for emitters. A display
-  is `×→×` like an editor: it releases the row it shows (a `{}` output
+  is `{>}` like an editor: it releases the row it shows (a `{}` output
   made every display a decorator of its neighbour; 2026-10-13). A
   selector is one word because it is one shape: the widget stores the
-  option it shows, so it is an editor — a `×→+` picker plus a completing
+  option it shows, so it is an editor — a `{>]` picker plus a completing
   stage misread a stored value as an occurrence (2026-09-26); its
   `…Unpicked` and `…Optional` siblings share a view model and differ in
   behaviour, which is why they are two words. **Decorators** are outside
@@ -158,7 +160,7 @@ where it started none.
 - **Two operations on a diagonal: a line refines, a block re-presents.**
   Rows are ordered by **definiteness**: a record is more definite with
   more fields, a variant with fewer cases. Along a diagonal shape
-  (`×→×`, `+→+`) composition is monotone in it — a line passes the row
+  (`{>}`, `[>]`) composition is monotone in it — a line passes the row
   with its shape unchanged, or makes it more definite: `introduced
   @l`, `supplied` add a field, `acknowledged`, `continued` eliminate a
   case (each a block merged with the wire beneath), both with a user
@@ -173,10 +175,10 @@ where it started none.
 
   | | pass | refine | replace |
   | --- | --- | --- | --- |
-  | `×→×` | editors, displays, `group @l`, `inCase`, `actedOf`, `keepingEdits`, `stepped` | `introduced @l`, `supplied`, `derived`, any block beside the wire | sources (`filePicked`), derivations (`derivation @l f`), `with` |
-  | `+→+` | `confirmed @l`, the option leaves, `modal @l` under a trailing word | `acknowledged`, any block beside the wire | `action @l`, `continued @l`, `joined @l`, `expanded` |
+  | `{>}` | editors, displays, `group @l`, `inCase`, `actedOf`, `keepingEdits`, `stepped` | `introduced @l`, `supplied`, `derived`, any block beside the wire | sources (`filePicked`), derivations (`derivation @l f`), `with` |
+  | `[>]` | `confirmed @l`, the option leaves, `modal @l` under a trailing word | `acknowledged`, any block beside the wire | `action @l`, `continued @l`, `joined @l`, `expanded` |
 
-  Refine at `×→×` is replace **under the diagonal**: a record-input
+  Refine at `{>}` is replace **under the diagonal**: a record-input
   merge yields only what its operands own, so its fed row leaves a bare
   block only where it is `{}` (sources opening a flow), and otherwise
   rides beside the block as the merge's residual operand, the wire
@@ -190,7 +192,7 @@ where it started none.
   under the codiagonal, is `acknowledged` and `continued` over a leaf
   closed on its input, one modal or a block of them, as `supplied` is
   over a source or a block of sources. A new diagonal word MUST name its
-  cell. The `×→×` replace cell has two operand kinds: the **source**,
+  cell. The `{>}` replace cell has two operand kinds: the **source**,
   fed `{}` and owning what the platform gives, and the **derivation** (`derivation @l
   f`, `{ | model } → { l :: a }`, a read function owning a field). A
   block of derivations is the merge computed once per feed, released as
@@ -322,10 +324,10 @@ where it started none.
 
   | | in | out |
   | --- | --- | --- |
-  | `recordToRecord` (`×→×`) | shared | fields owned (`OwnedFieldsOut`) |
-  | `recordToVariant` (`×→+`) | shared | cases owned (`OwnedCasesOut`) |
-  | `variantToVariant` (`+→+`) | cases owned (`OwnedCasesIn`) | shared |
-  | `variantToRecord` (`+→×`) | cases owned (`OwnedCasesIn`) | shared |
+  | `recordToRecord` (`{>}`) | shared | fields owned (`OwnedFieldsOut`) |
+  | `recordToVariant` (`{>]`) | shared | cases owned (`OwnedCasesOut`) |
+  | `variantToVariant` (`[>]`) | cases owned (`OwnedCasesIn`) | shared |
+  | `variantToRecord` (`[>}`) | cases owned (`OwnedCasesIn`) | shared |
 
   A record is copied, so every operand is fed and every operand
   answers: each gives a part of its own, a field or a case. A case has
@@ -364,31 +366,31 @@ where it started none.
   merge; it MUST NOT be a second carrier primitive, nor that merge
   under a constraint of its own.
   Variant handling MUST be disjoint, and so MUST production where the
-  outputs are owned (a field at `×→×`, a case at `×→+`). Runtime
+  outputs are owned (a field at `{>}`, a case at `{>]`). Runtime
   evidence appears exactly where a merge's action is driven by labels
   (splitting a variant input, assembling owned fields) and nowhere
-  else: the `×→+` merge's owned cases are only forwarded, so
+  else: the `{>]` merge's owned cases are only forwarded, so
   `OwnedCasesOut` carries no evidence, its disjointness checked
   at compile time (`DisjointLabels`).
 - **The tensor law** (2026-12-11, restated 2026-12-14; stated in
   `Data.Profunctor.Row`, *The tensor law*). A merge fed a record has
   its strength's type with a second component in the bystander's place
   — the **tensor**, its output owned — up to the one free map that
-  copies the record: `p (a × c) (b × d)` at `×→×`, `p (a × c) (b + d)`
-  at `×→+`. A merge fed a variant is the **copairing**: its operands
+  copies the record: `p (a × c) (b × d)` at `{>}`, `p (a × c) (b + d)`
+  at `{>]`. A merge fed a variant is the **copairing**: its operands
   own their cases and share their output, `p (a + c) b`, the free map
   being the collapse `b + b → b`, at a variant `b` and at a record `b`
   alike. The strength fixes what a record-fed merge may share; it does
-  not build it: composing two strengths is the merge only at `+→+`, and
+  not build it: composing two strengths is the merge only at `[>]`, and
   a merge that touches a record is a carrier primitive, which MUST NOT
   be replaced by that composition. A new merge, or a change to one,
   MUST be stated in one of those two forms, name the side it shares and
   the free map that pays for it, and, where it needs what plain
-  functions lack, name what the carrier supplies: time at `×→+`, which
-  decides the operand that answers. Memory is no merge's: the `+→×`
+  functions lack, name what the carrier supplies: time at `{>]`, which
+  decides the operand that answers. Memory is no merge's: the `[>}`
   merge remembers nothing, which holds because what is known is whole
   from the seed on (L7) and every conclusion releases all of it. The
-  `+→×` merge's instance on `PUI` is the `+→+` merge's body at a record
+  `[>}` merge's instance on `PUI` is the `[>]` merge's body at a record
   output, and the two stay two classes: a shape is its sides' types,
   and a record is not a one-case variant in a view's rows.
 - **Strength and merge: the residual operand** (2026-12-12). On the
@@ -418,13 +420,13 @@ where it started none.
   written over the diagonal ones. `PUI`'s
   `resolve f` MUST be the merge of `f` beside it, never a body of its
   own. `retain f` cannot be: its pair of a release and the state last
-  told needs memory, and the `+→×` merge has none, so beside its
+  told needs memory, and the `[>}` merge has none, so beside its
   residual operand — the wire from the one-case row holding the whole
   record — a component is a conclusion, not `retain`. `Retaining (PUI
   m)` keeps a body of its own, which no vocabulary word reaches. `Coresolving` MUST keep a loop
   answered within its own feed rather than re-feed it, so the seeded
   retraction is exact.
-- The `+→×` merge, `variantToRecord`, is stateless: a case reaches the
+- The `[>}` merge, `variantToRecord`, is stateless: a case reaches the
   one operand owning it, and the row that operand releases leaves as it
   is. An operand MUST release the whole row; nothing completes a
   partial one, and nothing is withheld. It is the merge of a loop's
@@ -445,16 +447,16 @@ where it started none.
 - A unit's type is read off its merge's sides (L4), never chosen: a
   shared side is the partner's row, so the unit is polymorphic there,
   and an owned side carries only what the operand owns, so the unit's
-  is empty — `{|r} → {}` at `×→×`, `{|r} → []` at `×→+`, `[] → [|r]`
-  at `+→+`, `[] → {|o}` at `+→×`. An owned side MUST stay empty: a unit
-  owning a field would never release it, and the `×→×` merge waits for
+  is empty — `{|r} → {}` at `{>}`, `{|r} → []` at `{>]`, `[] → [|r]`
+  at `[>]`, `[] → {|o}` at `[>}`. An owned side MUST stay empty: a unit
+  owning a field would never release it, and the `{>}` merge waits for
   every owned field. A record gate MUST treat a contribution
-  of zero fields as no contribution (L6), which makes the `×→×` unit
+  of zero fields as no contribution (L6), which makes the `{>}` unit
   inert.
 - A unit belongs to its merge, as `mempty` to `Monoid`. On the
   diagonals the class has `Category` above it and the unit MUST be
-  `identity` placed at the empty rows (`const {}` at `×→×`, `case_` at
-  `+→+`). The mixed classes have no `Category` and MUST carry their
+  `identity` placed at the empty rows (`const {}` at `{>}`, `case_` at
+  `[>]`). The mixed classes have no `Category` and MUST carry their
   unit as a method: `variantToRecordUnit` is never fed, no value of
   `[]` existing, so on a `Category` it is `lcmap case_ identity`;
   `recordToVariantUnit` is fed and emits nothing, and no function maps
@@ -487,16 +489,16 @@ where it started none.
   first clause is the record merge's and is
   what makes the wire its residual operand (L4), the second the
   collection's, whose feed is its participant sequence. There is **one gating rule**, written out where it runs: the
-  `×→×` merge over its owned labels and the container action's gather
+  `{>}` merge over its owned labels and the container action's gather
   over the fed keys each keep their knowledge in refs on the core type
-  (the `+→×` merge keeps nothing: a dispatched input feeds one operand,
+  (the `[>}` merge keeps nothing: a dispatched input feeds one operand,
   whose release is the whole row), with no machine between them and
   `PUI`, and no second statement of the rule to keep in step with them:
   its laws are checked on the carrier over every script
   (test/Exhaustive.purs). A merge whose operands own no field enrols no
   participant, so each step that broadcast a shared record input MUST
   release it once: a `{}`-output merge answers every
-  feed, and a dispatched `+→×` step, owed nothing, stays quiet (before
+  feed, and a dispatched `[>}` step, owed nothing, stays quiet (before
   this clause `imagePane`'s merge of two displays never answered; the
   leaf-law bench found it).
 - A gate MUST NOT be papered over with invented data. Three designs are
@@ -533,7 +535,7 @@ where it started none.
   under a cue starts over on each, as an opening action before its knot lands again
   on each. A cue MUST NOT stand anywhere but the head of its chain — its
   input is the empty variant, so the types hold this — and cues are
-  merged by the `+→×` block, each owning no case.
+  merged by the `[>}` block, each owning no case.
 - An application MUST NOT have more than **one knot**, `looped`, around
   every line that changes the model, and a looped state is a model field
   (a variant knot or a per-shape knot over a hidden field was a second
@@ -549,7 +551,7 @@ where it started none.
   handler that takes it MUST answer with the whole model, so the
   last answer wins and no handler reads a row other than its payload,
   which would be a second input the rows do not show (2026-12-13).
-  **The business is in `+→+` alone**: a `×→+` and a `+→×` leaf
+  **The business is in `[>]` alone**: a `{>]` and a `[>}` leaf
   MUST NOT take a function that decides what becomes known — an emitter
   names what was asked, a conclusion passes on what was done, and either
   takes copy at most (2026-12-14). **Every
@@ -568,7 +570,7 @@ where it started none.
   request (`feeds @l`) and answered by an action, never an occurrence an
   emitter is given. `feeds @l` MUST stand above the knot it primes and
   MUST NOT stand inside one, where every conclusion would ask it again
-  (2026-12-15). No handler stands outside `+→+`, and no feed stops a
+  (2026-12-15). No handler stands outside `[>]`, and no feed stops a
   run in flight: every run answers, and the last answer back wins.
   Record-carried, event-natured channels (`select` before its first
   pick, `acted`'s withheld aggregate) stay unpointed.
@@ -649,7 +651,7 @@ where it started none.
   current), a variant an event (each occurrence counts; no current
   value, so nothing owed at an output). Knowledge's laws hold where it
   is carried through, record in and record out; an event output
-  reports no knowledge, so at `×→+` nothing is owed, a repeated feed
+  reports no knowledge, so at `{>]` nothing is owed, a repeated feed
   included, and the shape's wire echoes every feed. What a
   vocabulary's leaves promise beyond that — an emitter **arms**, firing
   on a gesture, a tick or an `Aff` settling and never on a feed, so
@@ -814,7 +816,7 @@ addressed to the library, never a reason to import one floor down.
   (`edits @l`); a `present<App>` normalization feeding a display is a
   violation. A **shared read** is
   no model field either: a value several lines derive from the row is
-  derived once beside it (`# derived (derivation @l f)`, L3's `×→×`
+  derived once beside it (`# derived (derivation @l f)`, L3's `{>}`
   replace cell) and read by label inside, and taken off before the knot.
   A derivation with one reader is copy moved into a field and MUST stay
   a read function at its display. Checkable form: `npm run
@@ -823,7 +825,7 @@ addressed to the library, never a reason to import one floor down.
   plain word takes no function and its label is its whole copy
   (`snackbar @"Card charged"`); its primed sibling tells a line of what
   is now known instead (`snackbar' @l line`), copy being the one
-  function a `+→×` leaf may take. Data the user must keep is a model
+  function a `[>}` leaf may take. Data the user must keep is a model
   field shown by a display, and a reason is a sibling case with its own
   status; so a
   handler's row names its outcomes as the words the user reads,

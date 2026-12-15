@@ -1,4 +1,4 @@
--- | `Variant → Record` (+ → ×) row profunctors. As at `×→+`, the shape
+-- | `Variant → Record` ([>}) row profunctors. As at `{>]`, the shape
 -- | class has no `Category` above it: a conclusion's output is not its input,
 -- | so there is no wire of this shape but at one label, where a variant
 -- | and a record are both their payload, and no `>>>` within it. Two
@@ -30,7 +30,7 @@
 -- | form of either is deliberately absent (`Data.Profunctor.Row`,
 -- | *What is deliberately not here*).
 -- |
--- | ## Laws at `+→×`
+-- | ## Laws at `[>}`
 -- |
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
 -- | a component `w :: p [ | v ] { | o }` is a **conclusion**, releasing
@@ -44,7 +44,7 @@
 -- | carries whole — the
 -- | copairing `[f, g] : A + B -> R` of the coproduct. Each
 -- | operand releases the whole row, so the merge forwards releases as they
--- | come and keeps no gate; the `×→×` merge, whose operands own fields, is
+-- | come and keeps no gate; the `{>}` merge, whose operands own fields, is
 -- | the gated one.
 -- |
 -- |   1–2. **Repetition, Answer** — not owed. A variant input is
@@ -64,7 +64,7 @@
 -- |      is the identity: every operand is typed at the whole shared row
 -- |      and releases it whole, so no sibling owns a field a stale runtime
 -- |      copy could shadow, and the merge forwards each release untouched
--- |      (the trim is for `×→×`'s owned outputs alone).
+-- |      (the trim is for `{>}`'s owned outputs alone).
 -- |   5. **Preservation** — vacuous at the input: nothing is owed. What
 -- |      the shape adds is that no torn row is reachable: dispatch feeds
 -- |      one owner per occurrence and that owner releases a whole row, so
@@ -74,7 +74,7 @@
 -- |
 -- | On `PUI`: dispatch in, passage out — each operand's release exits as
 -- | it occurs, nothing retained, no gate, no step (`Applicative m`
--- | suffices: the `+→+` instance's own body). With a loop's conclusions one per
+-- | suffices: the `[>]` instance's own body). With a loop's conclusions one per
 -- | case, each releasing the next model, the shared output is
 -- | the honest type and the copairing the honest mechanism. Releasing on every
 -- | occurrence is the conclusion's choice (no row needs `Eq`), not a law; a

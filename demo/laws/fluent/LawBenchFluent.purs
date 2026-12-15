@@ -13,25 +13,25 @@ lawBenchFluent :: Effect Unit
 lawBenchFluent = do
   body (staticText "Leaf-law bench · Fluent" # closed)
   runBench
-    [ bench "textField" "×→×" texts (textField @"Name")
-    , bench "group" "×→×" grouped (group @"Customer" (textField @"Name"))
-    , bench "toggleSwitch" "×→×" flags (toggleSwitch @"On")
-    , bench "slider" "×→×" quantities (slider @"Amount")
-    , bench "ratingDisplay" "×→×" fractions (ratingDisplay fractionOf)
-    , bench "progressBar" "×→×" fractions (progressBar fractionOf)
-    , bench "indeterminateLinearProgress" "+→×" runs indeterminateLinearProgress
-    , bench "dropdown" "×→×" chosen (dropdown @"Pick" dropdownOptions)
-    , bench "dropdownUnpicked" "×→×" picks (dropdownUnpicked @"Pick" @"chosen" dropdownOptions)
-    , bench "dropdownOptional" "×→×" picks (dropdownOptional @"Pick" @"chosen" @"unchosen" dropdownOptions)
-    , bench "radioGroup" "×→×" chosen (radioGroup @"Pick" radioOptions)
-    , bench "radioGroupUnpicked" "×→×" picks (radioGroupUnpicked @"Pick" @"chosen" radioOptions)
-    , bench "radioGroupOptional" "×→×" picks (radioGroupOptional @"Pick" @"chosen" @"unchosen" radioOptions)
-    , bench "button" "×→+" rows (button @"Go")
-    , bench "messageBar" "+→×" events (messageBar @"event")
+    [ bench "textField" "{>}" texts (textField @"Name")
+    , bench "group" "{>}" grouped (group @"Customer" (textField @"Name"))
+    , bench "toggleSwitch" "{>}" flags (toggleSwitch @"On")
+    , bench "slider" "{>}" quantities (slider @"Amount")
+    , bench "ratingDisplay" "{>}" fractions (ratingDisplay fractionOf)
+    , bench "progressBar" "{>}" fractions (progressBar fractionOf)
+    , bench "indeterminateLinearProgress" "[>}" runs indeterminateLinearProgress
+    , bench "dropdown" "{>}" chosen (dropdown @"Pick" dropdownOptions)
+    , bench "dropdownUnpicked" "{>}" picks (dropdownUnpicked @"Pick" @"chosen" dropdownOptions)
+    , bench "dropdownOptional" "{>}" picks (dropdownOptional @"Pick" @"chosen" @"unchosen" dropdownOptions)
+    , bench "radioGroup" "{>}" chosen (radioGroup @"Pick" radioOptions)
+    , bench "radioGroupUnpicked" "{>}" picks (radioGroupUnpicked @"Pick" @"chosen" radioOptions)
+    , bench "radioGroupOptional" "{>}" picks (radioGroupOptional @"Pick" @"chosen" @"unchosen" radioOptions)
+    , bench "button" "{>]" rows (button @"Go")
+    , bench "messageBar" "[>}" events (messageBar @"event")
     -- the dialogs last: a modal open traps the page's focus, so nothing is typed after them
-    , bench "confirmed" "+→+" decisions (confirmed @"decision" (text nLine))
-    , bench "modal" "+→+" decisions (modal @"decision" (text nLine))
-    , bench "acknowledged" "+→+" decisions (modal @"decision" (text nLine) # acknowledged)
+    , bench "confirmed" "[>]" decisions (confirmed @"decision" (text nLine))
+    , bench "modal" "[>]" decisions (modal @"decision" (text nLine))
+    , bench "acknowledged" "[>]" decisions (modal @"decision" (text nLine) # acknowledged)
     ]
   where
   fractionOf { fraction } = fraction

@@ -174,7 +174,7 @@ import Type.Proxy (Proxy(..))
 -- (`card`, `dialog`, `menu`, the type scale, the elevations, …) keep
 -- whatever shape they decorate, and `divider`/`imageListItem` are statics.
 -- Statuses are `[ started, ended ] → { | r }` (the progress slots) or
--- `+→×` conclusions with a face (`snackbar`).
+-- `[>}` conclusions with a face (`snackbar`).
 --
 -- Internally the live leaf of a compound is `focusField @l`-lifted, so
 -- every editor is a whole-row citizen `p { l | b } { l | b }` whose
@@ -1361,7 +1361,7 @@ dialog title content = PUI do
     pure result
 
 -- | `dialog` with a **confirm button** built in — `focusCase @l` over a
--- | modal, the `+→+` dual of the lens editor: opened by case `l`, its
+-- | modal, the `[>]` dual of the lens editor: opened by case `l`, its
 -- | content (a display or editors over the payload) shown the row the
 -- | button that opened it replayed, the flow **withheld until the user
 -- | confirms** with the button the case **captions** verbatim, when the
@@ -1477,7 +1477,7 @@ modalFace { title, decide, cancel } content = PUI do
 -- |
 -- | A status **tells its case** (guardrails L17): its caption is the case
 -- | label verbatim (`snackbar @"Card charged"`); mutually exclusive
--- | outcomes are sibling snackbars, one per case. A `+→×` leaf, it
+-- | outcomes are sibling snackbars, one per case. A `[>}` leaf, it
 -- | **concludes** its case and decides nothing: the payload is what is
 -- | known next, whole, computed by the handler that named the case, and
 -- | it is released untouched. The only function a status takes is copy:

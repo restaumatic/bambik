@@ -13,17 +13,17 @@ lawBenchBootstrap :: Effect Unit
 lawBenchBootstrap = do
   body (staticText "Leaf-law bench · Bootstrap" # closed)
   runBench
-    [ bench "textField" "×→×" texts (textField @"Name")
-    , bench "group" "×→×" grouped (group @"Customer" (textField @"Name"))
-    , bench "toggleSwitch" "×→×" flags (toggleSwitch @"On")
-    , bench "sliderLive" "×→×" quantities (sliderLive @"Amount")
-    , bench "progress" "×→×" fractions (progress fractionOf)
-    , bench "indeterminateLinearProgress" "+→×" runs indeterminateLinearProgress
-    , bench "select" "×→×" chosen (select @"Pick" options)
-    , bench "selectUnpicked" "×→×" picks (selectUnpicked @"Pick" @"chosen" options)
-    , bench "selectOptional" "×→×" picks (selectOptional @"Pick" @"chosen" @"unchosen" options)
-    , bench "button" "×→+" rows (button @"Go")
-    , bench "toast" "+→×" events (toast @"event")
+    [ bench "textField" "{>}" texts (textField @"Name")
+    , bench "group" "{>}" grouped (group @"Customer" (textField @"Name"))
+    , bench "toggleSwitch" "{>}" flags (toggleSwitch @"On")
+    , bench "sliderLive" "{>}" quantities (sliderLive @"Amount")
+    , bench "progress" "{>}" fractions (progress fractionOf)
+    , bench "indeterminateLinearProgress" "[>}" runs indeterminateLinearProgress
+    , bench "select" "{>}" chosen (select @"Pick" options)
+    , bench "selectUnpicked" "{>}" picks (selectUnpicked @"Pick" @"chosen" options)
+    , bench "selectOptional" "{>}" picks (selectOptional @"Pick" @"chosen" @"unchosen" options)
+    , bench "button" "{>]" rows (button @"Go")
+    , bench "toast" "[>}" events (toast @"event")
     ]
   where
   fractionOf { fraction } = fraction

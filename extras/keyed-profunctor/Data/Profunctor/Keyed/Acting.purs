@@ -1,4 +1,4 @@
--- | The **container action**: the `×→×` member of the keyed square,
+-- | The **container action**: the `{>}` member of the keyed square,
 -- | `Strong`'s analogue over a runtime key — the array fed whole, each
 -- | element fed its own row, the array of every element's latest output
 -- | released whole. It lifts a component over a container of its focus,
@@ -43,7 +43,7 @@
 -- | `acted @l`, `actedOf @l proj`, `actedAt @l @t`, and this member's own
 -- | `actedWithin @l @t select` (each described at its definition). The
 -- | three that read the fed value are **one lens over `acted`** — the
--- | `×→×` merge of `acted` with the wire carrying the fed value — told
+-- | `{>}` merge of `acted` with the wire carrying the fed value — told
 -- | apart by their setter — the three answers to the view-update problem:
 -- | `actedOf` writes nothing back (`const`: a derived array is a view with
 -- | no base), `actedAt` writes the array back whole (`focusField`: the view is

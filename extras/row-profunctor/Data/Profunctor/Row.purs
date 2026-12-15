@@ -11,7 +11,7 @@
 -- |      a commutative monoid.
 -- |   5. Every merge has a residual operand, the wire at the one label
 -- |      `rest`; beside it a component is its shape's strength, at every
--- |      shape but `+→×`.
+-- |      shape but `[>}`.
 -- |   6. Every co-strength retracts its strength exactly, seeded where the
 -- |      loop is dead unprimed.
 -- |   7. At one label a record and a variant are both their payload, and
@@ -46,9 +46,12 @@
 -- | VariantToRecord   p [|a] {|b}  Retaining *  variantToRecordUnit   variantToRecordResidual
 -- | ```
 -- |
+-- | A shape is written with its input's opening bracket and its output's
+-- | closing one: `{>]` is `RecordToVariant`.
+-- |
 -- | `*` marks a coined strength. The first two shapes are the
--- | **diagonals**, `×→×` and `+→+`; the last two are **mixed**, `×→+` and
--- | `+→×`.
+-- | **diagonals**, `{>}` and `[>]`; the last two are **mixed**, `{>]` and
+-- | `[>}`.
 -- |
 -- | ## The merge
 -- |
@@ -64,10 +67,10 @@
 -- | ```
 -- | shape  merge             in           out
 -- | -----  ----------------  -----------  ------------
--- | ×→×    recordToRecord    shared       fields owned
--- | ×→+    recordToVariant   shared       cases owned
--- | +→+    variantToVariant  cases owned  shared
--- | +→×    variantToRecord   cases owned  shared
+-- | {>}    recordToRecord    shared       fields owned
+-- | {>]    recordToVariant   shared       cases owned
+-- | [>]    variantToVariant  cases owned  shared
+-- | [>}    variantToRecord   cases owned  shared
 -- | ```
 -- |
 -- | ## The tensor law
@@ -79,16 +82,16 @@
 -- | ```
 -- | shape  strength   p a b ->           merge of p a b and p c d
 -- | -----  ---------  -----------------  ----------------------------
--- | ×→×    Strong     p (a × c) (b × c)  p (a × c) (b × d)
--- | ×→+    Resolving  p (a × c) (b + c)  p (a × c) (b + d)
--- | +→+    Choice     p (a + c) (b + c)  p (a + c) b, where b = d
--- | +→×    Retaining  p (a + c) (b × c)  p (a + c) b, where b = d
+-- | {>}    Strong     p (a × c) (b × c)  p (a × c) (b × d)
+-- | {>]    Resolving  p (a × c) (b + c)  p (a × c) (b + d)
+-- | [>]    Choice     p (a + c) (b + c)  p (a + c) b, where b = d
+-- | [>}    Retaining  p (a + c) (b × c)  p (a + c) b, where b = d
 -- | ```
 -- |
 -- | The free map `a → a × a` is why a record input may be shared; the
 -- | free map `b + b → b`, at a variant or a record `b` alike, is why the
--- | output of a merge fed a variant is. At `×→+` **time** decides which
--- | operand answers. At `+→×` nothing is remembered: the operand fed
+-- | output of a merge fed a variant is. At `{>]` **time** decides which
+-- | operand answers. At `[>}` nothing is remembered: the operand fed
 -- | releases the whole row, so the merge is not the tensor `b × d`, and
 -- | the **memory** that would supply the fields not fed is no merge's.
 -- |
@@ -106,12 +109,12 @@
 -- |
 -- | **Every merge has a residual operand, the wire at the one label
 -- | `rest`; beside it a component is its shape's strength, at every shape
--- | but `+→×`.**
+-- | but `[>}`.**
 -- |
 -- | At one label a record and a variant are both their payload,
 -- | `[ rest :: c ] ≅ c ≅ { rest :: c }`, so the wire is a residual operand
 -- | at every shape. `merge f residual` is `first f`, `left f` and
--- | `resolve f` in turn. At `+→×` the residual is the wire from the
+-- | `resolve f` in turn. At `[>}` the residual is the wire from the
 -- | one-case row holding the whole record, and beside it a component
 -- | answers its own cases and lets a row it is told pass: a conclusion,
 -- | not `retain f`, whose pair of a release and a state last told needs
@@ -148,8 +151,8 @@
 -- |
 -- | **`joined` and `untold` each specialise one shape.**
 -- |
--- | `joined @l` is the record strength at `×→+`: each occurrence of `l`
--- | leaves as `{ event, model }`. `untold @l` is the `+→×` unit owning
+-- | `joined @l` is the record strength at `{>]`: each occurrence of `l`
+-- | leaves as `{ event, model }`. `untold @l` is the `[>}` unit owning
 -- | case `l`.
 -- |
 -- | ## What is deliberately not here
@@ -190,7 +193,7 @@
 -- |   6. **Monotonicity.** `w1 ⊑ w1'` implies `merge w1 w2 ⊑ merge w1' w2`.
 -- |
 -- | ```
--- |                 ×→×               ×→+             +→+         +→×
+-- |                 {>}               {>]             [>]         [>}
 -- | --------------  ----------------  --------------  ----------  ----------
 -- | 1 repetition    owed              nothing owed    —           —
 -- | 2 answer        a row, once       nothing owed    —           —
@@ -201,7 +204,7 @@
 -- | 6 monotonicity  the same at every shape
 -- | ```
 -- |
--- | Arming, a `×→+` component firing only on a cause outside its input, is a
+-- | Arming, a `{>]` component firing only on a cause outside its input, is a
 -- | component's own protocol, not a law. Each shape module reads the laws
 -- | in full.
 -- |
@@ -388,7 +391,7 @@ instance
   ) => OwnedFieldsOut o1 o2 o where
   fieldsOwnedOut _ _ _ = { first: fromFoldable (rowLabels (Proxy @o1l)), second: fromFoldable (rowLabels (Proxy @o2l)) }
 
--- | **Cases owned out**, a merge's variant output (the `×→+` merge, an
+-- | **Cases owned out**, a merge's variant output (the `{>]` merge, an
 -- | emitter block): every case has exactly one emitter, and the whole is
 -- | exactly the cases its operands emit — so a block of emitters lists
 -- | the events that can occur, a case written twice is the detector's
@@ -415,7 +418,7 @@ instance
 -- =====================================================================
 
 
--- | The `×→×` merge: the pairing, input shared, fields owned.
+-- | The `{>}` merge: the pairing, input shared, fields owned.
 class (Profunctor p, Category p) <= RecordToRecord p where
   recordToRecord
     :: forall i o1 o2 o
@@ -424,7 +427,7 @@ class (Profunctor p, Category p) <= RecordToRecord p where
     -> p { | i } { | o2 }
     -> p { | i } { | o }
 
--- | The `×→+` merge: input shared, cases owned. Every operand is fed
+-- | The `{>]` merge: input shared, cases owned. Every operand is fed
 -- | the whole row and emits its own cases, so the merged row is exactly
 -- | the events that can occur. With no `Category` above it the class
 -- | carries its **unit**, fed anything and emitting nothing, at the
@@ -439,7 +442,7 @@ class Profunctor p <= RecordToVariant p where
     -> p { | i } [ | o ]
   recordToVariantUnit :: forall r. p { | r } []
 
--- | The `+→+` merge: the copairing, cases owned, output shared.
+-- | The `[>]` merge: the copairing, cases owned, output shared.
 class (Profunctor p, Category p) <= VariantToVariant p where
   variantToVariant
     :: forall i1 i2 i o
@@ -448,7 +451,7 @@ class (Profunctor p, Category p) <= VariantToVariant p where
     -> p [ | i2 ] [ | o ]
     -> p [ | i ] [ | o ]
 
--- | The `+→×` merge: the copairing into a record, cases owned, output
+-- | The `[>}` merge: the copairing into a record, cases owned, output
 -- | shared. One operand is fed at a time, and the row it releases is the
 -- | merge's whole row, so nothing is remembered and nothing is withheld.
 -- | With no `Category` above it the class carries its **unit**, owning
@@ -468,32 +471,32 @@ class Profunctor p <= VariantToRecord p where
 -- Units and residual operands: the wire at zero labels and at one
 -- =====================================================================
 
--- | The `×→×` **unit**: the wire into `{}` at any row, owning no field.
+-- | The `{>}` **unit**: the wire into `{}` at any row, owning no field.
 -- | `recordToRecord f recordToRecordUnit ≈ f`, a gate counting a
 -- | contribution of zero fields as none.
 recordToRecordUnit :: forall p r. Category p => Profunctor p => p { | r } {}
 recordToRecordUnit = lcmap (const {}) identity
 
--- | The `×→×` **residual operand**: the wire at the one-field row
+-- | The `{>}` **residual operand**: the wire at the one-field row
 -- | `{ rest :: c }`, the echo. Beside it a component is its own `first`:
 -- | whatever `f` leaves alone rides past as `rest`'s payload
 -- | (`focusField`).
 recordToRecordResidual :: forall p c. Category p => p { rest :: c } { rest :: c }
 recordToRecordResidual = identity
 
--- | The `+→+` **unit**: the wire entered from the empty variant, never
+-- | The `[>]` **unit**: the wire entered from the empty variant, never
 -- | fed, at any output row. `variantToVariant f variantToVariantUnit ≈ f`.
 variantToVariantUnit :: forall p r. Category p => Profunctor p => p [] [ | r ]
 variantToVariantUnit = lcmap case_ identity
 
--- | The `+→+` **residual operand**: the wire at the one-case row
+-- | The `[>]` **residual operand**: the wire at the one-case row
 -- | `[ rest :: c ]`, the echo. Beside it a component is its own `left`:
 -- | the cases `f` leaves alone ride past as `rest`'s payload
 -- | (`focusCase`).
 variantToVariantResidual :: forall p c. Category p => p [ rest :: c ] [ rest :: c ]
 variantToVariantResidual = identity
 
--- | The `+→×` **residual operand**: the wire from the one-case row
+-- | The `[>}` **residual operand**: the wire from the one-case row
 -- | holding the whole record, `[ rest :: { | o } ] → { | o }`, the case
 -- | released as it is. Beside it a component answers its own cases and
 -- | lets a row it is told pass: what a conclusion is (`capture @l` is
@@ -501,7 +504,7 @@ variantToVariantResidual = identity
 variantToRecordResidual :: forall p o. Category p => Profunctor p => p [ rest :: { | o } ] { | o }
 variantToRecordResidual = lcmap (on (Proxy @"rest") identity case_) identity
 
--- | The `×→+` **residual operand**: the wire across the one-label row,
+-- | The `{>]` **residual operand**: the wire across the one-label row,
 -- | `{ rest :: c } → [ rest :: c ]`, the echo, each feed emitted as the
 -- | case. Beside it a component is its own `resolve`.
 recordToVariantResidual :: forall p c. Category p => Profunctor p => p { rest :: c } [ rest :: c ]
@@ -614,7 +617,7 @@ else instance
   JoinedCases l r v v1
 
 
--- | **Case `l` joined with the row its emitter was fed** (`×→+`): the
+-- | **Case `l` joined with the row its emitter was fed** (`{>]`): the
 -- | lens whose getter is `identity` — the record merge with the wire,
 -- | the fed row riding beside the source as a field — and whose setter
 -- | distributes that row into the occurrence's case, so it leaves beside
@@ -646,9 +649,9 @@ joined source = rmap (\o -> withModel o.model o.event) $ recordToRecord
   withModel r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { event: rep.value, model: r } })
 
--- | Case `l`, **untold**: the faceless `+→×` leaf owning case `l` and
+-- | Case `l`, **untold**: the faceless `[>}` leaf owning case `l` and
 -- | telling nothing of it — `blank` with a name — wherever the case came
--- | from, an emitter or a `+→+` block. It is the status `PUI`'s `capture @l`
+-- | from, an emitter or a `[>]` block. It is the status `PUI`'s `capture @l`
 -- | opens with (`capture @l = untold @l # concluding @l`). `lcmap (const
 -- | {}) identity`, like `blank`.
 untold :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}

@@ -652,7 +652,7 @@ textAt = text (Record.get (Proxy @l))
 -- | line — the case label verbatim, or a line of the payload — on
 -- | every occurrence, adopted as its case by `atCase @l`; nothing shows
 -- | before the first occurrence. Unlike the display it renders with, it
--- | **releases nothing**: the `+→×` merge forwards every release as the
+-- | **releases nothing**: the `[>}` merge forwards every release as the
 -- | whole shared row, so the leaf's echo is swallowed here and the output
 -- | is typed at every row, as the silent component's is.
 statusText :: forall a r. (a -> String) -> PUI Web a { | r }
