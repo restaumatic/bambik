@@ -5,8 +5,8 @@
 // and the leaf's answer.
 //
 //   1 Repetition  feed x ; feed x ≈ feed x
-//   2 Answer      {>} — every feed answered within its step by exactly one
-//                 row; {>] — a feed answers nothing, it arms the source
+//   2 Answer      }{ — every feed answered within its step by exactly one
+//                 row; }[ — a feed answers nothing, it arms the source
 //
 // Every editor then takes the platform's own input — typed text and arrow
 // keys and mouse clicks through CDP, a pick for selects — and must store a changed
@@ -14,8 +14,8 @@
 // label of the event it was fed, its whole copy.
 // Optional selectors are then cleared by their face's own gesture and must
 // store the none case (the bench's first sample) exactly once.
-// Variant-input shapes ([>}, [>]) owe nothing; their entries are checked
-// to register and accept a feed, and the [>] dialogs for the modal
+// Variant-input shapes (]{, ][) owe nothing; their entries are checked
+// to register and accept a feed, and the ][ dialogs for the modal
 // protocol: a feed opens the dialog and fires nothing, then its deciding
 // button is clicked once — `confirmed` re-emits the fed case carrying the
 // row its content showed, as `modal`'s dismiss does, and the modal
@@ -23,7 +23,7 @@
 // `confirmed`'s cancel, clicked first, closes it emitting nothing, and the
 // next feed opens it again.
 // Emitters are then clicked once to
-// check the replay half of the {>] protocol: the click leaves as the leaf's
+// check the replay half of the }[ protocol: the click leaves as the leaf's
 // case carrying the row last fed.
 const vocabularies = ['mdc2', 'mdc3', 'shoelace', 'fluent', 'bootstrap', 'html']
 export const demos = vocabularies // the laws set's registry names
@@ -79,7 +79,7 @@ const drive = (name) => `(async () => {
     steps.push({ k, first, second, late: e.since(at).map(x => x.value) })
   }
   let click = null
-  if (e.shape === '{>]') {
+  if (e.shape === '}[') {
     const section = document.querySelector('section[data-bench=' + JSON.stringify(${JSON.stringify(name)}) + ']')
     const host = section.querySelector(${JSON.stringify(clickable)}) ?? section.lastElementChild
     const at = e.log.length
@@ -88,7 +88,7 @@ const drive = (name) => `(async () => {
     click = { host: host.tagName.toLowerCase(), emitted: e.since(at).map(x => x.value) }
   }
   let decided = null
-  if (e.shape === '[>]') {
+  if (e.shape === '][') {
     const section = document.querySelector('section[data-bench=' + JSON.stringify(${JSON.stringify(name)}) + ']')
     const isOpen = () => {
       const d = section.querySelector('md-dialog, .mdc-dialog, dialog, sl-dialog, fluent-dialog')
@@ -130,7 +130,7 @@ const drive = (name) => `(async () => {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
-// {>} components with no input of their own: displays and panes
+// }{ components with no input of their own: displays and panes
 const displays = new Set(['progress', 'linearProgress', 'progressBar', 'ratingDisplay', 'imagePane',
   'text', 'textAt', 'dynamic', 'each', 'inCase', 'inCaseAt', 'inCase display', 'inCaseAt display',
   'filePicked'])
@@ -214,7 +214,7 @@ export const run = async ({ ev, session, assertEq, sleep, page, log }) => {
     const at = `[${page}] ${name} (${r.shape})`
     if (process.env.LAWS_DUMP) log(`  DUMP ${at} ${JSON.stringify(r)}`)
 
-    if (r.shape === '{>}') {
+    if (r.shape === '}{') {
       for (const s of r.steps) {
         assertEq(s.first.length, 1, `${at} Answer: feed ${s.k} answered by exactly one row (got ${JSON.stringify(s.first)})`)
         assertEq(same(s.second, s.first), true, `${at} Repetition: feeding sample ${s.k} again answers the same (${JSON.stringify(s.first)} then ${JSON.stringify(s.second)})`)
@@ -225,7 +225,7 @@ export const run = async ({ ev, session, assertEq, sleep, page, log }) => {
       assertEq(same(r.cleared.emitted, [r.samples[0]]), true, `${at} clearing (${r.cleared.gesture}) stores the none case once (got ${JSON.stringify(r.cleared.emitted)})`)
       assertEq(r.cleared.checked, 0, `${at} clearing (${r.cleared.gesture}) leaves nothing checked`)
     }
-    if (r.shape === '{>}' && !displays.has(name)) {
+    if (r.shape === '}{' && !displays.has(name)) {
       const gesture = await ev(prepare(name))
       if (gesture === 'type') await typed(session)
       if (gesture === 'key') await keyed(session)
@@ -238,18 +238,18 @@ export const run = async ({ ev, session, assertEq, sleep, page, log }) => {
       assertEq(emitted.length >= 1 && !same(stored, fed), true, `${at} Input (${gesture?.x !== undefined ? 'click' : gesture}): the user's edit stores a changed row (got ${JSON.stringify(emitted)} after ${JSON.stringify(fed)})`)
       if (stored && 'other' in fed) assertEq(stored.other, fed.other, `${at} Input: the edit keeps the rest of the row`)
     }
-    if (r.shape === '[>}' && r.samples.every(x => x.type === 'event')) {
+    if (r.shape === ']{' && r.samples.every(x => x.type === 'event')) {
       const label = r.samples[r.samples.length - 1].type
       const shown = await ev(`document.querySelector('section[data-bench=' + JSON.stringify(${JSON.stringify(name)}) + '] h3 ~ *').textContent.includes(${JSON.stringify(label)})`)
       assertEq(shown, true, `${at} Status: the fed event's case label is shown (${JSON.stringify(label)})`)
     }
-    if (r.shape === '{>]') {
+    if (r.shape === '}[') {
       for (const s of r.steps) {
         assertEq(s.first.length + s.second.length + s.late.length, 0, `${at} Answer: feeding sample ${s.k} fires nothing (got ${JSON.stringify([...s.first, ...s.second, ...s.late])})`)
       }
       assertEq(r.registration.length, 0, `${at} nothing fires at registration`)
     }
-    if (r.shape === '[>]' && r.decided) {
+    if (r.shape === '][' && r.decided) {
       for (const s of r.steps) {
         assertEq(s.first.length + s.second.length + s.late.length, 0, `${at} Modal: feeding sample ${s.k} opens and fires nothing (got ${JSON.stringify([...s.first, ...s.second, ...s.late])})`)
       }

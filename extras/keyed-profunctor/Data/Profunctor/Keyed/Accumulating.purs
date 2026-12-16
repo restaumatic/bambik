@@ -1,4 +1,4 @@
--- | The **accumulating collection**: the `[>}` member of the keyed square,
+-- | The **accumulating collection**: the `]{` member of the keyed square,
 -- | `Retaining`'s analogue over a runtime key — entities fed one at a time,
 -- | the array of every key's latest output released whole. A keyed Mealy
 -- | machine: an unknown key appends a slot, a known key re-feeds its
@@ -21,7 +21,7 @@
 -- |     has emitted at least once; thereafter every entity and every element
 -- |     emission releases the whole array from retained last outputs. A feed
 -- |     is one step, so over elements that answer their feed (displays and
--- |     editors, by the `{>}` laws) each entity releases once, whole.
+-- |     editors, by the `}{` laws) each entity releases once, whole.
 -- |   * **no forgetting** — absence of a key is no signal; removal and
 -- |     ordering stay upstream, in the array a handler builds.
 -- |
@@ -71,6 +71,6 @@ accumulatedOf :: forall @l r r1 p k b1 b2 a. Accumulating p => IsSymbol l => Con
 accumulatedOf f w = lcmap f (accumulated @l w)
 
 -- | `accumulated` for an entity arriving as case `c` of an event row: the
--- | `[>}` operand owning that case, closed to it like every conclusion.
+-- | `]{` operand owning that case, closed to it like every conclusion.
 accumulatedOn :: forall @l @c r r1 p k b1 b2 v. Accumulating p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => p { | r } { | r1 } -> p [ | v ] (Array { | r1 })
 accumulatedOn = accumulatedOf @l (case_ # on (Proxy @c) identity)

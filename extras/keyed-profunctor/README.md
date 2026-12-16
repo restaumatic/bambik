@@ -18,10 +18,10 @@ keyed entity:
 | Module | Shape | Strength | Holds |
 |---|---|---|---|
 | `Data.Profunctor.Keyed` | | | the floor: the formula, what each side's tensor decides, the key discipline, the three forms, and the label forms' two halves `keyed @l`/`keyRestored @l` |
-| `Data.Profunctor.Keyed.Acting` | `{>}` | `Strong` | `class Acting`/`acting`, `acted @l`, `actedOf @l proj`, `actedAt @l @t`, `actedWithin @l @t select` (a filter, sort or pick of a stored array, each row written back by its key) |
-| `Data.Profunctor.Keyed.Dispatching` | `[>]` | `Choice` | `class Dispatching`/`dispatching`, `dispatched @l`, `dispatchedOf @l proj`, `dispatchedOn @l @c` |
-| `Data.Profunctor.Keyed.Gathering` | `{>]` | `Resolving` | `class Gathering`/`gathering`, `gathered @l`, `gatheredOf @l proj`, `gatheredAt @l @t` |
-| `Data.Profunctor.Keyed.Accumulating` | `[>}` | `Retaining` | `class Accumulating`/`accumulating`, `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c` |
+| `Data.Profunctor.Keyed.Acting` | `}{` | `Strong` | `class Acting`/`acting`, `acted @l`, `actedOf @l proj`, `actedAt @l @t`, `actedWithin @l @t select` (a filter, sort or pick of a stored array, each row written back by its key) |
+| `Data.Profunctor.Keyed.Dispatching` | `][` | `Choice` | `class Dispatching`/`dispatching`, `dispatched @l`, `dispatchedOf @l proj`, `dispatchedOn @l @c` |
+| `Data.Profunctor.Keyed.Gathering` | `}[` | `Resolving` | `class Gathering`/`gathering`, `gathered @l`, `gatheredOf @l proj`, `gatheredAt @l @t` |
+| `Data.Profunctor.Keyed.Accumulating` | `]{` | `Retaining` | `class Accumulating`/`accumulating`, `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c` |
 | `Data.Profunctor.Keyed.Structural` | | | `withStructuralEq`/`withStructuralOrd`: the key order the label forms index by, with no instance asked (below) |
 
 Every class is stated for an arbitrary profunctor `p`. The laws are in the

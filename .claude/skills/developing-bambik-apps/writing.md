@@ -36,17 +36,19 @@ whichever twin matches your design system.
   The four names are positions, not types: one row type may stand at
   several of them.
 - **shape** — what a component takes in and gives out, record or variant
-  on each side, written with the input's opening bracket and the
-  output's closing one: `{>]` takes a record and gives a variant. There
+  on each side, written with the two brackets between its rows, the
+  input's closing bracket and the output's opening one: `}[` takes a
+  record and gives a variant, as in `PUI Web { | r } [ | v ]`, and is
+  the step from `{ told }` to `[ asked ]`. There
   are exactly four, every component has exactly one, and each is one
   arrow of the cycle:
 
   | Shape | Arrow | Kind | Example |
   | --- | --- | --- | --- |
-  | `{>}` | **narration**, known → told: what is known is told, and edits are carried back | **editor**, **display**, **stage** | `filledTextField @"Email"`, `headline4 $ text countLine` |
-  | `{>]` | **interaction**, told → asked: the user acts on what is told, and the act leaves under its name | **emitter** | `button @"Count"` |
-  | `[>]` | **transaction**, asked → done: what was asked is answered with what was done, at once or after a wait | **handler** | `indeterminateLinearProgress # action @"Count" increment`, `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, `confirmed @"Delete message" $ …` |
-  | `[>}` | **conclusion**, done → known: what was done becomes what is known, its case told by a status or not | a **status**, or `capture` | `snackbar @"Card charged"`, `capture @"Counted"` |
+  | `}{` | **narration**, known → told: what is known is told, and edits are carried back | **editor**, **display**, **stage** | `filledTextField @"Email"`, `headline4 $ text countLine` |
+  | `}[` | **interaction**, told → asked: the user acts on what is told, and the act leaves under its name | **emitter** | `button @"Count"` |
+  | `][` | **transaction**, asked → done: what was asked is answered with what was done, at once or after a wait | **handler** | `indeterminateLinearProgress # action @"Count" increment`, `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, `confirmed @"Delete message" $ …` |
+  | `]{` | **conclusion**, done → known: what was done becomes what is known, its case told by a status or not | a **status**, or `capture` | `snackbar @"Card charged"`, `capture @"Counted"` |
 
   The business is in the transactions alone: a handler answers with
   what is known next under the case that says what was done, and a
@@ -94,8 +96,8 @@ import Data.Profunctor.Row.VariantToRecord as EachOf
 
 | | gives a record | gives a variant |
 | --- | --- | --- |
-| **fed a record**: every line is fed the whole row | `AllOf.do` (`{>}`): all give their fields together | `AnyOf.do` (`{>]`): any one may answer, with its case |
-| **fed a variant**: one line is fed, the one owning the case | `EachOf.do` (`[>}`): each, in its turn, gives the whole row | `OneOf.do` (`[>]`): the one fed answers into the one row of cases |
+| **fed a record**: every line is fed the whole row | `AllOf.do` (`}{`): all give their fields together | `AnyOf.do` (`}[`): any one may answer, with its case |
+| **fed a variant**: one line is fed, the one owning the case | `EachOf.do` (`]{`): each, in its turn, gives the whole row | `OneOf.do` (`][`): the one fed answers into the one row of cases |
 
 Every block has one shared side and one owned side, and its input says
 which. A block fed a record (`AllOf.do`, `AnyOf.do`) feeds every line
@@ -105,7 +107,7 @@ owning the case, and what that line gives is the block's whole output.
 The same four names serve on an event path and off it. A block of one
 operand is written as its line alone.
 
-- `AllOf.do` (`{>}`) — **sources** and **derivations**, each
+- `AllOf.do` (`}{`) — **sources** and **derivations**, each
   owning the one field it produces. A source is what the user gives
   through the platform rather than an editor (`filePicked @"Photo"`). A
   derivation is a read several lines share, computed once per feed
@@ -127,13 +129,13 @@ operand is written as its line alone.
   its field into the row (incident-report). The rule: **merge what
   writes without reading, sequence everything else** — editors and
   displays read the row, so they are lines, never operands.
-- `AnyOf.do` (`{>]`) — a row of emitters over what is told, each
+- `AnyOf.do` (`}[`) — a row of emitters over what is told, each
   owning the case it emits, and each case asked carrying the row the
   block was told. The block lists what can be asked, and the handlers
   after it name exactly the same cases: a case written twice, a handler
   for a case nothing emits and an emitted case with no handler are
   compile errors.
-- `OneOf.do` (`[>]`) — one leaf per case, in the order shown, all typed
+- `OneOf.do` (`][`) — one leaf per case, in the order shown, all typed
   at one row. On an event path they are the handlers, one per case
   asked, each owning that case and answering into the one row of cases
   done, which the conclusions after the block take. Every handler is an
@@ -145,7 +147,7 @@ operand is written as its line alone.
   options (`select @"Flight type" $ OneOf.do` over `option @"one-way
   flight"`, `option @"return flight"`), or the modals one `#
   acknowledged` closes.
-- `EachOf.do` (`[>}`) — on an event path, one leaf per case done,
+- `EachOf.do` (`]{`) — on an event path, one leaf per case done,
   however many handlers answer with it, each owning its case and
   releasing what is known next, the whole model: `capture @l`, or the
   status that tells it. A conclusion decides nothing, so it takes no
@@ -328,18 +330,18 @@ closed`:
 
 ```purescript
 Semigroupoid.do
-  headline4 $ text countLine                  -- {>} a display: shows the row and passes it on
-  filledTextField @"Name"                     -- {>} an editor: edits its field and passes the row on
+  headline4 $ text countLine                  -- }{ a display: shows the row and passes it on
+  filledTextField @"Name"                     -- }{ an editor: edits its field and passes the row on
   ( Semigroupoid.do                           -- the event path, one line of the body
-    AnyOf.do                                  -- {>] every emitter and pane: what can be asked
+    AnyOf.do                                  -- }[ every emitter and pane: what can be asked
       button @"Create"
       listOf' @"Person picked" …
       button @"Place order"
-    OneOf.do                                  -- [>] the handlers, one per case asked: the business
+    OneOf.do                                  -- ][ the handlers, one per case asked: the business
       indeterminateLinearProgress # action @"Create" createPerson       -- answers with `pure`, from what its button was told
       indeterminateLinearProgress # action @"Person picked" pick        -- an event carrying more than the model
       indeterminateLinearProgress # action @"Place order" placeOrder    -- answers when its effect is back
-    EachOf.do                                 -- [>} one leaf per case done, told or not
+    EachOf.do                                 -- ]{ one leaf per case done, told or not
       capture @"People changed"
       capture @"Person selected"
       snackbar @"Order placed" ) # stepped
@@ -587,8 +589,8 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   shows it.
 - **The architecture reads off the pipeline**: a load, if any, before the
   knot; inside it, lines in screen order — editors, displays, and each
-  event line where its buttons are, its emitters (`{>]`), then its dialogs
-  and handlers (`[>]`), then its conclusions (`[>}`); the knot closing
+  event line where its buttons are, its emitters (`}[`), then its dialogs
+  and handlers (`][`), then its conclusions (`]{`); the knot closing
   them. No registries, config objects or reflective assembly.
 - **A line leads with what is seen, via `$`, and trails with data
   concerns, via `#`**; a decorator rides its element. How lines break,

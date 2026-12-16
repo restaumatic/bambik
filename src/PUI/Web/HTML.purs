@@ -119,7 +119,7 @@ input type_ = fieldLeaf @l $ "type" := type_ $ PUI do
 -- | field `k` as typed leaves as case `l`. Shown by a pane while its
 -- | element is being edited, it takes the focus when shown
 -- | (`inPlaceInput @"Formula entered" @"Formula" # providedAt @"editing"
--- | @"mode"`, cells). `{>]`: a leaving is the commit.
+-- | @"mode"`, cells). `}[`: a leaving is the commit.
 inPlaceInput
   :: forall @l @k r b1 v
    . IsSymbol l
@@ -255,7 +255,7 @@ progress f = PUI do
 -- | What just happened, told in place — the native `<output>`, HTML's
 -- | element for the result of a user action: the floor's status, showing
 -- | the latest event's case label and keeping it on the page (plain HTML
--- | has nothing that dismisses itself). A `[>}` leaf: it concludes its
+-- | has nothing that dismisses itself). A `]{` leaf: it concludes its
 -- | case, releasing the payload untouched (`output @"Card charged"`, the
 -- | case carrying what is known next); a status tells its case
 -- | (guardrails L17). `output'` tells a line of what is now known.
@@ -279,7 +279,7 @@ outputFace line = el "output" $ statusText line
 
 -- TODO disable button after click?
 -- | The **witness rung** — see `PUI.Web.MDC2.confirmed`: `focusCase @l`
--- | over the modal, the `[>]` stage of case `l`, its confirm button
+-- | over the modal, the `][` stage of case `l`, its confirm button
 -- | captioned by the case and re-emitting it with the row its content
 -- | answered, a cancel consuming it, every other case passing. Over the native `<dialog>`, opened with `showModal`.
 confirmed
@@ -346,7 +346,7 @@ modalFace { title, decide, cancel } content = PUI do
 
 -- | A bare `<button>`, captioned by its label verbatim. It reports, as case
 -- | `l`, that the user asked for something, carrying the row it was being
--- | shown at the time: `button @"Count"`. An event source, `{>]`,
+-- | shown at the time: `button @"Count"`. An event source, `}[`,
 -- | disabled until it has been shown something (a click before any value
 -- | arrived has nothing to report), and unavailable while a run its click
 -- | fed is out.

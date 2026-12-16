@@ -1,4 +1,4 @@
--- | The **gathering collection**: the `{>]` member of the keyed square,
+-- | The **gathering collection**: the `}[` member of the keyed square,
 -- | `Resolving`'s analogue over a runtime key — the array fed whole, each
 -- | element fed its own row, every element's emission leaving on the one
 -- | shared channel as it happens. It shares `Acting`'s keyed, retaining

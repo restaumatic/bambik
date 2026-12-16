@@ -18,8 +18,8 @@ by `grep`: no module here imports `PUI`, `PUI.Web`, `Effect`, or any carrier
 type. What this root defines is a general algebra, all of it stated for an
 arbitrary profunctor `p`:
 
-- **Four merge classes**, one per shape (written `{>}`, `{>]`, `[>]`,
-  `[>}`: the input's opening bracket and the output's closing one),
+- **Four merge classes**, one per shape (written `}{`, `}[`, `][`,
+  `]{`: the input's closing bracket and the output's opening one),
   each the label-strictified `(M, N)`-monoidal structure for
   `M, N ∈ {×, +}`, symmetric and associative, with a unit, so every shape is a commutative monoid on
   labelled rows. Each has a unit, owning nothing, and a residual operand,
@@ -33,8 +33,8 @@ arbitrary profunctor `p`:
   (`DisjointLabels`), with runtime evidence only where the merge reads
   labels. Each merge has one shared side and one owned side, decided by
   its input: a record input is shared and what is given from it owned
-  (`{>}`, `{>]`); a variant input is owned and what is given from
-  it shared (`[>]`, `[>}`).
+  (`}{`, `}[`); a variant input is owned and what is given from
+  it shared (`][`, `]{`).
 - **Every block is its shape's merge.**
 - **The words at one label**: the strengths `focusField` and `focusCase`
   (the field lens and the case prism, written over the diagonal merges, so
@@ -54,10 +54,10 @@ checks the merge laws over every event script to a bound, without a DOM.
 | Module | Holds |
 |---|---|
 | `Data.Profunctor.Row` | the algebra: the four merge classes, the constraint vocabulary of their sides (`JoinedCases` and its label list `+` among it), and every word — `focusField`/`focusCase`, the halves `atField`/`toField`/`atCase`/`toCase`, `joined`, `untold` |
-| `Data.Profunctor.Row.RecordToRecord` | the `{>}` shape's reading and its block form, `RecordToRecord.do` |
-| `Data.Profunctor.Row.VariantToVariant` | the `[>]` shape's reading and its block form |
-| `Data.Profunctor.Row.RecordToVariant` | the `{>]` shape's reading and its block form |
-| `Data.Profunctor.Row.VariantToRecord` | the `[>}` shape's reading and its block form |
+| `Data.Profunctor.Row.RecordToRecord` | the `}{` shape's reading and its block form, `RecordToRecord.do` |
+| `Data.Profunctor.Row.VariantToVariant` | the `][` shape's reading and its block form |
+| `Data.Profunctor.Row.RecordToVariant` | the `}[` shape's reading and its block form |
+| `Data.Profunctor.Row.VariantToRecord` | the `]{` shape's reading and its block form |
 
 ## What extraction would take
 

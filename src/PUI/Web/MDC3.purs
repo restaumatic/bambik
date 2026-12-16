@@ -1148,7 +1148,7 @@ dialog title content =
     un PUI (div >>> "slot" := "content" $ content)
 
 -- | The witness rung — see `PUI.Web.MDC2.confirmed`: `focusCase @l` over
--- | the modal, the `[>]` stage of case `l`, its confirm button captioned
+-- | the modal, the `][` stage of case `l`, its confirm button captioned
 -- | by the case and re-emitting it with the row its content answered, a
 -- | cancel consuming it, every other case passing.
 confirmed
@@ -1345,7 +1345,7 @@ listOf' provided f item = withStructuralOrd @key $ PUI do
 -- | textAt @"key"`, calculator; `tile @"Cell claimed"`, tic-tac-toe), its
 -- | face styled outside like any leaf (`attrWith "style" keyFace $ tile
 -- | …`). A button whose caption is its content: replay of the row last
--- | shown, `{>]` by shape as by behaviour — over a real `<button>`, so
+-- | shown, `}[` by shape as by behaviour — over a real `<button>`, so
 -- | it has its role, its tab stop and Enter/Space without ARIA, and its
 -- | content is its accessible name (a wordless swatch names itself with
 -- | `attrAt @"name" "aria-label"`). In a grid of them the collection says

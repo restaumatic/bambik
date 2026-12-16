@@ -1,4 +1,4 @@
--- | The **co-strength** of `Data.Profunctor.Resolving` — the `{>]` analogue
+-- | The **co-strength** of `Data.Profunctor.Resolving` — the `}[` analogue
 -- | of the ecosystem's `Data.Profunctor.Costrong`, stated **positionally**
 -- | (`Tuple`/`Either`). It has no row form (a loop's state is a model field
 -- | under `looped`). Like its strength, a

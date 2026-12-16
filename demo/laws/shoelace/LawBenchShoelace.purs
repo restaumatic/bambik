@@ -13,23 +13,23 @@ lawBenchShoelace :: Effect Unit
 lawBenchShoelace = do
   body (staticText "Leaf-law bench · Shoelace" # closed)
   runBench
-    [ bench "textField" "{>}" texts (textField @"Name")
-    , bench "group" "{>}" grouped (group @"Customer" (textField @"Name"))
-    , bench "textArea" "{>}" texts (textArea @"Name" { rows: 2 })
-    , bench "toggleSwitch" "{>}" flags (toggleSwitch @"On")
-    , bench "sliderLive" "{>}" quantities (sliderLive @"Amount")
-    , bench "rating" "{>}" ratings (rating @"Stars")
-    , bench "progressBar" "{>}" fractions (progressBar fractionOf)
-    , bench "indeterminateLinearProgress" "[>}" runs indeterminateLinearProgress
-    , bench "select" "{>}" chosen (select @"Pick" options)
-    , bench "selectUnpicked" "{>}" picks (selectUnpicked @"Pick" @"chosen" options)
-    , bench "selectOptional" "{>}" picks (selectOptional @"Pick" @"chosen" @"unchosen" options)
-    , bench "button" "{>]" rows (button @"Go")
-    , bench "toast" "[>}" events (toast @"event")
+    [ bench "textField" "}{" texts (textField @"Name")
+    , bench "group" "}{" grouped (group @"Customer" (textField @"Name"))
+    , bench "textArea" "}{" texts (textArea @"Name" { rows: 2 })
+    , bench "toggleSwitch" "}{" flags (toggleSwitch @"On")
+    , bench "sliderLive" "}{" quantities (sliderLive @"Amount")
+    , bench "rating" "}{" ratings (rating @"Stars")
+    , bench "progressBar" "}{" fractions (progressBar fractionOf)
+    , bench "indeterminateLinearProgress" "]{" runs indeterminateLinearProgress
+    , bench "select" "}{" chosen (select @"Pick" options)
+    , bench "selectUnpicked" "}{" picks (selectUnpicked @"Pick" @"chosen" options)
+    , bench "selectOptional" "}{" picks (selectOptional @"Pick" @"chosen" @"unchosen" options)
+    , bench "button" "}[" rows (button @"Go")
+    , bench "toast" "]{" events (toast @"event")
     -- the dialogs last: a modal open traps the page's focus, so nothing is typed after them
-    , bench "confirmed" "[>]" decisions (confirmed @"decision" (text nLine))
-    , bench "modal" "[>]" decisions (modal @"decision" (text nLine))
-    , bench "acknowledged" "[>]" decisions (modal @"decision" (text nLine) # acknowledged)
+    , bench "confirmed" "][" decisions (confirmed @"decision" (text nLine))
+    , bench "modal" "][" decisions (modal @"decision" (text nLine))
+    , bench "acknowledged" "][" decisions (modal @"decision" (text nLine) # acknowledged)
     ]
   where
   fractionOf { fraction } = fraction

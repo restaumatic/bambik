@@ -19,10 +19,10 @@
 -- |
 -- | | Shape | Strength | Class | Primitive |
 -- | | --- | --- | --- | --- |
--- | | `{>}` | `Strong` | `Acting` | `acting :: p a b -> p (Array (Tuple k a)) (Array (Tuple k b))` |
--- | | `[>]` | `Choice` | `Dispatching` | `dispatching :: p a b -> p (Tuple k a) (Tuple k b)` |
--- | | `{>]` | `Resolving` | `Gathering` | `gathering :: p a b -> p (Array (Tuple k a)) (Tuple k b)` |
--- | | `[>}` | `Retaining` | `Accumulating` | `accumulating :: p a b -> p (Tuple k a) (Array (Tuple k b))` |
+-- | | `}{` | `Strong` | `Acting` | `acting :: p a b -> p (Array (Tuple k a)) (Array (Tuple k b))` |
+-- | | `][` | `Choice` | `Dispatching` | `dispatching :: p a b -> p (Tuple k a) (Tuple k b)` |
+-- | | `}[` | `Resolving` | `Gathering` | `gathering :: p a b -> p (Array (Tuple k a)) (Tuple k b)` |
+-- | | `]{` | `Retaining` | `Accumulating` | `accumulating :: p a b -> p (Tuple k a) (Array (Tuple k b))` |
 -- |
 -- | What a side's tensor decides is the same at every member. A `×` input
 -- | is the whole key set, so it is **reconciled**: survivors re-fed in

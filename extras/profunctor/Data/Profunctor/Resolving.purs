@@ -1,4 +1,4 @@
--- | The coined **product→sum** strength `Resolving` — the `{>]` analogue of
+-- | The coined **product→sum** strength `Resolving` — the `}[` analogue of
 -- | the ecosystem's `Data.Profunctor.Strong`, stated **positionally**
 -- | (`Tuple`/`Either`) with no row in sight. Its co-strength is
 -- | `Data.Profunctor.Coresolving`; the row layer on it is

@@ -381,7 +381,7 @@ model as it goes.
 - 2026-11-25: route C(2) taken, as vocabulary rather than a narrowing
   word: `derivation @l f` (a read owning a field) and `derived` (the
   block beside the row, forgotten below) in PUI, over
-  `onFields`/`forgetFields` in the `{>}` shape module. Statystyki reads
+  `onFields`/`forgetFields` in the `}{` shape module. Statystyki reads
   the sales looked for once per feed, `# derived (derivation @"sought"
   soughtSales)`, every line of the station typed at `Sales`. Measured
   (bench/results/2026-11-25-14-44 full, 2026-11-25-15-12 scale alone):

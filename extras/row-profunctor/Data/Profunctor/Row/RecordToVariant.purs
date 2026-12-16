@@ -1,4 +1,4 @@
--- | `Record → Variant` (`{>]`) row profunctors. Unlike the diagonals the
+-- | `Record → Variant` (`}[`) row profunctors. Unlike the diagonals the
 -- | shape class has no `Category` above it: an emitter's output is not
 -- | its input, so there is no `>>>` within the shape, and the class
 -- | carries its unit, `recordToVariantUnit`, fed anything and emitting
@@ -21,7 +21,7 @@
 -- | No function maps `{}` into `[]`, so no wire is the merge's unit and
 -- | the class carries it, `recordToVariant f recordToVariantUnit ≈ f`;
 -- | on `PUI` it is the carrier's silent component (below). The shape's one word is `joined`, the
--- | record strength at this shape: the `{>}` merge of the emitter with
+-- | record strength at this shape: the `}{` merge of the emitter with
 -- | the wire, `recordToRecord f identity`, the fed row riding beside the
 -- | emitter into its case. The class, the merge and
 -- | `joined` are stated in `Data.Profunctor.Row`; this module is the
@@ -32,7 +32,7 @@
 -- | row and live outside; a row form of either is deliberately absent
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 -- |
--- | ## Laws at `{>]`
+-- | ## Laws at `}[`
 -- |
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
 -- | a component `w :: p { | i } [ | o ]` is an **emitter** fed a row;
@@ -80,14 +80,14 @@
 -- | occurs, nothing retained, no state (`Applicative m` suffices). Law 2
 -- | is why this shape has no starvation: a silent emitter is lawful, and
 -- | an absent one is the silent component (below). Probes carry law and
--- | shape in test/Main.purs (`answer {>]` over `joined` of a click probe,
+-- | shape in test/Main.purs (`answer }[` over `joined` of a click probe,
 -- | the derivation every vocabulary emitter is, `PUI.replayed`; the
 -- | real emitters are clicked on the leaf-law bench); 3–6, with arming
 -- | and repetition kept over `joined` emitters, run over every script
 -- | to a bound in test/Exhaustive.purs.
 -- |
 -- | The unit — fed anything, emitting nothing, on `PUI` the silent
--- | component — is what an **absent emitter is**: a `{>]` component that exists in one
+-- | component — is what an **absent emitter is**: a `}[` component that exists in one
 -- | state and not in another (`button @"Start" # provided @"halted"
 -- | phaseOf`) is, where absent, observationally silent. That is why the
 -- | type is variant-output only — silent at an inhabited *record* output
