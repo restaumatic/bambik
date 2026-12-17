@@ -24,6 +24,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 | The reading order through the demos | README.md, *Start here* |
 | 7GUIs | doc/7guis-comparison.md |
 | Diner and the benchmark | doc/benchmark-plan.md; `Diner.Service`'s header |
+| Upstreaming the coined strength classes (`Resolving`/`Coresolving`/`Retaining`/`Coretaining`) to `purescript/purescript-profunctor` | doc/profunctor-upstream-plan.md — the single-PR plan: governance, the case to make, code changes required, PR mechanics. |
 | History | the git log, and up to 2026-11-19 `git show 14be75ce:CHANGELOG.md`. Notes on removed features go only in commit messages. |
 
 ## Source map
