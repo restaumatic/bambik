@@ -1,18 +1,17 @@
 # extras/row-profunctor — a candidate standalone library
 
-**This root is not an ecosystem complement, and not really bambik either.**
-Two of its siblings, [`extras/profunctor`](../profunctor/README.md) and
-`extras/variant`, claim `Data.Profunctor.*` and `Data.Variant.*` names
-because they belong in those *existing* upstream families. This root claims
-`Data.Profunctor.Row*` for something the ecosystem has no home for at all:
-**row profunctors** — profunctors whose parameters are row types under
-`Record` (the product) or `Variant` (the sum).
+This root defines **row profunctors** — profunctors whose parameters are
+row types under `Record` (the product) or `Variant` (the sum). It claims
+`Data.Profunctor.Row*` for something the ecosystem has no existing home
+for. Two sibling roots, [`extras/profunctor`](../profunctor/README.md)
+and `extras/variant`, claim `Data.Profunctor.*` and `Data.Variant.*`
+names instead because they belong in those existing upstream families.
 
-That is a general theory, not a UI one. It is the strongest candidate here
-for extraction into **its own standalone package**, published on its own,
-with bambik as merely its first client. Nothing in this root mentions
-`PUI`, a carrier, the DOM, or a user — verified by `grep`: no module here
-imports `PUI`, `PUI.Web`, `Effect`, or any carrier type.
+The algebra here is general, not UI-specific, and a candidate for
+extraction into its own standalone package with bambik as its first
+client. Nothing in this root mentions `PUI`, a carrier, the DOM, or a
+user — verified by `grep`: no module here imports `PUI`, `PUI.Web`,
+`Effect`, or any carrier type.
 
 The algebra — the four merge classes, their units and residual operands,
 the strengths at one label (`focusField`, `focusCase`), the halves
@@ -28,7 +27,7 @@ from this one only `Data.Profunctor.Row`.
 
 ## What extraction would take
 
-Not a rewrite — the module boundary is already clean — but three things worth
+Not a rewrite — the module boundary is already in place — but three things worth
 knowing before cutting a package:
 
 1. **The carrier instances stay behind.** The merge instances live in `PUI`. That

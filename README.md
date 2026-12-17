@@ -10,12 +10,14 @@ Two reading paths. Pick before you follow a link anywhere else:
 
 # Using it in your own application
 
-bambik is consumed as a spago git package pinned to a release tag — no clone,
-nothing vendored. The [v0.1.14 release](https://github.com/restaumatic/bambik/releases/tag/v0.1.14)
-ships **`developing-bambik-apps`**, the authoring skill: how to bootstrap a
-project, the vocabulary and its four row shapes, separation of concerns, the
-definitive code-style contract, and the build/verify workflow — with a scaffold
-that produces a working application, left running in dev mode.
+bambik is consumed as a spago git package pinned to a release tag — no
+clone, nothing vendored. The [v0.1.14 release](https://github.com/restaumatic/bambik/releases/tag/v0.1.14)
+ships **`developing-bambik-apps`**, the authoring skill.
+
+The skill covers bootstrapping, the vocabulary and its four row shapes,
+separation of concerns, the code-style contract, and the build/verify
+workflow. It includes a scaffold that produces a working application,
+left running in dev mode.
 
 `doc/bootstrap.md` gives the `packages.dhall` entry and the two toolchain pins
 the library requires (the variant-sugar compiler and the matching
@@ -48,4 +50,4 @@ itself is [`.claude/skills/developing-bambik-apps/`](/.claude/skills/developing-
 Two illustrative runs beyond the reading list:
 
 - `npm run dev order-form` — [Material Design Component UI](demo/nguis/order-form/MDC2.purs).
-- `npm run dev restaurant-menu` — [plain HTML UI](demo/nguis/restaurant-menu/RestaurantMenu.purs), a fancy static page with no Material components, part of the nGUIs set.
+- `npm run dev restaurant-menu` — [plain HTML UI](demo/nguis/restaurant-menu/RestaurantMenu.purs), a static page with no Material components, part of the nGUIs set.

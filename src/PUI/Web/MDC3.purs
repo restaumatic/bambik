@@ -5,7 +5,7 @@
 -- | import. Where Material 3 renamed things this follows the catalogue (the
 -- | type scale is `displayLarge` … `labelSmall`, the elevations are
 -- | `elevation1`/`elevation3`/`elevation5`), and where Material 3 dropped
--- | something it is simply missing — there is no `banner`.
+-- | something it is missing — there is no `banner`.
 -- |
 -- | **The page must load** the Roboto and Material Symbols Outlined fonts.
 -- | Component styles ship in the bundle, so there is no design-system
