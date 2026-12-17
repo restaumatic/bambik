@@ -483,7 +483,7 @@ strictNumber s =
 -- | under `keepingEdits @l`, the carrier's part: in a chain of such
 -- | editors an upstream edit re-feeds every editor below it, which the
 -- | insertion alone would re-show each init over the user's value.
--- | Consequences, accepted with the word (2026-10-17): a state the row
+-- | Consequences, accepted with the word: a state the row
 -- | does not show, an init typed at the row the editors above it have
 -- | built (screen order in the view model's signatures), and no
 -- | introducing editor under a pane — a pane is `{ | r } → { | r }`, so a
@@ -747,7 +747,7 @@ instance Applicative m => Category (PUI m) where
 -- |     never again: feeding it `{}` changes nothing.
 -- |
 -- | That earliness is carrier structure, not algebra (a `Seeding` class
--- | with a `(->)` instance was dropped for it, 2026-10-14): a seeded
+-- | with a `(->)` instance was dropped for it): a seeded
 -- | retraction composes a `seeded` wire into a positional loop no feed
 -- | can reach, and primes it only because the answer comes before the first input. The
 -- | merge units are *not* pointed: the record gates ignore a contribution
@@ -849,7 +849,7 @@ closed w = w >>> recordToVariantUnit
 -- | knot hides nothing and takes no seed of its own: it exposes the whole
 -- | row and is primed by its first feed (`with seed`) — a looped state is
 -- | a model field, never a hidden channel (a `Looping` class with this
--- | one instance was dropped, 2026-10-14).
+-- | one instance was dropped).
 -- |
 -- | Wrapped around a record merge it supplies the sibling cross-feed the
 -- | gated merge omits — every operand sees every emission re-broadcast,

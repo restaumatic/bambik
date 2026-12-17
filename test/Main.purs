@@ -489,7 +489,7 @@ main = do
   -- row is the empty one, always known, so a feed is answered by it exactly
   -- once — whether both operands echo, one does, or neither (Answer,
   -- preserved) — and nothing is released at registration, where there is
-  -- no feed. Before 2026-09-23 such a merge never answered at all.
+  -- no feed.
   do
     let
       zeroFieldMerge :: PUI Effect { a :: Int } {} -> PUI Effect { a :: Int } {} -> Effect { registered :: Array {}, fed :: Array {} }
