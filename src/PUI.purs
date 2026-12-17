@@ -25,7 +25,7 @@
 -- | `Data.Profunctor.Row` ("The laws") and read per shape in the four
 -- | `Data.Profunctor.Row.*` headers; nothing of them is restated here. How
 -- | applications are written over this module is
--- | `.claude/skills/developing-bambik-apps/writing.md`.
+-- | `doc/writing.md`.
 -- |
 -- | **The knowledge gate is written out.** Every product-shaped output
 -- | — the `}{` merge over its owned labels, the container action's

@@ -16,7 +16,7 @@ project, the vocabulary and its four row shapes, separation of concerns, the
 definitive code-style contract, and the build/verify workflow — with a scaffold
 that produces a working application, left running in dev mode.
 
-Its `bootstrap.md` gives the `packages.dhall` entry and the two toolchain pins
+`doc/bootstrap.md` gives the `packages.dhall` entry and the two toolchain pins
 the library requires (the variant-sugar compiler and the matching
 `purescript-variant` fork; stock `purs` cannot build bambik).
 
@@ -25,9 +25,10 @@ mkdir -p .claude/skills
 curl -sL https://github.com/restaumatic/bambik/releases/download/v0.1.14/developing-bambik-apps-v0.1.14.tar.gz | tar xz -C .claude/skills
 ```
 
-Its source of truth is [.claude/skills/developing-bambik-apps/](/.claude/skills/developing-bambik-apps/);
-[bootstrap.md](/.claude/skills/developing-bambik-apps/bootstrap.md) is readable on
-its own if you would rather follow the procedure by hand.
+The skill's human-facing procedure and code-style contract live in the repo's
+`doc/` directory and the skill points there at release URLs:
+[bootstrap.md](/doc/bootstrap.md) and [writing.md](/doc/writing.md). The skill
+itself is [`.claude/skills/developing-bambik-apps/`](/.claude/skills/developing-bambik-apps/).
 
 # Start here
 
@@ -40,10 +41,8 @@ its own if you would rather follow the procedure by hand.
    todo-list, checkout, order-form — each adding one idea to the last.
 
 3. **Then read**
-   [writing.md's *What the laws guarantee*](/.claude/skills/developing-bambik-apps/writing.md)
-   for what the six shape laws buy you when composing. (`writing.md` ships
-   inside the authoring skill at `.claude/skills/developing-bambik-apps/`, but
-   it reads standalone.)
+   [`doc/writing.md`'s *What the laws guarantee*](/doc/writing.md)
+   for what the six shape laws buy you when composing.
 
 Two illustrative runs beyond the reading list:
 

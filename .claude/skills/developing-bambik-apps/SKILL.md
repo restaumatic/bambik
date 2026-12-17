@@ -43,15 +43,19 @@ the model `{ counted :: Int }` started at `freshCount`, and ended by
 `# closed`: nothing leaves the application. The view names design
 system words and view model values; the view model module is plain
 functions typed as the view reported them, unit-testable, importing no
-UI, its signatures read off the view (writing.md *Writing order*). What the screen reads is a
+UI, its signatures read off the view (writing.md's *Writing order*). What the screen reads is a
 copy function (`countLine`), taken by the display at the leaf.
 
 ## Procedures
 
-1. **[bootstrap.md](bootstrap.md)** — scaffold a new app: design
+`writing.md` and `bootstrap.md` live in the bambik repo under `doc/`, not
+inside this skill folder. Read them at the URLs below (the release process
+rewrites the ref before packaging, so a shipped skill names its own tag):
+
+1. **[bootstrap.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/bootstrap.md)** — scaffold a new app: design
    system choice (ask the developer), the pinned toolchain, the scaffold
    files, the counter as starter.
-2. **[writing.md](writing.md)** — write the two modules. Its sections:
+2. **[writing.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/writing.md)** — write the two modules. Its sections:
    *Terms* (the only vocabulary this skill uses), *The pipeline*,
    *Components*, *Stages* (the reference: from the line you need to the
    word and its demo), *App shape*, *Conditional visibility*,
@@ -81,4 +85,4 @@ model module, the app itself (`Counter.purs`), all in the app's one
 directory (`demo/7guis/counter/`). Switching an app's design system is its vocabulary import,
 the words that catalogue names differently (counter's heading is
 `headline4` in MDC2, `headlineLarge` in MDC3, `title3` in Fluent) and
-the page's links ([bootstrap.md](bootstrap.md), step 1).
+the page's links ([bootstrap.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/bootstrap.md), step 1).

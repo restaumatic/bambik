@@ -74,7 +74,7 @@ Below, `<tag>` is the bambik tag (`v0.1.14`).
      | sed 's/Counter/<App>/g' > src/<App>.purs
    ```
 
-   The result is the counter shown in [SKILL.md](SKILL.md) under your
+   The result is the counter shown in [SKILL.md](https://raw.githubusercontent.com/restaumatic/bambik/main/.claude/skills/developing-bambik-apps/SKILL.md) under your
    names (the other twins differ in their imports and heading word).
 
 5. **Install and check the compiler:**
@@ -233,7 +233,7 @@ To move to a newer bambik tag, change all three together:
 `bambik.version` in `packages.dhall`, the tag in `spago.dhall`'s second
 `sources` glob, and the pasted dependency lists (re-run the fetch
 against the new tag). Check the new tag's own Pins table
-(`https://raw.githubusercontent.com/restaumatic/bambik/<new tag>/.claude/skills/developing-bambik-apps/bootstrap.md`)
+(`https://raw.githubusercontent.com/restaumatic/bambik/<new tag>/doc/bootstrap.md`)
 and move the compiler and variant-fork pins in the same edit if they
 changed. Then `npm install` and `spago build`.
 

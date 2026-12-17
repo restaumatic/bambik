@@ -151,7 +151,7 @@ where it started none.
 - The four shapes are the four arrows of an application's **cycle** —
   narration, interaction, transaction, conclusion — and the rows
   between them are named by it: known, told, asked, done
-  ([writing.md](../.claude/skills/developing-bambik-apps/writing.md),
+  ([writing.md](writing.md),
   *Terms*). Documentation MUST name these four positions by these four
   words. The **model** is the record that is known, and the **view
   model module** is the module holding the functions of all four
@@ -964,10 +964,10 @@ addressed to the library, never a reason to import one floor down.
 
 ## Part II — The approach (applications built on bambik)
 
-The rules for application code are stated once, in the authoring
-skill's [writing.md](../.claude/skills/developing-bambik-apps/writing.md),
-written from the application developer's perspective and shipped with
-the skill; this document governs the library and restates none of them.
+The rules for application code are stated once, in
+[writing.md](writing.md), written from the application developer's
+perspective and linked by the authoring skill at its release URL;
+this document governs the library and restates none of them.
 The library's obligations to it:
 
 - The demos are the executable form of that contract — L15 makes them

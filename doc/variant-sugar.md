@@ -21,7 +21,7 @@ of `Prim.Record`), implicitly in scope, plus three sugar forms.
 
 The fork is a pinned release, not a local build; `npm install` is the whole
 toolchain step. For the pins and how to consume them in a new project, see
-[the authoring skill's `bootstrap.md`](../.claude/skills/developing-bambik-apps/bootstrap.md)
+[`doc/bootstrap.md`](bootstrap.md)
 (*Pins*). Stock `purs` cannot build bambik: the library's own signatures use
 the `[ … ]` sugar, and the first error a stock compiler reports is
 `Module Prim.Variant was not found`.
