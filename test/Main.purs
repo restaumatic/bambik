@@ -1,3 +1,53 @@
+-- | Value-level tests of the laws on the probe carrier `PUI Effect`,
+-- | without a DOM. The complement to `test/Exhaustive.purs`: that file
+-- | runs the merge laws (passage, release, repetition, projection's input
+-- | half, the answer-per-feed law) against every script up to a bound;
+-- | this file states and checks the laws case by case, and the leaf and
+-- | class laws the exhaustive check cannot reach. Each `do` block above
+-- | an `assertEqual` carries the law as a formula or one sentence; this
+-- | header is the map, each law's text is its own.
+-- |
+-- | What `main` covers, in order:
+-- |
+-- | - **Pure-layer suites delegated**: `KeyedTest`, `StructuralTest`,
+-- |   `CaseTest` under `extras/*`.
+-- | - **The four merges at a case each** (passage and release): `}{`
+-- |   beside the wire = `first` under the diagonal; `][` beside the wire
+-- |   = `left` under the codiagonal; `]{` as the copairing (latest
+-- |   contribution wins); `OneOf.do` as a handler block each owning the
+-- |   case it was asked.
+-- | - **The handler protocol**: `action @l f`, `answering @l`,
+-- |   `concluding @l`, `capture @l` — payload fields the view added read
+-- |   and let go, the closed-singleton iso with `toCase @l identity`, the
+-- |   indicator started and ended within the asking step when the `Aff`
+-- |   is pure.
+-- | - **`stepped`** — the event path as one line: every fed row answered
+-- |   once, the event released carries the row it was computed from
+-- |   (last-writer-wins when a fresher feed came between).
+-- | - **`looped`** — one knot: an edit above the path re-enters it, the
+-- |   knot releases each model once.
+-- | - **The coined classes' retraction laws**, each seeded: `Resolving`
+-- |   / `Coresolving`, `Retaining` / `Coretaining`, `Costrong` /
+-- |   `Cochoice`. Why seeded: the raw composites are dead on their
+-- |   inputs; the retraction is exact only once the loop has a starting
+-- |   value.
+-- | - **`focusCase @l ≈ toCase @l <<< atCase @l`**, the two-step
+-- |   definition the carrier honours.
+-- | - **Collection vocabulary**: `select`, `actedAt`, `actedWithin`.
+-- | - **Tensor and interchange**: `(f ⊗ g) >>> (h ⊗ k) ≈ (f >>> h) ⊗
+-- |   (g >>> k)` on the merge beside the wire, and its boundary form on
+-- |   echo-total operands.
+-- | - **Cues, ticks and scopes**: a cue at the head of a chain feeds it
+-- |   once; a seeded knot under a cue starts over on each; tick sources
+-- |   beat while their scope is active and skip while it is not.
+-- |
+-- | **Probes** (defined near the top): a `PUI Effect` operand that fires
+-- | its user-output leg by hand (`probeIO`), a logging variant that
+-- | records what its user-input leg received, a decorator that captures
+-- | emissions (the counter-example to the ocular admission law, which
+-- | observes what a gate drops), and an element probe for the container
+-- | action (`acted` instantiates once per key). `handles` registers a
+-- | component and returns the continuation and the leg as a pair.
 module Test.Main where
 
 import Prelude

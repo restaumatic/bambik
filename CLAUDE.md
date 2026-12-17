@@ -47,7 +47,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 4. `src/PUI/Web.purs` header — the DOM carrier.
 5. One design-system vocabulary header (e.g. `src/PUI/Web/MDC3.purs`) — to see the shape.
 6. `extras/*/README.md` — the algebra packages under the carrier.
-7. `test/Exhaustive.purs` header — states the laws the exhaustive check enforces. The rest of that file and all of `test/Main.purs` are `PureScript` test code, executed by `spago test`, not read.
+7. `test/Main.purs` header + `test/Exhaustive.purs` header — together list the laws these two files check (`Main.purs` case by case; `Exhaustive.purs` the merge laws under a bound). The rest of both files is `PureScript` test code, executed by `spago test`, not read.
 8. Demos in `README.md`'s *Start here* order — the contract made executable.
 9. This document — map, Source map, *Guardrails* (L1–L20), *Working in this repo*, *Verification*, *Deploying demos*, *Cutting a release*.
 10. `doc/variant-sugar.md` — why the compiler is forked.
