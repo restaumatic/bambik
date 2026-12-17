@@ -8,14 +8,9 @@ with duals split into separate files exactly as `Strong` and `Costrong` are.
 
 Nothing here mentions `PUI`, a row, or a carrier. Each class is stated
 **positionally** (`Tuple`/`Either`) like the ecosystem's own, so the four
-strength classes could be lifted upstream unchanged.
-
-| Module | Class | Ecosystem sibling |
-|---|---|---|
-| `Data.Profunctor.Resolving` | `Resolving` — `p a b -> p (Tuple a c) (Either b c)` | the `}[` analogue of `Strong` |
-| `Data.Profunctor.Coresolving` | `Coresolving` — its retraction, a terminating fold | the `}[` analogue of `Costrong` |
-| `Data.Profunctor.Retaining` | `Retaining` — `p a b -> p (Either a c) (Tuple b c)` | the `]{` analogue of `Choice` |
-| `Data.Profunctor.Coretaining` | `Coretaining` — its retraction, a productive unfold | the `]{` analogue of `Cochoice` |
+strength classes could be lifted upstream unchanged. Their signatures,
+laws and intuitions are in the module headers under
+[`Data/Profunctor/`](Data/Profunctor/).
 
 The mixed shapes' background *crosses* carriers, which is not a Tambara
 action — hence the coinage, and hence `PUI m` instances but no `(->)`:
