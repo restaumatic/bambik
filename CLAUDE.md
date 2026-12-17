@@ -44,15 +44,15 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 **For a new contributor reading the library front-to-back:**
 
 1. `README.md` — entry and pitch.
-2. `extras/row-profunctor/Data/Profunctor/Row.purs` header — the algebra in brief.
-3. `src/PUI.purs` header — the carrier.
-4. `src/PUI/Web.purs` header — the DOM carrier.
-5. One design-system vocabulary header (e.g. `src/PUI/Web/MDC3.purs`) — to see the shape.
-6. `extras/*/README.md` — the algebra packages under the carrier.
-7. `test/Main.purs` header + `test/Exhaustive.purs` header — together list the laws these two files check (`Main.purs` case by case; `Exhaustive.purs` the merge laws under a bound). The rest of both files is `PureScript` test code, executed by `spago test`, not read.
-8. Demos in `README.md`'s *Start here* order — the contract made executable.
-9. This document — map, Source map, *Guardrails* (L1–L20), *Working in this repo*, *Verification*, *Deploying demos*, *Cutting a release*.
-10. `doc/variant-sugar.md` — why the compiler is forked.
+2. `doc/variant-sugar.md` — the three sugar forms the PureScript fork adds. Every file that follows uses the `[ | a ]` row-variant notation freely; read this first.
+3. `extras/row-profunctor/Data/Profunctor/Row.purs` header — the algebra in brief.
+4. `src/PUI.purs` header — the carrier.
+5. `src/PUI/Web.purs` header — the DOM carrier.
+6. One design-system vocabulary header (e.g. `src/PUI/Web/MDC3.purs`) — to see the shape.
+7. `extras/*/README.md`, in order: `row-profunctor` → `keyed-profunctor` → `profunctor` → `record`. The first two follow directly from step 3; `profunctor` holds the coined classes the Guardrails cite; `record` is a one-function utility.
+8. `test/Main.purs` header + `test/Exhaustive.purs` header — together list the laws these two files check (`Main.purs` case by case; `Exhaustive.purs` the merge laws under a bound). The rest of both files is `PureScript` test code, executed by `spago test`, not read.
+9. Demos in `README.md`'s *Start here* order — the contract made executable.
+10. Return to this document, now for *Guardrails* (L1–L20), *Working in this repo*, *Verification*, *Deploying demos*, *Cutting a release* — the map, Source map and Reading order were already read when you arrived.
 
 Script headers (listed under *Verification*) and `demo/page.js` are tool manuals: looked up when the tool is run, not read front-to-back. The snapshot documents under `doc/` (`7guis-comparison.md`, `benchmark-plan.md`, `presentation-20min.md`) are optional one-time reads on no critical path.
 
