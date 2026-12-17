@@ -40,15 +40,6 @@
 -- | `autoDismiss`, the selector-group helpers (`grouping`, `member`,
 -- | `Member`, `unpickAll`, `hasClass`, `clearedByRepress`) and the
 -- | presentation-option tags `OptCaption`, `OptLabelIcon`, `OptSelected`.
--- |
--- | Two ways to draw a screen from data: when the **shape is fixed and only
--- | the values move** (a grid, a canvas, a table), build it once and let
--- | data flow through it (`actedOf` for the repeated part, `text` for
--- | contents, `attrWith`/`clWhen` for anything computed) — elements are
--- | updated in place, so nothing loses focus, scroll position or a
--- | half-finished gesture; when the **shape itself depends on the data** (a
--- | rendered markdown document), `dynamic` and `each` build it from a
--- | function and redraw when it changes.
 module PUI.Web
   ( DOM
   , Event
