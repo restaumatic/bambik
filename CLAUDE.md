@@ -37,6 +37,25 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 - **demo/7guis/**, **demo/nguis/**: the demo suites. **demo/laws/**: the leaf-law benches. **demo/diner/**: the Diner application.
 - **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark.
 
+## Reading order
+
+**For a new contributor reading the library front-to-back:**
+
+1. `README.md` — entry and pitch.
+2. `extras/row-profunctor/Data/Profunctor/Row.purs` header — the algebra in brief.
+3. `src/PUI.purs` header — the carrier.
+4. `src/PUI/Web.purs` header — the DOM carrier.
+5. One design-system vocabulary header (e.g. `src/PUI/Web/MDC3.purs`) — to see the shape.
+6. `extras/*/README.md` — the algebra packages under the carrier.
+7. `test/Main.purs` + `test/Exhaustive.purs` — the laws and the exhaustive check.
+8. Demos in `README.md`'s *Start here* order — the contract made executable.
+9. This document — map, Source map, *Guardrails* (L1–L20), *Working in this repo*, *Verification*, *Deploying demos*, *Cutting a release*.
+10. `doc/variant-sugar.md` — why the compiler is forked.
+
+Script headers (listed under *Verification*) and `demo/page.js` are tool manuals: looked up when the tool is run, not read front-to-back. The snapshot documents under `doc/` (`7guis-comparison.md`, `benchmark-plan.md`, `presentation-20min.md`) are optional one-time reads on no critical path.
+
+**For an agent changing a file:** this document is auto-loaded and carries the *Guardrails*. Then read the module header being edited (PUI / Web / vocabulary / Row / extras) and the demos reaching the surface (the **L15** contract). Fetch `doc/variant-sugar.md` or a tool-script header only if the change calls for it.
+
 ## Guardrails
 
 Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong even if it works. Groundings sit in file headers; precedents name the rejected design, not the date. The git log is the full record.

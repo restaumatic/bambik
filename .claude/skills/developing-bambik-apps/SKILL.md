@@ -46,13 +46,14 @@ functions typed as the view reported them, unit-testable, importing no
 UI, its signatures read off the view (writing.md's *Writing order*). What the screen reads is a
 copy function (`countLine`), taken by the display at the leaf.
 
-## Procedures
+## Reading order on skill trigger
 
-`writing.md` and `bootstrap.md` live in the bambik repo under `doc/`, not
-inside this skill folder. Read them at the URLs below (the release process
-rewrites the ref before packaging, so a shipped skill names its own tag):
+Read the three procedure documents below in order. They live in the bambik
+repo under `doc/`, not in this skill folder; the URLs name `main`, and the
+release process rewrites the ref before packaging so a shipped skill names
+its own tag:
 
-1. **[bootstrap.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/bootstrap.md)** — scaffold a new app: design
+1. **[bootstrap.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/bootstrap.md)** — scaffold a new app (skip if one already exists): design
    system choice (ask the developer), the pinned toolchain, the scaffold
    files, the counter as starter.
 2. **[writing.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/writing.md)** — write the two modules. Its sections:

@@ -48,3 +48,11 @@ Two illustrative runs beyond the reading list:
 
 - `npm run dev order-form` — [Material Design Component UI](demo/nguis/order-form/MDC2.purs).
 - `npm run dev restaurant-menu` — [plain HTML UI](demo/nguis/restaurant-menu/RestaurantMenu.purs), a fancy static page with no Material components, part of the nGUIs set.
+
+# Developing bambik itself
+
+Contributors (and agents changing the library) read [`CLAUDE.md`](/CLAUDE.md) —
+the doc map, the library's normative rules (*Guardrails* L1–L20), the
+verification contract (L15), deploy and release, in that order. Its
+*Reading order* section lists the module headers and tests a new contributor
+reads before touching anything.
