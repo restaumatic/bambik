@@ -8,14 +8,15 @@ This file is a map. Each topic is stated once, in the document named below; read
 
 | Topic | Document |
 | --- | --- |
-| The idea | doc/presentation-20min.md (the talk) |
+| The idea | README.md (the entry); `Data.Profunctor.Row`'s header (the algebra in brief); the demos in `README.md`'s *Start here* order (the idea in practice). An older talk — `doc/presentation-20min.md` — is kept for archival reasons only; it predates the current carrier and vocabulary. |
 | Library rules (MUST / MUST NOT) and the admission gates for any new combinator, class, component or demo idiom | doc/guardrails.md. A change that breaks a rule is wrong even if it works. **L15** (the demos are the compatibility contract) and **L16** (the import tower) apply to every change. |
 | How application code is written, demos included: terms, the four shapes and their names in the app's cycle, the pipeline, app shape, code style | .claude/skills/developing-bambik-apps/writing.md. Read it before writing or reviewing a demo. Its deployed copies are the `#code-style`/`#tracing` notes in demo/index.html and demo/workflow.html; update them when writing.md changes. |
 | What each word does, its signature and its laws | the module headers (`npm run api-docs` renders them into `generated-docs/md/`) |
 | The algebra: shapes, merges, units, strengths, laws | `Data.Profunctor.Row`'s header; extras/*/README.md for each package |
 | The carrier contract | `PUI`'s header, src/PUI.purs |
 | A design-system vocabulary: its basis, page setup, exclusives and gaps | its module header, src/PUI/Web/*.purs; interchangeability is guardrail L20 |
-| The forked compiler, its pins, and how an application consumes the library | doc/variant-sugar.md; the skill's bootstrap.md (*Pins*, *Troubleshooting*) |
+| The forked compiler — what it adds and why | doc/variant-sugar.md (the reference for the three sugar forms and their desugarings) |
+| The pins and how an application consumes the library | the skill's bootstrap.md (*Pins*, *Troubleshooting*) — the single source of truth for the fork and variant-library versions |
 | Tracing and the starvation watchdog | writing.md, *When it does not propagate* |
 | Each tool's usage | the header comment of its script (see *Verification*) |
 | The demo registry and naming conventions (one app per directory, twins, module names) | the header of scripts/demos.mjs |

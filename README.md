@@ -5,8 +5,6 @@ This is a prototype of the idea of *profunctor user interfaces* for Web/Material
 
 [The algebra in brief — `Data.Profunctor.Row`'s header](/extras/row-profunctor/Data/Profunctor/Row.purs)
 
-[20 minutes-long presentation of the idea](/doc/presentation-20min.md)
-
 [Variant syntax sugar — the forked PureScript compiler this repo builds on](/doc/variant-sugar.md)
 
 # Using it in your own application
@@ -33,29 +31,21 @@ its own if you would rather follow the procedure by hand.
 
 # Start here
 
-Read the demos in this order — counter, temperature-converter, flight-booker,
-todo-list, checkout, order-form — each adding one idea to the last.
-[writing.md's *What the laws guarantee*](/.claude/skills/developing-bambik-apps/writing.md)
-says what the six shape laws buy you when composing. The toolchain is
-one command: `npm install` fetches the forked compiler as a pinned GitHub
-release together with the matching variant library — nothing is built locally.
+1. **Install.** The toolchain is one command: `npm install` fetches the forked
+   compiler as a pinned GitHub release together with the matching variant
+   library — nothing is built locally.
 
-# Demo
+2. **Read the demos in order**, running each with `npm run dev <name>` (served
+   at `http://127.0.0.1:1234/`): counter, temperature-converter, flight-booker,
+   todo-list, checkout, order-form — each adding one idea to the last.
 
-In order to run the demo:
+3. **Then read**
+   [writing.md's *What the laws guarantee*](/.claude/skills/developing-bambik-apps/writing.md)
+   for what the six shape laws buy you when composing. (`writing.md` ships
+   inside the authoring skill at `.claude/skills/developing-bambik-apps/`, but
+   it reads standalone.)
 
-```bash
-$ npm install
-```
+Two illustrative runs beyond the reading list:
 
-Demo of [Material Design Component-based UI](demo/nguis/order-form/MDC2.purs):
-
-```bash
-$ npm run dev order-form
-```
-
-Demo of [plain HTML-based UI](demo/nguis/restaurant-menu/RestaurantMenu.purs) — a fancy static page with no Material components, part of the nGUIs set:
-
-```bash
-$ npm run dev restaurant-menu
-```
+- `npm run dev order-form` — [Material Design Component UI](demo/nguis/order-form/MDC2.purs).
+- `npm run dev restaurant-menu` — [plain HTML UI](demo/nguis/restaurant-menu/RestaurantMenu.purs), a fancy static page with no Material components, part of the nGUIs set.
