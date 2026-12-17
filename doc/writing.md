@@ -756,7 +756,7 @@ each row, the **tail**. The tails are the model: many models fit one
 view, and the view model module is where one is chosen. Write the view
 first and the view model module to that list.
 
-With the watch build running ([building.md](https://raw.githubusercontent.com/restaumatic/bambik/main/.claude/skills/developing-bambik-apps/building.md)):
+With the watch build running ([building.md](building.md)):
 
 1. **Write the view**, each line naming its anchors. Labels need no
    hole; every other value — a copy function, a handler, a classifier,
@@ -823,7 +823,7 @@ With the watch build running ([building.md](https://raw.githubusercontent.com/re
 A design-system twin inverts the loop: its view model module already
 exists, so the view is written against known signatures. The app is
 finished when no hole is left and it runs in dev mode, checked as
-[building.md](https://raw.githubusercontent.com/restaumatic/bambik/main/.claude/skills/developing-bambik-apps/building.md) describes: waiting merges are invisible to
+[building.md](building.md) describes: waiting merges are invisible to
 the compiler and obvious on screen.
 
 ## What the laws guarantee

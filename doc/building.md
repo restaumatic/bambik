@@ -1,7 +1,7 @@
 # Building, running and verifying a bambik application
 
 Everything runs from the app directory with the scaffold's npm scripts
-([bootstrap.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/bootstrap.md)). Commands assume
+([bootstrap.md](bootstrap.md)). Commands assume
 `export PATH=$PWD/node_modules/.bin:$PATH` and the scaffold's port 8000.
 
 ## Run
@@ -46,7 +46,7 @@ check, used after bootstrapping and after every change:
 > load.
 
 The 3 s matter: a merge waiting for a field with no value warns in the
-console after 3 s ([writing.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/writing.md), *When it does not
+console after 3 s ([writing.md](writing.md), *When it does not
 propagate*).
 
 ```sh

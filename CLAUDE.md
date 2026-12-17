@@ -67,15 +67,15 @@ Before anything merges, all four L15 commands must pass in full: `spago build`, 
 
 1. Before tagging, update the tag in the dependency table of `doc/bootstrap.md`, so the tagged tree names its own tag. The same file names the variant fork's tag twice (the table and the `packages.dhall` template); both must equal the one in this repo's `packages.dhall`. Nothing else in the scaffold carries a version.
 2. Run the full L15 check, tag the verified commit (`git tag -a vX.Y.Z`), and push the tag and the branch.
-3. Build the skill archive from the tagged tree, so it matches the tag exactly, and create the release with it attached. `bootstrap.md` and `writing.md` live in `doc/`, outside the skill folder, and the skill's `SKILL.md` and `building.md` link to them at `raw.githubusercontent.com/.../main/...` for in-repo browsing; the archive step rewrites `main` to `vX.Y.Z` so the shipped skill names its own tag. `gh` is logged in through `gh auth login`, its token in the system keyring; `GITHUB_TOKEN` must not be set, since `gh` prefers it to the keyring. By decision, the body contains only the skill-usage prompt with this tag's asset URL, in `body.md`:
+3. Build the skill archive from the tagged tree, so it matches the tag exactly, and create the release with it attached. The skill folder contains only `SKILL.md`; its three procedure documents (`bootstrap.md`, `writing.md`, `building.md`) live in `doc/`, and `SKILL.md` links to them at `raw.githubusercontent.com/.../main/...` for in-repo browsing; the archive step rewrites `main` to `vX.Y.Z` so the shipped skill names its own tag. `gh` is logged in through `gh auth login`, its token in the system keyring; `GITHUB_TOKEN` must not be set, since `gh` prefers it to the keyring. By decision, the body contains only the skill-usage prompt with this tag's asset URL, in `body.md`:
 
 ```sh
 mkdir -p /tmp/skillpack && cd /tmp/skillpack
 git -C <repo> archive vX.Y.Z .claude/skills/developing-bambik-apps | tar x --strip-components=2
-# Rewrite the two raw-URL refs in SKILL.md and building.md so the shipped
-# skill points at the tagged doc/writing.md and doc/bootstrap.md.
+# Rewrite the raw-URL refs in SKILL.md so the shipped skill points at the
+# tagged doc/{bootstrap,writing,building}.md.
 sed -i "s#/restaumatic/bambik/main/doc/#/restaumatic/bambik/vX.Y.Z/doc/#g" \
-  developing-bambik-apps/SKILL.md developing-bambik-apps/building.md
+  developing-bambik-apps/SKILL.md
 tar czf developing-bambik-apps-vX.Y.Z.tar.gz developing-bambik-apps
 gh release create vX.Y.Z developing-bambik-apps-vX.Y.Z.tar.gz --repo restaumatic/bambik \
   --verify-tag --title "bambik vX.Y.Z" --notes-file body.md

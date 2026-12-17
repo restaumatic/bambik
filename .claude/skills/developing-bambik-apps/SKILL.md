@@ -65,11 +65,11 @@ rewrites the ref before packaging, so a shipped skill names its own tag):
    view model's signatures), *What the laws guarantee*, *When it does not
    compile*, *When it does not propagate*, *Looking things up*, and
    *Formatting* (house style: how lines break, indent and import).
-3. **[building.md](building.md)** — run dev mode, verify in a headless
+3. **[building.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/building.md)** — run dev mode, verify in a headless
    browser, bundle for deploy, open the API reference.
 
 **Every task ends in dev mode**: the app running, the check in
-[building.md](building.md#verify) passing, and its URL reported to the
+[building.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/building.md#verify) passing, and its URL reported to the
 developer. A green build is not a finished task — a pane waiting for a
 missing value is invisible to the compiler and obvious on screen.
 
