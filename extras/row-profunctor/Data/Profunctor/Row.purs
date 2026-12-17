@@ -1,41 +1,12 @@
 -- | The algebra of **row profunctors**: profunctors whose two sides are
 -- | records or variants over rows, combined by one merge per shape.
 -- |
--- |   1. A row profunctor has a record or a variant on each side, and each
--- |      of the four combinations is a shape, named by its class.
--- |   2. Each shape's class is one merge of two operands, with one side
--- |      shared and one owned, decided by its input alone.
--- |   3. A merge fed a record has its shape's tensor type, up to copying
--- |      the record; a merge fed a variant is the copairing.
--- |   4. Every merge has a unit that owns nothing, and with it the merge is
--- |      a commutative monoid.
--- |   5. Every merge has a residual operand, the wire at the one label
--- |      `rest`; beside it a component is its shape's strength, at every
--- |      shape but `]{`.
--- |   6. Every co-strength retracts its strength exactly, seeded where the
--- |      loop is dead unprimed.
--- |   7. At one label a record and a variant are both their payload, and
--- |      the single-label grid uses that three ways.
--- |   8. `joined` and `untold` each specialise one shape.
--- |   9. A stage is typed at one row, so no word narrows its input or
--- |      widens its output.
--- |  10. Along a diagonal, composition refines a row and a merge
--- |      re-presents it.
--- |  11. The six laws are read off the shapes alone: two bind components,
--- |      four bind merges.
--- |  12. A merge's signature is one row variable on its shared side and
--- |      one class on its owned side, and the rest of the constraint
--- |      vocabulary is evidence for that class.
--- |
 -- | ## Shapes
 -- |
--- | **A row profunctor has a record or a variant on each side, and each of
--- | the four combinations is a shape, named by its class.**
--- |
 -- | A `Record` (`{|a}`) holds every label at once: **knowledge**. A
--- | `Variant` (`[|a]`) holds one: an **event**. Each shape is a class here
--- | and a module beside it holding its reading and its qualified-`do`
--- | block.
+-- | `Variant` (`[|a]`) holds one: an **event**. Each combination of the
+-- | two on a profunctor's two sides is a shape, named by its class — and
+-- | a module beside it holds its reading and its qualified-`do` block.
 -- |
 -- | ```
 -- | shape             type         strength     unit                  residual operand
@@ -48,22 +19,19 @@
 -- |
 -- | A shape is written with the two brackets between a component's rows,
 -- | its input's closing bracket and its output's opening one: `}[` is
--- | `RecordToVariant`, as in `p { | a } [ | b ]`.
--- |
--- | `*` marks a coined strength. The first two shapes are the
--- | **diagonals**, `}{` and `][`; the last two are **mixed**, `}[` and
--- | `]{`.
+-- | `RecordToVariant`, as in `p { | a } [ | b ]`. `*` marks a coined
+-- | strength. `}{` and `][` are the **diagonals**; `}[` and `]{` are
+-- | **mixed**.
 -- |
 -- | ## The merge
 -- |
--- | **Each shape's class is one merge of two operands, with one side
--- | shared and one owned, decided by its input alone.**
--- |
--- | A record is copied, so a record input is shared: every operand is fed
--- | and every operand answers, so each gives a part of the output, and the
--- | output is owned. A case has one handler, so a variant input is owned:
--- | one operand is fed and one answers, so what it gives is the whole
--- | output, and the output is shared.
+-- | Each shape's class is one merge of two operands, with one side shared
+-- | and one owned, decided by the input. A record is copied, so a record
+-- | input is shared: every operand is fed and every operand answers, each
+-- | giving a part of the output, and the output is owned. A case has one
+-- | handler, so a variant input is owned: one operand is fed and one
+-- | answers, so what it gives is the whole output, and the output is
+-- | shared.
 -- |
 -- | ```
 -- | shape  merge             in           out
@@ -76,9 +44,9 @@
 -- |
 -- | ## The tensor law
 -- |
--- | **A merge fed a record has its shape's tensor type, the strength's
--- | type with a second component where the bystander stood, up to copying
--- | the record; a merge fed a variant is the copairing.**
+-- | A merge fed a record has its shape's tensor type — the strength's
+-- | type with a second component where the bystander stood — up to
+-- | copying the record; a merge fed a variant is the copairing.
 -- |
 -- | ```
 -- | shape  strength   p a b ->           merge of p a b and p c d
@@ -98,23 +66,19 @@
 -- |
 -- | ## The unit
 -- |
--- | **Every merge has a unit that owns nothing, and with it the merge is a
--- | commutative monoid.**
--- |
--- | `merge f unit ≈ f`. The unit's type is read off the merge's sides:
--- | polymorphic where shared, empty where owned. On the diagonals it is
--- | `identity` at the empty row; the mixed classes carry it as a method,
--- | since no function maps `{}` into `[]`.
+-- | Every merge has a unit that owns nothing, giving a commutative
+-- | monoid: `merge f unit ≈ f`. Its type is polymorphic where shared,
+-- | empty where owned. On the diagonals it is `identity` at the empty
+-- | row; the mixed classes carry it as a method, since no function maps
+-- | `{}` into `[]`.
 -- |
 -- | ## The residual operand
 -- |
--- | **Every merge has a residual operand, the wire at the one label
--- | `rest`; beside it a component is its shape's strength, at every shape
--- | but `]{`.**
--- |
--- | At one label a record and a variant are both their payload,
--- | `[ rest :: c ] ≅ c ≅ { rest :: c }`, so the wire is a residual operand
--- | at every shape. `merge f residual` is `first f`, `left f` and
+-- | Every merge has a residual operand, the wire at the one label `rest`;
+-- | beside it a component is its shape's strength, at every shape but
+-- | `]{`. At one label a record and a variant are both their payload,
+-- | `[ rest :: c ] ≅ c ≅ { rest :: c }`, so the wire is a residual
+-- | operand at every shape. `merge f residual` is `first f`, `left f` and
 -- | `resolve f` in turn. At `]{` the residual is the wire from the
 -- | one-case row holding the whole record, and beside it a component
 -- | answers its own cases and lets a row it is told pass: a conclusion,
@@ -124,18 +88,16 @@
 -- |
 -- | ## Co-strengths
 -- |
--- | **Every co-strength retracts its strength exactly, seeded where the
--- | loop is dead unprimed.**
--- |
--- | Only `unleft (left g) ≈ g` holds raw. A loop through a record waits
--- | for knowledge, so the other three retract seeded:
--- | `coresolve (resolve g >>> seeded (Right c0)) ≈ g`.
+-- | Every co-strength retracts its strength exactly, seeded where the
+-- | loop is dead unprimed. Only `unleft (left g) ≈ g` holds raw. A loop
+-- | through a record waits for knowledge, so the other three retract
+-- | seeded: `coresolve (resolve g >>> seeded (Right c0)) ≈ g`.
 -- |
 -- | ## The single-label grid
 -- |
--- | **At one label a record and a variant are both their payload, and the
--- | grid uses that three ways: on both sides with the rest threaded, on
--- | the input side, on the output side.**
+-- | At one label a record and a variant are both their payload. The grid
+-- | uses that three ways: on both sides with the rest threaded, on the
+-- | input side, on the output side.
 -- |
 -- | ```
 -- |           both sides, rest threaded  input side  output side
@@ -145,12 +107,10 @@
 -- | ```
 -- |
 -- | A focus is the diagonal merge beside the residual operand. At the
--- | closed singleton it is its two halves: `focusField @l ≈ toField @l <<<
--- | atField @l`, and likewise over cases.
+-- | closed singleton it is its two halves: `focusField @l ≈ toField @l
+-- | <<< atField @l`, and likewise over cases.
 -- |
 -- | ## The other words
--- |
--- | **`joined` and `untold` each specialise one shape.**
 -- |
 -- | `joined @l` is the record strength at `}[`: each occurrence of `l`
 -- | leaves as `{ event, model }`. `untold @l` is the `]{` unit owning
@@ -158,31 +118,26 @@
 -- |
 -- | ## What is deliberately not here
 -- |
--- | **A stage is typed at one row, so no word narrows its input or widens
--- | its output.**
--- |
--- | So a mixed strength, a co-strength and a coercion have no row form: a
--- | sub-row the stage should see is nested in its row, and state a loop
--- | would hide is a field of it.
+-- | A stage is typed at one row, so no word narrows its input or widens
+-- | its output. A mixed strength, a co-strength and a coercion therefore
+-- | have no row form: a sub-row the stage should see is nested in its
+-- | row, and state a loop would hide is a field of it.
 -- |
 -- | ## Definiteness
 -- |
--- | **Along a diagonal, composition refines a row and a merge re-presents
--- | it.**
--- |
--- | A record is more definite with more fields, a variant with fewer
--- | cases. A block beside the residual operand raises definiteness; a bare
--- | merge states a new row in terms of the old.
+-- | Along a diagonal, composition refines a row and a merge re-presents
+-- | it. A record is more definite with more fields, a variant with fewer
+-- | cases. A block beside the residual operand raises definiteness; a
+-- | bare merge states a new row in terms of the old.
 -- |
 -- | ## The laws
 -- |
--- | **The six laws are read off the shapes alone, a record being knowledge
--- | and a variant an event: two bind components, four bind merges.**
--- |
--- | A **script** interleaves feeds (at a record input), occurrences (at a
--- | variant input) and inner firings; a **step** is one feed's synchronous
--- | cascade. `≈` is equal boundary emissions under every script, up to
--- | stutter on a record channel; `⊑` is "emits a subsequence of".
+-- | Read off the shapes alone, a record being knowledge and a variant an
+-- | event: two bind components, four bind merges. A **script** interleaves
+-- | feeds (at a record input), occurrences (at a variant input) and
+-- | inner firings; a **step** is one feed's synchronous cascade. `≈` is
+-- | equal boundary emissions under every script, up to stutter on a
+-- | record channel; `⊑` is "emits a subsequence of".
 -- |
 -- |   1. **Repetition.** `feed x ; feed x ≈ feed x`.
 -- |   2. **Answer.** Every `feed x` is answered within its step by one
@@ -205,25 +160,23 @@
 -- | 6 monotonicity  the same at every shape
 -- | ```
 -- |
--- | Arming, a `}[` component firing only on a cause outside its input, is a
--- | component's own protocol, not a law. Each shape module reads the laws
--- | in full.
+-- | Arming, a `}[` component firing only on a cause outside its input, is
+-- | a component's own protocol, not a law. Each shape module reads the
+-- | laws in full.
 -- |
 -- | ## The constraint vocabulary
 -- |
--- | **A merge's signature is one row variable on its shared side and one
--- | class on its owned side, and the rest of the constraint vocabulary is
--- | evidence for that class.**
--- |
--- | A shared side is the same row on both operands and on the merge, so
--- | it is written as one variable and needs no class: `recordToRecord ::
--- | p { | i } { | o1 } -> p { | i } { | o2 } -> p { | i } { | o }`. An
--- | owned side is three rows, each operand's part and their whole, related
--- | by `OwnedFieldsOut`, `OwnedCasesOut` or
--- | `OwnedCasesIn`: the parts have no label in common
+-- | A merge's signature is one row variable on its shared side and one
+-- | class on its owned side; the rest of the constraint vocabulary is
+-- | evidence for that class. A shared side is the same row on both
+-- | operands and on the merge, so it is written as one variable and needs
+-- | no class: `recordToRecord :: p { | i } { | o1 } -> p { | i } { | o2 }
+-- | -> p { | i } { | o }`. An owned side is three rows — each operand's
+-- | part and their whole — related by `OwnedFieldsOut`, `OwnedCasesOut`
+-- | or `OwnedCasesIn`: the parts have no label in common
 -- | (`DisjointLabels`, which names the label), and the whole is their
--- | union. A side whose parts the carrier tells apart at run time has one
--- | member, each part's labels as strings (`casesOwnedIn`,
+-- | union. A side whose parts the carrier tells apart at run time has
+-- | one member, each part's labels as strings (`casesOwnedIn`,
 -- | `fieldsOwnedOut`): a variant input is routed by comparing a case's
 -- | tag with them, and a record output is put together from each
 -- | operand's own fields, read by them. An emitted case is forwarded as
