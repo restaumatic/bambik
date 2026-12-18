@@ -48,15 +48,13 @@ copy function (`countLine`), taken by the display at the leaf.
 
 ## Reading order on skill trigger
 
-Read the three procedure documents below in order. They live in the bambik
-repo under `doc/`, not in this skill folder; the URLs name `main`, and the
-release process rewrites the ref before packaging so a shipped skill names
-its own tag:
+Read the three procedure documents below, which sit beside this file, in
+order:
 
-1. **[bootstrap.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/bootstrap.md)** — scaffold a new app (skip if one already exists): design
+1. **[bootstrap.md](bootstrap.md)** — scaffold a new app (skip if one already exists): design
    system choice (ask the developer), the pinned toolchain, the scaffold
    files, the counter as starter.
-2. **[writing.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/writing.md)** — write the two modules. Its sections:
+2. **[writing.md](writing.md)** — write the two modules. Its sections:
    *Terms* (the only vocabulary this skill uses), *The pipeline*,
    *Components*, *Stages* (the reference: from the line you need to the
    word and its demo), *App shape*, *Conditional visibility*,
@@ -66,24 +64,10 @@ its own tag:
    business module's signatures), *What the laws guarantee*, *When it does not
    compile*, *When it does not propagate*, *Looking things up*, and
    *Formatting* (house style: how lines break, indent and import).
-3. **[building.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/building.md)** — run dev mode, verify in a headless
+3. **[building.md](building.md)** — run dev mode, verify in a headless
    browser, bundle for deploy, open the API reference.
 
 **Every task ends in dev mode**: the app running, the check in
-[building.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/building.md#verify) passing, and its URL reported to the
+[building.md](building.md#verify) passing, and its URL reported to the
 developer. A green build is not a finished task — a pane waiting for a
 missing value is invisible to the compiler and obvious on screen.
-
-## Worked examples
-
-Spago fetches the library whole, so after the first build
-`.spago/bambik/<tag>/` holds its module headers under `src/` (the API
-reference) and its demos under `demo/7guis/` and `demo/nguis/`, beside
-the application `demo/diner/`. A view
-module is named by its design system (`MDC2.purs`, `HTML.purs`, …,
-the modules `Counter.MDC2`, `Counter.HTML`) and twins share one
-business module, the app itself (`Counter.purs`), all in the app's one
-directory (`demo/7guis/counter/`). Switching an app's design system is its vocabulary import,
-the words that catalogue names differently (counter's heading is
-`headline4` in MDC2, `headlineLarge` in MDC3, `title3` in Fluent) and
-the page's links ([bootstrap.md](https://raw.githubusercontent.com/restaumatic/bambik/main/doc/bootstrap.md), step 1).

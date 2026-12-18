@@ -64,4 +64,4 @@ An application consuming bambik as a spago git package needs
 `.spago/bambik/<tag>/extras/*/Data/**/*.purs` in its own `sources`; without
 it, its first merge fails to compile (spago globs a git dependency as
 `.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so modules outside `src/`
-are otherwise never compiled). See [`doc/bootstrap.md`](../../doc/bootstrap.md).
+are otherwise never compiled). See [the skill's `bootstrap.md`](../../.claude/skills/developing-bambik-apps/bootstrap.md).

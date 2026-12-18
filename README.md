@@ -20,8 +20,8 @@ mkdir -p .claude/skills
 tar xzf developing-bambik-apps-*.tar.gz -C .claude/skills
 ```
 
-SKILL.md is also the user documentation in its own right. If you don't use
-Claude, read it directly and follow the documents it links to.
+SKILL.md is also the developer documentation in its own right. If you don't
+use Claude, read it directly and follow the documents it links to.
 
 # Contributing to the library
 

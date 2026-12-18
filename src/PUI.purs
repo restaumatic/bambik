@@ -8,7 +8,7 @@
 -- | `}{` leaf is (it hands its input to the host *and* forwards it), and
 -- | why such a leaf passes its row on precisely by its gate. The four
 -- | shapes compose into a cycle — `}{`, `}[`, `][`, `]{`, back at the
--- | record it began from — which applications name in doc/writing.md
+-- | record it began from — which applications name in the skill's writing.md
 -- | (*Terms*); `looped` closes it.
 -- |
 -- | **The carrier contract.** A `PUI` value denotes, per instantiation, one
@@ -26,7 +26,7 @@
 -- | `Data.Profunctor.Row` ("The laws") and read per shape in the four
 -- | `Data.Profunctor.Row.*` headers; nothing of them is restated here. How
 -- | applications are written over this module is
--- | `doc/writing.md`.
+-- | the skill's `writing.md`.
 -- |
 -- | **The gate is written out.** Every product-shaped output
 -- | — the `}{` merge over its owned labels, the keyed collection's
@@ -1855,7 +1855,7 @@ else instance Fail (Text "An ocular wraps a component typed at rows: a Record or
 
 -- | An ocular that serves **one shape**: a container whose content is all
 -- | `}{`, all `}[`, all `][` or all `]{`. Each type is named by the
--- | arrow an application's cycle gives its shape (doc/writing.md,
+-- | arrow an application's cycle gives its shape (the skill's writing.md,
 -- | *Terms*). Every `Ocular` is each of them; one of these wrapped around
 -- | content of another shape is a type error, and it owes the admission
 -- | law at its own shape only.

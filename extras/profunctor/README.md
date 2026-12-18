@@ -32,7 +32,7 @@ An application consuming bambik as a spago git package adds
 `.spago/bambik/<tag>/extras/*/Data/**/*.purs` to its own `sources` — spago
 globs a git dependency as `.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so
 modules outside `src/` are otherwise never compiled. See
-[`doc/bootstrap.md`](../../doc/bootstrap.md).
+[the skill's `bootstrap.md`](../../.claude/skills/developing-bambik-apps/bootstrap.md).
 
 ## Upstreaming
 

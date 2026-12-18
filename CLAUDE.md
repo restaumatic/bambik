@@ -11,14 +11,14 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 | The idea | `README.md` (the entry); `Data.Profunctor.Row`'s header (the algebra in brief); the demos in the order of demo/index.html's *Start here* (the idea in practice). |
 | Archive | `doc/presentation-20min.md` — an older talk, kept for archival reasons; it predates the current carrier and vocabulary. |
 | Library rules (MUST / MUST NOT) and the admission gates for any new combinator, class, component or demo idiom | Below, under *Guardrails* (L1–L20). A change that breaks a rule is wrong even if it works. **L15** (the demos are the compatibility contract) and **L16** (the import tower) apply to every change. |
-| How application code is written, demos included: terms, the four shapes and their names in the app's cycle, the pipeline, app shape, code style | doc/writing.md. Read it before writing or reviewing a demo. Its deployed copies are the `#code-style`/`#tracing` notes in demo/index.html and demo/workflow.html; update them when writing.md changes. |
+| How application code is written, demos included: terms, the four shapes and their names in the app's cycle, the pipeline, app shape, code style | .claude/skills/developing-bambik-apps/writing.md. Read it before writing or reviewing a demo. Its deployed copies are the `#code-style`/`#tracing` notes in demo/index.html and demo/workflow.html; update them when writing.md changes. |
 | What each word does, its signature and its laws | the module headers (`npm run api-docs` renders them into `generated-docs/md/`) |
 | The algebra: shapes, merges, units, strengths, laws | `Data.Profunctor.Row`'s header; extras/*/README.md for each package |
 | The carrier contract | `PUI`'s header, src/PUI.purs |
 | A design-system vocabulary: its basis, page setup, exclusives and gaps | its module header, src/PUI/Web/*.purs; interchangeability is guardrail L20 |
 | The forked compiler — what it adds and why | doc/variant-sugar.md (the reference for the three sugar forms and their desugarings) |
-| The pins and how an application consumes the library | doc/bootstrap.md (*Pins*, *Troubleshooting*) — the single source of truth for the fork and variant-library versions. |
-| Tracing and the starvation watchdog | doc/writing.md, *When it does not propagate* |
+| The pins and how an application consumes the library | .claude/skills/developing-bambik-apps/bootstrap.md (*Pins*, *Troubleshooting*) — the single source of truth for the fork and variant-library versions. |
+| Tracing and the starvation watchdog | .claude/skills/developing-bambik-apps/writing.md, *When it does not propagate* |
 | Each tool's usage | the header comment of its script (see *Verification*) |
 | The demo registry and naming conventions (one app per directory, twins, module names) | the header of scripts/demos.mjs |
 | Demo page chrome | the header of demo/page.js |
@@ -26,7 +26,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 | 7GUIs | doc/7guis-comparison.md |
 | Diner and the benchmark | doc/benchmark-plan.md; `Diner.Service`'s header |
 | Upstreaming the coined strength classes (`Resolving`/`Coresolving`/`Retaining`/`Coretaining`) to `purescript/purescript-profunctor` | doc/profunctor-upstream-plan.md — the single-PR plan: governance, the case to make, code changes required, PR mechanics. |
-| Terms | application: doc/writing.md, *Terms*; library: below, *Terms* |
+| Terms | application: .claude/skills/developing-bambik-apps/writing.md, *Terms*; library: below, *Terms* |
 | History | the git log, and up to 2026-11-19 `git show 14be75ce:CHANGELOG.md`. Notes on removed features go only in commit messages. |
 
 ## Source map
@@ -45,7 +45,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 **For a new contributor reading the library front-to-back:**
 
 1. `README.md` — entry and pitch.
-2. `doc/variant-sugar.md`, then `doc/writing.md`'s *Terms* and *Terms* below — the notation and the terms the files that follow use without defining them.
+2. `doc/variant-sugar.md`, then `.claude/skills/developing-bambik-apps/writing.md`'s *Terms* and *Terms* below — the notation and the terms the files that follow use without defining them.
 3. `extras/row-profunctor/Data/Profunctor/Row.purs` header — the algebra in brief.
 4. `src/PUI.purs` header — the carrier.
 5. `src/PUI/Web.purs` header — the DOM carrier.
@@ -61,7 +61,7 @@ Script headers (listed under *Verification*) and `demo/page.js` are tool manuals
 
 ## Terms
 
-Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, knot, pane, ocular, decorator, design system, vocabulary) are in `doc/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
+Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, knot, pane, ocular, decorator, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
 
 - **registration** — the one moment an instance is wired up: it is handed its output continuation, returns its input leg and allocates its state.
 - **feed** / **emission** — a value arriving at a component's input / leaving at its output.
@@ -226,7 +226,7 @@ Any proposed change passes these in order:
 4. **Honesty audit** — no dishonest instance, no unjustified default, no wire metadata, no renaming of ecosystem concepts.
 5. **Reachability** — a demo or law test reaches it; exactly one nominal type (`Expr`) survives in demos.
 6. **Green stack** — L15's four commands pass; no demo edited except where the demo is the subject.
-7. **Sync** — library rules here; application rules only in `doc/writing.md`. Deployed restatements are exactly two: the demo pages' code-style note and `demo/workflow.html`.
+7. **Sync** — library rules here; application rules only in `.claude/skills/developing-bambik-apps/writing.md`. Deployed restatements are exactly two: the demo pages' code-style note and `demo/workflow.html`.
 
 ## Working in this repo
 
@@ -256,17 +256,13 @@ Before anything merges, all four L15 commands must pass in full: `spago build`, 
 
 ## Cutting a release
 
-1. Before tagging, update the tag in the dependency table of `doc/bootstrap.md`, so the tagged tree names its own tag. The same file names the variant fork's tag twice (the table and the `packages.dhall` template); both must equal the one in this repo's `packages.dhall`. Nothing else in the scaffold carries a version.
+1. Before tagging, update the tag in the dependency table of `.claude/skills/developing-bambik-apps/bootstrap.md`, so the tagged tree names its own tag. The same file names the variant fork's tag twice (the table and the `packages.dhall` template); both must equal the one in this repo's `packages.dhall`. Nothing else in the scaffold carries a version.
 2. Run the full L15 check, tag the verified commit (`git tag -a vX.Y.Z`), and push the tag and the branch.
-3. Build the skill archive from the tagged tree, so it matches the tag exactly, and create the release with it attached. The skill folder contains only `SKILL.md`; its three procedure documents (`bootstrap.md`, `writing.md`, `building.md`) live in `doc/`, and `SKILL.md` links to them at `raw.githubusercontent.com/.../main/...` for in-repo browsing; the archive step rewrites `main` to `vX.Y.Z` so the shipped skill names its own tag. `gh` is logged in through `gh auth login`, its token in the system keyring; `GITHUB_TOKEN` must not be set, since `gh` prefers it to the keyring. By decision, the body contains only the skill-usage prompt with this tag's asset URL, in `body.md`:
+3. Build the skill archive from the tagged tree, so it matches the tag exactly, and create the release with it attached. The skill folder holds `SKILL.md` and the three procedure documents it links to (`bootstrap.md`, `writing.md`, `building.md`), so the archive is the folder as tagged. `gh` is logged in through `gh auth login`, its token in the system keyring; `GITHUB_TOKEN` must not be set, since `gh` prefers it to the keyring. By decision, the body contains only the skill-usage prompt with this tag's asset URL, in `body.md`:
 
 ```sh
 mkdir -p /tmp/skillpack && cd /tmp/skillpack
 git -C <repo> archive vX.Y.Z .claude/skills/developing-bambik-apps | tar x --strip-components=2
-# Rewrite the raw-URL refs in SKILL.md so the shipped skill points at the
-# tagged doc/{bootstrap,writing,building}.md.
-sed -i "s#/restaumatic/bambik/main/doc/#/restaumatic/bambik/vX.Y.Z/doc/#g" \
-  developing-bambik-apps/SKILL.md
 tar czf developing-bambik-apps-vX.Y.Z.tar.gz developing-bambik-apps
 gh release create vX.Y.Z developing-bambik-apps-vX.Y.Z.tar.gz --repo restaumatic/bambik \
   --verify-tag --title "bambik vX.Y.Z" --notes-file body.md
