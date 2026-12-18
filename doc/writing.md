@@ -52,10 +52,13 @@ whichever twin matches your design system.
   | `][` | **transaction**, asked → done: what was asked is answered with what was done, at once or after a wait | **handler** | `indeterminateLinearProgress # action @"Count" increment`, `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, `confirmed @"Delete message" $ …` |
   | `]{` | **conclusion**, done → known: what was done becomes what is known, its case told by a status or not | a **status**, or `capture` | `snackbar @"Card charged"`, `capture @"Counted"` |
 
-  The business is in the transactions alone: a handler answers with
-  what is known next under the case that says what was done, and a
-  conclusion passes it on untouched. An emitter and a conclusion take
-  no function but copy.
+  What becomes known is decided in the transactions alone: a handler
+  answers with what is known next under the case that says what was
+  done, and a conclusion passes it on untouched. Every arrow carries
+  business of its own: narration decides what is told (copy functions,
+  derivations, classifiers), interaction which events exist and their
+  names, a conclusion how a case is told. An emitter and a conclusion
+  take no function but copy.
 - **stage** — the component on one line of the pipeline: its output is
   the next line's input. Every stage passes the row it is fed. "A line
   is fed" means its stage is.
@@ -156,7 +159,7 @@ operand is written as its line alone.
   # action @l f`, `f` a function from what was asked to an `Aff` of what
   was done. One that need not wait answers with `pure`, within the step
   that asked; two handlers may answer with the same case. That block is
-  all of the app's business. Off an event path they are a selector's
+  where the app decides what becomes known. Off an event path they are a selector's
   options (`select @"Flight type" $ OneOf.do` over `option @"one-way
   flight"`, `option @"return flight"`), or the modals one `#
   acknowledged` closes.
@@ -350,7 +353,7 @@ Semigroupoid.do
       button @"Create"
       listOf' @"Person picked" …
       button @"Place order"
-    OneOf.do                                  -- ][ the handlers, one per case asked: the business
+    OneOf.do                                  -- ][ the handlers, one per case asked: what becomes known
       indeterminateLinearProgress # action @"Create" createPerson       -- answers with `pure`, from what its button was told
       indeterminateLinearProgress # action @"Person picked" pick        -- an event carrying more than the model
       indeterminateLinearProgress # action @"Place order" placeOrder    -- answers when its effect is back

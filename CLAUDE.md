@@ -131,7 +131,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - The knot MUST be primed by a term the caller supplies (`# looped # with seed`, or `feeds @l` above it). An unprimed knot is a compile error at `body` naming the fields.
 - Cues (`PUI Web [] {}`) are never fed; the host MUST NOT feed a mounted component. `body app = mounted (begun >>> app)`. A seed is no point.
 - At most **one knot** per app. The event path MUST be written as one line, `( emitters; dialogs; handlers; conclusions ) # stepped`. No `looped` inside another; `feeds @l` stands above the knot, never inside.
-- **Business is in `][` alone:** `}[` and `]{` leaves MUST NOT take a function that decides what becomes known. **Every handler is an action.** An edit with consequences is `edits @l`, never a function mapped over an editor's line. An emitter MUST NOT be primed.
+- **What becomes known is decided in `][` alone:** `}[` and `]{` leaves MUST NOT take a function that decides what becomes known. **Every handler is an action.** An edit with consequences is `edits @l`, never a function mapped over an editor's line. An emitter MUST NOT be primed.
 
 ### L8. Values on the wire are plain business values.
 - No metadata, transiency flags, dirty bits or wrapper types on emissions. Temporal semantics MUST be derived from time (quiescence, registration moment). *Rejected:* the `New` continuity-Boolean wrapper.
