@@ -29,8 +29,8 @@ import Data.Tuple (Tuple)
 -- | the sum output), so the step may *halt*. It is the positional
 -- | product→sum merge `p a b -> p c d -> p (Tuple a c) (Either b d)` with
 -- | its second operand fixed to the wire, from a product's component to
--- | a sum's case: the state loops as it is fed and `b` is done as
--- | `p a b` emits it.
+-- | a sum's case: the state loops as it is fed and `b` finishes the
+-- | loop as `p a b` emits it.
 -- | No `(->)` instance: a function answers each input once, so it cannot
 -- | pass both a loop and a decision, and could only give the trivial
 -- | always-`Done` step.
@@ -48,7 +48,7 @@ import Data.Tuple (Tuple)
 -- | with its co-strength, `coresolve (resolve g >>> seeded (Right c0)) ≈ g`
 -- | (`Data.Profunctor.Coresolving`; test/Main.purs), and an optic over it would have sound existential constructors but no
 -- | completeness (Pastro–Street does not apply). It has no row
--- | form — a stage is typed at one row (`Data.Profunctor.Row`, *What is
+-- | form — a component is typed at one row (`Data.Profunctor.Row`, *What is
 -- | deliberately not here*).
 class Profunctor p <= Resolving p where
   resolve :: forall a b c. p a b -> p (Tuple a c) (Either b c)

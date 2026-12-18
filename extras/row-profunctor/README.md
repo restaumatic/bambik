@@ -7,11 +7,11 @@ for. Two sibling packages, [`extras/profunctor`](../profunctor/README.md)
 and `extras/variant`, claim `Data.Profunctor.*` and `Data.Variant.*`
 names instead because they belong in those existing upstream families.
 
-The algebra here is general, not UI-specific, and a candidate for
-extraction into its own standalone package with bambik as its first
-client. Nothing in this package mentions `PUI`, a carrier, the DOM, or a
-user — verified by `grep`: no module here imports `PUI`, `PUI.Web`,
-`Effect`, or any carrier type.
+The algebra here is general, not specific to its first client, and a
+candidate for extraction into its own standalone package with bambik as
+that client. Nothing in this package mentions `PUI` or a carrier — verified
+by `grep`: no module here imports `PUI`, `PUI.Web`, `Effect`, or any
+carrier type.
 
 The algebra — the four merge classes, their units and residual operands,
 the strengths at one label (`focusField`, `focusCase`), the halves
@@ -53,8 +53,9 @@ knowing before cutting a package:
    outright.)
 
 Meanwhile `src/` holds the carrier and its vocabularies — `PUI`,
-`PUI.Web`, `PUI.Web.*` — so the split already reads: **`src/` is the UI
-library, `extras/` is the general algebra it stands on.**
+`PUI.Web`, `PUI.Web.*` — so the split already reads: **`src/` is
+bambik's carrier and vocabularies, `extras/` is the general algebra they
+stand on.**
 
 ## Building
 

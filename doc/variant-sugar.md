@@ -6,8 +6,8 @@ version `0.15.16-variant.9` — which adds first-class syntactic sugar for
 **Variants**, the exact dual of the record sugar (`{ … }`, `_.label`) that stock
 PureScript already gives products.
 
-Variants are how bambik models event/output channels (sum types), so they
-appear everywhere; the fork
+Variants are how bambik types occurrences and output channels (sum types:
+one case at a time), so they appear everywhere; the fork
 makes writing them as ergonomic as records. Everything below is purely
 **syntactic** — it desugars to the same `Prim.Variant.Variant` type and the same
 runtime representation the [`purescript-variant`](https://github.com/natefaubion/purescript-variant)
@@ -99,8 +99,8 @@ unwrapNested v = case v of
 The constructor and pattern forms need a **literal** label, so they have no
 site in the row-profunctor library itself — it constructs and eliminates
 variants through `inj (Proxy @l)` / `on (Proxy @l)` with a type variable
-`l`. They apply only to concrete code: the demos' view models, the tests,
-and downstream business models. Record sugar (`{ … }`, `{ | r }`, `{}`,
+`l`. They apply only to concrete code: the demos' business modules, the
+tests, and downstream business code. Record sugar (`{ … }`, `{ | r }`, `{}`,
 `_.label`) is stock PureScript — not part of the fork.
 
 The fork is purely *syntactic*: `Data.Variant`'s runtime machinery (`inj`,

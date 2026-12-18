@@ -1,8 +1,8 @@
 // Role + accessible-name locators over the browser's COMPUTED accessibility
 // tree (CDP `Accessibility.queryAXTree`), for twin-invariant smoke tests.
 //
-// The stamp invariant makes a citizen's role and accessible name the model's
-// own words — a button's name is its case label, an editor's its field label,
+// The stamp invariant makes a citizen's role and accessible name the
+// business's own words — a button's name is its case label, an editor's its field label,
 // a group's its field — identical across the vocabulary siblings, because the
 // label is stated once in the shared logic's terms and each design system
 // merely draws it. So a locator written here walks every twin unchanged, and

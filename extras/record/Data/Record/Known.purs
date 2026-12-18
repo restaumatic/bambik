@@ -1,8 +1,8 @@
--- | What is **known** of what was told: a handler is asked with the row
--- | its emitter was told — what is known, and whatever the view added
--- | on the way (the picked element, the time of the click, the point
--- | under the pointer) — and answers with what is known next, so its
--- | last step is to let the added fields go. `known` is that step, typed
+-- | A record's **known** fields, its fields at a narrower row: a handler
+-- | is fed the row its emitter was fed — the state, and whatever was added
+-- | beside it on the way (a picked array element, a timestamp, a
+-- | position) — and answers with the next state, so its last step is to
+-- | let the added fields go. `known` is that step, typed
 -- | by its result: `pressKey asked@{ pressed: { key } } = pure $ ."Key
 -- | pressed" $ press key (known asked)`, `pressKey :: Pressed -> Aff [
 -- | "Key pressed" :: Tally ]` (calculator).

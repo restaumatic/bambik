@@ -46,9 +46,10 @@
 -- | form names the field (`acted @"id"`) and no envelope is written. `Ord
 -- | k` is the carrier's Map-indexing requirement — identity semantics
 -- | remain equality — supplied structurally by the label forms
--- | (`Data.Profunctor.Keyed.Structural`), so no instance is asked of the key's type. Keys
--- | must be unique; a key may be shown where it is itself business copy,
--- | but identity is never read back from what an element shows.
+-- | (`Data.Profunctor.Keyed.Structural`), so no instance is demanded of the
+-- | key's type. Keys must be unique; a key may be a value the element
+-- | itself uses, but identity is never read back from what an element
+-- | produces.
 -- |
 -- | In the class primitives the key rides **beside** the element, in a
 -- | `Tuple`, out of the element's reach. The label forms are `dimap`s over
@@ -67,7 +68,7 @@
 -- | whose array has nowhere to be written back, which is a lens (getter
 -- | `proj`, setter `const`) and so passes the fed value on where `dispatchedOf`
 -- | releases the entity and `accumulatedOf` the array; and the **stored**
--- | form, `…At @l @t` over an array the model stores at field `t` for a
+-- | form, `…At @l @t` over an array the fed row holds at field `t` for a
 -- | `×` input (`actedAt`, `gatheredAt`), `…On @l @c` over the case `c` an
 -- | entity arrives in for a `+` input (`dispatchedOn`, `accumulatedOn`).
 -- | `Acting` alone has a fourth, since only an array output can be written

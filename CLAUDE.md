@@ -88,7 +88,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 ### L1. One core type.
 - Core: `PUI m i o = PUI (m (Registration i o))`, `Registration i o = (o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))` — see `src/PUI.purs` header.
 - A feed or emission is one synchronous step; its answer completes when the runs it started are over. A component MUST NOT learn a run is over from anything but that answer.
-- A stage passing a feed or emission on MUST pass the answer back. The registration is the only form: continuation and leg carry the answer.
+- A component passing a feed or emission on MUST pass the answer back. The registration is the only form: continuation and leg carry the answer.
 - Every feature MUST be an instance of a class on `PUI m`, a plain combinator over such, or a law relating them. No runtime beside the type (no scheduler, store, context registry, lifecycle machine).
 - Before a bespoke class or combinator is admitted, it MUST be located in standard algebra first; a new concept needs proof of irreducibility. *Rejected:* `Sequencing` (now `Acting`), `synced`/`latch` (now `looped`). *Model proofs:* `looped`, `Resolving`, `Retaining`.
 
@@ -97,10 +97,18 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - A class MUST NOT be given an instance a carrier cannot honestly support. Missing instances are theorems about the carrier (`(->)` has no `Retaining`, no `Resolving`, no point or knot) and MUST be kept missing.
 
 ### L3. The compass is closed: four shapes, and only four.
-- Models come in two shapes, record `{ … }` and variant `[ … ]`, giving four component shapes: `}{`, `}[`, `][`, `]{`. No fifth.
+- Rows come in two shapes, record `{ … }` and variant `[ … ]`, giving four component shapes: `}{`, `}[`, `][`, `]{`. No fifth.
 - Every exported component MUST end in one of the four row forms, each side a record or a variant. The sort of each shape and its words sit in `Data.Profunctor.Row`'s header and this doc's history; update both when the table shifts.
 - **An ocular is typed at rows** (`Ocular p = p a b -> p a b` for every record or variant `a`, `b` — `RowShaped`); ocular admission law: `ocular (merge w v) = merge (ocular w) v`. A wrapper at any type is a `Decoration`, never exported.
-- Shapes are the four arrows of the cycle — narration, interaction, transaction, conclusion — named known/told/asked/done (writing.md, *Terms*). Docs MUST use these words.
+- Shapes are the four arrows of the cycle — narration, interaction, transaction, conclusion — named known/told/asked/done (writing.md, *Terms*). Application docs MUST use these words.
+- **Docs speak their layer's words.** A record holds every field at once; a variant holds one case at a time, and a value of it is an **occurrence**. What the knot holds is **the state**; the module beside a view is its **business module**. Prose MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, carrier) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the cycle words are the application's):
+
+  | Layer | Its words (each layer also uses those below it) |
+  | --- | --- |
+  | Algebra (`extras/`) | record, variant, occurrence, shape, merge, operand, owned/shared, unit, residual operand, wire, strength, feed, emission, answer, release, gate |
+  | Carrier (`PUI`) | component, registration, run, knot, seed, point, state, emitter (`}[`), handler (`][`), and `PUI`'s own words |
+  | Web vocabularies | element, ocular, editor, display, status, leaf names, DOM event |
+  | Application (writing.md, *Terms*) | known/told/asked/done, narration/interaction/transaction/conclusion, stage (the component on a line), business module, copy function |
 - **Diagonals are monotone in definiteness:** a line passes the row or makes it more definite; it MUST NOT lower definiteness. A merge is the other operation. Every diagonal word is in one of three cells per shape — pass, refine, replace — and a new one MUST name its cell.
 - Every component is one shape; rows MUST speak the **business label** (the leaf's own type argument). No canonical label (`value`/`clicked`/`event`) in application code. A leaf reading structured data takes a read function; it MUST NOT force the app to name rows by the leaf's private names. No rename adopter (*rejected:* `asField`/`asCase`).
 - **Conditions are cases.** No published word may need the app to store a `Maybe`, or a `Boolean` no Boolean editor edits. `Boolean` enters a row only through `checkbox`, `toggleSwitch`, `iconToggle`. *Rejected:* `optioned`.
@@ -121,7 +129,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - Owned sides stay empty; a record gate MUST treat zero-field contributions as no contribution, making the `}{` unit inert.
 - Pointing is `announce`, never a unit's. Every starvation bug in the library's history was variant behaviour where record behaviour was required; units and point make that a diagnosable error.
 
-### L6. Knowledge gates.
+### L6. Record gates.
 - A gate MUST withhold until every field has a producer that has spoken, and retain last-known values thereafter. **Zero-field operands are pre-satisfied and inert**, so a wire, a silent display and an announcing one are one operand.
 - A step MUST release when every participant answered in it, or when it restated the participants, and otherwise release nothing and keep what it learnt. One gating rule, written where it runs — no second statement.
 - A gate MUST NOT be papered over with invented data. *Rejected:* type-derived seeds (`Initial`/`Default`), auto-announcing leaves, `Maybe initial` slots in wiring. Any proposal whose effect is "gates open at registration" is wrong by construction.
@@ -130,7 +138,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - Every vocabulary's `body` demands `PUI Web {} []`, feeds `{}` once after registration, and listens with `case_`. The one exit is `closed`; an app left open fails at `body`.
 - The knot MUST be primed by a term the caller supplies (`# looped # with seed`, or `feeds @l` above it). An unprimed knot is a compile error at `body` naming the fields.
 - Cues (`PUI Web [] {}`) are never fed; the host MUST NOT feed a mounted component. `body app = mounted (begun >>> app)`. A seed is no point.
-- At most **one knot** per app. The event path MUST be written as one line, `( emitters; dialogs; handlers; conclusions ) # stepped`. No `looped` inside another; `feeds @l` stands above the knot, never inside.
+- At most **one knot** per app. The occurrence path MUST be written as one line, `( emitters; dialogs; handlers; conclusions ) # stepped`. No `looped` inside another; `feeds @l` stands above the knot, never inside.
 - **What becomes known is decided in `][` alone:** `}[` and `]{` leaves MUST NOT take a function that decides what becomes known. **Every handler is an action.** An edit with consequences is `edits @l`, never a function mapped over an editor's line. An emitter MUST NOT be primed.
 
 ### L8. Values on the wire are plain business values.
@@ -161,9 +169,9 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 ### L14. The library stays small by rule, not by accident.
 - **Demo-reachability:** every export is reached by a demo or a law test; what nothing reaches gets pruned.
 - **Three grounds delete a word:** subsumption (*e.g.* `synced`/`latch` → `looped`, `Sequencing` → `Acting`, `labeled`, `constantly`, `humanizeLabel`, the per-shape knots); narrowing/widening coercions (inlined, never vocabulary); unreachable by design (a word whose only use another rule forbids).
-- **State the app needs is a model field; events are handled in the app's loop.** A word MUST NOT keep application state the model does not hold, nor fold events beside the loop's handlers.
-- **The environment is never a source.** Facts of the host are read beside the model (`reading @l`, `stamping @l`, `stampingEdits @l`); `PUI.Web` names each fact once per form. *Rejected:* `clock @l`.
-- **Scope:** bambik owns model↔UI wiring and its algebra. No router, animation system, theme engine, CSS-in-PS layer, state-management add-on, HTTP client.
+- **What the app needs to hold is a state field; occurrences are handled in the app's loop.** A word MUST NOT keep application state the state row does not hold, nor fold occurrences beside the loop's handlers.
+- **The environment is never a source.** Facts of the host are read beside the state (`reading @l`, `stamping @l`, `stampingEdits @l`); `PUI.Web` names each fact once per form. *Rejected:* `clock @l`.
+- **Scope:** bambik owns state↔UI wiring and its algebra. No router, animation system, theme engine, CSS-in-PS layer, state-management add-on, HTTP client.
 
 ### L15. Demos are the contract.
 - `demo/7guis/`, `demo/nguis/` are the compatibility fixtures. Any library change MUST leave every demo compiling, bundling and behaving correctly, verified by:
@@ -184,13 +192,13 @@ Three floors, each greppable:
 **Mechanism-argument doctrine:** a projection is an argument of the mechanism that consumes it, never a loose `lcmap`/`rmap`. A shape none fits is a missing-vocabulary signal, never a reason to import one floor down.
 
 ### L17. Copy is a function, not a field.
-- A display whose content is copy MUST take a read function (`text :: ({|r} -> String) -> PUI Web {|r} {|r}`) and carry no label. The function MUST be a named function of the view model module. A field shown as stored uses `textAt @l`. No formatter brackets, no view-side lambdas, no read adopter.
+- A display whose content is copy MUST take a read function (`text :: ({|r} -> String) -> PUI Web {|r} {|r}`) and carry no label. The function MUST be a named function of the business module. A field shown as stored uses `textAt @l`. No formatter brackets, no view-side lambdas, no read adopter.
 - Numeric displays (`linearProgress`, `progressBar`, `gauge`, `ratingDisplay`) take a read function too — derivation is formatting — and only that. Quantity editors keep label-as-field.
-- A model field MUST exist because state needs it, not because a display wanted a `String`. A `present<App>` normalization feeding a display is a violation. A shared read is `derived (derivation @l f)`, not a field. **Checkable form:** `npm run check-view-model` rejects any lambda in a `text` read.
+- A state field MUST exist because the app must hold it, not because a display wanted a `String`. A `present<App>` normalization feeding a display is a violation. A shared read is `derived (derivation @l f)`, not a field. **Checkable form:** `npm run check-view-model` rejects any lambda in a `text` read.
 - A status tells its case (`snackbar @"Card charged"`). Its primed sibling tells a line of what is known (`snackbar' @l line`) — copy is the one function a `]{` leaf may take.
 
-### L18. A view determines its view model's interface up to the tails.
-- **A business function is typed at the stage's row — no `Union`.** Read functions, handlers, classifiers, normalizers, actions' `Aff` all take the row the stage is fed. An open-row footprint narrowed by hand from a hint was tried and withdrawn.
+### L18. A view determines its business module's interface up to the tails.
+- **A business function is typed at its line's row — no `Union`.** Read functions, handlers, classifiers, normalizers, actions' `Aff` all take the row the line is fed. An open-row footprint narrowed by hand from a hint was tried and withdrawn.
 - **No `Eq`/`Ord` a business type must close.** Options and keys compared structurally via `Data.Profunctor.Keyed.Structural` through `Foreign`. An exported signature MUST NOT carry a constraint only a concrete row can discharge. *Rejected:* `listOf` once passed `Union r () r` to every caller.
 - **Splits at labels the view names.** `looped` re-feeds the whole row; a sub-record is focused by the field that holds it.
 - **A field is named, never picked.** A line reading one stored field MUST name it by label in the reading word's own slot; `npm run check-view-model` rejects `_.l`. Every function-taking reader has a label sibling (`textAt @l`, `providedAt @c @l`, …).
@@ -199,15 +207,15 @@ Three floors, each greppable:
 
 ### L19. What is drawn leads; what is wired trails.
 - Every view line is `uiElement # plumbing` (writing.md, *Formatting*). The API is shaped by the line.
-- A word that **draws nothing** (pane, collection, `stepped`, `looped`, `with`, `edits`, `action`, `joined`, `introduced`, `supplied`, `continued`, `acknowledged`) takes its stage as the last argument and is written trailing. It MUST NOT be published in a form that can only lead.
+- A word that **draws nothing** (pane, collection, `stepped`, `looped`, `with`, `edits`, `action`, `joined`, `introduced`, `supplied`, `continued`, `acknowledged`) takes the component it wraps as the last argument and is written trailing. It MUST NOT be published in a form that can only lead.
 - A word that **draws** (ocular, framing component, `body`) leads with `$`. A decorator rides its element and never leads. Exception: `static (…)`.
 - When a behaviour cannot be written trailing, the fix is in the leaves. *Rejected:* `prefixed`/`suffixed`.
 
 ### L20. Design systems are interchangeable.
-- One view model runs under every vocabulary (`HTML`, `MDC2`, `MDC3`, `Shoelace`, `Fluent`, `Bootstrap`); a twin is view-only diff. Shared concepts get the **same name and the same signature** across vocabularies.
+- One business module runs under every vocabulary (`HTML`, `MDC2`, `MDC3`, `Shoelace`, `Fluent`, `Bootstrap`); a twin is view-only diff. Shared concepts get the **same name and the same signature** across vocabularies.
 - Catalogue differences appear under the catalogue's own names, never papered over; gaps stay gaps. A twin MUST NOT build a missing leaf from a bare element.
 - Every vocabulary keeps leaf protocols identical and enters through its own `body` (or `mounted`) doing that catalogue's page setup.
-- **Checkable form:** twins share their view model module verbatim; the leaf-law bench checks each vocabulary's leaves on the real DOM.
+- **Checkable form:** twins share their business module verbatim; the leaf-law bench checks each vocabulary's leaves on the real DOM.
 
 ### Admission gates
 

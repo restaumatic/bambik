@@ -7,8 +7,8 @@
 // One directory per app: an entry holding several design systems is one page
 // that loads the chosen one's bundle (demo/page.js, `?mdc3`). An app's entry
 // is the list of its design systems in page order (the first is the page's
-// default), and everything else is derived from the app's name: the view
-// model module is the app (`Counter`, in `Counter.purs`), each view is the
+// default), and everything else is derived from the app's name: the
+// business module is the app (`Counter`, in `Counter.purs`), each view is the
 // app under its design system (`Counter.MDC2`, in `MDC2.purs` — the file is
 // named by the design system alone, the module by both, since every demo
 // compiles under one `spago build`), and the entry function is the app's
@@ -114,7 +114,7 @@ const camel = family => pascal(family).replace(/^./, c => c.toLowerCase())
 
 // Every demo as { set, name, family, variant, mod, fn, file, viewModel,
 // viewModelFile, dir, bundle, page }: `mod` and `fn` enter it, `file` is its
-// view's source, `viewModel` the view's view model module (null for a law
+// view's source, `viewModel` the view's business module (null for a law
 // bench; hello-world, all view, has the name and no file) and
 // `viewModelFile` that module's source.
 export const all = Object.entries(sets).flatMap(([set, demos]) =>

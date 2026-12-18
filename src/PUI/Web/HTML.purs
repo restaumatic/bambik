@@ -3,10 +3,10 @@
 -- |
 -- | **Elements** (`div`, `p`, `ul`, `li`, `a`, `table`, `h1`–`h6`, ...) wrap
 -- | content; `fieldset` with its `legend` is the platform's own grouping
--- | surface, and `group @l` is the labelled model group over it. **Native controls** are the places a plain-HTML screen takes a
+-- | surface, and `group @l` is the labelled group over it. **Native controls** are the places a plain-HTML screen takes a
 -- | value: `input` and `textArea` edit a string, `select`/`rangeInput` a
 -- | choice and a bounded quantity, `progress` shows a fraction, `output`
--- | narrates an event, `button` reports a click. `hr` is fixed decoration,
+-- | tells an occurrence, `button` reports a click. `hr` is fixed decoration,
 -- | and `body` mounts the finished screen.
 -- |
 -- | Everything that names no element — the decorators, the text leaves,
@@ -101,7 +101,7 @@ import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnosti
 -- | floor has no caption chrome of its own, so a caption is a sibling
 -- | `label $ staticText`. Typing is never interrupted: while the field has
 -- | focus, values arriving from elsewhere are not written into it, and it
--- | picks the model up again the moment it loses focus.
+-- | picks the state up again the moment it loses focus.
 input :: forall @l r b. IsSymbol l => Cons l String b r => String -> PUI Web { | r } { | r }
 input type_ = fieldLeaf @l $ "type" := type_ $ PUI do
   element "input" (pure unit)
@@ -252,13 +252,13 @@ progress f = PUI do
   node <- gets _.sibling
   pure $ recordToRecordLeaf { show: \r -> setAttribute node "value" (show (f r)), held: pure false, reports: \_ -> pure unit, read: pure }
 
--- | What just happened, told in place — the native `<output>`, HTML's
+-- | What just happened, stated in place — the native `<output>`, HTML's
 -- | element for the result of a user action: the floor's status, showing
--- | the latest event's case label and keeping it on the page (plain HTML
--- | has nothing that dismisses itself). A `]{` leaf: it concludes its
+-- | the latest occurrence's case label and keeping it on the page (plain
+-- | HTML has nothing that dismisses itself). A `]{` leaf: it answers its
 -- | case, releasing the payload untouched (`output @"Card charged"`, the
--- | case carrying what is known next); a status tells its case
--- | (guardrails L17). `output'` tells a line of what is now known.
+-- | case carrying the row released next); a status tells its case
+-- | (guardrails L17). `output'` tells a line of that row.
 output
   :: forall @l a v
    . IsSymbol l
@@ -303,9 +303,9 @@ confirmed'
 confirmed' { cancel } = confirmedOver' @l cancel modalFace
 
 -- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
--- | telling it as its title and showing its payload until the user
+-- | showing it as its title and showing its payload until the user
 -- | closes it with its "OK", which releases the case again; followed on
--- | an event path by `# acknowledged`. Over the native `<dialog>`.
+-- | an occurrence path by `# acknowledged`. Over the native `<dialog>`.
 modal
   :: forall @l r v b o
    . IsSymbol l
@@ -345,8 +345,8 @@ modalFace { title, decide, cancel } content = PUI do
     }
 
 -- | A bare `<button>`, captioned by its label verbatim. It reports, as case
--- | `l`, that the user asked for something, carrying the row it was being
--- | shown at the time: `button @"Count"`. An event source, `}[`,
+-- | `l`, that the user requested something, carrying the row it was being
+-- | shown at the time: `button @"Count"`. An occurrence source, `}[`,
 -- | disabled until it has been shown something (a click before any value
 -- | arrived has nothing to report), and unavailable while a run its click
 -- | fed is out.
@@ -404,7 +404,8 @@ label = el "label"
 -- | A set of related controls named by its `legend` — the platform's own
 -- | grouping surface: the group role and the accessible name come from
 -- | the element itself, so nothing is stamped. A fieldset whose content is
--- | one model sub-record is not chrome but the labelled group, `group @l`.
+-- | one sub-record of the state is not chrome but the labelled group,
+-- | `group @l`.
 fieldset :: NarrationOcular (PUI Web)
 fieldset = el "fieldset"
 
@@ -412,9 +413,9 @@ fieldset = el "fieldset"
 legend :: Ocular (PUI Web)
 legend = el "legend"
 
--- | A **labelled model group** — the contract is `PUI.Web.MDC2.group`'s:
+-- | A **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
 -- | `group @l w` renders `w` in a `fieldset` whose `legend` is the label
--- | verbatim and nests `w`'s model under field `l`; the platform names a
+-- | verbatim and nests `w`'s row under field `l`; the platform names a
 -- | fieldset by its legend, so nothing is stamped. Derived, not primitive:
 -- |
 -- | ```
@@ -553,7 +554,7 @@ h6 = el "h6"
 -- | mounts here, so no vocabulary acts on the page at import time
 -- | (guardrails L11). The app must be closed at both ends, `PUI Web {}
 -- | []`, as a program is an `Effect Unit`: a knot left unprimed is a
--- | compile error here naming the missing fields, and an event left
+-- | compile error here naming the missing fields, and an occurrence left
 -- | unheard is one at `closed` (L7). Nothing is discarded at mount: the
 -- | listener is `case_`. Mounting
 -- | registers the wiring and then feeds `{}` **once**, the terminal

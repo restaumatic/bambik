@@ -29,7 +29,7 @@
 -- |     `outlinedButton` and `textButton` at the lower emphasis levels;
 -- |     `fab`; `iconButton`; `menu`/`menuItem`; `tile` (and `doubleClickTile`), one clickable cell
 -- |     of a grid
--- |   * **be told something** — `snackbar` (passing),
+-- |   * **learn something** — `snackbar` (passing),
 -- |     `dialog`/`confirmed`/`modal` (must be answered), `linearProgress`,
 -- |     `indeterminateLinearProgress`, `indeterminateCircularProgress`,
 -- |     `tooltip`
@@ -398,9 +398,9 @@ outlinedTextField' { hint } = fieldLeaf @l $ (textFieldLeaf "md-outlined-text-fi
 -- | @"number" @"invalid"` edits a field `[ number :: Number, invalid ::
 -- | String ]` — the case names the view's, as `checkbox`'s are — holding
 -- | the number when the text parses and the text itself when it does not,
--- | so an invalid entry is model state a pane shows (`# inCaseAt
+-- | so an invalid entry is state a pane shows (`# inCaseAt
 -- | @"invalid" @"Amount"`) and a `provided` withholds the submit on, never
--- | a fact the DOM alone knows. `PUI.numeral` states the parse and what a
+-- | a fact only the DOM holds. `PUI.numeral` states the parse and what a
 -- | parsed number keeps of its text.
 filledNumberField :: forall @l @n @i r b v nr ir. IsSymbol l => IsSymbol n => IsSymbol i => Cons l [ | v ] b r => Cons n Number nr v => Cons i String ir v => PUI Web { | r } { | r }
 filledNumberField = fieldLeaf @l $ numeral @n @i (textFieldLeaf "md-filled-text-field" Nothing (reflectSymbol (Proxy @l)) "")
@@ -428,7 +428,7 @@ debouncedTextField settleTime = let config = { floatingLabel: reflectSymbol (Pro
 
 -- the raw MD3 text field — scalar, so private; the custom element carries
 -- its own label/ripple chrome, so the leaf is property/event wiring only.
--- Focus-guarded like `Web.input`: model updates never clobber the field
+-- Focus-guarded like `Web.input`: feeds never clobber the field
 -- being typed in (the element delegates focus, so the host is the
 -- activeElement), but still echo so the channel stays live. Debouncing
 -- sits at the DOM boundary (`Web.onInputDebounced`), in front of the wire
@@ -667,7 +667,7 @@ bareSliderLeaf live label measure = PUI do
 -- | The **range slider**: an interval chosen by feel between two thumbs — a
 -- | price band, a time window, the hours a shop is open. Like `slider`'s
 -- | quantity the interval is one business datum, `{ start, end, min, max,
--- | step }`, its bounds from the data; `start ≤ end` is the model's
+-- | step }`, its bounds from the data; `start ≤ end` is the datum's
 -- | invariant, which the thumbs cannot cross. Reports on **release**, once
 -- | per adjustment, like `slider`; `rangeSliderLive` follows the drag.
 -- | (HTML's `rangeInput` is the native single-thumb input, a quantity.)
@@ -753,13 +753,13 @@ option = PUI do
 select :: forall @l w b r. IsSymbol l => Cons l [ | w ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 select options = fieldLeaf @l $ selectGroupOf @l false options
 
--- | `select` whose options the model may rule out: `select' @"Table"
+-- | `select` whose options the row fed may rule out: `select' @"Table"
 -- | { unavailable: busyTables }` draws every option and disables the cases
 -- | `unavailable` returns for the row it is fed, re-read on every feed — a
 -- | disabled option is shown, never pickable. A decoration of `select`,
 -- | so its editor laws are `select`'s, and `select' { unavailable: const
 -- | [] } ≈ select`; a disabled case already stored stays shown, the
--- | model's to change.
+-- | state's to change.
 select' :: forall @l w b r. IsSymbol l => Cons l [ | w ] b r => { unavailable :: { | r } -> Array [ | w ] } -> PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 select' { unavailable } options = PUI do
   reg <- un PUI (select @l options)
@@ -911,7 +911,7 @@ iconToggleLeaf config = PUI do
 -- | state — some section is always open — which is what makes it the
 -- | selector to build a sectioned editor around: the tab bar beside one
 -- | `inCase @l` editor pane per section, each pane editing its own part of
--- | the model.
+-- | the state.
 -- | One tab of a `tabBar`, captioned by its case.
 tab :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
 tab = tabWith @c Nothing
@@ -1093,8 +1093,8 @@ elevationCss = """
 -- | A plain ocular with no config: MD3 defines a card as a *surface* with
 -- | no title (`@material/web`'s card element is a bare `<slot>`), so a
 -- | card's heading is typography in its content (`titleMedium`,
--- | `headlineSmall`). A card whose content is one model sub-record is the
--- | labelled group, `group @l`.
+-- | `headlineSmall`). A card whose content is one sub-record of the state is
+-- | the labelled group, `group @l`.
 card :: Ocular (PUI Web)
 card content = PUI do
   liftEffect $ ensureStyle "md3-card" cardCss
@@ -1114,9 +1114,9 @@ cardCss = """
 cardActions :: InteractionOcular (PUI Web)
 cardActions = div >>> "style" := "display: flex; gap: 8px; align-items: center;"
 
--- | A **labelled model group** — see `PUI.Web.MDC2.group` for the
+-- | A **labelled group** — see `PUI.Web.MDC2.group` for the
 -- | derivation and its law: `group @l w` renders `w` on a `card` headed by
--- | the label verbatim (`titleMedium`) and nests `w`'s model under field
+-- | the label verbatim (`titleMedium`) and nests `w`'s row under field
 -- | `l`, stamping the label as the accessible group name (`role="group"`,
 -- | `aria-labelledby` the heading). It draws the surface, so it leads its
 -- | lines (`group @"Customer" $ …`).
@@ -1136,7 +1136,7 @@ group w = PUI do
 -- | the decision that must be made before anything else continues.
 -- |
 -- | It opens the moment it is given something to show and closes when its
--- | content reports a decision. That *is* the interaction: show the dialog
+-- | content reports a decision. That *is* the exchange: show the dialog
 -- | only for the case that calls for it, put the deciding buttons inside,
 -- | and the decision both dismisses the dialog and travels on. So put only
 -- | deciding controls at the end of its content — something that reports
@@ -1148,7 +1148,7 @@ dialog title content =
     un PUI (div >>> "slot" := "content" $ content)
 
 -- | The witness rung — see `PUI.Web.MDC2.confirmed`: `focusCase @l` over
--- | the modal, the `][` stage of case `l`, its confirm button captioned
+-- | the modal, the `][` component of case `l`, its confirm button captioned
 -- | by the case and re-emitting it with the row its content answered, a
 -- | cancel consuming it, every other case passing.
 confirmed
@@ -1172,9 +1172,9 @@ confirmed'
 confirmed' { cancel } = confirmedOver' @l cancel modalFace
 
 -- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
--- | telling it as its title and showing its payload until the user
+-- | showing it as its title and showing its payload until the user
 -- | closes it with its "OK", which releases the case again; followed on
--- | an event path by `# acknowledged`. Over `md-dialog`.
+-- | an occurrence path by `# acknowledged`. Over `md-dialog`.
 modal
   :: forall @l r v b o
    . IsSymbol l
@@ -1185,7 +1185,7 @@ modal
 modal = modalOver @l modalFace
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
--- over `md-dialog`, an optional headline, the content stage, an optional
+-- over `md-dialog`, an optional headline, the content, an optional
 -- cancel button and the deciding button, named by the headline or else
 -- by the decision; Escape closes the element by itself, releasing nothing
 modalFace
@@ -1220,9 +1220,9 @@ modalFace { title, decide, cancel } content = PUI do
 -- | happened and needs no reply ("Order placed"). It never interrupts — for
 -- | something the user must acknowledge, use a `dialog`.
 -- |
--- | A status that **tells its case** and concludes it — see
+-- | A status that **tells its case** and releases its payload — see
 -- | `PUI.Web.MDC2.snackbar` (`snackbar @"Card charged"`; `snackbar' @l
--- | line` tells a line of what is now known). Hand-rolled over the
+-- | line` tells a line of that payload). Hand-rolled over the
 -- | tokens, since `@material/web` has no snackbar: it dismisses itself
 -- | after 5 s.
 snackbar
@@ -1256,7 +1256,7 @@ snackbarCss = """
 
 -- | A **menu**: a labelled button that opens a short list of `menuItem`
 -- | actions and closes again when one is picked. For actions; for choosing
--- | a value the model keeps, use `select`.
+-- | a value the state keeps, use `select`.
 menu :: String -> InteractionOcular (PUI Web)
 menu anchorCaption content =
   span >>> "style" := "position: relative; display: inline-block;" $ PUI do
@@ -1289,7 +1289,7 @@ listItem = el "md-list-item"
 -- | projection names, each row drawn by the given UI component. Rows matching
 -- | `selected` take Material's selected styling — `listOf` selects
 -- | nothing — and clicking a row reports *that row*: case `l` carrying the
--- | row the list was told with the picked element under field `p`
+-- | row the list was fed, with the picked element under field `p`
 -- | (`listOf @"Person picked" @"key" @"person" …`, `[ "Person picked" ::
 -- | { person :: Entry | Catalogue } ]`), so the list is both how a
 -- | collection is shown and how the user picks from it.
@@ -1298,7 +1298,7 @@ listItem = el "md-list-item"
 -- | than computed, and must be unique: matched keys are updated in place
 -- | and a row's node moves with its key, so the list refreshes under the
 -- | user without flicker. The row each item is drawn from is the
--- | projection's signature, in the view model module.
+-- | projection's signature, in the business module.
 listOf
   :: forall @l @k @p r i ip b2 o key v
    . IsSymbol l
@@ -1341,7 +1341,7 @@ listOf' provided f item = withStructuralOrd @key $ PUI do
 
 -- | A **tile**: one clickable cell of a grid of them — a sheet's cell, a
 -- | keypad's key, a palette's swatch — showing the given display and
--- | reporting, as case `l`, the row it was told (`tile @"Key entered" $
+-- | reporting, as case `l`, the row it was fed (`tile @"Key entered" $
 -- | textAt @"key"`, calculator; `tile @"Cell claimed"`, tic-tac-toe), its
 -- | face styled outside like any leaf (`attrWith "style" keyFace $ tile
 -- | …`). A button whose caption is its content: replay of the row last
@@ -1383,7 +1383,7 @@ tileOn gesture content = PUI do
 tileCss :: String
 tileCss = ".md3-tile { display: block; width: 100%; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; box-sizing: border-box; }"
 
--- | `listOf` over an array the model stores: the rows are field `t` of the
+-- | `listOf` over an array the state stores: the rows are field `t` of the
 -- | fed row, named by its label after the key, the picked element's field
 -- | last (`listOfAt @"Message opened" @"id" @"messages" @"message" item`).
 -- | Rows derived from the row are a projection, `listOf`.
@@ -1539,7 +1539,7 @@ topAppBarCss = """
 -- | static menu — it is the stage, so what it emits is the drawer's
 -- | output: a selectable nav (a `listOf` of sections with its handler, `#
 -- | stepped`) lands its pick on the row, the app's knot feeds the drawer
--- | again, and the content shows that model beside it
+-- | again, and the content shows that state beside it
 -- | (photo-gallery).
 drawer :: forall r o. { title :: String, subtitle :: String } -> PUI Web { | r } o -> PUI Web { | r } { | r } -> PUI Web { | r } o
 drawer config nav content = el "div" >>> "style" := "display: flex;" $ PUI do

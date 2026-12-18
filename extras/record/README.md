@@ -1,9 +1,9 @@
 # extras/record — a record's known fields
 
 **No profunctor lives here.** This package holds one function over plain
-records, for the view model modules of applications: a handler is handed
-the row its emitter was told, which is the model and whatever the view
-added beside it, and answers with the model.
+records, for the business modules of applications: a handler is fed the
+row its emitter was fed — the state, and whatever was added beside it on
+the way — and answers with the state.
 
 ## What it defines
 

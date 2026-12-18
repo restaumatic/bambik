@@ -1,7 +1,7 @@
 -- | The **co-strength** of `Data.Profunctor.Resolving` — the `}[` analogue
 -- | of the ecosystem's `Data.Profunctor.Costrong`, stated **positionally**
--- | (`Tuple`/`Either`). It has no row form (a loop's state is a model field
--- | under `looped`). Like its strength, a
+-- | (`Tuple`/`Either`). It has no row form (what a loop carries is a field
+-- | of the row it re-feeds). Like its strength, a
 -- | complement of the ecosystem's own, mentioning no `PUI`, row or carrier — hence the
 -- | `extras/profunctor` package.
 module Data.Profunctor.Coresolving

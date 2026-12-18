@@ -2,9 +2,9 @@
 
 **A sibling of [`extras/row-profunctor`](../row-profunctor/README.md), not a
 part of it.** That package holds profunctors over *rows* — labelled products and
-sums whose labels the compiler knows. This one holds the same four shapes
-over a **runtime key**: collections, whose members are known only when the
-data arrives. Rows are the finitary, `μ`-free fragment of the container
+sums whose labels are fixed at compile time. This one holds the same four
+shapes over a **runtime key**: collections, whose members are fixed only
+when the data arrives. Rows are the finitary, `μ`-free fragment of the container
 grammar and `Array = μ x. 1 + a × x` is one `μ` later, so the keyed square
 stands beside the row shapes rather than under them.
 
@@ -19,7 +19,7 @@ own `test/`, run from `test/Main.purs` by `spago test`.
 
 ## What it stands on
 
-Nothing here mentions `PUI`, a carrier or the DOM: the primitives are stated
+Nothing here mentions `PUI` or a carrier: the primitives are stated
 over `Tuple` and `Array` alone, and the label forms are `dimap`s over them that
 read and write one field of a record. Its imports are:
 
@@ -34,7 +34,7 @@ read and write one field of a record. Its imports are:
 
 The carrier instances stay behind, as the merge instances do: `PUI` holds
 `class Hosting`, the shared keyed reconciler and the four generic instances,
-`PUI.Web` the DOM placement.
+`PUI.Web` the placement in its host.
 
 ## Building
 

@@ -1,6 +1,6 @@
 -- | Structural equality and order of plain values: two values compare by
 -- | their structure, read through the ecosystem's `Foreign`, with no
--- | `Eq`/`Ord` instance asked of their type. Plain values are records,
+-- | `Eq`/`Ord` instance demanded of their type. Plain values are records,
 -- | variants, arrays, strings, numbers and booleans; anything else (a
 -- | function, a foreign object's prototype) compares by its JavaScript type
 -- | alone, so two functions are equal.
@@ -14,17 +14,17 @@
 -- | ```
 -- |
 -- | The order is total and consistent with the equality but otherwise
--- | arbitrary (it compares rendered keys), which is all a `Map` index
+-- | arbitrary (it compares serialized keys), which is all a `Map` index
 -- | needs. Record fields are read in sorted label order, so two records
 -- | equal as values are equal here whatever order built them.
 -- |
--- | Why it exists (guardrails L18): a keyed collection indexes its keys
--- | and an introducing editor compares its initial values, and neither may
--- | demand an instance, since the key's type is closed only by a business
--- | function a holey build does not have. The keyed square is its main
--- | client, hence its place under `Data.Profunctor.Keyed`; `PUI`'s
--- | `introduced` uses its equality. It mentions no row and no profunctor,
--- | and keeps no JavaScript.
+-- | Why it exists (guardrails L18): a keyed collection indexes its keys,
+-- | and neither it nor any other caller of the equality may demand an instance,
+-- | since the key's type may be closed only by a function a build with
+-- | typed holes does not have. The keyed square is its main client,
+-- | hence its place under `Data.Profunctor.Keyed`; `PUI`'s `introduced`
+-- | uses its equality to compare initial values. It mentions no row and
+-- | no profunctor, and keeps no JavaScript.
 module Data.Profunctor.Keyed.Structural (withStructuralEq, withStructuralOrd) where
 
 import Prelude (class Eq, class Ord, compare, map, otherwise, show, (<>), (==), (||), (<<<))

@@ -39,7 +39,7 @@ export const adoptTypescale = () => {
   }
 };
 
-// property access — @material/web components expose their model as element
+// property access — @material/web components expose their state as element
 // properties (value, checked, selected, selectedIndex, activeTabIndex, ...)
 
 export function setNumberProp(name) {

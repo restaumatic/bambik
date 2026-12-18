@@ -3,33 +3,36 @@
 -- | element fed its own row, every element's emission leaving on the one
 -- | shared channel as it happens. It shares `Acting`'s keyed, retaining
 -- | reconciliation (survivors re-fed in place, entrants built, leavers
--- | removed), so a clickable row or a cell reporting its key keeps its node
--- | across feeds; what differs is the output side, a variant, which no gate
--- | can wait on.
+-- | removed), so an element emitting cases keeps its instance across
+-- | feeds; what differs is the output side, a variant, which no gate can
+-- | wait on.
 -- |
 -- | The key is the square's (`Data.Profunctor.Keyed`, *The key*): field
--- | `l` of the element's row. The class primitive emits each event beside
--- | its element's key; the label form drops it, the output being an event
--- | and not the element's row, so there is no key field to re-set.
+-- | `l` of the element's row. The class primitive emits each occurrence
+-- | beside its element's key; the label form drops it, the output being
+-- | an occurrence and not the element's row, so there is no key field to
+-- | re-set.
 -- |
 -- | ## Laws
 -- |
--- |   * **empty** — fed `[]`, nothing: there is no event to fabricate.
+-- |   * **empty** — fed `[]`, nothing: there is no occurrence to fabricate.
 -- |   * **singleton** — fed `[a]`, behaves as the element fed `a`.
 -- |   * **passage** — each element emission is forwarded at once, untagged
 -- |     and ungated; nothing is retained for the channel.
 -- |   * **arming** — a feed fires nothing where no element does: the
--- |     class adds no answer of its own, and arming is the elements' leaf
--- |     protocol (emitters; `edits` makes an editor one by dropping its
--- |     answers inside the feed). There is no wire law: `gathering
--- |     identity` would echo every survivor on every feed, a repeated
--- |     array included, which law 1 forbids at an event output.
+-- |     class adds no answer of its own, and arming is the elements' own
+-- |     protocol (a carrier's `}[` components arm; `PUI`'s `edits` makes a
+-- |     `}{` component one by dropping its answers inside the feed). There
+-- |     is no wire law: `gathering identity` would echo every survivor on
+-- |     every feed, a repeated array included, which law 1 forbids at a
+-- |     variant output.
 -- |   * **monotonicity** — `p ⊑ p'` implies `gathering p ⊑ gathering p'`.
 -- |
 -- | ## Forms
 -- |
--- | `gathered @l`, `gatheredOf @l proj` (MDC2/MDC3's `listOf` is this over
--- | picked rows) and `gatheredAt @l @t`, each described at its definition.
+-- | `gathered @l`, `gatheredOf @l proj` and `gatheredAt @l @t`, each
+-- | described at its definition; the MDC2/MDC3 vocabularies' `listOf` is
+-- | `gatheredOf` over picked rows.
 -- |
 -- | ## The carrier
 -- |
@@ -65,14 +68,14 @@ class Profunctor p <= Gathering p where
 gathered :: forall @l r p k b v. Gathering p => IsSymbol l => Cons l k b r => p { | r } [ | v ] -> p (Array { | r }) [ | v ]
 gathered w = withStructuralOrd @k (dimap (map (keyed @l)) snd (gathering w))
 
--- | `gathered` over a projection of the fed value — the **emitting list**
--- | (`tile @"Key entered" @"key" cell # gatheredOf @"key" keyPad`).
+-- | `gathered` over a projection of the fed value
+-- | (`w # gatheredOf @"key" keyPad`).
 gatheredOf :: forall @l r p k b a v. Gathering p => IsSymbol l => Cons l k b r => (a -> Array { | r }) -> p { | r } [ | v ] -> p a [ | v ]
 gatheredOf f w = lcmap f (gathered @l w)
 
--- | `gathered` over an array the model stores: keyed by field `l` of each
+-- | `gathered` over an array the fed row holds: keyed by field `l` of each
 -- | element, the array field `t` of the fed row, both named by label
--- | (`# gatheredAt @"key" @"cells"`, cells). An array derived from the row
+-- | (`w # gatheredAt @"key" @"cells"`). An array derived from the row
 -- | is a projection, `gatheredOf`.
 gatheredAt :: forall @l @t p k b1 b2 r1 r v. Gathering p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons t (Array { | r1 }) b2 r => p { | r1 } [ | v ] -> p { | r } [ | v ]
 gatheredAt = gatheredOf @l (Record.get (Proxy @t))

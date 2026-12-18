@@ -6,7 +6,7 @@
 //   npm run part -- diner Hall       # the tests of one part
 //
 // A part is a submodule of the view (`Diner.View.Hall` in View/Hall.purs), a
-// stage from the model to the model; its tests sit in the app's test/
+// stage from the state to the state; its tests sit in the app's test/
 // directory at the part's own path, `test/View/Hall.test.mjs`:
 //
 //   export const tests = [
@@ -18,8 +18,8 @@
 //       } },
 //   ]
 //
-// `seed` names an initial model: a value of the app's `<App>.Fixtures`
-// (diner's Fixtures.purs) or of its view model module — prepared data,
+// `seed` names an initial state: a value of the app's `<App>.Fixtures`
+// (diner's Fixtures.purs) or of its business module — prepared data,
 // compiled. Each (part, seed) is mounted as an app of its own, `body $ part
 // # looped # with seed # closed`, compiled into .part/ (gitignored) against a copy
 // of output/, and every test runs on a fresh page.

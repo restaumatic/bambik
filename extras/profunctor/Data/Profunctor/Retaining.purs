@@ -42,7 +42,7 @@ import Data.Tuple (Tuple)
 -- | so the class alone is property-light: its equational content is the
 -- | seeded retraction with `Coretaining`, `coretain (seeded (Right c0) >>>
 -- | retain g) ≈ g` (test/Main.purs), and an optic over it would have
--- | sound existential constructors but no completeness. It has no row form: a stage is typed at one row
+-- | sound existential constructors but no completeness. It has no row form: a component is typed at one row
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 class Profunctor p <= Retaining p where
   retain :: forall a b c. p a b -> p (Either a c) (Tuple b c)

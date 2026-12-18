@@ -9,11 +9,11 @@
 -- |
 -- |   caseText (inj @l a) = reflectSymbol (Proxy @l)
 -- |
--- | Under the label-indexed vocabulary a case label *is* the copy it draws
--- | (a selector's option leaf, `option @l`, states its copy once, at its case), so a
--- | business `match` whose branches merely restate their labels — verbatim
--- | or re-cased — is this function in disguise: write the label as the exact
--- | copy the line needs and read it back with `caseText`.
+-- | Where a case label *is* the string wanted (the web vocabularies take a
+-- | label as its own copy, guardrail L3), a `match` whose branches merely
+-- | restate their labels — verbatim or re-cased — is this function in
+-- | disguise: write the label as the exact string needed and read it back
+-- | with `caseText`.
 module Data.Variant.Case
   ( caseText
   )

@@ -77,7 +77,7 @@ export function setFormFieldInput(formField) {
   };
 }
 
-// property access — MDC foundations expose their model as component
+// property access — MDC foundations expose their state as component
 // properties (value, selected, selectedIndex, on, open, progress, ...)
 
 export function setStringProp(name) {

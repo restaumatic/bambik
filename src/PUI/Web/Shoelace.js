@@ -22,7 +22,7 @@ import '@shoelace-style/shoelace/dist/components/textarea/textarea.js';
 
 export const adoptIconBasePath = () => setBasePath('https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn/');
 
-// property access — Shoelace components expose their model as element
+// property access — Shoelace components expose their state as element
 // properties (value, checked, open, ...)
 
 export function setNumberProp(name) {

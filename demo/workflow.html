@@ -34,7 +34,7 @@
     compiler says back after each step. The app is a small pizza-order form
     (a text field, a live line, an <em>Order</em> button, a snackbar telling
     the outcome) in the two-module layout every bambik app has: a view
-    module and the view model module beside it. Every compiler response is
+    module and the business module beside it. Every compiler response is
     verbatim output of the pinned compiler (0.15.16-variant.9), captured by
     replaying the session; the screenshots at the end are the session's own
     app running.</p>
@@ -42,7 +42,7 @@
     <p>The method: write the view first, with a typed hole
     (<code>?orderLine</code>) for every function and value that does not
     exist yet; the compiler's last message lists every hole with its type,
-    and that list is the view model module's signatures up to their
+    and that list is the business module's signatures up to their
     <em>tails</em> — the rest of each row, which the view leaves unknown and
     the module fills. Every view line names exactly one anchor (the
     <a href="./#code-style">code style</a> note): a field, a case, a copy
@@ -50,15 +50,15 @@
 
     <h2>1 · The view, whole, before any logic exists</h2>
 
-    <p>You know what the screen is before you know what the model is: a field
+    <p>You know what the screen is before you know what the state is: a field
     for the pizza, a line showing what's in the oven, a button that places the
     order, a toast that tells the outcome. Write exactly that. The button, its
-    action and the snackbar are the event path, one line closed by
+    action and the snackbar are the occurrence path, one line closed by
     <code># stepped</code>. Three holes: the display's copy function, the
     action, the seed. The labels are not holes — <code>@"Pizza"</code> is the
     field, <code>@"Order"</code> the case the button emits and the action
     owns, <code>@"Pizza ordered"</code> the outcome the snackbar tells,
-    and its words on the screen — and the model row is not written at all: it is
+    and its words on the screen — and the state's row is not written at all: it is
     the seed's signature, still a hole.</p>
 
     <h3>src/MDC3.purs</h3>
@@ -86,10 +86,10 @@ order =
 
     <p>The compiler answers with a message per hole and a last one listing
     them together, every hole typed. The editor put <code>"Pizza"</code> in
-    the row; <code>t0</code> is the rest of it, which only the model knows.
+    the row; <code>t0</code> is the rest of it, which only the business module fills.
     The seed is that row, and the action's outcome is that row too, under the
     case the snackbar names, because the snackbar concludes it: the outcome
-    is the next model, passed on untouched:</p>
+    is the next state, passed on untouched:</p>
 
 <pre class="compiler">Error 1 of 4:
 
@@ -174,12 +174,12 @@ Error 4 of 4:
     because the knot loops one row through every stage. The reported type is
     the signature with its tail filled. Here the order is just the pizza, so
     the tail is empty: write the hint down with <code>| t0</code> gone and the
-    row closed. A model holding more — a size, a note no line shows — would
+    row closed. A state holding more — a size, a note no line shows — would
     fill <code>t0</code> with those fields, and the view would not change.</p>
 
     <h2>2 · One decision in — one hole gone</h2>
 
-    <h3>src/Order.purs — the view model module begins</h3>
+    <h3>src/Order.purs — the business module begins</h3>
 <pre><code class="language-haskell">module Order (orderLine) where
 
 import Prelude ((&lt;&gt;))
@@ -245,7 +245,7 @@ Error 3 of 3:
   ⋯</pre>
 
     <p>The action's outcome type is fixed by what consumes it, not by what
-    feeds it: the snackbar passes the outcome on as the next model, so the
+    feeds it: the snackbar passes the outcome on as the next state, so the
     action returns <code>{ "Pizza" :: String }</code> under the case the
     snackbar tells.</p>
 
@@ -323,12 +323,12 @@ order =
     <p>Every hole resolved: <code>orderLine</code> is a pure function under
     unit test and <code>placeOrder</code> the <code>Aff</code> beside it,
     each typed as the view reported it; every label is at once a caption on
-    the screen and a name in the model.</p>
+    the screen and a name in the state.</p>
 
     <h2>5 · A slip, and where the compiler points</h2>
 
     <p>Now make the most common first slip: write the heading <em>after</em>
-    the button, inside the event's line, so the code order no longer matches
+    the button, inside the occurrence line, so the code order no longer matches
     the screen. Code order is
     data order, so the display is now fed what the button emits.</p>
 
@@ -359,8 +359,9 @@ in value declaration order
   ⋯</pre>
 
     <p>It points at the action line, the line after the misplaced display:
-    the button turned the model into an event, the display passed on what it
-    was fed, and the action is the first line that wants the event back —
+    the button turned the state into an occurrence, the display passed on
+    what it was fed, and the action is the first line that wants the
+    occurrence back —
     <code>Variant</code> against <code>Record</code>. Read the two sides and
     look <em>upstream</em> for the stage that changed the shape; put the
     heading back above the button, where it is on the screen. writing.md

@@ -18,13 +18,13 @@
 -- | - **panes** (re-exported from `PUI`) — `provided`, `inCase`,
 -- |   `providedAt`, `inCaseAt`, and `awaited`, content absent until its
 -- |   first feed;
--- | - **facts of the host beside the model**, never in it — each a line
+-- | - **facts of the host beside the state**, never in it — each a line
 -- |   that reads the fact under field `l` of its row and follows it
 -- |   (`PUI.reading` at one fact): `geolocated`, `online`, `colorScheme`,
 -- |   `reducedMotion`, `pointer`, `viewport`, `language`, `timeZone`,
 -- |   `timestamped` (the wall clock) and `timed` (the time run since the
--- |   page opened, to measure with); and the event that carries one as
--- |   it leaves (`PUI.stamping`): `geolocating`, `timestamping`,
+-- |   page opened, to measure with); and the occurrence that carries one
+-- |   as it leaves (`PUI.stamping`): `geolocating`, `timestamping`,
 -- |   `timing`;
 -- | - **oculars that watch the DOM** — `separating`, a rule shown only
 -- |   between things, and `revealing`, a scroller that shows what it was
@@ -414,7 +414,7 @@ instance Hosting Web (Array Node) where
 -- | Fixed decoration given as a raw markup string — for chrome a design
 -- | system only documents as markup. Like `staticText` it never changes and
 -- | carries no data; unlike it, the string is inserted as markup, so it must
--- | be written in the source and never assembled from model or user text:
+-- | be written in the source and never assembled from state or user text:
 -- | a runtime string — a caption, a title, a URL — is a `staticText` or an
 -- | attribute (`:=`) on an element built with `el`. Internal chrome
 -- | plumbing (guardrails L10): the design-system modules reach it,
@@ -495,7 +495,7 @@ fieldLeaf leaf = focusField @l $ "name" := reflectSymbol (Proxy @l) $ leaf
 chrome :: forall a b. PUI Web a b -> Web Unit
 chrome (PUI w) = void w
 
--- | Listen for an event on a node, the remover discarded: a leaf's node is
+-- | Listen for a DOM event on a node, the remover discarded: a leaf's node is
 -- | detached whole with its listeners, never unwired.
 listenNode :: Node -> String -> Effect Unit -> Effect Unit
 listenNode node event handler = void $ addEventListener event node (const handler)
@@ -624,7 +624,7 @@ captioned caption (PUI slot) = PUI do
 -- | Show a string that changes — a readout, a total, a sentence, a name in
 -- | a list row (`text countLine`, counter); wording that doesn't change is
 -- | `staticText`. **Copy is a function, not a field** (guardrails L17): the
--- | argument is a named read function of the view model module, typed at
+-- | argument is a named read function of the business module, typed at
 -- | the row its line is fed, so `text` takes no label — its content *is*
 -- | the copy, and a caption is surrounding chrome. A field shown as stored
 -- | is `textAt @"title"`. Like every display it changes no data: the row it
@@ -667,14 +667,14 @@ textLeaf f = PUI do
     pure node
   modify_ _ { sibling = newNode}
   node <- gets (_.sibling)
-  -- the display's answer to the feed is the row it was told, so the
+  -- the display's answer to the feed is the row it was fed, so the
   -- stage after it is fed it (`confirmed`'s confirm replays what its
   -- content last answered). Nothing at registration, since an answer
   -- needs a feed. Every display follows this protocol (`recordToRecordLeaf` with nothing reported).
   pure $ recordToRecordLeaf { show: \s -> setTextNodeValue node (f s), held: pure false, reports: \_ -> pure unit, read: pure }
 
 -- | **Static copy**: text that is part of the structure — on screen before,
--- | and regardless of, any model value — a value, never a label, since it
+-- | and regardless of, any state value — a value, never a label, since it
 -- | names no field and no case: `h3 $ staticText "Hours"`. Rendered at
 -- | build, the wire at any row; a static inside a pane is still a static
 -- | (`staticText "Error" # inCaseAt @"faulty" @"condition"`, calculator).
@@ -721,7 +721,7 @@ init nodeInitializer pre post (PUI w) = PUI do
     pure \new -> pre ctx *> leg new
 
 -- | An attribute that marks the "nothing to show yet" state. The function
--- | is told whether the element has been given a value yet, and its answer
+-- | learns whether the element has been given a value yet, and its answer
 -- | sets the attribute or removes it — this is how a control stays disabled
 -- | until its data arrives. Written infix as `:=>`. For an attribute
 -- | computed from the data itself, use `attrWith`.
@@ -743,7 +743,7 @@ attrDyn name valueFunction (PUI w) = PUI do
 infixr 10 attrDyn as :=>
 
 -- | Style by data: the class is on exactly while the test holds for what is
--- | being shown — the strike-through on a done todo (`clWhen isCompleted
+-- | being shown — the strike-through on a completed todo (`clWhen isCompleted
 -- | "todo-done"`, todo-list). Styling only: to make something *appear and
 -- | disappear*, use a pane. Applies to the last element built, not to a
 -- | group of siblings.
@@ -779,10 +779,10 @@ attrAt name = attrWith name (Record.get (Proxy @l))
 -- | Report *where* the user clicked, in the container's own coordinates —
 -- | inside an `<svg>` those are its drawing coordinates, so a click and the
 -- | shapes are in the same units whatever size the drawing is on screen.
--- | The canvas gesture, where the place clicked *is* the interaction:
+-- | The canvas gesture, where the place clicked *is* the occurrence:
 -- | `svg >>> "viewBox" := "0 0 500 300" $ onClickedXY @"Canvas clicked"
--- | @"at" $ …`. An event source: case `l` leaves carrying the row the
--- | container was told with the point under field `p`, as a stamped
+-- | @"at" $ …`. An occurrence source: case `l` leaves carrying the row
+-- | the container was fed, with the point under field `p`, as a stamped
 -- | button carries its time. The primary button only; a right click is
 -- | `onContextMenuXY`'s.
 onClickedXY :: forall @l @p r rp a v. IsSymbol l => IsSymbol p => Cons p { x :: Number, y :: Number } r rp => Cons l { | rp } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
@@ -791,7 +791,7 @@ onClickedXY = pointedAt @l @p "pointerdown"
 -- | `onClickedXY`'s sibling for the pointer **moving** over the container:
 -- | every move leaves as case `l` with the point under the pointer, and so
 -- | does the point where it leaves — the hover gesture, what lies under the
--- | pointer *is* the interaction (circle-drawer's nearest circle). Merged
+-- | pointer *is* the occurrence (circle-drawer's nearest circle). Merged
 -- | beside the other sources of one container, `onHoveredXY @"Canvas
 -- | hovered" @"at" identity` when it has no content of its own.
 onHoveredXY :: forall @l @p r rp a v. IsSymbol l => IsSymbol p => Cons p { x :: Number, y :: Number } r rp => Cons l { | rp } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
@@ -853,7 +853,7 @@ dynamic build = PUI do
     leg <- reg \_ -> pure (pure unit)
     pure \value -> (<>) <$> leg [ value ] <*> prop value
 
--- | Lay out a list that is known up front and never changes — the courses
+-- | Lay out a list that is given up front and never changes — the courses
 -- | on a menu, a row of preset swatches: `ul $ each courses renderCourse`.
 -- | Like every static it is built once, at registration, on screen before
 -- | any feed, and is the wire at its row: the elements are fed nothing, and
@@ -871,13 +871,13 @@ each items build = built do
 built :: forall a r. Web a -> PUI Web { | r } { | r }
 built build = PUI (build $> pure)
 
--- Facts beside the model
+-- Facts beside the state
 
 -- | A line that **reads where the device is** under field `l`:
 -- | `located` with its coordinates once the platform answers, `unknown`
 -- | until then, `denied` when the user refuses or the platform has no
 -- | geolocation — `( headlineSmall $ text whereLine ) # geolocated
--- | @"position"` (here-and-now). The line follows the device; the model
+-- | @"position"` (here-and-now). The line follows the device; the state
 -- | holds no position. `reading`'s laws, all four. One platform watch is
 -- | shared by every reader and runs while any is registered.
 geolocated
@@ -888,12 +888,12 @@ geolocated
   -> PUI Web { | r } { | r }
 geolocated = reading @l position positionChanges
 
--- | An emitter whose event **carries where the device was** when it left,
--- | `geolocated`'s cases, under field `l` of its payload — `button @"File
--- | the report" # geolocating @"position"` (incident-report): a place
--- | the model keeps is a fact of the event, never the device's live
--- | position. The platform is watched from registration, so the event
--- | carries the last answer, `unknown` before the first.
+-- | An emitter whose occurrence **carries where the device was** when it
+-- | left, `geolocated`'s cases, under field `l` of its payload — `button
+-- | @"File the report" # geolocating @"position"` (incident-report): a
+-- | place the state keeps is a fact of the occurrence, never the device's
+-- | live position. The platform is watched from registration, so the
+-- | occurrence carries the last answer, `unknown` before the first.
 geolocating
   :: forall @l c a b v w i
    . IsSymbol l
@@ -1019,9 +1019,9 @@ timeZone = reading @l timeZoneNow unwatched
 -- | @"time" clockPeriod`, `waitLine :: { placed :: Time, time :: { hours ::
 -- | Int, minutes :: Int, seconds :: Int } | r } -> String` — and fed it
 -- | again every `period`, so the time is a fact of the platform the line
--- | reads where it is drawn and no field of the model. `reading`'s laws,
+-- | reads where it is drawn and no field of the state. `reading`'s laws,
 -- | the change being each `period`. The time has no source of its own: a
--- | source would make it a field of the model, and each beat a turn of
+-- | source would make it a field of the state, and each beat a turn of
 -- | the knot. Beats fall on whole periods of the wall clock, one timer for
 -- | every use of a period.
 timestamped
@@ -1041,7 +1041,7 @@ timestamped period = reading @l localTime (everyMs period.ms)
 -- | what passed between them, whatever the wall clock was set to
 -- | meanwhile, and a moment of `{ ms: 0.0 }` in a seed is the moment the
 -- | page opened, so an application that runs from its start seeds one and
--- | asks nothing. `reading`'s laws.
+-- | needs no occurrence to stamp its start. `reading`'s laws.
 timed
   :: forall @l r t
    . IsSymbol l
@@ -1051,8 +1051,8 @@ timed
   -> PUI Web { | r } { | r }
 timed period = reading @l timeRun (everyMs period.ms)
 
--- | An emitter whose event **carries the time it left at**: the wall
--- | clock is read as the event leaves and joins its payload under field
+-- | An emitter whose occurrence **carries the time it left at**: the wall
+-- | clock is read as the occurrence leaves and joins its payload under field
 -- | `l` — `button @"Punch in" # timestamping @"time"`, handled by
 -- | `action @"Punch in" punchIn`, `punchIn :: Clocked -> Aff [ "Punched in" :: Shift ]`, `Clocked` the
 -- | shift with the time beside it. The handler stays a function of its
@@ -1071,7 +1071,7 @@ timestamping
   -> PUI Web i [ | w ]
 timestamping = stamping @l @c localTime unwatched
 
--- | An emitter whose event **carries the time run** when it left:
+-- | An emitter whose occurrence **carries the time run** when it left:
 -- | `timestamping` with `timed`'s clock — `button' @"Lap" { icon: "flag" }
 -- | # timing @"time"`, handled by `action @"Lap" recordLap` (stopwatch).
 timing
@@ -1114,7 +1114,7 @@ pageShown = cue pageShownWatch
 -- | even when it has it. The focus arrives before the click that brought
 -- | it: what the cue starts runs first, and an action it starts lands after
 -- | that click, over what the click did — the cue for what only reads,
--- | `pageShown` for an action that lands on an edited model.
+-- | `pageShown` for an action that lands on an edited state.
 windowFocused :: PUI Web [] {}
 windowFocused = cue windowFocusWatch
 

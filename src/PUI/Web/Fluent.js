@@ -27,7 +27,7 @@ import { webLightTheme } from '@fluentui/tokens';
 
 export const adoptTheme = () => setTheme(webLightTheme);
 
-// property access — Fluent components expose their model as element
+// property access — Fluent components expose their state as element
 // properties (value, valueAsNumber, checked, ...)
 
 export function setNumberProp(name) {

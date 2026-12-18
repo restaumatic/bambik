@@ -614,7 +614,7 @@ export function afterTask(action) {
   };
 }
 
-// Facts of the host, read beside the model (`reading` in PUI): each is
+// Facts of the host, read beside the state (`reading` in PUI): each is
 // what it is now, read on demand, and a watch that reports a change and
 // returns the effect that ends it.
 

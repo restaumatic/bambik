@@ -14,14 +14,14 @@ laws and intuitions are in the module headers under
 
 The mixed shapes' background *crosses* carriers, which is not a Tambara
 action — hence the coinage, and hence `PUI m` instances but no `(->)`:
-`resolve` needs a merge passing both sides' events (a function answers
+`resolve` needs a merge passing both sides' occurrences (a function answers
 once), `retain` needs memory (state).
 
 No optic is built over these classes, and none of them has a row form in
-[`extras/row-profunctor`](../row-profunctor/README.md): a stage is typed at
-one row, and a loop's state is a model field, so the row layer reaches only
-`Lens` and `Prism` at one label, written over its merges (`focusField`,
-`focusCase`). On `PUI` each mixed strength is its shape's merge beside the
+[`extras/row-profunctor`](../row-profunctor/README.md): a component is typed
+at one row, and what a loop carries is a field of its row, so the row layer
+reaches only `Lens` and `Prism` at one label, written over its merges
+(`focusField`, `focusCase`). On `PUI` each mixed strength is its shape's merge beside the
 wire at a one-label row; the classes' laws are tested on the `PUI` carrier
 in the repo's `test/Main.purs`.
 

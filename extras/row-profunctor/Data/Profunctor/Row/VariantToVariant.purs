@@ -3,11 +3,11 @@
 -- |
 -- |   * **`Category`** — `identity`, the wire passing every occurrence,
 -- |     and `>>>`. A superclass of the merge.
--- |   * **The merge**, `VariantToVariant`: two handlers side by side, each
--- |     owning its cases of the input, both answering in one shared output
--- |     row — the copairing `[f, g]` of the coproduct, written as a
+-- |   * **The merge**, `VariantToVariant`: two components side by side,
+-- |     each owning its cases of the input, both answering in one shared
+-- |     output row — the copairing `[f, g]` of the coproduct, written as a
 -- |     `VariantToVariant.do` block (`bind`/`discard`).
--- |   * **The strength** (`Choice`'s `left`): a handler acting on some
+-- |   * **The strength** (`Choice`'s `left`): a component acting on some
 -- |     cases, every other case passed by. Here it is the merge with `identity` as its
 -- |     residual operand, the wire owning every case `f` does not:
 -- |     `variantToVariant f identity ≈ left f` under the codiagonal (both
@@ -19,13 +19,13 @@
 -- | The strength at row granularity needs no word of its own, as at
 -- | `}{`: it is the merge written with the wire, `variantToVariant block
 -- | identity`, the block handed its cases and every other case released
--- | unchanged (a case in both is a compile error), under `PUI.acknowledged`
--- | and `PUI.continued` over a modal or a block of modals. The strength
--- | at one label is `focusCase`, the case prism at a carrier
--- | of the merge rather than of `Choice`, which `PUI` does not
--- | instantiate. It is the dialog's lift, as `focusField` is the editor's,
--- | and at the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
--- | The class, the merge and the words are stated in
+-- | unchanged (a case in both is a compile error); the carrier's
+-- | `acknowledged` and `continued` are this form. The strength at one
+-- | label is `focusCase`, the case prism at a carrier of the merge rather
+-- | than of `Choice`, which `PUI` does not instantiate: a component of
+-- | one case's payload lifted to the whole row, as `focusField` lifts one
+-- | field's, and at the closed singleton `focusCase @l ≈ toCase @l <<<
+-- | atCase @l`. The class, the merge and the words are stated in
 -- | `Data.Profunctor.Row`; this module is the shape's reading and its
 -- | block form, `VariantToVariant.do`, which an application writes
 -- | `OneOf.do`: one operand is fed, the one owning the case, and it
@@ -35,27 +35,26 @@
 -- | ## Laws at `][`
 -- |
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
--- | a component `w :: p [ | i ] [ | o ]` is a **handler** of occurrences;
--- | the merge is `m = variantToVariant w1 w2`, inputs owned
--- | (`OwnedCasesIn`: exactly one handler per case), outputs **one
--- | row** every operand is typed at — the **copairing** `[f, g] : A + B ->
--- | C` of the coproduct, as at `]{`; the shared row is one variable, as
--- | the `}{` merge's inputs are.
+-- | a component `w :: p [ | i ] [ | o ]` answers occurrences with
+-- | occurrences; the merge is `m = variantToVariant w1 w2`, inputs owned
+-- | (`OwnedCasesIn`: exactly one operand per case), outputs **one row**
+-- | every operand is typed at — the **copairing** `[f, g] : A + B -> C`
+-- | of the coproduct, as at `]{`; the shared row is one variable, as the
+-- | `}{` merge's inputs are.
 -- |
 -- |   1–2. **Repetition, Answer** — not owed. A variant input is
 -- |      dispatched to one owner and `≈` counts every occurrence: a
--- |      handler may forward once (`identity`), respond later (`action`)
--- |      or never answer, and nothing coalesces two occurrences — no
--- |      `Eq` is ever needed. Emitting inside a feed
--- |      here is a response to an occurrence, not the echo law 2 forbids
--- |      at `}[`.
+-- |      component may forward once (`identity`), respond later (`PUI`'s
+-- |      `action`) or never answer, and nothing coalesces two occurrences
+-- |      — no `Eq` is ever needed. Emitting inside a feed here is a
+-- |      response to an occurrence, not the echo law 2 forbids at `}[`.
 -- |   3. **Symmetry and associativity** — up to `≈`.
 -- |   4. **Projection** — `π_k` is the operand's own cases: an occurrence
--- |      of case `l` reaches the one handler owning `l` and no other
+-- |      of case `l` reaches the one operand owning `l` and no other
 -- |      (`DisjointLabels` makes a duplicated case a compile error naming
--- |      it), and nothing else reaches a handler. `exact` is the identity:
--- |      a variant carries its one tag, so two handlers may emit the same
--- |      case, forwarded unmarked.
+-- |      it), and nothing else reaches an operand. `exact` is the
+-- |      identity: a variant carries its one tag, so two operands may emit
+-- |      the same case, forwarded unmarked.
 -- |   5. **Preservation** — vacuous: nothing is owed at a variant input.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `variantToVariant w1 w2 ⊑ variantToVariant w1' w2`.
@@ -68,19 +67,19 @@
 -- | test/Main.purs; 3, 4 and 6 run over every script to a bound in
 -- | test/Exhaustive.purs.
 -- |
--- | The shape keeps no pure leaf: a pure handling of an occurrence is
--- | applied where the occurrence is consumed, on the handler, and a
--- | closed-singleton case wrap is `w # atCase @l # toCase @l'`. Its leaves
--- | are the handlers — the `action`s, which answer when their `Aff` does,
--- | at once where it is `pure` — and the dialogs, which wait
--- | for the user — `confirmed @l`, the strength at its case (`focusCase`) over
--- | a modal whose content is a stage over the payload, confirm re-emitting
--- | the case with the content's row and cancel consuming it; and a modal,
--- | or a block of them, under `acknowledged` or `continued`, the merge
--- | beside the wire, the cases ending there or going on as the exit
--- | names. Either way a dialog among events names only its own cases, and
--- | the handler block stays typed at exactly the model-changing ones. A
--- | block of handlers is the merge as it is, written `OneOf.do`.
+-- | The shape keeps no pure word: a pure function of an occurrence is
+-- | applied where the occurrence is consumed, on the component answering
+-- | it, and a closed-singleton case wrap is `w # atCase @l # toCase @l'`.
+-- | Its primitive components are the carrier's: those that answer when
+-- | an `Aff` does, at once where it is `pure` (`PUI`'s `action`), and
+-- | those that wait on the host before answering. Over the latter the
+-- | carrier writes the strength at one case (`focusCase`), re-emitting
+-- | the case with the row its content released or consuming it, and the
+-- | merge beside the wire (`acknowledged`, `continued`), the cases ending
+-- | there or going on as the exit names. Either way such a component
+-- | names only its own cases, and the block beside it stays typed at
+-- | exactly the cases that change the row fed next. A block of `][`
+-- | components is the merge as it is, written `OneOf.do`.
 module Data.Profunctor.Row.VariantToVariant
   ( bind
   , discard

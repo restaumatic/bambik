@@ -1,7 +1,8 @@
-// The view-model rule (writing.md, Types and values): a view-model row is
-// records, variants, primitives and Array — no Maybe, and no Boolean unless a
-// Boolean editor edits it. This scans the demos' view-model modules for `:: Maybe`
-// and `:: Boolean` field types and reports every one not on the allow-list.
+// The view-model rule, as this tool still names it (writing.md, Types and
+// values): a row of the state is records, variants, primitives and Array — no
+// Maybe, and no Boolean unless a Boolean editor edits it. This scans the
+// demos' business modules for `:: Maybe` and `:: Boolean` field types and
+// reports every one not on the allow-list.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { viewModelFiles } from "./demos.mjs";
@@ -60,7 +61,7 @@ if (banned.length) {
   process.exit(1);
 }
 // Copy is a function, not a field: the read `text` takes is a NAMED function
-// living in the logic module, never a lambda composing copy at the view
+// living in the business module, never a lambda composing copy at the view
 // site — that is the whole point of the rule.
 const lambdaRe = /\btext \(?\\/;
 const lambdas = [];
@@ -72,7 +73,7 @@ for (const file of walk("demo")) {
   });
 }
 if (lambdas.length) {
-  console.error("copy-is-a-function violations (lambda in a `text` read — name it in the logic module):");
+  console.error("copy-is-a-function violations (lambda in a `text` read — name it in the business module):");
   for (const l of lambdas) console.error("  " + l);
   process.exit(1);
 }
@@ -81,7 +82,7 @@ if (lambdas.length) {
 // `clicked @l @"key"`, `# providedAt @"halted" @"phase"`, `actedAt`, `gatheredAt`,
 // `listOfAt`, `attrAt`), so an accessor section in view code is a field read
 // that skipped its label — and anything more than one field is a named
-// function in the view model module.
+// function in the business module.
 const accessorRe = /(?<![\w)\]])_\.(?:"[^"]+"|[A-Za-z][\w']*)/;
 const accessors = [];
 for (const file of walk("demo")) {
@@ -152,8 +153,8 @@ if (lost.length) {
   for (const l of lost) console.error("  " + l);
   process.exit(1);
 }
-// The view restates no model row (guardrails L3): a row the view model's
-// signatures state — the model's, a classifier's cases, a projection's
+// The view restates no row (guardrails L3): a row the business module's
+// signatures state — the state's, a classifier's cases, a projection's
 // element row, a payload — is read from them, never declared on a view line.
 // A view's type arguments are labels, and nothing else: an action's outcomes
 // are its function's signature, closed by what tells them. A list of labels
@@ -171,7 +172,7 @@ for (const file of walk("demo")) {
   }
 }
 if (restated.length) {
-  console.error("restated-row violations (a row the view model's signatures state, declared in the view):");
+  console.error("restated-row violations (a row the business module's signatures state, declared in the view):");
   for (const r of restated) console.error("  " + r);
   process.exit(1);
 }

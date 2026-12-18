@@ -1,14 +1,15 @@
--- | The core profunctor UI type and its combinators.
+-- | The carrier: the profunctor `PUI` and its combinators.
 -- |
 -- | **Two compositions.** `PUI` composes sequentially (`Semigroupoid.do`,
 -- | emissions feeding downstream) and in parallel (the row merges, the
 -- | input broadcast to every operand), and the two interact as in a
--- | duoidal category: a pipeline emulates a merge only through a stage
--- | that *duplicates* its input onward — which is what a gated display is
--- | (render *and* forward), and why a display is a pass-through stage
--- | precisely by its gate. The four shapes are the four arrows of an
--- | application's cycle, named in writing.md (*Terms*); `looped`
--- | closes it.
+-- | duoidal category: a pipeline emulates a merge only through a
+-- | component that *duplicates* its input onward — which is what a gated
+-- | `}{` leaf is (it hands its input to the host *and* forwards it), and
+-- | why such a leaf passes its row on precisely by its gate. The four
+-- | shapes compose into a cycle — `}{`, `}[`, `][`, `]{`, back at the
+-- | record it began from — which applications name in doc/writing.md
+-- | (*Terms*); `looped` closes it.
 -- |
 -- | **The carrier contract.** A `PUI` value denotes, per instantiation, one
 -- | process reached in three phases: constructed in `m`, then registered
@@ -27,11 +28,11 @@
 -- | applications are written over this module is
 -- | `doc/writing.md`.
 -- |
--- | **The knowledge gate is written out.** Every product-shaped output
--- | — the `}{` merge over its owned labels, the container action's
+-- | **The gate is written out.** Every product-shaped output
+-- | — the `}{` merge over its owned labels, the keyed collection's
 -- | gather over its element keys — keeps what each participant last said
 -- | and releases once all have spoken, once per feed. Each is written in
--- | place on the core type: the values known, the depth of the feed under
+-- | place on the core type: the values held, the depth of the feed under
 -- | way and whether a release is due, in refs allocated at registration.
 -- | What is kept is finite and no payload is inspected, which is what
 -- | lets the merge laws be checked over every script to a bound rather
@@ -70,7 +71,7 @@ module PUI
   , setDiagnostics
   , diagnosticsOn
   -- carrier plumbing the vocabularies and the law tests build on, not
-  -- application vocabulary: no demo writes one (`introduced` closes over
+  -- application vocabulary: no application writes one (`introduced` closes over
   -- `announce`; the retraction laws prime their loops with `seeded`)
   , announce
   , seeded
@@ -103,7 +104,7 @@ module PUI
   , modalOver
   , unanswering
   , keepingEdits
-  -- the vocabulary: what a view writes, with the words `Adopters` re-exports
+  -- the vocabulary: what an application writes, with the words `Adopters` re-exports
   , action
   , feeds
   , capture
@@ -153,12 +154,13 @@ import Data.Profunctor.Keyed.Dispatching (class Dispatching)
 import Data.Profunctor.Keyed.Gathering (class Gathering)
 import Data.Profunctor.Cochoice (class Cochoice)
 import Data.Profunctor.Costrong (class Costrong)
--- the words a view writes beside the leaves, re-exported so demos need the
--- row modules only for the `.do` merges. The one-label strengths `focusField`/`focusCase` and the adopters
--- (`atField`/`atCase`, `toField`) are deliberately absent: every vocabulary
--- editor is `focusField @l`-lifted inside, `group @l` carries sub-model
--- nesting, and every leaf narrows its input and output itself, so a view
--- places nothing at a row (guardrails L3).
+-- the words an application writes beside the vocabularies' leaves,
+-- re-exported so it needs the row modules only for the `.do` merges. The
+-- one-label strengths `focusField`/`focusCase` and the adopters
+-- (`atField`/`atCase`, `toField`) are deliberately absent: a vocabulary
+-- lifts each `}{` leaf by `focusField @l` inside and nests a sub-record
+-- itself, and every leaf narrows its input and output itself, so an
+-- application places nothing at a row (guardrails L3).
 import Data.Profunctor.Row (class OwnedFieldsOut, joined, type (+)) as Adopters
 import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Adopters
 import Data.Profunctor.Keyed.Accumulating (accumulated, accumulatedOf, accumulatedOn) as Adopters
@@ -204,7 +206,7 @@ import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
 
 -- | Built in `m`, then **registered**: handed the downstream continuation,
 -- | registration returns the input leg. A feed therefore cannot precede
--- | registration, and a stage that only forwards needs no state: the
+-- | registration, and a component that only forwards needs no state: the
 -- | continuation is in scope where the input leg is made.
 -- |
 -- | Each leg answers with what its step left running: a feed or an
@@ -215,24 +217,25 @@ import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
 -- | steps side by side are over when both are (`<>`).
 newtype PUI m i o = PUI (m ((o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))))
 
--- The leaf protocol, as functions, one per shape a leaf answers in: every
--- leaf of every vocabulary is one of these over its own element
--- (an emitter is `eventLeaf`, a derivation), so the echo a gate depends
--- on, the busy guard around a programmatic write and the one-registration
+-- The leaf protocol, as functions, one per shape a leaf answers in. A
+-- leaf is a component a vocabulary builds over its host; every leaf of
+-- every vocabulary is one of these over its own host binding (a `}[`
+-- leaf is `eventLeaf`, a derivation), so the echo a gate depends on, the
+-- busy guard around a write to the host and the one-registration
 -- listener are written once here.
 
--- | The **`}{` leaf** — an editor, and a display, which is
--- | an editor the user never changes (`held` false, `reports` registering
--- | nothing, `read` `pure`): `show` writes each fed value to the
--- | element unless `held` says the user is in it (the focus guard — a model
--- | update never clobbers a field being typed in); every feed is **echoed**
--- | whether written or not, so the lifted stage releases the row and an
--- | enclosing gate opens; `reports` registers the platform event that
--- | means the user changed the value, and `read` reads that value off the
--- | element given the row last fed (a slider reads its position into the
--- | quantity it was told). A report while a write is in progress is the
--- | write's own echo and is dropped, and a report before any feed has
--- | nothing to complete and is dropped too.
+-- | The **`}{` leaf**: a value the host holds and may change from
+-- | outside, or never changes (`held` false, `reports` registering
+-- | nothing, `read` `pure`). `show` writes each fed value to the host
+-- | unless `held` says a change is under way there (the hold guard — a
+-- | feed never overwrites a change in progress); every feed is **echoed**
+-- | whether written or not, so the lifted component releases the row and
+-- | an enclosing gate opens; `reports` registers what the host signals
+-- | when the value changed, and `read` reads that value off the host
+-- | given the row last fed (so it can put the host's value back into the
+-- | row). A report while a write is in progress is the write's own echo
+-- | and is dropped, and a report before any feed has nothing to complete
+-- | and is dropped too.
 recordToRecordLeaf
   :: forall a
    . { show :: a -> Effect Unit
@@ -259,24 +262,24 @@ recordToRecordLeaf leaf prop = do
       Ref.write false busyRef
     prop a
 
--- | The **`][` leaf**, a dialog: the leaf is `a → a`, a
--- | case's payload, lifted by `focusCase @l` into the event row as an
--- | editor's `a → a` is lifted by `focusField @l` into the model row. On a
--- | feed it `open`s and feeds the payload to its `content` — the stage the
--- | dialog shows, a display or editors — and answers **nothing**: a `][`
--- | leaf may wait, and a dialog waits for the user. When `reports` fires —
--- | the deciding button — it `close`s and releases the row the content
--- | last answered, once; a decision before any feed has nothing to release
--- | and is dropped, as is a second one before the next feed. When
--- | `cancels` fires — the cancel button — it `close`s and releases
--- | nothing, forgetting the row; `dismissed` fires when the platform
--- | closes it by itself (Escape, the scrim), releasing nothing.
--- | `acknowledged` drops the release (beside the wire, the case consumed)
--- | and has no cancel; `confirmed` re-emits it (`focusCase @l`). The feed's
--- | **answer** is the whole of the dialog: over when it has been decided,
+-- | The **`][` leaf**: the leaf is `a → a`, a case's payload, lifted by
+-- | `focusCase @l` into the variant row as a `}{` leaf's `a → a` is lifted
+-- | by `focusField @l` into the record row. On a feed it `open`s and
+-- | feeds the payload to its `content` — the `}{` component it holds
+-- | while open — and answers **nothing**: a `][` leaf may wait, and this
+-- | one waits for the host. When `reports` fires — the host's decision —
+-- | it `close`s and releases the row the content last answered, once; a
+-- | decision before any feed has nothing to release and is dropped, as is
+-- | a second one before the next feed. When `cancels` fires — the host's
+-- | cancel — it `close`s and releases nothing, forgetting the row;
+-- | `dismissed` fires when the host closes it by itself, releasing
+-- | nothing. Under `modalOver` it has no cancel, and `acknowledged` drops
+-- | its release (beside the wire, the case consumed); under
+-- | `confirmedOver` it re-emits it (`focusCase @l`). The feed's **answer**
+-- | is the whole span the leaf is open: over when it has been decided,
 -- | cancelled or dismissed and what its release started has finished, so
 -- | the emitter that opened it is withheld until then. `reports` takes
--- | the decision with its answer, for a deciding button that is withheld
+-- | the decision with its answer, for a deciding source that is withheld
 -- | like any emitter.
 variantToVariantLeaf
   :: forall a
@@ -330,14 +333,14 @@ variantToVariantLeaf leaf prop = do
       pure nonCanceler)
 
 
--- | The **option leaf** — one case `c` of a selector's field,
--- | `[ c :: {} ] → [ | o ]`: options are merged `OneOf.do` under
--- | a selector group, so each is fed only when the field holds its case.
--- | Fed, it `show`s itself picked and **echoes** its case, so the group's
--- | lifted editor answers every feed (one feed, one option, one echo).
--- | When `reports` fires and `picked` says the user chose it, it emits its
--- | case; a report while its own write is in progress is that write's echo
--- | and is dropped. Exclusivity is the group's and the platform's.
+-- | The **option leaf** — one case `c` of a field holding a variant,
+-- | `[ c :: {} ] → [ | o ]`: options are merged `OneOf.do`, so each is
+-- | fed only when the field holds its case. Fed, it marks itself picked
+-- | on the host (`show`) and **echoes** its case, so the lifted block
+-- | answers every feed (one feed, one option, one echo). When `reports`
+-- | fires and `picked` says the host picked it, it emits its case; a
+-- | report while its own write is in progress is that write's echo and
+-- | is dropped. Exclusivity is the block's and the host's.
 optionLeaf
   :: forall @c v b o
    . IsSymbol c
@@ -401,18 +404,18 @@ instance Functor m => Profunctor (PUI m) where
 -- primed equivalence: a pre-feed emission is dropped, not delayed (a
 -- permanent prefix difference, tested as such in test/Main.purs).
 
--- | A text leaf read as a **number field**: `numeral @n @i leaf` edits a
--- | two-case field, case `n` holding the number and case `i` the text
--- | that is not one, so an invalid entry stays in the model — where a pane
--- | can show it and a `provided` can withhold on it — instead of in the
--- | DOM alone, where a leaf typed at a bare `Number` would leave it for
--- | the next broadcast to erase. Told a number, the leaf renders it with
--- | `toString`, so "12." re-shows as "12" once the field is left (the
--- | focus guard keeps what is being typed); told the invalid text, it
--- | shows it verbatim; told any other case, nothing. The parse is strict
--- | — digits, at most one point, a leading minus — never `parseFloat`'s
--- | prefix. Plumbing: a vocabulary's number field is this over its text
--- | leaf (`filledNumberField @l @n @i`, MDC2/MDC3).
+-- | A `String` leaf read as a **number**: `numeral @n @i leaf` is the leaf
+-- | at a two-case variant, case `n` holding the number and case `i` the
+-- | string that is not one, so an invalid string stays in the state —
+-- | where a pane can read it and a `provided` can withhold on it —
+-- | instead of in the host alone, where a leaf typed at a bare `Number`
+-- | would leave it for the next broadcast to erase. Fed a number, the
+-- | leaf is fed its `toString`, so "12." comes back as "12" once the
+-- | change is over (the hold guard keeps a change under way); fed the
+-- | invalid string, it is fed it verbatim; fed any other case, the empty
+-- | string. The parse is strict — digits, at most one point, a leading
+-- | minus — never `parseFloat`'s prefix. Plumbing: the web vocabularies
+-- | build their number leaves on it.
 numeral
   :: forall @n @i m v nr ir
    . Functor m
@@ -429,11 +432,11 @@ numeral = dimap render parse
     Nothing -> fromMaybe "" (prj (Proxy @i) va)
   parse s = maybe (inj (Proxy @i) s) (inj (Proxy @n)) (strictNumber s)
 
--- | `numeral` for a **whole number**: case `n` holds an `Int`, and text
--- | that is not one — a fraction included — stays as case `i`. Shown a
--- | number, the leaf renders it with `show`; the parse is strict — digits
--- | and a leading minus. Plumbing: a vocabulary's integer field is this
--- | over its text leaf (`filledIntegerField @l @n @i`, MDC2/MDC3).
+-- | `numeral` for a **whole number**: case `n` holds an `Int`, and a
+-- | string that is not one — a fraction included — stays as case `i`. Fed
+-- | a number, the leaf is fed its `show`; the parse is strict — digits
+-- | and a leading minus. Plumbing: the web vocabularies build their
+-- | integer leaves on it.
 integral
   :: forall @n @i m v nr ir
    . Functor m
@@ -469,39 +472,40 @@ strictNumber s =
   in
     if t == "" || t == "-" || t == "." || t == "-." || not wellFormed then Nothing else Number.fromString t
 
--- | The **introducing form of an editor**: field `l` inserted into the
--- | row fed, from `init` of the rest, in front of the lens editor — `{ | b }
--- | → { l :: a | b }`. For a knotless form, which states each field's
--- | blank after its editor instead of in a seed (`filledTextField @"Email"
--- | # introduced @"Email" blankEmail`, signup-form), so it needs no
--- | `looped` and no `with`; a document whose logic writes into its fields
--- | keeps the lens editor in a `looped` row, where the knot re-feeds the
--- | field's current value and a reset lands as a feed of the whole row.
+-- | The **introducing form of a `}{` component**: field `l` inserted into
+-- | the row fed, from `init` of the rest, in front of a component lifted
+-- | to the whole row — `{ | b } → { l :: a | b }`. For a knotless
+-- | pipeline, which states each field's initial value after the component
+-- | owning it instead of in a seed (`w # introduced @l init`), so it needs
+-- | no `looped` and no `with`; a pipeline whose handlers write into its
+-- | fields keeps the lifted component in a `looped` row, where the knot
+-- | re-feeds the field's current value and a reset lands as a feed of the
+-- | whole row.
 -- |
--- | It is two stages: `derivation @l init` merged with the wire
--- | (`recordToRecord … identity`), the pure insertion, and the editor
--- | under `keepingEdits @l`, the carrier's part: in a chain of such
--- | editors an upstream edit re-feeds every editor below it, which the
--- | insertion alone would re-show each init over the user's value.
--- | Consequences, accepted with the word: a state the row
--- | does not show, an init typed at the row the editors above it have
--- | built (screen order in the view model's signatures), and no
--- | introducing editor under a pane — a pane is `{ | r } → { | r }`, so a
--- | field whose editor exists sometimes is model state.
+-- | It is two components in sequence: `derivation @l init` merged with
+-- | the wire (`recordToRecord … identity`), the pure insertion, and the
+-- | component under `keepingEdits @l`, the carrier's part: in a chain of
+-- | such components an edit upstream re-feeds every component below it,
+-- | which the insertion alone would answer by feeding each init again
+-- | over the value edited. Consequences, accepted with the word: state
+-- | the row does not hold, an init typed at the row the components above
+-- | it have built (so their order appears in the init's type), and no
+-- | introducing component under a pane — a pane is `{ | r } → { | r }`,
+-- | so a field whose component exists sometimes is a state field.
 -- |
 -- | **The square of trailing words.** `introduced` takes its label, the
--- | editor's own, because the editor is open on the rest of its row; a
--- | label can be read off a closed row only, which is how its three
+-- | component's own, because the component is open on the rest of its
+-- | row; a label can be read off a closed row only, which is how its three
 -- | siblings take none, and stand over any number of fields or cases:
 -- | `supplied` (a source out of `{}` beside the wire, the init no function
--- | names — the source gives it), `continued` (a leaf closed on its input
--- | beside the wire, the mirror: an **exit** `[ | s ] → [ | b ]` after
--- | the leaf where `init :: { | b } → a` stands before the editor — the
--- | case leaving as one of the rest, the field computed from the rest)
--- | and `acknowledged` (the exit into `[]`, which no function need name: a
--- | stage typed at `[]` emits nothing, where an init out of `{}` is still
--- | a value somebody has to give — a record must be whole, an event may
--- | end).
+-- | names — the source gives it), `continued` (a component closed on its
+-- | input beside the wire, the mirror: an **exit** `[ | s ] → [ | b ]`
+-- | after the component where `init :: { | b } → a` stands before it —
+-- | the case leaving as one of the rest, the field computed from the
+-- | rest) and `acknowledged` (the exit into `[]`, which no function need
+-- | name: a component typed at `[]` emits nothing, where an init out of
+-- | `{}` is still a value somebody has to give — a record must be whole,
+-- | an occurrence may end).
 introduced
   :: forall @l m a b r s
    . Applicative m
@@ -519,16 +523,14 @@ introduced init editor = recordToRecord field identity >>> keepingEdits @l edito
 
 -- | Fields **supplied**: the source it follows is fed nothing and what
 -- | it releases is put beside the row — `{ | b } → { | s + b }`, every
--- | other field passing untouched. It is how a source stands
--- | **below** a line that has released a field, where the bare source,
--- | typed `{} → { l :: a }`, is a compile error: the row is kept and the
--- | fact joins it (`( label $ Semigroupoid.do staticText "Photo ";
--- | filePicked @"Photo" ) # supplied`, under the description field of
--- | incident-report). Every feed
+-- | other field passing untouched. It is how a source stands **after** a
+-- | component that has released a field, where the bare source, typed
+-- | `{} → { l :: a }`, is a compile error: the row is kept and the
+-- | source's value joins it (`source @l now watch # supplied`). Every feed
 -- | is answered with the row fed and the source's last value, and each
--- | change the platform reports leaves as the row last fed with the new
--- | value; a report before any feed is withheld (the merge's: the row
--- | is not known yet). Sources that open a flow together are merged,
+-- | change the host reports leaves as the row last fed with the new
+-- | value; a report before any feed is withheld (the merge's: no row has
+-- | been fed yet). Sources that open a pipeline together are merged,
 -- | `AllOf.do`, and such a block may stand under `supplied` as
 -- | well, each source owning its field. It takes no label: the source it
 -- | follows is closed on its output, so its fields are read off its row
@@ -542,15 +544,15 @@ supplied
   -> PUI m { | b } { | r }
 supplied leaf = recordToRecord (lcmap (const {}) leaf) identity
 
--- | An editor that **keeps the user's value of field `l`** across feeds
+-- | A component that **keeps its edited value of field `l`** across feeds
 -- | that bring nothing new for it: a feed whose `l` equals the last fed
--- | `l` shows the value the editor last released instead, and a feed
--- | whose `l` changed shows the new one. Laws: **first feed** — shown as
+-- | `l` reaches it with the value it last released instead, and a feed
+-- | whose `l` changed with the new one. Laws: **first feed** — passed as
 -- | fed; **kept** — after an edit to `x`, a feed repeating the old `l`
--- | reaches the editor with `l = x`; **replaced** — a feed with a new `l`
--- | reaches it as fed. Structural equality, so no `Eq` is asked of the
+-- | reaches the component with `l = x`; **replaced** — a feed with a new
+-- | `l` reaches it as fed. Structural equality, so no `Eq` is asked of the
 -- | field's type. Plumbing: the state it keeps is the one `introduced`
--- | was accepted with, and no view writes it.
+-- | was accepted with, and no application writes it.
 keepingEdits
   :: forall @l m a b r
    . Functor m
@@ -573,11 +575,11 @@ keepingEdits (PUI p) = PUI $ p <#> \reg prop -> do
     Ref.write (Just shown) current
     leg (Record.set (Proxy @l) shown r)
 
--- | The `×`-diagonal **trace** (dual of `Strong`): the `c` a UI component emits is
+-- | The `×`-diagonal **trace** (dual of `Strong`): the `c` a component emits is
 -- | retained and paired with its next input — feedback of **state**.
--- | Knowledge-gated like every stateful instance: inputs are withheld until a
+-- | Gated like every stateful instance: inputs are withheld until a
 -- | first `c` exists, so the loop needs priming — route the initial state in
--- | through the UI component's input where possible, or use `looped` for the
+-- | through the component's input where possible, or use `looped` for the
 -- | self-feeding diagonal special case, which has no gate.
 -- |
 -- | The raw retraction composite `unfirst (first g)` is **dead** on this
@@ -605,7 +607,7 @@ instance Functor m => Costrong (PUI m) where
       prop b
     pure \a -> Ref.read cRef >>= case _ of
       Nothing -> do
-        guard.blocked "Costrong.unfirst: inputs dropped for 3s — the state feedback channel was never primed (the traced UI component never emitted). Loop state through the model instead (`looped`, closed by `with`), or seed a raw `unfirst`/`colens` chain from inside (`seeded`)." []
+        guard.blocked "Costrong.unfirst: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through the knot instead (`looped`, closed by `with`), or seed a raw `unfirst`/`colens` chain from inside (`seeded`)." []
         tr "Costrong.unfirst: input withheld (state unprimed)" a $> pure unit
       Just c -> leg $ Tuple a c
   unsecond (PUI p) = PUI $ p <#> \reg prop -> do
@@ -617,16 +619,16 @@ instance Functor m => Costrong (PUI m) where
       prop c
     pure \b -> Ref.read aRef >>= case _ of
       Nothing -> do
-        guard.blocked "Costrong.unsecond: inputs dropped for 3s — the state feedback channel was never primed (the traced UI component never emitted). Loop state through the model instead (`looped`, closed by `with`), or seed a raw chain from inside (`seeded`)." []
+        guard.blocked "Costrong.unsecond: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through the knot instead (`looped`, closed by `with`), or seed a raw chain from inside (`seeded`)." []
         tr "Costrong.unsecond: input withheld (state unprimed)" b $> pure unit
       Just a -> leg $ Tuple a b
 
 -- | The `+`-diagonal **trace** (dual of `Choice`): a looped-branch emission
--- | re-enters the UI component as input — feedback of **control**, i.e. iteration —
+-- | re-enters the component as input — feedback of **control**, i.e. iteration —
 -- | until an exit-branch emission passes through. The re-entry is a feed,
--- | so in `PUI` the loop is an *event* loop: it advances on the UI component's next
--- | emission (variant-output UI components do not echo, so the leaf protocol cannot
--- | provoke a synchronous spin — the no-synchronous-event-echo law is this
+-- | so in `PUI` the loop is an *occurrence* loop: it advances on the component's next
+-- | emission (variant-output components do not echo, so the leaf protocol cannot
+-- | provoke a synchronous spin — that no occurrence is echoed synchronously is this
 -- | instance's termination argument). Retraction law: `unleft (left g) = g`,
 -- | holding **raw** — no seed: the one trace whose yanking needs no pointing
 -- | (the `+`/`×` asymmetry).
@@ -645,7 +647,7 @@ instance Functor m => Cochoice (PUI m) where
 -- | The `}[` **co-strength** (retraction of `Resolving`): a `Right c`
 -- | emission is retained as the loop state and a `Left b` exits. A `Right
 -- | c` emitted between feeds is a fold step, re-fed **eagerly** with the
--- | last input, so the UI component re-renders at it; one answered within
+-- | last input, so the component is fed again at it; one answered within
 -- | a feed is that feed's own state and is only kept — no feed is
 -- | re-entered, as the record merges hold an answer for the feed it
 -- | answers. Gated like `Costrong` (a first `c` must arrive before inputs
@@ -682,14 +684,14 @@ instance Functor m => Coresolving (PUI m) where
         Just c -> feeding leg a c
 
 -- | The `]{` **co-strength** (retraction of `Retaining`): every emission
--- | `Tuple b c` yields `b` and immediately re-enters the UI component as a
+-- | `Tuple b c` yields `b` and immediately re-enters the component as a
 -- | `Right c` resume — a **productive unfold**/generator.
 -- | The raw composite `coretain (retain g)` is output-dead (`retain`'s gate
 -- | waits on a resume only emissions can trigger), so the retraction is
 -- | stated seeded: `coretain (seeded (Right c0) >>> retain g) ≈ g`.
 instance Functor m => Coretaining (PUI m) where
   coretain (PUI p) = PUI $ p <#> \reg prop -> do
-    -- the resume re-entry is guarded: a record-output UI component echoes on
+    -- the resume re-entry is guarded: a record-output component echoes on
     -- its input, and an unguarded re-feed would loop on its own echo
     busyRef <- Ref.new false
     leg <- registeredSelf reg \self (Tuple b c) -> do
@@ -713,7 +715,7 @@ instance Apply m => Semigroupoid (PUI m) where
     in \prop -> do
       leg2 <- reg2 prop
       reg1 \x -> do
-        tr "stage → stage" x
+        tr "compose: passed downstream" x
         leg2 x
 
 -- | `identity` forwards its input straight to its output: the echo wire, and
@@ -725,10 +727,10 @@ instance Applicative m => Category (PUI m) where
   -- continuation itself: no state, nothing per instantiation
   identity = PUI $ pure pure
 
--- | **Pointedness: the terminal record's one answer.** An entity (a record
--- | channel) has a known initial state; an event (a variant channel) merely
--- | occurs. The **point** `announce a :: p {} a` is how this carrier
--- | supplies that initial state: one emission of `a` at registration, then
+-- | **Pointedness: the terminal record's one answer.** A record channel
+-- | holds a value from its start; an occurrence on a variant channel
+-- | merely occurs. The **point** `announce a :: p {} a` is how this carrier
+-- | supplies that first value: one emission of `a` at registration, then
 -- | nothing — the informationless `{}` it is fed is ignored. `seeded`, the
 -- | echo wire the seeded retractions prime their loops with, is derived
 -- | from it through the `][` merge. An application's seed is not a
@@ -768,36 +770,36 @@ seeded a = dimap (inj (Proxy @"wire")) (on (Proxy @"seeded") identity case_) $ v
   (dimap (const {}) (inj (Proxy @"seeded")) (announce a) :: PUI m [ point :: {} ] [ seeded :: a ])
   (dimap (on (Proxy @"wire") identity case_) (inj (Proxy @"seeded")) identity :: PUI m [ wire :: a ] [ seeded :: a ])
 
--- | Discharge a chain's initial obligation with its starting value: every
--- | feed is answered with the seed, `lcmap (const seed)`. Under `body`
--- | that is the one feed of `{}`, the start; under a cue it is every cue,
--- | so `windowFocused >>> ( … # looped # with seed # closed )` starts
--- | over on each focus, as an action the feed asks before the knot lands
+-- | Discharge a pipeline's initial obligation with its starting value:
+-- | every feed reaches the pipeline as the seed, `lcmap (const seed)`.
+-- | After `begun` that is the one feed of `{}`, the start; after a `cue`
+-- | it is every cue, so `c >>> ( … # looped # with seed # closed )`
+-- | starts over on each, as an action the feed asks before the knot lands
 -- | again on each.
--- | Nothing is fed at registration: a chain no one feeds shows nothing.
--- | The seed is whatever the chain's first stage takes: a model row into
--- | the knot (`w # looped # with seed`, the app shape) or into a
--- | knotless flow (`# with invitation`, potluck), the seed's signature
--- | stating the row. Never `{}`: an action standing before the knot,
--- | asked by `body`'s feed (`feeds @l`), runs with no seed written. What it is fed is not
+-- | Nothing is fed at registration: a pipeline no one feeds never gets
+-- | its seed. The seed is whatever the pipeline's first component takes:
+-- | the state row into the knot (`w # looped # with seed`) or into a
+-- | knotless pipeline, the seed's signature stating the row. Never `{}`:
+-- | an action standing before the knot, asked by the start's feed
+-- | (`feeds @l`), runs with no seed written. What `with` is fed is not
 -- | read, so it sits at any row. A pipeline's residual input row *is* its
 -- | initial-state obligation, discharged by `with` down to `{}`, the one
--- | self-pointed record, which `body` demands.
+-- | self-pointed record, which the vocabularies' entry demands.
 with :: forall a m b r. Applicative m => a -> PUI m a b -> PUI m { | r } b
 with a w = lcmap (const a) w
 
 -- | A chain **closed**: the row it ends in is let go and nothing leaves —
--- | `with`'s mirror, the last word of an application (`# looped # with
--- | seed # closed`, the app shape; `# closed` under a knotless flow).
--- | `with` enters from `{}` with a value, the point; this exits into `[]`
--- | with none, `}[`'s unit composed after the chain, and `body` demands both
--- | ends: `PUI Web {} []`, the application with nothing left to supply
--- | and nothing left to hear. It takes a **record**: a model that leaves
--- | is state with no reader, and letting it go loses nothing, while an
--- | event that leaves is an occurrence nobody heard, so a chain ending in
--- | a variant with a case left is a type error at this word, `Variant`
--- | against `Record` — handle and conclude the cases (`# stepped`) or end
--- | them (`# acknowledged`). A
+-- | `with`'s mirror, the last word of a pipeline (`# looped # with seed #
+-- | closed`; `# closed` under a knotless pipeline). `with` enters from
+-- | `{}` with a value, the point; this exits into `[]` with none, `}[`'s
+-- | unit composed after the chain, and the vocabularies' entry demands
+-- | both ends: `PUI m {} []`, the pipeline with nothing left to supply
+-- | and nothing left to hear. It takes a **record**: state that leaves
+-- | has no reader, and letting it go loses nothing, while an occurrence
+-- | that leaves is one nobody heard, so a chain ending in a variant with
+-- | a case left is a type error at this word, `Variant` against `Record`
+-- | — handle the cases and turn them back into the row (`# stepped`) or
+-- | end them (`# acknowledged`). A
 -- | chain already at `[]` is closed and takes no word. Laws: **silence**
 -- | — whatever the chain releases, at registration or after, nothing is
 -- | emitted; **transparency** — the chain is registered and fed exactly
@@ -809,17 +811,17 @@ closed w = w >>> recordToVariantUnit
 -- | exists* (one registration moment), the knot says *feedback exists* (an
 -- | emission can re-enter its own input), the two things a timeless
 -- | carrier lacks. The `}{` **self-trace**: feed a
--- | UI component its own emissions, re-entrancy-guarded — leaf UI
--- | components echo on a feed, and the guard swallows the echoes the
--- | re-feed provokes. A primitive because no ecosystem class reaches it: on
--- | this knowledge-gated carrier `Costrong`'s `unfirst` cannot self-feed
--- | (no `c` before the first emission, no emission before the first input
--- | — the gate deadlocks). The looped value is a model row, stated by the
--- | seed's signature, not on the knot (`w # looped # with freshCount`,
--- | `freshCount :: { counted :: Int }`); it is the app's only knot, cut
--- | at the record junction where the model holds the state, an event
--- | re-entering through its conclusion — so every
--- | line of its body passes the row it is fed (guardrails L7). The variant
+-- | component its own emissions, re-entrancy-guarded — leaves echo on a
+-- | feed, and the guard swallows the echoes the re-feed provokes. A
+-- | primitive because no ecosystem class reaches it: on this gated
+-- | carrier `Costrong`'s `unfirst` cannot self-feed (no `c` before the
+-- | first emission, no emission before the first input — the gate
+-- | deadlocks). The looped value is the state row, stated by the seed's
+-- | signature, not on the knot (`w # looped # with seed`,
+-- | `seed :: { n :: Int }`); it is a pipeline's only knot, cut at the
+-- | record junction where the state is held, an occurrence re-entering
+-- | through the `]{` component answering its case — so every component
+-- | of its body passes the row it is fed (guardrails L7). The variant
 -- | side needs no primitive (`Cochoice`'s `unleft` holds raw) and a
 -- | one-field record knot would be a seeded `unfirst`; neither has a word
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
@@ -839,7 +841,7 @@ closed w = w >>> recordToVariantUnit
 -- | The triple is necessary, not sufficient — `looped = identity`
 -- | satisfies all three — so what the word *means* is a fourth,
 -- | behavioral law (temporal, like the point's): **re-entry** — each
--- | emission of the wrapped UI component is fed back to it exactly once,
+-- | emission of the wrapped component is fed back to it exactly once,
 -- | before propagating; the echoes that re-feed provokes are swallowed.
 -- | The re-entry guard is the Repetition law of a record input made
 -- | operational, and the knot does not deadlock where positional
@@ -847,24 +849,24 @@ closed w = w >>> recordToVariantUnit
 -- | and the outside are two feeders of one input row; what is not a row
 -- | consequence is the cycle itself, an emission becoming a feed. The
 -- | knot hides nothing and takes no seed of its own: it exposes the whole
--- | row and is primed by its first feed (`with seed`) — a looped state is
--- | a model field, never a hidden channel (a `Looping` class with this
+-- | row and is primed by its first feed (`with seed`) — a looped value is
+-- | a state field, never a hidden channel (a `Looping` class with this
 -- | one instance was dropped).
 -- |
 -- | Wrapped around a record merge it supplies the sibling cross-feed the
 -- | gated merge omits — every operand sees every emission re-broadcast,
--- | each gate retaining its side's last contribution. For whole-row editor
--- | stages the re-broadcast is what keeps exactness honest: each editor's
--- | `focusField @l` lift re-attaches the background it retained at its
--- | last feed, and the loop re-feeds every stage on every emission, so no
--- | editor can emit a stale sibling for longer than the turn in flight —
--- | which is why editors live inside the application's `looped`.
+-- | each gate retaining its side's last contribution. For components
+-- | lifted to the whole row the re-broadcast is what keeps exactness
+-- | honest: each `focusField @l` lift re-attaches the background it
+-- | retained at its last feed, and the loop re-feeds every component on
+-- | every emission, so none can emit a stale sibling for longer than the
+-- | step in flight — which is why such components live inside the knot.
 looped :: forall r m. Functor m => PUI m { | r } { | r } -> PUI m { | r } { | r }
 looped (PUI p) = PUI $ p <#> \reg prop -> do
     busyRef <- Ref.new false
     -- `Just pending` while the body is being wired: downstream registers
     -- first (`compose`), so an emission fired during registration — a
-    -- seed, announced from the loop's last stage — has no input
+    -- seed, announced from the loop's last component — has no input
     -- leg to re-enter yet. It is held and re-fed once the body is wired.
     wiringRef <- Ref.new (Just [])
     legRef <- Ref.new Nothing
@@ -946,8 +948,8 @@ pairing (PUI q1) (PUI q2) = PUI ado
     -- component is its own `first`. A side owning no
     -- field has no label here: its only possible emission is the
     -- informationless {}, so it never starves its sibling and neither
-    -- opens the merge nor re-fires it — `identity @{}`, a silent display
-    -- and an announcing one are indistinguishable as operands
+    -- opens the merge nor re-fires it — `identity @{}`, a silent `{}`-output
+    -- component and an announcing one are indistinguishable as operands
     knownRef <- Ref.new Map.empty
     depthRef <- Ref.new 0
     answered1Ref <- Ref.new false
@@ -1033,8 +1035,8 @@ fieldsOf labels r = labels <#> \l -> Tuple l (unsafeGet l r)
 
 -- | A contribution the record merge withholds: traced, and the guard of
 -- | the side that has spoken armed, naming the fields still waited for
--- | (handed to the sink as data, so the browser can point at their stamped
--- | host elements).
+-- | (handed to the sink as data, so a host's sink can point at what it
+-- | stamped with them).
 mergeWithheld
   :: Array String
   -> Array String
@@ -1053,7 +1055,7 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
       guard.blocked (starving (renderFieldNames labels) (renderFieldNames missing)) missing
   starving mine sibling = "}{ merge: emissions dropped for 3s — the operand producing " <> mine
     <> " keeps emitting, but the sibling fields " <> sibling
-    <> " have never been heard from, so the merged record cannot complete. Prime the silent operand (`seeded`/`announce`) or check that it renders at all."
+    <> " have never been heard from, so the merged record cannot complete. Prime the silent operand (`seeded`/`announce`) or check that it emits at all."
 
 -- | One step of a loop, **the `}[` merge beside the residual operand**:
 -- | `f` reads the field `fresh` and owns the case `done`, the wire
@@ -1071,9 +1073,9 @@ instance Applicative m => Resolving (PUI m) where
 
 -- | The Mealy step: a `Left a` is fed to `f`, a `Right c` replaces the
 -- | state, and each emission `b` of `f` and each new state releases
--- | `Tuple b c` with the other half last known — withheld until both
--- | have been heard from (a `Tuple` with an unknown half would be a
--- | fabrication). A resume provoked by the release itself is only known,
+-- | `Tuple b c` with the other half last held — withheld until both
+-- | have been heard from (a `Tuple` with a missing half would be a
+-- | fabrication). A resume provoked by the release itself is only kept,
 -- | which is what makes the seeded retraction exact. It is **not** the
 -- | `]{` merge beside a wire: that merge shares its output and
 -- | remembers nothing, so the memory a `Tuple b c` needs is this
@@ -1105,19 +1107,19 @@ instance Functor m => Retaining (PUI m) where
 --
 -- Every word whose emissions have no cause on the channel — a tick, an
 -- effect settling — runs in a **scope**, the carrier's record of whether the
--- subtree it was built in is on the screen. A pane parks its content and
+-- subtree it was built in is attached. A pane parks its content and
 -- **suspends** its scope, so a `ticks` inside skips its beats and an
 -- `action` that settles inside posts nothing: the pane law — a detached
 -- emitter *is* silent — holds for emitters that originate occurrences
--- themselves, not only for those whose occurrences come from a node the
--- document no longer holds. A collection's leaver and a `dynamic` rebuild
+-- themselves, not only for those whose occurrences come from a host node
+-- no longer attached. A collection's leaver and a vocabulary's rebuild
 -- **cancel** their scope: a cancelled `ticks` ends its loop and the
 -- finalizers registered on the scope run (an observer disconnects). Scopes
 -- nest, a child active only while every ancestor is. Retention is untouched:
 -- suspension stops a subtree from speaking, not from remembering, and a
 -- re-attached pane resumes where it was.
 
--- | Whether the subtree a scope governs is on the screen (`Active`), parked
+-- | Whether the subtree a scope governs is attached (`Active`), parked
 -- | by its pane (`Suspended`) or gone for good (`Cancelled`).
 data ScopeState = Active | Suspended | Cancelled
 
@@ -1145,7 +1147,7 @@ newScope parent st = do
   for_ parent \(Scope p) -> Ref.modify_ (Map.insert id s) p.children
   pure s
 
--- | On the screen: this scope and every ancestor is `Active`.
+-- | Attached: this scope and every ancestor is `Active`.
 scopeActive :: Scope -> Effect Boolean
 scopeActive (Scope s) = do
   st <- Ref.read s.state
@@ -1210,7 +1212,7 @@ inScope sc act = do
 
 -- ## Development diagnostics
 --
--- The emission trace and the knowledge-gate starvation watchdog: an instrument
+-- The emission trace and the gate starvation watchdog: an instrument
 -- pointed at the combinators below, not part of the algebra they state. Both
 -- switches and the log sink are parameters, so this has no JavaScript of its
 -- own and both are no-ops until a carrier installs a sink
@@ -1227,8 +1229,8 @@ foreign import data Logged :: Type
 -- | so nothing prints even with the switches on. `warn` carries, beside the
 -- | message, the field labels the failure is about (the starving gate's
 -- | missing sibling fields; empty when the failure has no field locus) as
--- | data, so the browser sink can resolve each label through the stamp
--- | invariant (`[name=…]`/`[aria-label=…]`) and log the elements themselves.
+-- | data, so a host's sink can resolve each label to what the host stamped
+-- | with it and log that.
 type Sink =
   { trace :: String -> Logged -> Effect Unit
   , warn :: String -> Array String -> Effect Unit
@@ -1261,14 +1263,14 @@ setDiagnostics :: Boolean -> Effect Unit
 setDiagnostics on = Ref.write on diagnosticsRef
 
 -- | Whether development diagnostics are on — for a carrier's own
--- | dev-only annotations (`PUI.Web.text`'s comment marker).
+-- | dev-only annotations.
 diagnosticsOn :: Effect Boolean
 diagnosticsOn = Ref.read diagnosticsRef
 
 -- | Dev-mode emission trace: with `setTracing true`, log every propagation
--- | decision — values flowing between pipeline stages, loop re-feeds and
--- | swallowed echoes, and (most importantly) emissions *withheld* by
--- | knowledge gates, which are otherwise invisible. Zero cost when off beyond
+-- | decision — values flowing between the components of a pipeline, loop
+-- | re-feeds and swallowed echoes, and (most importantly) emissions
+-- | *withheld* by gates, which are otherwise unseen. Zero cost when off beyond
 -- | one flag read per emission.
 tr :: forall a. String -> a -> Effect Unit
 tr tag a = do
@@ -1279,14 +1281,14 @@ tr tag a = do
 
 -- | Report a failure through the installed sink. Unlike `tr` this is **not**
 -- | gated on the trace switch — a swallowed failure is exactly what leaves a
--- | UI dead with no diagnosis — but it is still a no-op until a carrier
+-- | pipeline dead with no diagnosis — but it is still a no-op until a carrier
 -- | installs a sink, so a headless `spago test` stays silent.
 warn :: String -> Effect Unit
 warn msg = do
   sink <- Ref.read sinkRef
   sink.warn msg []
 
--- | One-shot **starvation watchdog** for a knowledge gate, which otherwise
+-- | One-shot **starvation watchdog** for a gate, which otherwise
 -- | withholds silently: `blocked msg labels` (called on each withheld
 -- | emission or input) arms a timer on its first call; if the gate hasn't
 -- | opened (`fed`) within 3 seconds, one warning prints `msg`, naming the
@@ -1318,15 +1320,15 @@ renderFieldNames :: Array String -> String
 renderFieldNames [] = "{}"
 renderFieldNames ls = "{ " <> joinWith ", " ls <> " }"
 
--- | The **tick source**: the `}[` leaf owning case `l`
--- | (`ticks @"Clock ticked" tickPeriod`, ticker) — every `interval`, the
--- | row it was last fed leaves as case `l`; replay is the `}{`
--- | strength's retention. Feeds are retained, never answered; nothing ticks before
--- | the first feed. Beats are due at whole intervals from registration, so
--- | the handling of one does not delay the next. A beat in a suspended
--- | scope (a detached pane) is skipped, and a cancelled scope ends the loop. A tick that needs
--- | telling is told by the status that concludes it, so the source opens with
--- | none.
+-- | The **tick source**: the `}[` component owning case `l`
+-- | (`ticks @l { ms: 1000.0 }`) — every `interval`, the row it was last
+-- | fed leaves as case `l`; replay is the `}{` strength's retention.
+-- | Feeds are retained, never answered; nothing ticks before the first
+-- | feed. Beats are due at whole intervals from registration, so the
+-- | handling of one does not delay the next. A beat in a suspended scope
+-- | (a detached pane) is skipped, and a cancelled scope ends the loop. It
+-- | builds nothing on the host: what a tick should make of the state is
+-- | for the `]{` component answering its case to say.
 ticks
   :: forall @l m r v
    . Scoped m
@@ -1342,7 +1344,7 @@ ticks interval = PUI do
     let
       -- beat `n` is due `n` intervals after the start, whatever the
       -- beats before it took: a late beat does not delay the next, and
-      -- beats the page slept through are skipped, not made up for
+      -- beats the host slept through are skipped, not made up for
       loop beat = do
         Milliseconds woken <- liftEffect $ unInstant <$> now
         let next = max (beat + 1) (floor ((woken - started) / interval.ms) + 1)
@@ -1358,26 +1360,24 @@ ticks interval = PUI do
     pure \r -> Ref.write (Just r) lastRef $> pure unit
 
 
--- | A **source**: a value the user gives through the platform rather than
--- | through an editor, which the app cannot seed — the file picked
--- | (`filePicked`). The host's own facts (where the device is, the time,
--- | the colour scheme) are never sources: a source owns a field of the
--- | model, and each change would turn the knot; they are read beside it
--- | (`reading`). A source owns one field, `l`, and reads nothing,
--- | so its input is `{}`: it stands at the head of a flow, and one placed
--- | after a stage that releases any field is a type error (below such a
--- | line it is `# supplied`). It is **pointed**: it announces its first
--- | value at registration (`now`), so a merge of sources is a row the gate
--- | releases at once and keeps current. Every feed is answered with the
--- | last value known (Answer at `}{`), and each change the platform
--- | reports is an emission outside any feed — the editor whose user is the
--- | platform. A value the platform may never supply is a variant with its
--- | named cases (`filePicked`'s `picked`/`none`), never a `Maybe`, so the
--- | gate never starves on it. The watch is quiet while the scope is
--- | suspended (a detached pane) and ends when it is cancelled. Several
--- | sources are merged, `AllOf.do`, each owning its field — the
--- | `}{` merge's application shape, since every editor owns the whole
--- | row.
+-- | A **source**: a value the host gives from outside, which no seed can
+-- | supply. The host's own facts (where the device is, the time) are
+-- | never sources: a source owns a state field, and each change would
+-- | turn the knot; they are read beside the state (`reading`). A source
+-- | owns one field, `l`, and reads nothing, so its input is `{}`: it
+-- | stands at the head of a pipeline, and one placed after a component
+-- | that releases any field is a type error (there it is `# supplied`).
+-- | It is **pointed**: it announces its first value at registration
+-- | (`now`), so a merge of sources is a row the gate releases at once and
+-- | keeps current. Every feed is answered with the last value held
+-- | (Answer at `}{`), and each change the host reports is an emission
+-- | outside any feed — a `}{` component whose edits are the host's. A
+-- | value the host may never supply is a variant with its named cases,
+-- | never a `Maybe`, so the gate never starves on it. The watch is quiet
+-- | while the scope is suspended (a detached pane) and ends when it is
+-- | cancelled. Several sources are merged, `AllOf.do`, each owning its
+-- | field — the `}{` merge with owned fields at work, since a component
+-- | lifted by `focusField @l` owns the whole row.
 source
   :: forall @l m a r
    . Scoped m
@@ -1403,12 +1403,12 @@ source now watch = PUI do
 -- | A field **derived** from the row: the `}{` producer that reads the
 -- | row and owns one field, `f` of what it is fed, answering every feed —
 -- | the operand of a block of derivations (`AllOf.do`), each
--- | computed once per feed and released together, the row the screen
--- | re-presented in its own terms. It is what a source is with the row
+-- | computed once per feed and released together, the row re-presented
+-- | in the terms its readers need. It is what a source is with the row
 -- | read instead of `{}` fed: the second operand kind of the `}{`
--- | replace cell (guardrails L3). It is never copy: a derivation is a
--- | read several lines share, and a sentence stays a copy function at its
--- | display (L17).
+-- | replace cell (guardrails L3). It is never a string made for the
+-- | host: a derivation is a read several components share, and such a
+-- | string stays a function at the leaf that takes it (L17).
 derivation
   :: forall @l m a r s
    . Applicative m
@@ -1418,18 +1418,18 @@ derivation
   -> PUI m { | r } { | s }
 derivation f = toField @l (lcmap f identity)
 
--- | A view **over the row plus fields derived from it**: the block's
+-- | A component **over the row plus fields derived from it**: the block's
 -- | fields are computed at each feed and put beside the row for the
--- | lines inside, which read them by label like any field, and taken off
--- | again on the way out, so nothing derived reaches the knot or the
--- | seed. The block merged with the wire in, the lines, the derived labels
--- | deleted out — refinement at `}{` as re-presentation under the
--- | diagonal. Laws: **computed at the
--- | feed** — every feed reaches the lines with the block's fields as
--- | they are then, in one row; **the row leaves** — what the lines
--- | release, a feed answered or an edit, leaves without them. A station
--- | whose lines all read one expensive derivation reads it once
--- | (Diner's Statystyki: `# derived (derivation @"sought" soughtSales)`).
+-- | components inside, which read them by label like any field, and taken
+-- | off again on the way out, so nothing derived reaches the knot or the
+-- | seed. The block merged with the wire in, the components inside, the
+-- | derived labels deleted out — refinement at `}{` as re-presentation
+-- | under the diagonal. Laws: **computed at the feed** — every feed
+-- | reaches the components inside with the block's fields as they are
+-- | then, in one row; **the row leaves** — what they release, a feed
+-- | answered or an edit, leaves without them. Components that all read
+-- | one expensive derivation read it once (`w # derived (derivation @l
+-- | f)`).
 derived
   :: forall m d r v
    . Applicative m
@@ -1443,11 +1443,10 @@ derived block inner = rmap forget (recordToRecord block identity >>> inner)
   forget v = unsafeCoerce (foldl (\row l -> unsafeDelete l row :: { | v }) v (fieldsOwnedOut (Proxy @d) (Proxy @r) (Proxy @v)).first)
 
 -- | A **cue**: what starts a component from outside, `[] → {}` — never
--- | fed, emitting `{}` each time `watch` tells, a subscription with no
--- | payload. The host words are this at one occasion each (`pageReady`,
--- | `pageShown`, `windowFocused`, `sentinel` in `PUI.Web`). `watch` is started at
--- | registration and ended with the scope; a cue in a suspended scope is
--- | not passed on. Plumbing.
+-- | fed, emitting `{}` each time `watch` signals, a subscription with no
+-- | payload. The web vocabulary's cues are this at one occasion each
+-- | (`PUI.Web`). `watch` is started at registration and ended with the
+-- | scope; a cue in a suspended scope is not passed on. Plumbing.
 cue :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
 cue watch = PUI do
   sc <- scope
@@ -1468,21 +1467,21 @@ cue watch = PUI do
 begun :: forall m. Applicative m => PUI m (Variant ()) {}
 begun = lcmap case_ (announce {})
 
--- | A line that **reads a fact beside the model**: the stage is fed its
--- | row with `now` read under field `l`, and fed the row it was last fed
--- | again each time `follow` reports a change — the host words are this
--- | at one fact each (`timestamped`, `geolocated`, `viewport`, … in
--- | `PUI.Web`). A fact of the host is no state of the application, so it
--- | is no model field and its changes never turn the knot. Laws: **read at
--- | the feed** — every feed reaches the stage with `now` as it is then;
--- | **followed** — each change reported re-feeds the stage the row last
--- | fed, with `now` read again, quietly while the scope is suspended;
--- | **nothing leaves on a change** — what the stage passes on while a
--- | change re-feeds it is not passed on; **the row leaves** — what the
--- | stage does release, an edit, leaves without field `l`. The field must
--- | be one the row does not have: a fact written over a field of the model
--- | would be dropped with it on the way out. `follow` is started at
--- | registration and ended with the scope. Plumbing.
+-- | A component that **reads a fact beside the state**: the inner
+-- | component is fed its row with `now` read under field `l`, and fed the
+-- | row it was last fed again each time `follow` reports a change — the
+-- | web vocabulary's host facts are this at one fact each (`PUI.Web`). A
+-- | fact of the host is no state, so it is no state field and its changes
+-- | never turn the knot. Laws: **read at the feed** — every feed reaches
+-- | the inner component with `now` as it is then; **followed** — each
+-- | change reported re-feeds it the row last fed, with `now` read again,
+-- | quietly while the scope is suspended; **nothing leaves on a change**
+-- | — what it passes on while a change re-feeds it is not passed on;
+-- | **the row leaves** — what it does release, an edit, leaves without
+-- | field `l`. The field must be one the row does not have: a fact
+-- | written over a state field would be dropped with it on the way out.
+-- | `follow` is started at registration and ended with the scope.
+-- | Plumbing.
 reading
   :: forall @l m a r t
    . Scoped m
@@ -1514,12 +1513,13 @@ reading now follow (PUI inner) = PUI ado
   name = reflectSymbol (Proxy @l)
   PUI changes = followed follow :: PUI m {} { change :: Unit }
 
--- | An emitter whose event **carries a fact** as it leaves: `now` is read
--- | then and joins the payload of case `c` under field `l` (`timestamping`,
--- | `geolocating` in `PUI.Web`). The handler stays a function of the
--- | event. `follow` runs from registration to the end of the
--- | scope and reports to no one: it keeps a fact the host only learns by
--- | watching (where the device is) current for the moment of the event.
+-- | An emitter whose occurrence **carries a fact** as it leaves: `now` is
+-- | read then and joins the payload of case `c` under field `l` (the web
+-- | vocabulary's stamping words are this, `PUI.Web`). The handler stays a
+-- | function of the occurrence. `follow` runs from registration to the
+-- | end of the scope and reports to no one: it keeps a fact the host only
+-- | learns by watching (where the device is) current for the moment of
+-- | the occurrence.
 -- | Plumbing.
 stamping
   :: forall @l @c m a b t v w i
@@ -1549,27 +1549,27 @@ stamping now follow (PUI inner) = PUI ado
 followed :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m {} { change :: Unit }
 followed follow = source @"change" (pure unit) \tell -> follow (tell unit)
 
--- | `joined` at the empty payload: the click source's occurrence carries
--- | nothing, so the event is dropped, `f` is read off the row last fed and
--- | the case is renamed from the source's to `l`. Replay is the `}{`
--- | strength's retention and nothing else — the primed strength law: an occurrence
--- | before any feed is withheld, a feed never emits. With `occurrencesOn`
--- | this is how a vocabulary builds a pick that carries a field of what
--- | it showed (`listOf @l @k`, `tile @l @k`): `replayed @l (Record.get
+-- | `joined` at the empty payload: the gesture source's occurrence
+-- | carries nothing, so its `event` field is dropped, `f` is read off the
+-- | row last fed and the case is renamed from the source's to `l`. Replay
+-- | is the `}{` strength's retention and nothing else — the primed
+-- | strength law: an occurrence before any feed is withheld, a feed never
+-- | emits. With `occurrencesOn` this is how a vocabulary builds a pick
+-- | that carries a field of the row it was fed: `replayed @l (Record.get
 -- | (Proxy @k)) (occurrencesOn Click content)`. Plumbing.
 replayed :: forall @l m r k v. Applicative m => IsSymbol l => Cons l k () v => ({ | r } -> k) -> PUI m { | r } [ occurred :: {} ] -> PUI m { | r } [ | v ]
 replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") (inj (Proxy @l) <<< f <<< _.model) case_)
 
--- | What a host tells about the user's hands on what it built, for the
--- | occurrence sources that read nothing else: a **gesture** on the element
--- | built last (`occurrencesOn`), and the **focus** of the container being
--- | built (`departures`). Each method is read at build time and hands back
--- | the registration, so the place it speaks of is fixed where the source
--- | is written. `Web` answers on the DOM; the `Effect` probe has no user
--- | and never fires.
+-- | What a host reports about gestures on what it built, for the
+-- | occurrence sources that read nothing else: a **gesture** on the host
+-- | node built last (`occurrencesOn`), and the **focus** of the container
+-- | being built (`departures`). Each method is read at build time and
+-- | hands back the registration, so the place it speaks of is fixed where
+-- | the source is written. `Web` answers from its host; the `Effect`
+-- | probe has no gestures and never fires.
 class MonadEffect m <= Interacting m where
-  -- | The element built last: register an action run on each `gesture` on
-  -- | it, and show it unavailable or available again.
+  -- | The host node built last: register an action run on each `gesture`
+  -- | on it, and mark it unavailable or available again (`withhold`).
   gestured :: Gesture -> m { listen :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit }
   -- | The container being built: move the focus inside it (unless it is
   -- | there already), and register an action run each time it leaves.
@@ -1582,41 +1582,42 @@ instance Interacting Effect where
   gestured _ = pure { listen: \_ -> pure unit, withhold: \_ -> pure unit }
   focused = pure { focusInside: pure unit, onDeparture: \_ -> pure unit }
 
--- | The occurrence source every emitter is built from: each `gesture` on
--- | the last-built element (the content's own node) — a `Click` for every
--- | emitter, a `DoubleClick` for MDC3's `doubleClickTile` — leaves as an
--- | occurrence carrying nothing; the content is fed the row and its output
--- | written off. At the closed empty row, `occurrencesOn Click chrome ::
--- | PUI m {} [ occurred :: {} ]` is the point's dual, an occurrence out of
--- | the terminal record (`ticks` is its timer sibling). One fixed case:
--- | the business label is the vocabulary leaf's to state, and `replayed
--- | @l` relabels while it attaches the row. Law: **one emission at a time**
--- | — after a gesture the element is shown unavailable, a further gesture
--- | on it dropped, for 300 ms and for as long as what its emission
--- | started is still running (an `action`). Plumbing.
+-- | The occurrence source a vocabulary's gesture emitters are built from:
+-- | each `gesture` on the host node built last (the content's own) — a
+-- | `Click` for most, a `DoubleClick` where a vocabulary asks for one —
+-- | leaves as an occurrence carrying nothing; the content is fed the row
+-- | and its output written off. At the closed empty row,
+-- | `occurrencesOn Click c :: PUI m {} [ occurred :: {} ]` is the point's
+-- | dual, an occurrence out of the terminal record (`ticks` is its timer
+-- | sibling). One fixed case: the label is the leaf's to state, and
+-- | `replayed @l` relabels while it attaches the row. Law: **one emission
+-- | at a time** — after a gesture the node is marked unavailable, a
+-- | further gesture on it dropped, for 300 ms and for as long as what its
+-- | emission started is still running (an `action`). Plumbing.
 occurrencesOn :: forall m a b. Interacting m => Gesture -> PUI m a b -> PUI m a [ occurred :: {} ]
 occurrencesOn gesture (PUI content) = PUI do
   reg <- content
   occurred <- gestures gesture
   pure \prop -> do
-    -- content is display-only: give it a sink so echoes flow
+    -- the content's output is not used: give it a sink so echoes flow
     leg <- reg \_ -> pure (pure unit)
     occurred (prop (inj (Proxy @"occurred") {}))
     pure leg
 
--- | The gestures of the element last built, as an emitter hears them:
--- | each runs `emit` and withholds the element as `gesturing` says. For a
--- | leaf whose own button emits — a dialog's deciding button. Plumbing.
+-- | The gestures of the host node built last, as an emitter hears them:
+-- | each runs `emit` and withholds the node as `gesturing` says. For a
+-- | leaf with a part of its own that emits — the decision of a `][` leaf
+-- | (`variantToVariantLeaf`'s `reports`). Plumbing.
 gestures :: forall m. Interacting m => Gesture -> m (Effect (Aff Unit) -> Effect Unit)
 gestures gesture = gestured gesture <#> \{ listen, withhold } emit ->
   gesturing doubleClickQuantum withhold emit >>= listen
 
 -- | What a source does on each gesture: emit, and withhold itself — the
--- | host told to show the element unavailable, every further gesture
+-- | host made to mark the node unavailable, every further gesture
 -- | dropped — until `quantum` has passed and what the emission started is
 -- | over: the `Aff` the emission returned, joined with the wait. The
--- | quantum is what makes the second click of an accidental double click
--- | no event. Plumbing.
+-- | quantum is what makes the second of two gestures in quick succession
+-- | no occurrence. Plumbing.
 gesturing :: Milliseconds -> (Boolean -> Effect Unit) -> Effect (Aff Unit) -> Effect (Effect Unit)
 gesturing quantum withhold emit = do
   withheldRef <- Ref.new false
@@ -1634,20 +1635,18 @@ gesturing quantum withhold emit = do
           Ref.write false withheldRef
           withhold false
 
--- | How long after a gesture a further one on the same element is no
--- | event: the carrier's double-click quantum.
+-- | How long after a gesture a further one on the same node is no
+-- | occurrence: the carrier's repeat quantum.
 doubleClickQuantum :: Milliseconds
 doubleClickQuantum = Milliseconds 300.0
 
--- | The **departure** source of an in-place editor's container: an
--- | occurrence each time the focus leaves the container — a click
--- | elsewhere, Tab, or Enter, which leaves the element it is pressed in —
--- | and, on every feed, the focus moved to the container's first element
--- | unless it is already inside, so an editor shown by a pane is ready to
--- | type in. Nothing leaves inside a feed. Placed after the editor in its
--- | container, it is the commit of what the editor released:
--- | `span $ input @k "text" >>> replayed @l identity departures`
--- | (`PUI.Web.HTML.inPlaceInput`). Plumbing.
+-- | The **departure** source of a container: an occurrence each time the
+-- | focus leaves the container and, on every feed, the focus moved to the
+-- | container's first host node unless it is already inside, so content a
+-- | pane attaches is ready at once. Nothing leaves inside a feed. Placed
+-- | after a `}{` component in its container, it is the commit of what
+-- | that component released: `w >>> replayed @l identity departures` (a
+-- | vocabulary builds its in-place leaf so). Plumbing.
 departures :: forall m a. Interacting m => PUI m a [ occurred :: {} ]
 departures = PUI do
   container <- focused
@@ -1655,21 +1654,22 @@ departures = PUI do
     container.onDeparture (void $ prop (inj (Proxy @"occurred") {}))
     pure \_ -> container.focusInside $> pure unit
 
--- | The click-emitter protocol over any `{}`-output element chrome: replay
--- | the row last fed on click, as case `l` (a click before any value
--- | arrived is withheld) — `replayed` over the chrome's click occurrences,
--- | the chrome placed at the row by `lcmap (const {})`, the last-built
--- | element listening. Every vocabulary's `button` family is this over
--- | its own chrome. Plumbing.
+-- | The gesture-emitter protocol over any `{}`-output component built on
+-- | the host: replay the row last fed on each `Click`, as case `l` (a
+-- | gesture before any row arrived is withheld) — `replayed` over the
+-- | component's `Click` occurrences, the component placed at the row by
+-- | `lcmap (const {})`, the host node built last listening. Every
+-- | vocabulary's gesture emitters are this over their own host part.
+-- | Plumbing.
 eventLeaf :: forall @l m r v. Interacting m => IsSymbol l => Cons l { | r } () v => PUI m {} {} -> PUI m { | r } [ | v ]
 eventLeaf chrome = replayed @l identity (occurrencesOn Click (lcmap (const {}) chrome))
 
--- | A status over its vocabulary's face: the face telling case `l`'s
--- | label, adopted at case `l` — every vocabulary's
--- | `snackbar`/`toast`/`messageBar`/`output` is this over its own face
--- | (`snackbar = statusOver @l snackbarFace`). The face is fed the event
--- | and what is released is its payload, untouched: the case carries what
--- | is known next, computed by the handler that named it. Plumbing.
+-- | A `]{` leaf over a vocabulary's `face`: the `face` handed a function
+-- | giving case `l`'s label, adopted at case `l` — every vocabulary's
+-- | `]{` leaves owning one case are this over their own `face`. The
+-- | `face` is fed the occurrence and what is released is its payload,
+-- | untouched: the case carries the next state, computed by the handler
+-- | that emitted it. Plumbing.
 statusOver
   :: forall @l m a v
    . Applicative m
@@ -1679,9 +1679,9 @@ statusOver
   -> PUI m [ | v ] a
 statusOver face = statusOver' @l face (const (reflectSymbol (Proxy @l)))
 
--- | `statusOver` telling `line` of what is now known instead of the case
--- | label — every vocabulary's primed status (`snackbar' @"Quote fetched"
--- | quoteLine`). Plumbing.
+-- | `statusOver` handing the `face` `line`, a string of the payload,
+-- | instead of the case label — every vocabulary's primed `]{` leaf.
+-- | Plumbing.
 statusOver'
   :: forall @l m a v
    . Applicative m
@@ -1692,21 +1692,23 @@ statusOver'
   -> PUI m [ | v ] a
 statusOver' face line = face line # atCase @l # concluding @l
 
--- | A vocabulary's modal, which the dialog leaves are built over:
--- | `variantToVariantLeaf` over the catalogue's dialog, an optional
--- | title, the content stage, an optional cancel button and the deciding
--- | button, releasing the content's row once on the decision and nothing
--- | on a cancel.
+-- | What a vocabulary builds its waiting `][` leaves over:
+-- | `variantToVariantLeaf` over a host part of the vocabulary's own, with
+-- | an optional `title`, the `decide` label, an optional `cancel` label
+-- | and the content component, releasing the content's row once on the
+-- | decision and
+-- | nothing on a cancel.
 type Modal m r
   = { title :: Maybe String, decide :: String, cancel :: Maybe String }
   -> PUI m { | r } { | r }
   -> PUI m { | r } { | r }
 
--- | The **witness rung** over a vocabulary's modal: `focusCase @l`, opened
--- | by case `l`, untitled, its confirm button captioned by the case and
--- | re-emitting it with the content's row, its Cancel consuming it, every
--- | other case passing. Every vocabulary's `confirmed` is this over its
--- | `modal` (the contract is stated at `PUI.Web.MDC2.confirmed`). Plumbing.
+-- | The **witness rung** over a vocabulary's `Modal`: `focusCase @l`,
+-- | opened by case `l`, with no `title`, its decision labelled by the
+-- | case and re-emitting it with the content's row, its cancel (labelled
+-- | "Cancel") consuming it, every other case passing. Every vocabulary's
+-- | confirming `][` leaf is this over its `Modal` (the contract is stated
+-- | in `PUI.Web.MDC2`). Plumbing.
 confirmedOver
   :: forall @l m r b v
    . Applicative m
@@ -1717,8 +1719,8 @@ confirmedOver
   -> PUI m [ | v ] [ | v ]
 confirmedOver = confirmedOver' @l "Cancel"
 
--- | `confirmedOver` with its Cancel captioned `cancel` — every
--- | vocabulary's `confirmed'`. Plumbing.
+-- | `confirmedOver` with its cancel labelled `cancel` — every
+-- | vocabulary's primed confirming leaf. Plumbing.
 confirmedOver'
   :: forall @l m r b v
    . Applicative m
@@ -1731,14 +1733,14 @@ confirmedOver'
 confirmedOver' cancel modal content = focusCase @l $ modal
   { title: Nothing, decide: reflectSymbol (Proxy @l), cancel: Just cancel } content
 
--- | The **modal leaf** over a vocabulary's modal: the `][` leaf owning
--- | case `l` — opened by it, titled by it, its content told the payload
--- | for as long as the user wants it, closed by its "OK", which releases
--- | the case again with the content's row; Escape and the scrim close it
--- | releasing nothing. The "OK" decides nothing, so, like `confirmed`'s
--- | Cancel left uncaptioned, it is chrome and takes no caption. Every vocabulary's `modal`
--- | is this over its own (the contract is stated at
--- | `PUI.Web.MDC2.modal`). Plumbing.
+-- | The **waiting `][` leaf** over a vocabulary's `Modal`, owning case
+-- | `l` — opened by it, its `title` the case label, its content fed the
+-- | payload until the host decides, closed by its "OK", which releases
+-- | the case again with the content's row; a dismissal by the host
+-- | releases nothing. The "OK" decides nothing, so, like `confirmedOver`'s
+-- | default cancel, it is fixed and takes no label. Every vocabulary's
+-- | waiting `][` leaf is this over its own `Modal` (the contract is
+-- | stated in `PUI.Web.MDC2`). Plumbing.
 modalOver
   :: forall @l m r v b o
    . Applicative m
@@ -1751,20 +1753,14 @@ modalOver
 modalOver modal content = toCase @l $ atCase @l $ modal
   { title: Just (reflectSymbol (Proxy @l)), decide: "OK", cancel: Nothing } content
 
--- | A case **acknowledged**: the leaf it follows is handed its cases and
--- | they end there — `[ | s + b ] → [ | b ]`, every other case passing
--- | untouched, so what follows is typed at the cases that go on.
--- | Written after a modal, it is the dialog for the outcome the user must
--- | read and can only close — a rejection and its reason, a notice
--- | (`( modal @"Total missing" $ … ) # acknowledged` after its action,
--- | order-form): the persistent member of the status family. A `snackbar`
--- | tells its case and is gone, so it carries no copy; a message the user
--- | closes is not ephemeral, so its content may read the payload. It takes
--- | no label: the leaf it follows is closed on its input, so its cases are
--- | read off its row (the square, at `introduced`) — one modal's, or a
--- | `OneOf.do` block's, each modal owning its case (`(
--- | OneOf.do { modal @"Station offline" $ …; modal @"Station
--- | under maintenance" $ … } ) # acknowledged`, weather). It is the leaf
+-- | A case **acknowledged**: the component it follows is handed its cases
+-- | and they end there — `[ | s + b ] → [ | b ]`, every other case
+-- | passing untouched, so what follows is typed at the cases that go on.
+-- | Written after a waiting `][` leaf (`modalOver`), the case ends once
+-- | the host has closed it (`h # acknowledged`). It takes no label: the
+-- | component it follows is closed on its input, so its cases are read
+-- | off its row (the square, at `introduced`) — one leaf's, or a
+-- | `OneOf.do` block's, each leaf owning its case. It is the component
 -- | with its exit into `[]` (`silent`, placed by `rmap case_`), merged
 -- | with the wire.
 acknowledged
@@ -1775,23 +1771,20 @@ acknowledged
   -> PUI m [ | v ] [ | b ]
 acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
 
--- | A case **continued**: the leaf it follows is handed its cases, and
--- | what the leaf releases leaves as the case `exit` names among the
--- | cases that go on — `[ | s + b ] → [ | b ]`, every other case
--- | passing untouched. Written after a modal, it is the notice the user
--- | must read before the flow goes on as it would have: a warning that
--- | comes with a forecast, which then is the forecast; over a
--- | `OneOf.do` block of modals, several such notices (`(
--- | OneOf.do { modal @"Weather warning" $ …; modal @"Heat
--- | warning" $ … } ) # continued asForecast`, then `capture @"Forecast
--- | fetched"`, weather). `exit` is a view model function of
--- | the leaf's cases, `asForecast :: [ "Heat warning" :: Report, "Weather
--- | warning" :: Report ] -> [ "Forecast fetched" :: Report ]`, typed at
--- | exactly the cases the stages after it handle. Closing a modal any
--- | other way than its "OK" releases nothing, so nothing goes on. It takes
--- | no label, like `acknowledged`: the leaf it follows is closed on its
--- | input (the square, at `introduced`). It is the leaf with `exit` after
--- | it, merged with the wire.
+-- | A case **continued**: the component it follows is handed its cases,
+-- | and what it releases leaves as the case `exit` names among the cases
+-- | that go on — `[ | s + b ] → [ | b ]`, every other case passing
+-- | untouched. Written after a waiting `][` leaf (`modalOver`), the
+-- | pipeline goes on, once the host has closed it, as it would have
+-- | without it, the case it held now one of the rest; over a `OneOf.do`
+-- | block of such leaves, several (`h # continued exit`, then the
+-- | component answering the case `exit` gives). `exit` is a function of the
+-- | component's cases, typed at exactly the cases the components after it
+-- | handle (`exit :: [ a :: x, b :: x ] -> [ c :: x ]`). Closing such a
+-- | leaf any other way than its "OK" releases nothing, so nothing goes
+-- | on. It takes no label, like `acknowledged`: the component it follows
+-- | is closed on its input (the square, at `introduced`). It is the
+-- | component with `exit` after it, merged with the wire.
 continued
   :: forall m b v s
    . Applicative m
@@ -1802,12 +1795,12 @@ continued
 continued exit leaf = variantToVariant (rmap exit leaf) identity
 
 -- | The carrier's **silent component**: fed anything, emitting nothing —
--- | the one stage into `[]`, the variant with no case, and the point's
+-- | the one component into `[]`, the variant with no case, and the point's
 -- | mirror (`announce a` leaves `{}` and needs a value; this enters `[]`
 -- | and needs none). `rmap case_` places it at any variant row
 -- | (`acknowledged`'s exit); placed at `[]` it is `}[`'s unit,
--- | `recordToVariantUnit` (guardrails L5), which `closed` composes after an
--- | application. Private: a view reaches `[]` by `closed` or
+-- | `recordToVariantUnit` (guardrails L5), which `closed` composes after a
+-- | pipeline. Private: an application reaches `[]` by `closed` or
 -- | `acknowledged`.
 silent :: forall m a. Applicative m => PUI m a (Variant ())
 silent = PUI $ pure \_ -> pure mempty
@@ -1817,13 +1810,13 @@ silent = PUI $ pure \_ -> pure mempty
 -- | The transpose of an optic: the optic families quantify the *carrier*
 -- | (`Lens s t a b = forall p. Strong p => Optic p s t a b`) to gain
 -- | access to the data; fix the carrier and quantify the *data* instead
--- | and you gain access to the carrier — a shape-preserving decorator, a
--- | design system's chrome, which by parametricity cannot read or produce
--- | a value flowing through it. The data is quantified over **rows**
+-- | and you gain access to the carrier — a shape-preserving decorator,
+-- | which by parametricity cannot read or produce a value flowing through
+-- | it. The data is quantified over **rows**
 -- | only (`RowShaped`: a record or a variant), the types every component
 -- | of a vocabulary is typed at; a leaf built at a `String` is decorated
--- | before it meets its label, with a `Decoration` (`el`, `cl`, `attr`),
--- | which a design system never exports. It is the endomorphism monoid of
+-- | before it meets its label, with a `Decoration`, which a vocabulary
+-- | never exports. It is the endomorphism monoid of
 -- | `p` (`identity` and `<<<`), so every ocular commutes with the `dimap`-only
 -- | adopters for free. Sliding past the **merges** is the extra law, and
 -- | the admission test for anything called an ocular, one equation at
@@ -1835,23 +1828,24 @@ silent = PUI $ pure \_ -> pure mempty
 -- |
 -- | On the diagonals `v = identity`, the residual operand, makes it the
 -- | strength law (`ocular (first w) = first (ocular w)`, `left` likewise),
--- | which is why chrome slides freely past `focusField @l`. At `]{` the
--- | wire under a map is such a `v` (a faceless conclusion); at `}[` so is the
--- | wire read at the shape, passing a changed field as its case, and a
--- | faceless source of the carrier's (`ticks`). An `Ocular` owes all four equations, a
--- | shape's ocular (below) the one at its shape. They hold for everything
--- | that merely wraps nodes; a decorator that observes the flow — counts,
+-- | which is why an ocular slides freely past `focusField @l`. At `]{`
+-- | the wire under a map is such a `v` (a `]{` component that builds
+-- | nothing); at `}[` so is the wire read at the shape, passing a changed
+-- | field as its case, and a source of the carrier's that builds nothing
+-- | (`ticks`). An `Ocular` owes all four equations, a shape's ocular
+-- | (below) the one at its shape. They hold for everything that merely
+-- | wraps host nodes; a decorator that observes the flow — counts,
 -- | buffers, replays or withholds it — breaks them, since inside the merge
 -- | it sees what a gate withholds and outside what `v` emits, and needs a
--- | stated protocol instead (a modal, say). Both halves are tested in
--- | test/Main.purs.
+-- | stated protocol instead (`variantToVariantLeaf`'s, say). Both halves
+-- | are tested in test/Main.purs.
 type Ocular :: (Type -> Type -> Type) -> Type
 type Ocular p = forall a b. RowShaped a => RowShaped b => p a b -> p a b
 
 -- | The two carriers of a row, a record and a variant, and
 -- | nothing else, so an ocular is shape-preserving over rows only. A
 -- | keyed collection is wrapped by a `CollectionOcular`, its elements
--- | one by one (`listItem`).
+-- | one by one by an `Ocular`.
 class RowShaped :: Type -> Constraint
 class RowShaped a
 
@@ -1859,11 +1853,10 @@ instance RowShaped (Record r)
 else instance RowShaped (Variant r)
 else instance Fail (Text "An ocular wraps a component typed at rows: a Record or a Variant on each side") => RowShaped a
 
--- | An ocular that serves **one shape**, named by its arrow of the app's
--- | cycle: a container whose content has one role — a form's fields
--- | (narration, `}{`), a row of buttons (interaction, `}[`), a
--- | dialog's decision (transaction, `][`), a status area (conclusion,
--- | `]{`). Every `Ocular` is each of them; one of these wrapped around
+-- | An ocular that serves **one shape**: a container whose content is all
+-- | `}{`, all `}[`, all `][` or all `]{`. Each type is named by the
+-- | arrow an application's cycle gives its shape (doc/writing.md,
+-- | *Terms*). Every `Ocular` is each of them; one of these wrapped around
 -- | content of another shape is a type error, and it owes the admission
 -- | law at its own shape only.
 type NarrationOcular :: (Type -> Type -> Type) -> Type
@@ -1878,10 +1871,9 @@ type TransactionOcular p = forall r s. p (Variant r) (Variant s) -> p (Variant r
 type ConclusionOcular :: (Type -> Type -> Type) -> Type
 type ConclusionOcular p = forall r s. p (Variant r) { | s } -> p (Variant r) { | s }
 
--- | A **collection's container** — a list, a table body, an image grid —
--- | wraps rows like any ocular, and a keyed collection too: the array the
--- | collection words give (`group @"Guests" $ list $ item # acted
--- | @"name"`), its elements rows. The array is the rows closed under `μ`,
+-- | A **collection's container** wraps rows like any ocular, and a keyed
+-- | collection too: the array the collection words give (`w # acted
+-- | @k`), its elements rows. The array is the rows closed under `μ`,
 -- | not a fifth shape, so only the words that hold a collection take it.
 type CollectionOcular :: (Type -> Type -> Type) -> Type
 type CollectionOcular p = forall a b. Collected a => Collected b => p a b -> p a b
@@ -1896,59 +1888,57 @@ else instance RowShaped a => Collected (Array a)
 else instance Fail (Text "A collection's container wraps a component typed at rows or at an array of rows") => Collected a
 
 -- | What an ocular is built from: a shape-preserving decorator at any
--- | types, a leaf's `String` included. A design system builds its leaves
--- | with these (`el`, `cl`, `attr`) and exports only oculars.
+-- | types, a leaf's `String` included. A vocabulary builds its leaves
+-- | with these and exports only oculars.
 type Decoration :: (Type -> Type -> Type) -> Type
 type Decoration p = forall a b. p a b -> p a b
 
--- | An element with **nothing in it**: an ocular applied to the wire — a
--- | ripple, a focus ring, a decorative circle, an empty cell. Reads
--- | nothing, changes nothing: like every static it is the wire at its row,
--- | so it is a line of a `Semigroupoid.do` block beside `staticText` and
--- | `staticHTML`, the other two statics. `static (span >>> cl
--- | "mdc-button__ripple")`.
+-- | A component with **nothing in it** but what an ocular builds: the
+-- | ocular applied to the wire. Reads nothing, changes nothing: like
+-- | every static it is the wire at its row, so it stands in a
+-- | `Semigroupoid.do` block beside the vocabularies' other statics.
 static :: forall p r. Category p => Ocular p -> p { | r } { | r }
 static o = o identity
 
--- | An action **owns its button's case**: the handler, the `][` leaf of
--- | case `l` (`action @"Charge card" chargeFlaky`, payment), fed the row
--- | the button replayed, running the `Aff` on it, its outcome leaving as
--- | a case of the row `w`. That row is the **one row its block's handlers
--- | share**: every handler's `Aff` is typed at the application's whole
--- | response variant and answers with whichever of its cases it means,
--- | so two handlers may answer with the same case, the view names only
+-- | An action **owns the case it handles**: the handler, the `][`
+-- | component of case `l` (`slot # action @l run`), fed the row the
+-- | emitter replayed, running the `Aff` on it, its outcome leaving as a
+-- | case of the row `w`. That row is the **one row its block's handlers
+-- | share**: every handler's `Aff` is typed at the pipeline's whole
+-- | outcome variant and answers with whichever of its cases it means, so
+-- | two handlers may answer with the same case, the pipeline names only
 -- | the request, and every hole stays determined — what follows the
--- | block, its conclusions and dialogs, fixes the row. The carrier has no
--- | other handler: one that need not wait answers with `pure`
--- | (`increment m = pure $ ."Counted" $ m { counted = m.counted + 1 }`,
--- | counter) and is run within the step that asked. It
--- | stands **after the emitters**: on the line after its button
--- | (payment), or in the handlers' block (order-form).
+-- | block, the `]{` components and the waiting `][` leaves after it,
+-- | fixes the row. The carrier has no other handler: one that need not
+-- | wait answers with `pure` and is run within the step that asked. It
+-- | stands **after the emitters**: in sequence after its emitter, or in
+-- | the handlers' block.
 -- |
--- | It is **opened by its progress indicator**: the slot is a `]{`
--- | citizen of the run's two lifecycle occurrences, `started` and `ended`
--- | (`indeterminateCircularProgress # action @"Charge card" …`), and of
--- | nothing else — a status that tells an outcome is never the slot, and
--- | the types forbid it. The outcome is concluded after the action by the
--- | status that tells it (`snackbar @"Card charged"`), or by `capture @l`
--- | where nothing needs telling. Each outcome carries what is known next,
--- | whole: the `Aff` read the row once, when it was asked, and what it
--- | answers replaces whatever became known while it ran.
--- | No application owns a "busy": the indicator shows between `started`
--- | and `ended` — of the first run out and the last one back, where runs
--- | overlap — and the button whose click fed the run is unavailable until
--- | the run is over (and for 300 ms at least, as after every click), so a
--- | second click cannot send it twice. The action a mount runs is asked by `body`'s one `{}`,
--- | read as a request (`feeds @l`).
+-- | It is **opened by its slot**: the slot is a `]{` component of the
+-- | run's two lifecycle occurrences, `started` and `ended`, and of
+-- | nothing else — a `]{` component answering an outcome is never the
+-- | slot, and the types forbid it. The outcome is answered after the
+-- | action by the `]{` component owning its case (`capture @l` where
+-- | nothing more is needed). Each outcome carries the next state, whole:
+-- | the `Aff` read the row once, when it was asked, and what it answers
+-- | replaces whatever the state became while it ran.
+-- | No pipeline holds a "busy" field: the slot is fed `started` and
+-- | `ended` — of the first run out and the last one back, where runs
+-- | overlap — and the gesture emitter that fed the run is withheld until
+-- | the run is over (and for 300 ms at least, as after every gesture), so
+-- | a second gesture cannot send it twice. The action a pipeline runs at
+-- | its start is asked by `begun`'s one `{}`, read as a request
+-- | (`feeds @l`).
 -- |
 -- | A failing action is **reported, not swallowed**: `ended` is dispatched
--- | whichever way the `Aff` ends — so a throw cannot strand the spinner —
--- | and the error reaches the diagnostics sink by name; nothing is posted
--- | onward, so a failure the user must see is an outcome case. An outcome
--- | that settles in a suspended or cancelled scope — the pane that held
--- | the action detached meanwhile — is dropped, so a detached action is
--- | silent like a detached button; the slot is still told `ended`, so a
--- | re-attached indicator is not left running.
+-- | whichever way the `Aff` ends — so a throw cannot leave the slot
+-- | `started` — and the error reaches the diagnostics sink by name;
+-- | nothing is posted onward, so a failure the pipeline must answer is an
+-- | outcome case. An outcome that settles in a suspended or cancelled
+-- | scope — the pane that held the action detached meanwhile — is
+-- | dropped, so a detached action is silent like a detached emitter; the
+-- | slot is still fed `ended`, so a re-attached slot is not left
+-- | `started`.
 action
   :: forall @l w a v v1 m
    . IsSymbol l
@@ -1963,8 +1953,8 @@ action run (PUI slot) = atCase @l $ PUI do
   sc <- scope
   pure \prop -> do
     slotLeg <- slotReg \_ -> pure (pure unit)
-    -- the slot is told `started` when the first run goes out and `ended`
-    -- when the last is back, so runs that overlap show one indicator; a
+    -- the slot is fed `started` when the first run goes out and `ended`
+    -- when the last is back, so runs that overlap open the slot once; a
     -- feed's completion is its run's, the outcome's own included
     outRef <- Ref.new 0
     let
@@ -1988,39 +1978,39 @@ action run (PUI slot) = atCase @l $ PUI do
               else liftEffect $ tr "action: outcome dropped, the scope is suspended or cancelled" o
       pure $ void $ attempt $ joinFiber fiber
 
--- | The **feeds as a request** — the faceless `}[` leaf: every feed
--- | leaves as case `l` carrying the row fed, the request nobody makes.
--- | It is how an application opens on an effect: above the knot, asked
--- | by `body`'s one feed of `{}`, its handler an action whose outcome is
--- | the model the knot loops (`( feeds @"Form opened";
--- | indeterminateLinearProgress # action @"Form opened" loadOrder;
--- | snackbar @"Order loaded" )`, order-form) — and under a cue, asked
--- | again at each. It is `capture @l`'s mirror: a conclusion nobody is
--- | told, a request nobody makes. **Derived**: the shape's wire at case
--- | `l`, `toCase @l identity` (`recordToVariantResidual` under the
--- | label). It does not arm — it answers every feed, a repeated one
+-- | The **feeds as a request** — the `}[` component that builds nothing:
+-- | every feed leaves as case `l` carrying the row fed, the request
+-- | nobody makes. It is how a pipeline opens on an effect: above the
+-- | knot, asked by `begun`'s one feed of `{}`, its handler an action
+-- | whose outcome is the state the knot loops (`feeds @l >>> (slot #
+-- | action @l load) >>> capture @o`) — and after a cue, asked again at
+-- | each. It is `capture @l`'s mirror: that one is the `]{` component
+-- | that builds nothing, this the `}[` one. **Derived**: the shape's wire
+-- | at case `l`, `toCase @l identity` (`recordToVariantResidual` under
+-- | the label). It does not arm — it answers every feed, a repeated one
 -- | included — so it stands only where each feed is an occasion: above
--- | a knot, never inside one, where every conclusion would ask it again.
+-- | a knot, never inside one, where every turn of the knot would ask it
+-- | again.
 -- | Laws: **echo** — a feed leaves as case `l`, unchanged, within its
 -- | step; **silence** — nothing leaves but on a feed. Closed to its
 -- | case, like every emitter.
 feeds :: forall @l m r v. Applicative m => IsSymbol l => Cons l { | r } () v => PUI m { | r } [ | v ]
 feeds = toCase @l identity
 
--- | The event path as **one line of the body** (`}{` over `}[ … ]{`):
--- | fed a row it passes the row on, like every other line, and an event
--- | releases what is known next — the row its handler answered with and
--- | its conclusion passed on (`( Semigroupoid.do AnyOf.do …;
--- | OneOf.do …; EachOf.do … ) # stepped`). It is what one knot
--- | per application asks of an event path (guardrails L7): a bare path
--- | answers no feed and would leave the knot holding the row
--- | from before an edit above it, so the path answers every feed with the
--- | row fed.
+-- | The occurrence path as **one component of the knot's body** (`}{`
+-- | over `}[ … ]{`): fed a row it passes the row on, like every other
+-- | component there, and an occurrence releases the next state — the row
+-- | its handler answered with, passed on by the `]{` component owning its
+-- | case (`( Semigroupoid.do AnyOf.do …; OneOf.do …; EachOf.do … ) #
+-- | stepped`). It is what one knot per pipeline asks of an occurrence
+-- | path (guardrails L7): a bare path answers no feed and would leave the
+-- | knot holding the row from before an edit above it, so the path
+-- | answers every feed with the row fed.
 -- |
 -- | **Derived**: the wire and the path merged (`}[`), each owning its
--- | case, both cases carrying the row — no landing and no step: an event
--- | is read once, where it is asked, and what its handler answers
--- | replaces whatever became known meanwhile.
+-- | case, both cases carrying the row — no landing and no step: an
+-- | occurrence is read once, where it is asked, and what its handler
+-- | answers replaces whatever the state became meanwhile.
 -- |
 -- | Laws: **passage** — a feed is answered with the row fed, once
 -- | (`stepped silent ≈ identity`); **release** — what the path releases
@@ -2030,14 +2020,14 @@ stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"event") identity ca
   (toCase @"fed" identity :: PUI m { | r } [ fed :: { | r } ])
   (toCase @"event" path :: PUI m { | r } [ event :: { | r } ])
 
--- | One case **concluded** (`]{`): the faceless leaf owning case `l`,
--- | whose payload is what is known next, whole (`capture @"Counted"` after
--- | `action @"Count" increment`, counter; `capture @"Distance
--- | estimated"` after its action, order-form) — the conclusion where
--- | nothing needs telling. Where it needs telling, the case's status
--- | concludes it (`snackbar @"Order submitted"`). A `]{` leaf decides
--- | nothing: what a case leaves known is its handler's to compute, so
--- | the leaves of an `EachOf.do` block take no function but copy.
+-- | One case **captured** (`]{`): the component owning case `l` that
+-- | builds nothing, whose payload is the next state, whole (`capture @o`
+-- | after `action @l run`) — the `]{` component where nothing more is
+-- | needed. Where more is, a vocabulary's `]{` leaf over the case answers
+-- | it (`statusOver`). A `]{` leaf decides nothing: what a case leaves in
+-- | the state is its handler's to compute, so the leaves of an
+-- | `EachOf.do` block take no function but one making a string for the
+-- | host (guardrails L17).
 capture
   :: forall @l m v o
    . Applicative m
@@ -2046,16 +2036,18 @@ capture
   => PUI m [ | v ] o
 capture = concluding @l (untold @l)
 
--- | The conclusion behind every `]{` leaf — plumbing: a status face
--- | owning case `l`, and the case's payload released untouched, in one
--- | leaf. The vocabularies build their statuses with it through
--- | `statusOver`, and `capture @l` is it over the faceless `untold @l`.
--- | The status is fed the **event**; what is released is its payload.
+-- | The `]{` answer behind every `]{` leaf — plumbing: a `{}`-output
+-- | component owning case `l` (`status`), and the case's payload
+-- | released untouched, in one leaf. The vocabularies build their `]{`
+-- | leaves with it through `statusOver`, and `capture @l` is it over
+-- | `untold @l`, which builds nothing. `status` is fed the
+-- | **occurrence**; what is released is its payload.
 -- |
--- | **Derived**: the wire and the status under the `}{` merge, fed the
--- | payload and the occurrence in one two-field record — the status
--- | contributes no field and is inert to the gate, the wire answers every
--- | feed with the payload, released once per feed.
+-- | **Derived**: the wire and `status` under the `}{` merge, fed the
+-- | payload and the occurrence in one two-field record (`event`, the
+-- | occurrence; `model`, the payload) — `status` contributes no field and
+-- | is inert to the gate, the wire answers every feed with the payload,
+-- | released once per feed.
 concluding
   :: forall @l m a v
    . Applicative m
@@ -2096,11 +2088,11 @@ nesting src = rmap (\o -> nest o.model o.event) $ recordToRecord
   nest r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep case' -> unsafeCoerce (VariantRep { type: case'.type, value: unsafeSet (reflectSymbol (Proxy @p)) case'.value r })
 
--- | The **picking collection** every vocabulary's `listOf` is: one
--- | clickable row per element of the projection, keyed by field `k`, a
--- | pick leaving as case `l` carrying the row the collection was told
--- | with the picked element under field `p` — `gatheredOf @k @p f` over
--- | the row's click occurrences. Plumbing.
+-- | The **picking collection** the vocabularies build their picking leaves
+-- | on: one element component per element of the projection, keyed by
+-- | field `k`, its `occurred` occurrence leaving as case `l` carrying the
+-- | row the collection was fed with the picked element under field `p` —
+-- | `gatheredOf @k @p f` over the element's occurrences. Plumbing.
 pickedOf
   :: forall @l @k @p m node r e pr key b v
    . Hosting m node
@@ -2120,13 +2112,13 @@ pickedOf f row = rmap (on (Proxy @"picked") (inj (Proxy @l)) case_) picked
 
 -- | The **emitting collection** over a projection of the row, keyed by
 -- | field `k` of its elements: what an element asks leaves as the same
--- | case, carrying the row the collection was told with the element's
--- | own payload under field `p` (`( … iconButton @"Delete message"
--- | "delete" ) # gatheredOf @"id" @"message" openMessages`, inbox: `[
--- | "Delete message" :: { message :: Message | Inbox } ]`). An element is
--- | told its own row and asks with it; the collection is where what the
--- | whole collection was told joins it, so a handler reads the element and
--- | answers with all that is known. Nested collections nest.
+-- | case, carrying the row the collection was fed with the element's
+-- | own payload under field `p` (`w # gatheredOf @"id" @"item" items`: a
+-- | case `l` that `w` emits with its own row leaves as `[ l :: { item ::
+-- | { | e } | r } ]`). An element is fed its own row and asks with it;
+-- | the collection is where the row the whole collection was fed joins
+-- | it, so a handler reads the element and answers with the whole row.
+-- | Nested collections nest.
 gatheredOf
   :: forall @k @p m node r e key b v vl w
    . Hosting m node
@@ -2142,7 +2134,7 @@ gatheredOf f w = nesting @p (Keyed.gatheredOf @k f w)
 
 -- | `gatheredOf` over an array the row stores: keyed by field `k` of each
 -- | element, the array field `t` of the fed row, the element's payload
--- | under field `p` (`# gatheredAt @"key" @"cells" @"cell"`, cells).
+-- | under field `p` (`# gatheredAt @"key" @"cells" @"cell"`).
 gatheredAt
   :: forall @k @t @p m node r e key b b1 v vl w
    . Hosting m node
@@ -2159,7 +2151,7 @@ gatheredAt = gatheredOf @k @p (Record.get (Proxy @t))
 
 -- Oculars
 
--- | Debounce the UI component: values feed it live, and its emissions forward
+-- | Debounce the component: values feed it live, and its emissions forward
 -- | only after `millis` of quiescence — the last value of a burst passes,
 -- | a newer emission superseding the pending one. A carrier primitive of
 -- | time, as `ticks` is: quiescence is no merge's to supply.
@@ -2181,7 +2173,7 @@ debounced millis (PUI p) = PUI $ p <#> \reg prop -> do
 -- carriers, like the merge instances above).
 --
 -- Four classes, one per shape, share one instance discipline: the element
--- is a data-model row and rows carry their identity, so every member is
+-- is a row and rows carry their identity, so every member is
 -- keyed by a **materialized identity field** `@l` of the row — a ×-input
 -- is the whole array, identity read off each row; a +-input is one entity
 -- at a time, identity read off that row. Each class has the same three
@@ -2203,28 +2195,28 @@ debounced millis (PUI p) = PUI $ p <#> \reg prop -> do
 --   Accumulating /     | {l::k|ra}      (+) | p {l::k|ra}  | Array {l::k|rb}  | element          | whole array, once      | grows per new
 --     accumulated      |                    |   {l::k|rb}  |              (×) | emissions (gate) | every key spoke        | key; none before
 --
--- Which member: everything at once (a model projection) → ×-input; one
--- entity at a time (a stream, a tick, a push) → +-input. Then an
--- individual event → gathered/dispatched; the aggregate as a joint
+-- Which member: everything at once (a projection of the state) → ×-input;
+-- one entity at a time (a stream, a tick, a push) → +-input. Then an
+-- individual occurrence → gathered/dispatched; the aggregate as a joint
 -- decision → acted; the aggregate as running state of a stream →
--- accumulated; a list that only shows → actedOf. The +-members never
--- detach or restack: the absence of a key is no signal, so removal and
--- ordering are a ×-stage's upstream. In the product-output members the
--- carrier re-sets the key on every emission from the input row, so
--- identity is unforgeable (guardrails L9).
+-- accumulated; a collection that passes its row on → actedOf. The
+-- +-members never detach or restack: the absence of a key is no signal,
+-- so removal and ordering are a ×-member's upstream. In the
+-- product-output members the carrier re-sets the key on every emission
+-- from the input row, so identity is unforgeable (guardrails L9).
 
 
--- | What a stateful carrier contributes to the container action: how to
--- | **instantiate** one element UI component at runtime and how to **place** it —
+-- | What a stateful carrier contributes to the keyed collection: how to
+-- | **instantiate** one element component at runtime and how to **place** it —
 -- | detach a leaver, restack survivors into the current key order. The keyed
 -- | reconciler and both emission modes are carrier-generic above this, so
--- | `Acting (PUI m)` holds for every hosting carrier: a display carrier
--- | supplies node placement, while `Effect` (below) is placement-free — the
--- | probe carrier the value-level law tests run on.
+-- | `Acting (PUI m)` holds for every hosting carrier: a carrier with host
+-- | nodes supplies their placement, while `Effect` (below) is placement-free
+-- | — the probe carrier the value-level law tests run on.
 class MonadEffect m <= Hosting m node | m -> node where
   hosting :: forall a b. PUI m a b -> m (Hooks a b node)
   -- | Build a pane's content parked, in a scope of its own that starts
-  -- | suspended, and hand back how to show and park it: `ensureAttached`
+  -- | suspended, and hand back how to attach and park it: `ensureAttached`
   -- | places it and resumes its scope, `ensureDetached` takes it away and
   -- | suspends the scope. Both are idempotent. The panes (`inCase`,
   -- | `provided`) are this and nothing else of the host.
@@ -2286,21 +2278,20 @@ instance Hosting m node => Accumulating (PUI m) where
     hooks <- hosting w
     pure $ accumulatedWith hooks
 
--- | The **pane**: a whole-row citizen — a display, an editor, or a pipeline
--- | of them — that *exists* only while the classifier yields case `l`:
--- | attached and fed the whole row on that case, detached on any other,
--- | the fed row released always, so the pane is a stage (`text ticketLine
--- | # inCaseAt @"serving" @"display"`). A field that exists only in one
--- | mode is therefore not a payload to fold back into the row by hand but
--- | a whole-row editor whose existence is gated, its `focusField @l` lift
--- | re-attaching the rest of the row. One release per feed either way:
--- | attached, the editor's own echo is the release; detached, the wire
--- | speaks for the absent editor. What the edit does to the rest of the
--- | row is that edit's handler's to say, the stage under `edits @l`
--- | (meeting-booker's `seatsInRoom`). The classifier is a
--- | business function typed at the stage's row, and the pane names only
--- | its case (guardrails L18); a variant the model stores is named by its
--- | label instead, `inCaseAt`.
+-- | The **pane**: a `}{` component at the whole row — a leaf, or a
+-- | pipeline of them — that *exists* only while the classifier yields
+-- | case `l`: attached and fed the whole row on that case, detached on
+-- | any other, the fed row released always, so the pane passes its row on
+-- | (`w # inCaseAt @c @l`). A field that exists only in one case is
+-- | therefore not a payload to fold back into the row by hand but a
+-- | whole-row component whose existence is gated, its `focusField @l`
+-- | lift re-attaching the rest of the row. One release per feed either
+-- | way: attached, the content's own echo is the release; detached, the
+-- | wire speaks for the absent content. What an edit does to the rest of
+-- | the row is that edit's handler's to say, the component under
+-- | `edits @l`. The classifier is a function typed at the component's
+-- | row, and the pane names only its case (guardrails L18); a variant the
+-- | state stores is named by its label instead, `inCaseAt`.
 inCase
   :: forall @l m node v r a b
    . Hosting m node => IsSymbol l => Cons l a b v
@@ -2310,26 +2301,25 @@ inCase f (PUI content) = PUI do
   pure \prop -> do
     editor <- reg prop
     pure \row -> case prj (Proxy @l) (f row) of
-      -- the wire speaks only for the absent editor: attached, the
-      -- editor's own echo is the release (one feed, one release)
+      -- the wire speaks only for the absent content: attached, the
+      -- content's own echo is the release (one feed, one release)
       Nothing -> ensureDetached *> prop row
       -- attach before feeding, as `provided` does
       Just _ -> ensureAttached *> editor row
 
 -- | Content **awaited**: built parked and attached at its first feed, for
--- | good — the pane with no case to name, for what has nothing to show
--- | until its row arrives: the knot an opening action primes (`( … ) # looped #
--- | awaited`, diner: no tab bar under the progress bar while the day
--- | loads). Fed, it is the content: every feed passes to it and whatever
--- | it emits leaves. Until then nothing of it is on screen and its scope
--- | is suspended, so it is silent as a detached pane is.
+-- | good — the pane with no case to name, for content with nothing to do
+-- | until its row arrives: the knot an opening action primes (`( … ) #
+-- | looped # awaited`). Fed, it is the content: every feed passes to it
+-- | and whatever it emits leaves. Until then nothing of it is attached
+-- | and its scope is suspended, so it is silent as a detached pane is.
 awaited :: forall m node a b. Hosting m node => PUI m a b -> PUI m a b
 awaited (PUI content) = PUI do
   { result: reg, ensureAttached } <- attachable content
   pure \prop -> reg prop <#> \leg a -> ensureAttached *> leg a
 
--- | `inCase` over a variant the model stores: the editor exists in case `c`
--- | of field `l`, both named by label (`# inCaseAt @"return flight" @"Flight type"`).
+-- | `inCase` over a variant the state stores: the content exists in case
+-- | `c` of field `l`, both named by label (`# inCaseAt @c @l`).
 inCaseAt
   :: forall @c @l m node r a v b1 b2
    . Hosting m node => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r
@@ -2337,56 +2327,52 @@ inCaseAt
 inCaseAt = inCase @c (Record.get (Proxy @l))
 
 -- | The **emitter pane**: the content is attached and fed the row while
--- | the classifier yields case `l`, detached on every other case (`listOf
--- | … # provided @"asking" quizPhase`, quiz). The content is an emitter
--- | (`}[`), and that is what makes the pane lawful: an event output is
--- | owed nothing, and a vocabulary's emitter arms, firing nothing on a
--- | feed, so a detached one firing nothing is the same answer — an
--- | emitter removed by `provided` *is* silent. For a
--- | button that is the document's doing (a parked node gets no clicks);
--- | for a `ticks` or an `action` inside, whose occurrences have no cause
--- | on the channel, it is the pane's **scope**: the content is built in a
--- | scope the pane suspends while detached, so a tick skips its beat and
--- | an outcome that settles meanwhile is dropped ("Scope", above). The
--- | pane family is indexed by the shape of what the pane holds: `provided`
--- | for emitters, `inCase` for displays and editors (the wire while
--- | detached). An absent pane contributes nothing, so anything downstream
--- | waiting on it waits rather than showing a stale or invented value.
--- | There is no `Maybe` form: a state a pane depends on is a variant with
--- | named cases, and where several states are mutually exclusive one
--- | classifier states them and each pane adopts its own case, so two panes
--- | can never both be on screen. The pane names only its case (guardrails
--- | L18); a variant the model stores is named by its label instead,
--- | `providedAt`.
+-- | the classifier yields case `l`, detached on every other case (`e #
+-- | provided @l f`). The content is an emitter (`}[`), and that is what
+-- | makes the pane lawful: a variant output is owed nothing, and a
+-- | vocabulary's emitter arms, firing nothing on a feed, so a detached one
+-- | firing nothing is the same answer — an emitter removed by `provided`
+-- | *is* silent. For a gesture source that is the host's doing (a parked
+-- | node gets no gestures); for a `ticks` or an `action` inside, whose
+-- | occurrences have no cause on the channel, it is the pane's **scope**:
+-- | the content is built in a scope the pane suspends while detached, so
+-- | a tick skips its beat and an outcome that settles meanwhile is
+-- | dropped ("Scope", above). The pane family is indexed by the shape of
+-- | what the pane holds: `provided` for emitters, `inCase` for `}{`
+-- | components (the wire while detached). An absent pane contributes
+-- | nothing, so anything downstream waiting on it waits rather than
+-- | receiving a stale or invented value. There is no `Maybe` form: a
+-- | condition a pane depends on is a variant with named cases, and where
+-- | several conditions are mutually exclusive one classifier states them
+-- | and each pane adopts its own case, so two panes can never both be
+-- | attached. The pane names only its case (guardrails L18); a variant
+-- | the state stores is named by its label instead, `providedAt`.
 provided :: forall @l m node v r a b o. Hosting m node => IsSymbol l => Cons l a b v => ({ | r } -> [ | v ]) -> PUI m { | r } o -> PUI m { | r } o
 provided f (PUI content) = PUI do
   { result: reg, ensureAttached, ensureDetached } <- attachable content
   pure \prop -> reg prop <#> \leg fed -> case prj (Proxy @l) (f fed) of
     Nothing -> ensureDetached $> pure unit
-    -- attach before feeding: a component that measures itself on a feed
-    -- (the MDC slider positions its thumb from the track width) needs to
-    -- be in the document first, or it lays out against a zero-width
-    -- detached node
+    -- attach before feeding: a component that measures its host node on
+    -- a feed needs it attached first, or it measures a detached node
     Just _ -> ensureAttached *> leg fed
 
--- | `provided` over a variant the model stores: the emitter exists in case
--- | `c` of field `l`, both named by label (`# providedAt @"halted" @"phase"`).
+-- | `provided` over a variant the state stores: the emitter exists in case
+-- | `c` of field `l`, both named by label (`# providedAt @c @l`).
 providedAt :: forall @c @l m node r a v o b1 b2. Hosting m node => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r => PUI m { | r } o -> PUI m { | r } o
 providedAt = provided @c (Record.get (Proxy @l))
 
--- | The **editing list** — `gatheredOf` over editors: the same keyed and
--- | retaining reconciliation over elements that are `}{` citizens (a row
--- | holding a toggle, a field), a user's edit of an element leaving as
--- | case `l` carrying the row the list was told with the edited element
--- | under field `p`, while an element's answer to the
--- | list's own feed — every editor echoes what it is told — is no event
--- | and is dropped inside that feed (`unanswering`). It is the list for a
--- | projection that joins or reshapes its rows, which has no canonical
--- | way back — `( row ) # editsOf @"Quantity changed" @"product" @"line"
--- | cartLines`, the handler writing the edit back by key; a
+-- | The **editing collection** — `gatheredOf` over `}{` elements: the
+-- | same keyed and retaining reconciliation over elements that are `}{`
+-- | components, an edit of an element leaving as case `l` carrying the
+-- | row the collection was fed with the edited element under field `p`,
+-- | while an element's answer to the collection's own feed — every `}{`
+-- | leaf echoes what it is fed — is no occurrence and is dropped inside
+-- | that feed (`unanswering`). It is the collection for a projection that
+-- | joins or reshapes its rows, which has no canonical way back —
+-- | `w # editsOf @l @k @p f`, the handler writing the edit back by key; a
 -- | projection that only selects rows of a stored array has one, and is
--- | edited in place (`actedWithin`), and a stored array's editors are
--- | `acted`. **Derived**: `gatheredOf @k proj` over the editor under
+-- | edited in place (`actedWithin`), and a stored array's `}{` elements
+-- | are `acted`. **Derived**: `gatheredOf @k proj` over the element under
 -- | `unanswering`, its release injected as case `l`; closed to that case,
 -- | like every emitter. `unanswering`'s precondition is its own: the
 -- | element answers **within its feed**, so an element under `debounced`
@@ -2408,20 +2394,20 @@ editsOf f editor = nesting @p (Keyed.gatheredOf @k f (edits @"edited" editor)) #
   relabel :: [ edited :: { | pr } ] -> [ | v ]
   relabel = on (Proxy @"edited") (inj (Proxy @l)) case_
 
--- | An editor's **edits as a request**: a user's edit of the stage leaves
--- | as case `l` carrying the row the editor releases, the row it was told with
--- | the edit in it, and the stage's answer to a feed is no event — `(
--- | filledTextField @"Celsius" # edits @"Celsius edited" )` beside a
--- | button in an emitter block, handled by `action @"Celsius edited"
--- | fromCelsius`. It is how an edit with consequences goes the way every
--- | request goes: its handler runs once, on that edit, where a function
--- | mapped over the editor's line would run on every pass and have to be
--- | idempotent. Closed to its case, like every emitter, so it takes a
--- | stamp (`# edits @"Duration changed" # timing @"time"`). Laws are
--- | `unanswering`'s, read through the case: **silence** (a feed is
--- | answered by no emission) and **passage** (an edit leaves as case
--- | `l`, unchanged); so is its precondition, the stage answers within
--- | its feed. **Derived**: `toCase @l` over `unanswering`.
+-- | A `}{` component's **edits as a request**: an edit — an emission
+-- | outside a feed — leaves as case `l` carrying the row the component
+-- | releases, the row it was fed with the edit in it, and the component's
+-- | answer to a feed is no occurrence — `w # edits @l` in an emitter
+-- | block, handled by `action @l run`. It is how an edit with
+-- | consequences goes the way every request goes: its handler runs once,
+-- | on that edit, where a function mapped over the component's output
+-- | would run on every pass and have to be idempotent. Closed to its
+-- | case, like every emitter, so it takes a stamp (`# edits @l #
+-- | stamping …`). Laws are `unanswering`'s, read through the case:
+-- | **silence** (a feed is answered by no emission) and **passage** (an
+-- | edit leaves as case `l`, unchanged); so is its precondition, the
+-- | component answers within its feed. **Derived**: `toCase @l` over
+-- | `unanswering`.
 edits
   :: forall @l m r v
    . Functor m
@@ -2431,27 +2417,27 @@ edits
   -> PUI m { | r } [ | v ]
 edits editor = toCase @l (unanswering editor)
 
--- | A stage with **its answers dropped**: what it emits inside its own
--- | feed is withheld, what it emits outside one passes. It is the bridge
--- | between the two shapes' answers — a `}{` stage must answer every
--- | feed, a `}[` one is owed nothing and an emitter arms — so an
--- | editor under it is an emitter of the user's edits and of nothing else (`editsOf` is `gatheredOf` over
--- | it). An answer is told from an
--- | edit by **when** it comes, so the laws hold for a stage that answers
--- | within its feed, as the leaf protocol does (`recordToRecordLeaf`
--- | echoes inside its feed): **silence** — a feed is answered by no
--- | emission; **passage** — an emission outside a feed leaves unchanged;
--- | **idempotence** — `unanswering <<< unanswering ≈ unanswering`. A
--- | stage that answers later (one under `debounced`, whose every emission
--- | waits out its window) is outside them: its answer passes as if the
--- | user had made it. Plumbing, not vocabulary.
+-- | A component with **its answers dropped**: what it emits inside its
+-- | own feed is withheld, what it emits outside one passes. It is the
+-- | bridge between the two shapes' answers — a `}{` component must answer
+-- | every feed, a `}[` one is owed nothing and an emitter arms — so a
+-- | `}{` component under it is an emitter of its edits and of nothing
+-- | else (`editsOf` is `gatheredOf` over it). An answer is distinguished
+-- | from an edit by **when** it comes, so the laws hold for a component
+-- | that answers within its feed, as the leaf protocol does
+-- | (`recordToRecordLeaf` echoes inside its feed): **silence** — a feed
+-- | is answered by no emission; **passage** — an emission outside a feed
+-- | leaves unchanged; **idempotence** — `unanswering <<< unanswering ≈
+-- | unanswering`. A component that answers later (one under `debounced`,
+-- | whose every emission waits out its window) is outside them: its
+-- | answer passes as if it were an edit. Plumbing, not vocabulary.
 unanswering :: forall m a b. Functor m => PUI m a b -> PUI m a b
 unanswering (PUI p) = PUI $ p <#> \reg prop -> do
   feeding <- Ref.new false
   leg <- reg \o -> do
     answering <- Ref.read feeding
     if answering
-      then tr "unanswering: an answer to the feed is no event" o $> pure unit
+      then tr "unanswering: an answer to the feed is no occurrence" o $> pure unit
       else prop o
   pure \i -> do
     Ref.write true feeding
@@ -2535,7 +2521,7 @@ ensureInstance hooks onEmit indexRef orderRef k = do
 -- instance's feed leg and its carrier node. Both emission modes are wired through `onEmit` at build time.
 -- `Ord k` is an indexing requirement (the reconciler keeps a `Map` for
 -- O(log n) lookups); identity semantics remain equality — keys must be
--- unique, and identity is never read back from what an element shows.
+-- unique, and identity is never read back from what the host holds.
 type ActingEntry k a node =
   { key :: k
   , feed :: a -> Effect (Aff Unit)
@@ -2578,7 +2564,7 @@ reconcileKeyed hooks onEmit busyRef entriesRef items =
 -- the reconcile, so that the subscription an element keeps for life closes
 -- over its own key only: written inside `reconcileKeyed` it would hold
 -- that reconcile's previous entries, and through them every generation of
--- elements the list ever showed.
+-- elements the collection ever held.
 instantiated
   :: forall k a b node
    . Hooks a b node
@@ -2598,10 +2584,10 @@ actingGuarded busyRef act = do
   busy <- Ref.read busyRef
   if busy then pure (pure unit) else act
 
--- The gather mode: the record merge's knowledge at runtime keys, each
+-- The gather mode: the record merge's gate at runtime keys, each
 -- element's last emission kept under its key. A feed is one step: the
 -- fed key sequence becomes the vector's — survivors keep their slot,
--- entrants are unknown, leavers are forgotten — then the reconcile, and
+-- entrants have none yet, leavers are forgotten — then the reconcile, and
 -- one release at the step's end gathers the whole vector once every
 -- element has spoken: `[]` releases `[]`, survivors re-release from kept
 -- slots without waiting, and an echo provoked *during* the reconcile (an

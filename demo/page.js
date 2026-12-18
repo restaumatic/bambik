@@ -185,7 +185,7 @@ const renderListing = (code, text) => {
 }
 
 // data-source names the demo's source files, space-separated: the view module
-// first, then its view model module, then any further modules (crud's
+// first, then its business module, then any further modules (crud's
 // stand-in server, order-dashboard's packaged controls). The first fills the existing listing, each further file gets its own
 // heading + listing beneath it (headings show the basename, links keep the
 // path), and the header readout sums their sizes.

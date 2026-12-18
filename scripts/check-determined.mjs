@@ -1,9 +1,9 @@
-// The view determines the view model's interface up to its tails (guardrails
-// L18, writing.md *Writing order*): a view compiled with a typed hole in
-// place of every value it imports from its view model module reports each
+// The view determines the business module's interface up to its tails
+// (guardrails L18, writing.md *Writing order*): a view compiled with a typed
+// hole in place of every value it imports from its business module reports each
 // hole at the type the view gives it — which holes share a row, what each
 // returns, every field and case a leaf names — and the rest of each row as an
-// unknown, the **tail** only the model fills. The view model module's
+// unknown, the **tail** only the business module fills. The business module's
 // exported signatures must be those hints with the tails filled: verbatim
 // where the view leaves nothing unknown (or, written through the module's
 // type synonyms, equal to it as the compiler decides), otherwise an instance of the hint,
@@ -40,13 +40,13 @@ import { spawnSync } from 'node:child_process'
 import { all } from './demos.mjs'
 import { layoutSignature } from './signature-layout.mjs'
 
-// the view's one import of its view model module, the module named by the registry
+// the view's one import of its business module, the module named by the registry
 const importRe = d => d.viewModel && new RegExp(`^import (${d.viewModel.replace(/\./g, '\\.')}) \\(([^)]*)\\)[ \\t]*\\n`, 'm')
 // the values a view imports; the types it names in its own signatures stay imported
 const valuesOf = list => list.split(',').map(s => s.trim()).filter(n => /^[a-z_]/.test(n))
 const typesOf = list => list.split(',').map(s => s.trim()).filter(n => /^[A-Z]/.test(n))
 // A view may be split into submodules of its module (`Diner.View.Hall` in
-// `View/Hall.purs`), each a view of the same view model: every one is
+// `View/Hall.purs`), each a view of the same business module: every one is
 // determined as the view is.
 const walk = dir => readdirSync(dir).flatMap(n => {
   const p = join(dir, n)
@@ -68,7 +68,7 @@ cpSync('output', '.determined/output', { recursive: true })
 const holed = chosen.flatMap(d => {
   const src = readFileSync(d.file, 'utf8')
   const m = d.viewModel && importRe(d).exec(src)
-  if (!m) { console.log(`– ${d.name}: no view model module, all view`); return [] }
+  if (!m) { console.log(`– ${d.name}: no business module, all view`); return [] }
   const names = valuesOf(m[2])
   const types = typesOf(m[2])
   let out = src.replace(m[0], types.length ? `import ${m[1]} (${types.join(', ')})\n` : '').replace(/^module ([\w.]+)/m, 'module Determined.$1')
@@ -80,7 +80,7 @@ const holed = chosen.flatMap(d => {
   return [{ ...d, names, module: m[1], viewModel: existsSync(d.viewModelFile) && d.viewModelFile }]
 })
 
-// what every registered view imports from each view model module, twins
+// what every registered view imports from each business module, twins
 // included and regardless of which demos were chosen, so a name imported by
 // one twin only is still a reached export
 const importedBy = new Map()
@@ -257,7 +257,7 @@ for (const d of holed) {
   const r = results.get(d.name)
   if (!r.seen) r.problems.push('no hole list: the view uses nothing it imports, or did not compile down to holes')
   if (r.seen && r.problems.length === 0) {
-    if (!d.viewModel) r.problems.push('view model module file not found beside the view')
+    if (!d.viewModel) r.problems.push('business module file not found beside the view')
     else {
       const src = readFileSync(d.viewModel, 'utf8')
       for (const name of exportsOf(src)) if (!importedBy.get(d.module).has(name))
@@ -270,7 +270,7 @@ for (const d of holed) {
         const sig = signatureOf(src, name)
         const aliased = sig !== null && usesSynonym(src, sig)
         if (write && !open && !aliased) { if (writeSignature(d.viewModel, name, h)) r.written.push(name); continue }
-        if (sig === null) r.problems.push(`${name}: no signature in ${d.viewModel}; the view reports ${h}${open ? ', its unknowns the model\'s to fill' : ''}`)
+        if (sig === null) r.problems.push(`${name}: no signature in ${d.viewModel}; the view reports ${h}${open ? ', its unknowns the business module\'s to fill' : ''}`)
         else if (/\bforall\b/.test(sig) && !carrierGeneric(sig)) r.problems.push(`${name}: declared\n      ${sig}\n    quantified, but the view reports one type\n      ${h}`)
         else if (!open && !aliased && !carrierGeneric(sig) && sig !== h) r.problems.push(`${name}: declared\n      ${sig}\n    but the view reports\n      ${h}`)
       }

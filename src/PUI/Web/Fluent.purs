@@ -344,8 +344,8 @@ ratingDisplay f = PUI do
 -- | The **message bar** (`<fluent-message-bar intent="success">`, fixed
 -- | at the bottom): a brief message that dismisses itself after a few
 -- | seconds and never interrupts. A status, it tells its case — the case
--- | label is its whole copy — and concludes it (`messageBar @"Room
--- | booked"`; `messageBar' @l line` tells a line of what is now known;
+-- | label is its whole copy — and releases its payload (`messageBar
+-- | @"Room booked"`; `messageBar' @l line` tells a line of that payload;
 -- | see `PUI.Web.MDC2.snackbar`).
 messageBar
   :: forall @l a v
@@ -466,7 +466,7 @@ card content = PUI do
   un PUI $ div >>> "class" := "fluent-card" $ content
 
 -- | The **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
--- | `w` on a `card` headed by the label verbatim (`title3`), its model
+-- | `w` on a `card` headed by the label verbatim (`title3`), its row
 -- | nested under field `l`, the label the accessible group name.
 -- | Derived: `group @l w = card (heading >>> focusField @l w)` plus the
 -- | a11y stamp.

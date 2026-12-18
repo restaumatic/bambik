@@ -1,8 +1,8 @@
 -- | The **keyed dispatch**: the `][` member of the keyed square, `Choice`'s
 -- | analogue over a runtime key — entities fed one at a time, each reaching
 -- | exactly the instance its key names, that instance's emissions leaving
--- | as they come. Where `Choice` dispatches one *static* case to its one
--- | handler, this dispatches one *runtime* case: an unknown key
+-- | as they come. Where `Choice` dispatches one *static* case to the one
+-- | component owning it, this dispatches one *runtime* case: an unknown key
 -- | instantiates a new instance (a new case, not an error), a known key
 -- | re-feeds its instance.
 -- |
@@ -62,12 +62,11 @@ dispatched :: forall @l r r1 p k b1 b2. Dispatching p => IsSymbol l => Cons l k 
 dispatched w = withStructuralOrd @k (dimap (keyed @l) (keyRestored @l) (dispatching w))
 
 -- | `dispatched` over a projection of the fed value to one entity
--- | (`( listItem $ text flightLine ) # dispatchedOf @"code" arrival`,
--- | departures).
+-- | (`w # dispatchedOf @"code" arrival`).
 dispatchedOf :: forall @l r r1 p k b1 b2 a. Dispatching p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a { | r1 }
 dispatchedOf f w = lcmap f (dispatched @l w)
 
--- | `dispatched` for an entity arriving as case `c` of an event row, every
+-- | `dispatched` for an entity arriving as case `c` of a variant, every
 -- | other case passing: the case prism `focusCase @c`, the `][` merge
 -- | beside the wire, over the bare form.
 dispatchedOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. Dispatching p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]

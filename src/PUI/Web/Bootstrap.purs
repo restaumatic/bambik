@@ -253,8 +253,8 @@ progress f = PUI do
 -- | The **toast** (`.toast` fixed at the bottom, dismissed after a few
 -- | seconds by the hand-wired `autoDismiss` timer): a brief message that
 -- | never interrupts. A status, it tells its case — the case label is its
--- | whole copy — and concludes it (`toast @"Application received"`;
--- | `toast' @l line` tells a line of what is now known; see
+-- | whole copy — and releases its payload (`toast @"Application
+-- | received"`; `toast' @l line` tells a line of that payload; see
 -- | `PUI.Web.MDC2.snackbar`).
 toast
   :: forall @l a v
@@ -295,7 +295,7 @@ card content =
 
 -- | The **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
 -- | `w` on a `card` headed by the label verbatim as its `card-title`, its
--- | model nested under field `l`, the label the accessible group name.
+-- | row nested under field `l`, the label the accessible group name.
 -- | Derived: `group @l w = card (heading >>> focusField @l w)` plus the
 -- | a11y stamp.
 group

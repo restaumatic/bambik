@@ -278,8 +278,8 @@ progressBar f = PUI do
 -- | The **toast** (`<sl-alert>`, fixed at the bottom, dismissing itself
 -- | through its own `duration`): a brief message that never interrupts.
 -- | A status, it tells its case — the case label is its whole copy — and
--- | concludes it (`toast @"Review submitted"`; `toast' @l line` tells a
--- | line of what is now known; see `PUI.Web.MDC2.snackbar`).
+-- | releases its payload (`toast @"Review submitted"`; `toast' @l line`
+-- | tells a line of that payload; see `PUI.Web.MDC2.snackbar`).
 toast
   :: forall @l a v
    . IsSymbol l
@@ -339,7 +339,7 @@ modal = modalOver @l modalFace
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over `<sl-dialog>`, its title the `label` (its header hidden when there
--- is none, the label naming it still), the content stage, an optional
+-- is none, the label naming it still), the content, an optional
 -- cancel button and the deciding button in the footer; Escape and the
 -- overlay close the element by itself, releasing nothing
 modalFace
@@ -378,7 +378,7 @@ cardBodyStyle = "display: flex; flex-direction: column; align-items: flex-start;
 
 -- | The **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
 -- | `w` on an `<sl-card>` whose `header` slot holds the label verbatim,
--- | its model nested under field `l`, the label the accessible group
+-- | its row nested under field `l`, the label the accessible group
 -- | name. Derived: `group @l w = card (heading >>> focusField @l w)` plus
 -- | the a11y stamp.
 group

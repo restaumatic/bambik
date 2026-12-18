@@ -41,7 +41,7 @@ Below, `<tag>` is the bambik tag (`v0.1.14`).
    | `PUI.Web.HTML`      | none                                     | the app's own CSS                | `system-ui, sans-serif` | `HTML` |
 
 2. **Name the app.** Three names, used throughout: `<app>` (kebab-case:
-   directory and package name), `<App>` (PascalCase: the view model
+   directory and package name), `<App>` (PascalCase: the business
    module, `src/<App>.purs`; the view module is `<App>.<Suffix>` in
    `src/<Suffix>.purs`, named by the design system from step 1),
    `<entryFn>` (camelCase: the exported entry function, named after the

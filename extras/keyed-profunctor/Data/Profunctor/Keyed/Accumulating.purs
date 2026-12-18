@@ -20,10 +20,10 @@
 -- |   * **gather gate** — the array is withheld until *every* key's element
 -- |     has emitted at least once; thereafter every entity and every element
 -- |     emission releases the whole array from retained last outputs. A feed
--- |     is one step, so over elements that answer their feed (displays and
--- |     editors, by the `}{` laws) each entity releases once, whole.
+-- |     is one step, so over elements that answer their feed (`}{`
+-- |     components, by the `}{` laws) each entity releases once, whole.
 -- |   * **no forgetting** — absence of a key is no signal; removal and
--- |     ordering stay upstream, in the array a handler builds.
+-- |     ordering stay upstream, in an array a `][` component builds.
 -- |
 -- | ## Forms
 -- |
@@ -66,11 +66,12 @@ accumulated :: forall @l r r1 p k b1 b2. Accumulating p => IsSymbol l => Cons l 
 accumulated w = withStructuralOrd @k (dimap (keyed @l) (map (keyRestored @l)) (accumulating w))
 
 -- | `accumulated` over a projection of the fed value to one entity
--- | (`( listItem $ text scoreLine ) # accumulatedOf @"team" goal`).
+-- | (`w # accumulatedOf @"team" goal`).
 accumulatedOf :: forall @l r r1 p k b1 b2 a. Accumulating p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a (Array { | r1 })
 accumulatedOf f w = lcmap f (accumulated @l w)
 
--- | `accumulated` for an entity arriving as case `c` of an event row: the
--- | `]{` operand owning that case, closed to it like every conclusion.
+-- | `accumulated` for an entity arriving as case `c` of a variant: the
+-- | `]{` operand owning that case, closed to it like every `]{` operand
+-- | of a block.
 accumulatedOn :: forall @l @c r r1 p k b1 b2 v. Accumulating p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => p { | r } { | r1 } -> p [ | v ] (Array { | r1 })
 accumulatedOn = accumulatedOf @l (case_ # on (Proxy @c) identity)

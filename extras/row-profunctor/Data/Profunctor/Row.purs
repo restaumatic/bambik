@@ -3,8 +3,9 @@
 -- |
 -- | ## Shapes
 -- |
--- | A `Record` (`{|a}`) holds every label at once: **knowledge**. A
--- | `Variant` (`[|a]`) holds one: an **event**. Each combination of the
+-- | A `Record` (`{|a}`) holds **every field at once**. A `Variant`
+-- | (`[|a]`) holds **one case at a time**; a value of one is an
+-- | **occurrence**. Each combination of the
 -- | two on a profunctor's two sides is a shape, named by its class — and
 -- | a module beside it holds its reading and its qualified-`do` block.
 -- |
@@ -29,9 +30,9 @@
 -- | and one owned, decided by the input. A record is copied, so a record
 -- | input is shared: every operand is fed and every operand answers, each
 -- | giving a part of the output, and the output is owned. A case has one
--- | handler, so a variant input is owned: one operand is fed and one
--- | answers, so what it gives is the whole output, and the output is
--- | shared.
+-- | operand answering it, so a variant input is owned: one operand is
+-- | fed and one answers, so what it gives is the whole output, and the
+-- | output is shared.
 -- |
 -- | ```
 -- | shape  merge             in           out
@@ -81,8 +82,8 @@
 -- | operand at every shape. `merge f residual` is `first f`, `left f` and
 -- | `resolve f` in turn. At `]{` the residual is the wire from the
 -- | one-case row holding the whole record, and beside it a component
--- | answers its own cases and lets a row it is told pass: a conclusion,
--- | not `retain f`, whose pair of a release and a state last told needs
+-- | answers its own cases and lets a row it is fed pass. That is not
+-- | `retain f`, whose pair of a release and the row last fed needs
 -- | memory the merge does not have. A carrier gives `retain` its own
 -- | body.
 -- |
@@ -90,7 +91,7 @@
 -- |
 -- | Every co-strength retracts its strength exactly, seeded where the
 -- | loop is dead unprimed. Only `unleft (left g) ≈ g` holds raw. A loop
--- | through a record waits for knowledge, so the other three retract
+-- | through a record waits for every field, so the other three retract
 -- | seeded: `coresolve (resolve g >>> seeded (Right c0)) ≈ g`.
 -- |
 -- | ## The single-label grid
@@ -113,15 +114,15 @@
 -- | ## The other words
 -- |
 -- | `joined @l` is the record strength at `}[`: each occurrence of `l`
--- | leaves as `{ event, model }`. `untold @l` is the `]{` unit owning
--- | case `l`.
+-- | leaves as `{ event, model }`, its payload beside the row fed.
+-- | `untold @l` is the `]{` unit owning case `l`.
 -- |
 -- | ## What is deliberately not here
 -- |
--- | A stage is typed at one row, so no word narrows its input or widens
--- | its output. A mixed strength, a co-strength and a coercion therefore
--- | have no row form: a sub-row the stage should see is nested in its
--- | row, and state a loop would hide is a field of it.
+-- | A component is typed at one row, so no word narrows its input or
+-- | widens its output. A mixed strength, a co-strength and a coercion
+-- | therefore have no row form: a sub-row the component should see is
+-- | nested in its row, and what a loop would hide is a field of it.
 -- |
 -- | ## Definiteness
 -- |
@@ -132,8 +133,8 @@
 -- |
 -- | ## The laws
 -- |
--- | Read off the shapes alone, a record being knowledge and a variant an
--- | event: two bind components, four bind merges. A **script** interleaves
+-- | Read off the shapes alone, a record holding every field at once and a
+-- | variant one case at a time: two bind components, four bind merges. A **script** interleaves
 -- | feeds (at a record input), occurrences (at a variant input) and
 -- | inner firings; a **step** is one feed's synchronous cascade. `≈` is
 -- | equal boundary emissions under every script, up to stutter on a
@@ -245,10 +246,10 @@ import Unsafe.Coerce (unsafeCoerce)
 -- A label duplicated on an owned merge side is named: this detector
 -- walks both label lists and, on the first shared label, fails with a
 -- message that *names* it — and, so the offending operand can be found
--- at a glance, renders **both operands' full label sets** into the error
+-- at a glance, writes **both operands' full label sets** into the error
 -- via `LabelsDoc`.
 
--- | Render a `RowList`'s labels as one type-level `Symbol` — `"a, b, c"` —
+-- | Write a `RowList`'s labels as one type-level `Symbol` — `"a, b, c"` —
 -- | for use inside `Fail` messages (the `Text`-level sibling of
 -- | `RowLabels`).
 class LabelsDoc :: forall k. RowList k -> Symbol -> Constraint
@@ -260,7 +261,7 @@ else instance (LabelsDoc rest s, Symbol.Append ", " s s', Symbol.Append l s' out
 
 -- The walker threads the *original* two lists alongside (callers pass the
 -- lists twice: `DisjointLabels l1 l2 l1 l2`), so the failure instance can
--- render both operands' complete label sets.
+-- write both operands' complete label sets.
 class DisjointLabels :: forall k1 k2. RowList k1 -> RowList k2 -> RowList k1 -> RowList k2 -> Constraint
 class DisjointLabels walk l2 own other
 
@@ -285,7 +286,7 @@ instance
           (Above
             (Beside (Beside (Beside (Beside (Text "One operand owns { ") (Text ownDoc)) (Text " }, the other { ")) (Text otherDoc)) (Text " }."))
             (Above
-              (Text "On an owned merge side each label belongs to exactly one operand: every record-output field has ONE producer, every variant-input case has ONE handler, every emitted case has ONE emitter.")
+              (Text "On an owned merge side each label belongs to exactly one operand: every record-output field has ONE producer, every variant-input case has ONE operand answering it, every emitted case has ONE operand emitting it.")
               (Text "Look for the label written twice in this `do` block.")))
       )
   ) => LabelAbsentK EQ l rest own other
@@ -307,7 +308,7 @@ instance LabelAbsent l rest own other => LabelAbsentK GT l rest own other
 -- (`introduced`).
 
 -- | **Cases owned in**, a merge's variant input: every case has exactly
--- | one handler. A case of the whole is routed to the operand owning it by
+-- | one operand answering it. A case of the whole is routed to the operand owning it by
 -- | its tag, compared with that operand's labels (`casesOwnedIn`).
 class OwnedCasesIn :: Row Type -> Row Type -> Row Type -> Constraint
 class OwnedCasesIn i1 i2 i where
@@ -345,11 +346,11 @@ instance
   ) => OwnedFieldsOut o1 o2 o where
   fieldsOwnedOut _ _ _ = { first: fromFoldable (rowLabels (Proxy @o1l)), second: fromFoldable (rowLabels (Proxy @o2l)) }
 
--- | **Cases owned out**, a merge's variant output (the `}[` merge, an
--- | emitter block): every case has exactly one emitter, and the whole is
--- | exactly the cases its operands emit — so a block of emitters lists
--- | the events that can occur, a case written twice is the detector's
--- | error, and a handler for a case nothing emits does not unify. No
+-- | **Cases owned out**, a merge's variant output (the `}[` merge): every
+-- | case has exactly one operand emitting it, and the whole is exactly
+-- | the cases its operands emit — so the merge lists the occurrences
+-- | that can happen, a case written twice is the detector's error, and a
+-- | consumer of a case nothing emits does not unify. No
 -- | runtime evidence: a variant carries its one tag, so an operand's
 -- | emission enters the whole as it is.
 class OwnedCasesOut :: Row Type -> Row Type -> Row Type -> Constraint
@@ -357,8 +358,9 @@ class OwnedCasesOut o1 o2 o
 
 -- The whole is the operands' union with its duplicates removed, so that
 -- a case two operands emit reaches the detector and is named, where a
--- bare `Union` against a row the handlers have already fixed would fail
--- first, as an anonymous mismatch at the handlers.
+-- bare `Union` against a row the `][` components consuming the merge
+-- have already fixed would fail first, as an anonymous mismatch at
+-- those components.
 instance
   ( RowToList o1 o1l
   , RowToList o2 o2l
@@ -383,9 +385,9 @@ class (Profunctor p, Category p) <= RecordToRecord p where
 
 -- | The `}[` merge: input shared, cases owned. Every operand is fed
 -- | the whole row and emits its own cases, so the merged row is exactly
--- | the events that can occur. With no `Category` above it the class
--- | carries its **unit**, fed anything and emitting nothing, at the
--- | empty variant: an event of no case never occurs, and no function
+-- | the occurrences that can happen. With no `Category` above it the
+-- | class carries its **unit**, fed anything and emitting nothing, at the
+-- | empty variant: an occurrence of no case never happens, and no function
 -- | maps `{}` into `[]`, so no wire is it.
 class Profunctor p <= RecordToVariant p where
   recordToVariant
@@ -453,8 +455,7 @@ variantToVariantResidual = identity
 -- | The `]{` **residual operand**: the wire from the one-case row
 -- | holding the whole record, `[ rest :: { | o } ] → { | o }`, the case
 -- | released as it is. Beside it a component answers its own cases and
--- | lets a row it is told pass: what a conclusion is (`capture @l` is
--- | this wire at case `l`).
+-- | lets the row of every other case pass.
 variantToRecordResidual :: forall p o. Category p => Profunctor p => p [ rest :: { | o } ] { | o }
 variantToRecordResidual = lcmap (on (Proxy @"rest") identity case_) identity
 
@@ -489,8 +490,7 @@ atCase :: forall @l p a b v. IsSymbol l => Row.Cons l a () v => Profunctor p => 
 atCase = lcmap (on (Proxy @l) identity case_)
 
 -- | Emit a component's bare output as case `l`, the rest of the row open:
--- | the case sits in whatever row the block shares (`Cons l a b v`, as
--- | every emitter's).
+-- | the case sits in whatever row the merge shares (`Cons l a b v`).
 toCase
   :: forall @l p a b c v
    . IsSymbol l
@@ -523,9 +523,9 @@ focusField w = rmap (\o -> Record.set (Proxy @l) o.focus o.rest) $ recordToRecor
   (dimap (Record.get (Proxy @l)) { focus: _ } w)
   (lcmap { rest: _ } recordToRecordResidual)
 
--- | The strength at one case: a handler of case `l`'s payload lifted to
--- | the whole row, every other case passed by — the merge of the
--- | handler, owning `l` and answering as `l`, with the wire owning every
+-- | The strength at one case: a component over case `l`'s payload lifted
+-- | to the whole row, every other case passed by — the merge of the
+-- | component, owning `l` and answering as `l`, with the wire owning every
 -- | other case, coerced into the output row (`Cons l a' b v'` places `b`
 -- | there; `expand` would need the `Union` the two `Cons` imply). Law: at
 -- | the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
@@ -542,7 +542,7 @@ focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <
   (rmap (match { rest: identity }) variantToVariantResidual)
 
 -- | **The cases a source is joined at**, one label or several: a source
--- | of two outcomes names both, `joined @(l1 + l2)`, since only
+-- | of two cases names both, `joined @(l1 + l2)`, since only
 -- | every label at once says the source has these cases and no others —
 -- | two `joined`s would leave the source's rest open to the block's other
 -- | cases. A variant is a sum and `+` lists its summands, in any order and
@@ -571,24 +571,18 @@ else instance
   JoinedCases l r v v1
 
 
--- | **Case `l` joined with the row its emitter was fed** (`}[`): the
+-- | **Case `l` joined with the row its source was fed** (`}[`): the
 -- | lens whose getter is `identity` — the record merge with the wire,
 -- | the fed row riding beside the source as a field — and whose setter
 -- | distributes that row into the occurrence's case, so it leaves beside
--- | the payload as one record, `{ event,
--- | model }`, under the same case. It is how an event carries the row
--- | of the **element it happened in**: an emitter inside a list element,
--- | joined there, leaves with that element's row. On `PUI` the
--- | collection words do this themselves, nesting the element's event
--- | under a label of the row fed (`gatheredOf @k @p`), so no application
--- | writes `joined`: an event already carries the row it was told. The label
--- | **closes the source** to case `l`, and the joined case leaves closed
--- | to it too, so the source stands in an emitter block as the one
--- | emitter of `l`; a source of several
--- | outcomes names them all, `joined @(l1 + l2)`. A click is the
--- | degenerate case where the occurrence carries nothing of its own:
--- | `PUI.replayed` is this with the `{}` event dropped and the case
--- | renamed — a derivation, so no word of its own (*retention*, above).
+-- | the payload as one record, `{ event, model }`, under the same case
+-- | (the field names are the API's; read them as *occurrence* and *row
+-- | fed*). The label **closes the source** to case `l`, and the joined
+-- | case leaves closed to it too, so the source stands in a `}[` merge as
+-- | the one operand emitting `l`; a source of several cases names them
+-- | all, `joined @(l1 + l2)`. The degenerate case is an occurrence that
+-- | carries nothing of its own, `{}`: dropping it and renaming the case is
+-- | a derivation, so it has no word here.
 joined
   :: forall @ls p r v v1
    . JoinedCases ls r v v1
@@ -603,10 +597,7 @@ joined source = rmap (\o -> withModel o.model o.event) $ recordToRecord
   withModel r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { event: rep.value, model: r } })
 
--- | Case `l`, **untold**: the faceless `]{` leaf owning case `l` and
--- | telling nothing of it — `blank` with a name — wherever the case came
--- | from, an emitter or a `][` block. It is the status `PUI`'s `capture @l`
--- | opens with (`capture @l = untold @l # concluding @l`). `lcmap (const
--- | {}) identity`, like `blank`.
+-- | Case `l`, **untold**: the `]{` unit owning case `l`, releasing the
+-- | empty record whatever the case carries. `lcmap (const {}) identity`.
 untold :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
 untold = lcmap (const {}) identity
