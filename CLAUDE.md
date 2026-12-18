@@ -97,7 +97,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - A class MUST NOT be given an instance a carrier cannot honestly support. Missing instances are theorems about the carrier (`(->)` has no `Retaining`, no `Resolving`, no point or knot) and MUST be kept missing.
 
 ### L3. The compass is closed: four shapes, and only four.
-- Models come in two shapes (Record `×`, Variant `+`), giving four component shapes: `}{`, `}[`, `][`, `]{`. No fifth.
+- Models come in two shapes, record `{ … }` and variant `[ … ]`, giving four component shapes: `}{`, `}[`, `][`, `]{`. No fifth.
 - Every exported component MUST end in one of the four row forms, each side a record or a variant. The sort of each shape and its words sit in `Data.Profunctor.Row`'s header and this doc's history; update both when the table shifts.
 - **An ocular is typed at rows** (`Ocular p = p a b -> p a b` for every record or variant `a`, `b` — `RowShaped`); ocular admission law: `ocular (merge w v) = merge (ocular w) v`. A wrapper at any type is a `Decoration`, never exported.
 - Shapes are the four arrows of the cycle — narration, interaction, transaction, conclusion — named known/told/asked/done (writing.md, *Terms*). Docs MUST use these words.
@@ -119,7 +119,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 ### L5. Units are forced, not designed.
 - Every shape's unit MUST own nothing and MUST be named beside its residual operand. `merge f unit ≈ f` at every shape (test/Exhaustive.purs); a merge MUST NOT carry a second unit.
 - Owned sides stay empty; a record gate MUST treat zero-field contributions as no contribution, making the `}{` unit inert.
-- Pointing is `announce`, never a unit's. Every starvation bug in the library's history was a `+`-behaviour where `×` was required; units and point make that a diagnosable error.
+- Pointing is `announce`, never a unit's. Every starvation bug in the library's history was variant behaviour where record behaviour was required; units and point make that a diagnosable error.
 
 ### L6. Knowledge gates.
 - A gate MUST withhold until every field has a producer that has spoken, and retain last-known values thereafter. **Zero-field operands are pre-satisfied and inert**, so a wire, a silent display and an announcing one are one operand.

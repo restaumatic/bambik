@@ -808,7 +808,7 @@ closed w = w >>> recordToVariantUnit
 -- | **The knot** — the point's sibling: the point says *a beginning
 -- | exists* (one registration moment), the knot says *feedback exists* (an
 -- | emission can re-enter its own input), the two things a timeless
--- | carrier lacks. The `×`-diagonal **self-trace** at record rows: feed a
+-- | carrier lacks. The `}{` **self-trace**: feed a
 -- | UI component its own emissions, re-entrancy-guarded — leaf UI
 -- | components echo on a feed, and the guard swallows the echoes the
 -- | re-feed provokes. A primitive because no ecosystem class reaches it: on
@@ -821,7 +821,7 @@ closed w = w >>> recordToVariantUnit
 -- | re-entering through its conclusion — so every
 -- | line of its body passes the row it is fed (guardrails L7). The variant
 -- | side needs no primitive (`Cochoice`'s `unleft` holds raw) and a
--- | one-field `×`-knot would be a seeded `unfirst`; neither has a word
+-- | one-field record knot would be a seeded `unfirst`; neither has a word
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 -- |
 -- | Laws — the trace axioms restricted to the diagonal, stated up to
@@ -1848,7 +1848,7 @@ silent = PUI $ pure \_ -> pure mempty
 type Ocular :: (Type -> Type -> Type) -> Type
 type Ocular p = forall a b. RowShaped a => RowShaped b => p a b -> p a b
 
--- | The two carriers of a row, a record (`×`) and a variant (`+`), and
+-- | The two carriers of a row, a record and a variant, and
 -- | nothing else, so an ocular is shape-preserving over rows only. A
 -- | keyed collection is wrapped by a `CollectionOcular`, its elements
 -- | one by one (`listItem`).

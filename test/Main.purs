@@ -614,7 +614,7 @@ main = do
     Ref.read outs >>= assertEqual "coretain: value leg passes" [ "out" ]
     Ref.read ins >>= assertEqual "coretain: state resumes the UI component" [ Left 1, Right true ]
 
-  -- looped (the ×-diagonal self-trace): every emission is re-fed (guarded)
+  -- looped (the `}{` self-trace): every emission is re-fed (guarded)
   -- and propagated.
   do
     ins <- Ref.new ([] :: Array { n :: Int })

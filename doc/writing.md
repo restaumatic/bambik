@@ -21,8 +21,8 @@ whichever twin matches your design system.
 
 ## Terms
 
-- **record** `{ … }` (×) — knowledge: everything at once. **variant**
-  `[ … ]` (+) — an event: one case at a time.
+- **record** `{ … }` — knowledge: everything at once. **variant**
+  `[ … ]` — an event: one case at a time.
 - **label** — a field's or case's name, and in a view also the words
   put on screen: `button @"Count"` shows "Count".
 - **known**, **told**, **asked**, **done** — the four rows an app's
