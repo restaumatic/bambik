@@ -2,7 +2,7 @@
 -- | of the ecosystem's `Data.Profunctor.Cochoice`, stated **positionally**
 -- | (`Either`/`Tuple`). It has no row form (an unfold's state is a model
 -- | field under `looped`). Like its strength, a complement of the ecosystem's own, mentioning no
--- | `PUI`, row or carrier — hence the `extras/profunctor` root.
+-- | `PUI`, row or carrier — hence the `extras/profunctor` package.
 module Data.Profunctor.Coretaining
   ( class Coretaining
   , coretain

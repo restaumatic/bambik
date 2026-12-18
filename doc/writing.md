@@ -23,6 +23,8 @@ whichever twin matches your design system.
 
 - **record** `{ … }` (×) — knowledge: everything at once. **variant**
   `[ … ]` (+) — an event: one case at a time.
+- **label** — a field's or case's name, and in a view also the words
+  put on screen: `button @"Count"` shows "Count".
 - **known**, **told**, **asked**, **done** — the four rows an app's
   cycle passes through, in this order, and then the first again:
 
@@ -54,8 +56,9 @@ whichever twin matches your design system.
   what is known next under the case that says what was done, and a
   conclusion passes it on untouched. An emitter and a conclusion take
   no function but copy.
-- **stage** — one line of the pipeline: its output is the next line's
-  input. Every line passes the row it is fed.
+- **stage** — the component on one line of the pipeline: its output is
+  the next line's input. Every stage passes the row it is fed. "A line
+  is fed" means its stage is.
 - **merge** — several components over one shared value, written as a
   qualified `do` block ([The pipeline](#the-pipeline)).
 - **knot** — the app's one loop, `# looped`, closed with its **seed**,
@@ -69,12 +72,20 @@ whichever twin matches your design system.
   component typed at rows. A container with one role takes only that
   shape: `cardActions`, `menu` and `dialog` hold emitters, `chipSet` and
   `fieldset` editors.
+- **decorator** — styles the element just built (`cl`, `attrWith`,
+  `clWhen`) and keeps the shape of what it decorates; unlike an ocular
+  it wraps nothing.
 - **copy function** — a pure function in the view model module from
   what a line is told to the words on screen (`countLine`).
 - **view model module** — the module beside the view holding the seed
   and every function the view calls, for all four arrows; the view
   determines its signatures up to their tails
   ([Writing order](#writing-order)).
+- **vocabulary** — the module a view takes its words from:
+  `PUI.Web.HTML`, or one per design system (`PUI.Web.MDC3`, …) naming
+  the components of that design system's catalogue. A **twin** is the
+  same app's view under another vocabulary, over the same view model
+  module.
 
 ## The pipeline
 

@@ -27,12 +27,12 @@ in the repo's `test/Main.purs`.
 
 ## Building
 
-Covered by the single glob `extras/**/*.purs` in the repo's `spago.dhall`,
-tests included. An application consuming bambik as a spago git package adds
-`.spago/bambik/<tag>/extras/*/Data/**/*.purs` to its own `sources`, which
-leaves each root's `test/` out — spago globs a git dependency as
-`.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so modules outside `src/` are
-otherwise never compiled. See the skill's `bootstrap.md`.
+Covered by the single glob `extras/**/*.purs` in the repo's `spago.dhall`.
+An application consuming bambik as a spago git package adds
+`.spago/bambik/<tag>/extras/*/Data/**/*.purs` to its own `sources` — spago
+globs a git dependency as `.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so
+modules outside `src/` are otherwise never compiled. See
+[`doc/bootstrap.md`](../../doc/bootstrap.md).
 
 ## Upstreaming
 

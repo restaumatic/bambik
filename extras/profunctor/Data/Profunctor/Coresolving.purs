@@ -3,7 +3,7 @@
 -- | (`Tuple`/`Either`). It has no row form (a loop's state is a model field
 -- | under `looped`). Like its strength, a
 -- | complement of the ecosystem's own, mentioning no `PUI`, row or carrier — hence the
--- | `extras/profunctor` root.
+-- | `extras/profunctor` package.
 module Data.Profunctor.Coresolving
   ( class Coresolving
   , coresolve

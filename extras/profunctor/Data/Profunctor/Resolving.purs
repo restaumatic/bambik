@@ -4,7 +4,7 @@
 -- | `Data.Profunctor.Coresolving`; the row layer on it is
 -- | `Data.Profunctor.Row.RecordToVariant`. A complement of the ecosystem's `Data.Profunctor`
 -- | family, mentioning no `PUI`, row or carrier, liftable into
--- | `purescript-profunctor` unchanged — hence the `extras/profunctor` root.
+-- | `purescript-profunctor` unchanged — hence the `extras/profunctor` package.
 module Data.Profunctor.Resolving
   ( class Resolving
   , resolve

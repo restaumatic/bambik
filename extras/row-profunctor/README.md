@@ -1,15 +1,15 @@
 # extras/row-profunctor — a candidate standalone library
 
-This root defines **row profunctors** — profunctors whose parameters are
+This package defines **row profunctors** — profunctors whose parameters are
 row types under `Record` (the product) or `Variant` (the sum). It claims
 `Data.Profunctor.Row*` for something the ecosystem has no existing home
-for. Two sibling roots, [`extras/profunctor`](../profunctor/README.md)
+for. Two sibling packages, [`extras/profunctor`](../profunctor/README.md)
 and `extras/variant`, claim `Data.Profunctor.*` and `Data.Variant.*`
 names instead because they belong in those existing upstream families.
 
 The algebra here is general, not UI-specific, and a candidate for
 extraction into its own standalone package with bambik as its first
-client. Nothing in this root mentions `PUI`, a carrier, the DOM, or a
+client. Nothing in this package mentions `PUI`, a carrier, the DOM, or a
 user — verified by `grep`: no module here imports `PUI`, `PUI.Web`,
 `Effect`, or any carrier type.
 
@@ -21,7 +21,7 @@ header. Its laws are tested on the `PUI Effect` carrier in `test/Main.purs`
 case by case and in `test/Exhaustive.purs` under a bound.
 
 The same four shapes over a runtime key — the keyed square, one `μ` past
-the rows — are a sibling root,
+the rows — are a sibling package,
 [`extras/keyed-profunctor`](../keyed-profunctor/README.md), which imports
 from this one only `Data.Profunctor.Row`.
 
@@ -31,12 +31,12 @@ Not a rewrite — the module boundary is already in place — but three things w
 knowing before cutting a package:
 
 1. **The carrier instances stay behind.** The merge instances live in `PUI`. That
-   split is already enforced (this root has no `PUI` import), so extraction is
+   split is already enforced (this package has no `PUI` import), so extraction is
    a move, not a disentangling.
-2. **No sibling root comes along.** The optics at one label are this
-   root's, written over the merges (`focusField`, `focusCase`), and none
+2. **No sibling package comes along.** The optics at one label are this
+   package's, written over the merges (`focusField`, `focusCase`), and none
    of `extras/profunctor` or `extras/keyed-profunctor` is imported here: the row layer has no row form of the coined strengths
-   or the co-strengths. (Each root here is
+   or the co-strengths. (Each package here is
    named after the upstream package it belongs to or would become.)
 3. **The toolchain pins come along, shallowly.** These modules import only
    the *standard* `variant` API (`inj`/`on`/`case_`/`match`), the
@@ -63,4 +63,4 @@ An application consuming bambik as a spago git package needs
 `.spago/bambik/<tag>/extras/*/Data/**/*.purs` in its own `sources`; without
 it, its first merge fails to compile (spago globs a git dependency as
 `.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so modules outside `src/`
-are otherwise never compiled). See the skill's `doc/bootstrap.md`.
+are otherwise never compiled). See [`doc/bootstrap.md`](../../doc/bootstrap.md).

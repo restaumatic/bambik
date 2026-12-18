@@ -1,7 +1,7 @@
 # extras/keyed-profunctor — the keyed square
 
 **A sibling of [`extras/row-profunctor`](../row-profunctor/README.md), not a
-part of it.** That root holds profunctors over *rows* — labelled products and
+part of it.** That package holds profunctors over *rows* — labelled products and
 sums whose labels the compiler knows. This one holds the same four shapes
 over a **runtime key**: collections, whose members are known only when the
 data arrives. Rows are the finitary, `μ`-free fragment of the container
@@ -14,7 +14,7 @@ Their formula, the three forms per shape, the key discipline and the
 structural key order are in the module headers under
 [`Data/Profunctor/Keyed/`](Data/Profunctor/Keyed/). The laws are tested on
 the `PUI Effect` carrier in `test/Main.purs`; what needs no carrier (the
-halves of the label forms, the structural order) is tested in this root's
+halves of the label forms, the structural order) is tested in this package's
 own `test/`, run from `test/Main.purs` by `spago test`.
 
 ## What it stands on
@@ -41,6 +41,6 @@ The carrier instances stay behind, as the merge instances do: `PUI` holds
 Covered by the single glob `extras/**/*.purs` in the repo's `spago.dhall`,
 tests included. An application consuming bambik as a spago git package adds
 `.spago/bambik/<tag>/extras/*/Data/**/*.purs` to its own `sources`, which
-leaves this root's `test/` out — spago globs a git dependency as
+leaves this package's `test/` out — spago globs a git dependency as
 `.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so modules outside `src/` are
-otherwise never compiled. See the skill's `doc/bootstrap.md`.
+otherwise never compiled. See [`doc/bootstrap.md`](../../doc/bootstrap.md).

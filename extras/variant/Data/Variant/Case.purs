@@ -2,7 +2,7 @@
 -- | export: the case label of a variant value, verbatim. Not a coined
 -- | concept — `unvariant` and the reflected symbol are the ecosystem's,
 -- | only this composition is missing — so it lives under `Data.Variant.*`
--- | in its own `extras/variant` root, liftable into `purescript-variant`
+-- | in its own `extras/variant` package, liftable into `purescript-variant`
 -- | unchanged.
 -- |
 -- | Law (label-is-copy):

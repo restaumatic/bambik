@@ -40,7 +40,7 @@ repo (2026-08), and what this code must change to be eligible.
 
 Governance states the acceptance philosophy verbatim: *"If it is possible to
 adequately solve a need downstream of the compiler and/or core libraries, we
-are unlikely to add features for solving that need inside."* This root is
+are unlikely to add features for solving that need inside."* This package is
 living proof the classes *can* live downstream — so that argument alone
 loses. The winning argument is the one PR #13 made for `Costrong`/`Cochoice`:
 these are the **missing complements of an existing family** (the four corners
@@ -80,7 +80,7 @@ in review:
   Either add the four siblings (and pick their names) or argue the
   single-method shape in the proposal issue.
 - [ ] **Rewrite every doc comment carrier-neutral.** The current headers name
-  `PUI`, `Data.Profunctor.Row.*`, the `extras/` roots,
+  `PUI`, `Data.Profunctor.Row.*`, the `extras/` packages,
   merges and gating — none of which exist upstream. Keep the Loop/Done
   and Mealy-step intuitions; restate them in the house style of
   `Strong`'s docs (plain intuition, then the signature specialized to a

@@ -26,6 +26,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 | 7GUIs | doc/7guis-comparison.md |
 | Diner and the benchmark | doc/benchmark-plan.md; `Diner.Service`'s header |
 | Upstreaming the coined strength classes (`Resolving`/`Coresolving`/`Retaining`/`Coretaining`) to `purescript/purescript-profunctor` | doc/profunctor-upstream-plan.md — the single-PR plan: governance, the case to make, code changes required, PR mechanics. |
+| Terms | application: doc/writing.md, *Terms*; library: below, *Terms* |
 | History | the git log, and up to 2026-11-19 `git show 14be75ce:CHANGELOG.md`. Notes on removed features go only in commit messages. |
 
 ## Source map
@@ -44,7 +45,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 **For a new contributor reading the library front-to-back:**
 
 1. `README.md` — entry and pitch.
-2. `doc/variant-sugar.md` — the three sugar forms the PureScript fork adds. Every file that follows uses the `[ | a ]` row-variant notation freely; read this first.
+2. `doc/variant-sugar.md`, then `doc/writing.md`'s *Terms* and *Terms* below — the notation and the terms the files that follow use without defining them.
 3. `extras/row-profunctor/Data/Profunctor/Row.purs` header — the algebra in brief.
 4. `src/PUI.purs` header — the carrier.
 5. `src/PUI/Web.purs` header — the DOM carrier.
@@ -57,6 +58,26 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 Script headers (listed under *Verification*) and `demo/page.js` are tool manuals: looked up when the tool is run, not read front-to-back. The snapshot documents under `doc/` (`7guis-comparison.md`, `benchmark-plan.md`, `presentation-20min.md`) are optional one-time reads on no critical path.
 
 **For an agent changing a file:** this document is auto-loaded and carries the *Guardrails*. Then read the module header being edited (PUI / Web / vocabulary / Row / extras) and the demos reaching the surface (the **L15** contract). Fetch `doc/variant-sugar.md` or a tool-script header only if the change calls for it.
+
+## Terms
+
+Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, knot, pane, ocular, decorator, vocabulary) are in `doc/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
+
+- **registration** — the one moment an instance is wired up: it is handed its output continuation, returns its input leg and allocates its state.
+- **feed** / **emission** — a value arriving at a component's input / leaving at its output.
+- **step** — one feed and everything it causes synchronously.
+- **answer** — what a feed gets back. Within its step, the output's emissions: a record output owes one whole row (law 2), and `unanswering` drops them. After it, the `Aff` the input leg returns, complete when the runs the step started are over (L1).
+- **wire** — `identity` as a component: each feed is emitted unchanged.
+- **diagonal** / **mixed** — the shapes `}{`, `][` / the shapes `}[`, `]{`.
+- **shared** / **owned** — a merge's two sides: a shared side is one row common to every operand; an owned side is split into disjoint parts, one per operand. The input decides which is which.
+- **residual operand** — the wire at the label `rest`; a merge beside it is the shape's strength.
+- **gate** — holds a record output until every owned field is known, then keeps the last values.
+- **release** — a record output's emission of a whole row, once its gate opens.
+- **leaf** — a component a vocabulary builds over one element: an editor, display, emitter, handler or status.
+- **leaf protocol** — what leaves promise beyond the six laws. **Arming**: an emitter fires on a gesture, a tick or a settled `Aff`, never on a feed.
+- **cue** — `PUI Web [] {}` at the head of a chain: never fed, it feeds `{}` once per occasion.
+- **probe** — a test component on `PUI Effect`, fired by hand.
+- **`≈`** / **`⊑`** — equal emissions under every script (any interleaving of feeds and firings) / emits a subsequence of.
 
 ## Guardrails
 

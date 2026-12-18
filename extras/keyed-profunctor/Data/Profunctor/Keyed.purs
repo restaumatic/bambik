@@ -35,8 +35,8 @@
 -- | **passed** as it comes.
 -- |
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
--- | beside the row shapes, not under them: its own source root,
--- | `extras/keyed-profunctor`, imports from the row root only
+-- | beside the row shapes, not under them: its own package,
+-- | `extras/keyed-profunctor`, imports from the row package only
 -- | `Data.Profunctor.Row`'s two diagonal merges, for the stored forms
 -- | (below).
 -- |

@@ -4,7 +4,7 @@
 -- | `Data.Profunctor.Coretaining`; its shape's row layer is
 -- | `Data.Profunctor.Row.VariantToRecord`. A complement of the ecosystem's `Data.Profunctor`
 -- | family, mentioning no `PUI`, row or carrier, liftable into
--- | `purescript-profunctor` unchanged — hence the `extras/profunctor` root.
+-- | `purescript-profunctor` unchanged — hence the `extras/profunctor` package.
 module Data.Profunctor.Retaining
   ( class Retaining
   , retain
