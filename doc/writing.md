@@ -81,11 +81,13 @@ whichever twin matches your design system.
   and every function the view calls, for all four arrows; the view
   determines its signatures up to their tails
   ([Writing order](#writing-order)).
-- **vocabulary** — the module a view takes its words from:
-  `PUI.Web.HTML`, or one per design system (`PUI.Web.MDC3`, …) naming
-  the components of that design system's catalogue. A **twin** is the
-  same app's view under another vocabulary, over the same view model
-  module.
+- **design system** — a third-party look with its own **catalogue** of
+  components: Material Design 2 or 3, Shoelace, Fluent, Bootstrap.
+  Plain HTML is none.
+- **vocabulary** — the module a view takes its words from: one per
+  design system (`PUI.Web.MDC3`, …), naming the components of its
+  catalogue, or `PUI.Web.HTML` for plain HTML. A **twin** is the same
+  app's view under another vocabulary, over the same view model module.
 
 ## The pipeline
 

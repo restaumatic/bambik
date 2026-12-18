@@ -61,7 +61,7 @@ Script headers (listed under *Verification*) and `demo/page.js` are tool manuals
 
 ## Terms
 
-Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, knot, pane, ocular, decorator, vocabulary) are in `doc/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
+Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, knot, pane, ocular, decorator, design system, vocabulary) are in `doc/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
 
 - **registration** — the one moment an instance is wired up: it is handed its output continuation, returns its input leg and allocates its state.
 - **feed** / **emission** — a value arriving at a component's input / leaving at its output.
