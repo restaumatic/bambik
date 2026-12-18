@@ -5,11 +5,6 @@ This is a research project exploring the idea of *profunctor user interfaces*: w
 
 See it working: [the demos](http://erykciepiela.xyz/bambik/demo/).
 
-This README has two parts: [Using the library](#using-the-library), for
-building an app with bambik, and
-[Contributing to the library](#contributing-to-the-library), for changing
-bambik itself.
-
 # Using the library
 
 Your app depends on bambik as a spago git package pinned to a release tag;
