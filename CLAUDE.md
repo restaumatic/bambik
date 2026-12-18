@@ -8,7 +8,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 
 | Topic | Document |
 | --- | --- |
-| The idea | `README.md` (the entry); `Data.Profunctor.Row`'s header (the algebra in brief); the demos in `README.md`'s *Start here* order (the idea in practice). |
+| The idea | `README.md` (the entry); `Data.Profunctor.Row`'s header (the algebra in brief); the demos in the order of demo/index.html's *Start here* (the idea in practice). |
 | Archive | `doc/presentation-20min.md` — an older talk, kept for archival reasons; it predates the current carrier and vocabulary. |
 | Library rules (MUST / MUST NOT) and the admission gates for any new combinator, class, component or demo idiom | Below, under *Guardrails* (L1–L20). A change that breaks a rule is wrong even if it works. **L15** (the demos are the compatibility contract) and **L16** (the import tower) apply to every change. |
 | How application code is written, demos included: terms, the four shapes and their names in the app's cycle, the pipeline, app shape, code style | doc/writing.md. Read it before writing or reviewing a demo. Its deployed copies are the `#code-style`/`#tracing` notes in demo/index.html and demo/workflow.html; update them when writing.md changes. |
@@ -22,7 +22,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 | Each tool's usage | the header comment of its script (see *Verification*) |
 | The demo registry and naming conventions (one app per directory, twins, module names) | the header of scripts/demos.mjs |
 | Demo page chrome | the header of demo/page.js |
-| The reading order through the demos | README.md, *Start here* |
+| The reading order through the demos | demo/index.html, *Start here* |
 | 7GUIs | doc/7guis-comparison.md |
 | Diner and the benchmark | doc/benchmark-plan.md; `Diner.Service`'s header |
 | Upstreaming the coined strength classes (`Resolving`/`Coresolving`/`Retaining`/`Coretaining`) to `purescript/purescript-profunctor` | doc/profunctor-upstream-plan.md — the single-PR plan: governance, the case to make, code changes required, PR mechanics. |
@@ -52,7 +52,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 6. One design-system vocabulary header (e.g. `src/PUI/Web/MDC3.purs`) — to see the shape.
 7. `extras/*/README.md`, in order: `row-profunctor` → `keyed-profunctor` → `profunctor` → `record`. The first two follow directly from step 3; `profunctor` holds the coined classes the Guardrails cite; `record` is a one-function utility.
 8. `test/Main.purs` header + `test/Exhaustive.purs` header — together list the laws these two files check (`Main.purs` case by case; `Exhaustive.purs` the merge laws under a bound). The rest of both files is `PureScript` test code, executed by `spago test`, not read.
-9. Demos in `README.md`'s *Start here* order — the contract made executable.
+9. Demos in the order of demo/index.html's *Start here* — the contract made executable.
 10. Return to this document, now for *Guardrails* (L1–L20), *Working in this repo*, *Verification*, *Deploying demos*, *Cutting a release* — the map, Source map and Reading order were already read when you arrived.
 
 Script headers (listed under *Verification*) and `demo/page.js` are tool manuals: looked up when the tool is run, not read front-to-back. The snapshot documents under `doc/` (`7guis-comparison.md`, `benchmark-plan.md`, `presentation-20min.md`) are optional one-time reads on no critical path.
@@ -272,4 +272,4 @@ gh release create vX.Y.Z developing-bambik-apps-vX.Y.Z.tar.gz --repo restaumatic
   --verify-tag --title "bambik vX.Y.Z" --notes-file body.md
 ```
 
-4. To verify, `gh release view vX.Y.Z --repo restaumatic/bambik --json isDraft,assets` must show the asset's `state` as `uploaded` and `isDraft` false. Then run README's install one-liner, with the new tag, into a throwaway directory. Finally, update the tag in README's install command and release link.
+4. To verify, `gh release view vX.Y.Z --repo restaumatic/bambik --json isDraft,assets` must show the asset's `state` as `uploaded` and `isDraft` false. Then download the new asset and unpack it with README's install command into a throwaway directory.
