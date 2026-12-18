@@ -1,7 +1,7 @@
 {
   "name": "bambik",
   "private": false,
-  "license": "BSD-3-Clause",
+  "license": "MIT",
   "scripts": {
     "build": "spago build -w",
     "test": "spago test",
