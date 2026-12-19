@@ -61,10 +61,8 @@ Script headers (listed under *Verification*) and `demo/page.js` are tool manuals
 
 ## Terms
 
-Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, pane, ocular, decoration, leaf as app writers meet it, cue, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
+Application terms (record, variant, label, shape, the four rows and arrows, stage, leaf as app writers meet it, merge, seed, pane, copy function, business module, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated, nor are code names (`Registration`, `Feed`, `Emit`, `Step`, `Answer`, `looped`, `identity`, `Ocular`, `Decoration`, `cue`, `probe`, …): their doc comments define them. The library adds:
 
-- **feed** / **emission** — a value arriving at a component's input / leaving at its output; on `PUI`, through its `Feed` / `Emit`.
-- **registration**, **step**, **answer** — the types `Registration`, `Step`, `Answer` in `PUI`, each documented where it is defined.
 - **diagonal** / **mixed** — the shapes `}{`, `][` / the shapes `}[`, `]{`.
 - **shared** / **owned** — a merge's two sides: a shared side is one row common to every operand; an owned side is split into disjoint parts, one per operand. The input decides which is which.
 - **residual operand** — `identity` at the label `rest`; a merge beside it is the shape's strength.
@@ -72,7 +70,6 @@ Application terms (record, variant, label, shape, the four rows and arrows, stag
 - **release** — a record output's emission of a whole row, once its gate opens.
 - **leaf** — a component a vocabulary builds directly over its host, answering in one shape (`recordToRecordLeaf`, `variantToVariantLeaf`, `eventLeaf`). Each web vocabulary names its own kinds of leaf (L3's table).
 - **leaf protocol** — what leaves promise beyond the six laws. **Arming**: an emitter fires on an input from its host or a settled `Aff`, never on a feed.
-- **probe** — a test component on `PUI Effect`, fired by hand.
 - **`≈`** / **`⊑`** — equal emissions under every script (any interleaving of feeds and firings) / emits a subsequence of.
 
 ## Guardrails
@@ -97,13 +94,13 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - Every exported component MUST end in one of the four row forms, each side a record or a variant. The sort of each shape and its words sit in `Data.Profunctor.Row`'s header and this doc's history; update both when the table shifts.
 - **An ocular is typed at rows** (`Ocular p = p a b -> p a b` for every record or variant `a`, `b` — `RowShaped`); ocular admission law: `ocular (merge w v) = merge (ocular w) v`. A wrapper at any type is a `Decoration`, never exported.
 - Shapes are the four arrows of the cycle — narration, interaction, transaction, conclusion — named known/told/asked/done (writing.md, *Terms*). Application docs MUST use these words.
-- **Docs speak their layer's words.** A record holds every field at once; a variant holds one case at a time, and a value of it is an **occurrence**. What `looped` holds is **the state**; the module beside a view is its **business module**. Prose MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, carrier) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the cycle words are the application's):
+- **Docs speak their layer's words.** A record holds every field at once; a variant holds one case at a time, and a value of it is an **occurrence**. What `looped` holds is **the state**; the module beside a view is its **business module**. Prose MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, carrier) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the cycle words are the application's). A code name is no vocabulary word: its doc comment defines it, and no glossary restates it.
 
   | Layer | Its words (each layer also uses those below it) |
   | --- | --- |
-  | Algebra (`extras/`) | record, variant, occurrence, shape, merge, operand, owned/shared, unit, residual operand, `identity`, strength, feed, emission, answer, release, gate |
-  | Carrier (`PUI`) | component, registration, run, seed, point, state, emitter (`}[`), handler (`][`), leaf, leaf protocol, arming, and `PUI`'s own words |
-  | Web vocabularies | element, ocular, cue, the kinds of leaf (editor, display, status), leaf names, DOM event |
+  | Algebra (`extras/`) | record, variant, occurrence, shape, merge, operand, owned/shared, unit, residual operand, strength, release, gate |
+  | Carrier (`PUI`) | component, run, seed, point, state, emitter (`}[`), handler (`][`), leaf, leaf protocol, arming |
+  | Web vocabularies | element, the kinds of leaf (editor, display, status), DOM event |
   | Application (writing.md, *Terms*) | known/told/asked/done, narration/interaction/transaction/conclusion, stage (the component on a line), business module, copy function |
 - **Diagonals are monotone in definiteness:** a line passes the row or makes it more definite; it MUST NOT lower definiteness. A merge is the other operation. Every diagonal word is in one of three cells per shape — pass, refine, replace — and a new one MUST name its cell.
 - Every component is one shape; rows MUST speak the **business label** (the leaf's own type argument). No canonical label (`value`/`clicked`/`event`) in application code. A leaf reading structured data takes a read function; it MUST NOT force the app to name rows by the leaf's private names. No rename adopter (*rejected:* `asField`/`asCase`).

@@ -68,26 +68,13 @@ whichever twin matches your design system.
   (`filledTextField @"Email"`, `button @"Count"`,
   `snackbar @"Card charged"`). Everything else in a view wraps, merges
   or wires leaves.
-- **cue** — a component at the head of an application that is never
-  fed and feeds `{}` once per occasion of the host (`pageReady`,
-  `windowFocused`); an application fed more than once starts with one
-  ([App shape](#app-shape)).
 - **merge** — several components over one shared value, written as a
   qualified `do` block ([The pipeline](#the-pipeline)).
-- **`looped`** — the app's one loop, closed with its **seed**,
-  the state's value at start (`# looped # with freshCount`); the seed's
-  signature is the state's row. The app's last word is `# closed`: the
-  state is let go and nothing leaves.
+- **seed** — the state's value at start, given to `with` after
+  `looped` (`# looped # with freshCount`); its signature is the state's
+  row.
 - **pane** — a component that exists only while the state is in one
   case (`# provided @"bookable" bookingState`).
-- **ocular** — a wrapper that shows content and changes no data: an
-  element, a surface, typography (`card`, `headline4`, `div`), around a
-  component. A container with one role takes only that
-  shape: `cardActions`, `menu` and `dialog` hold emitters, `chipSet` and
-  `fieldset` editors.
-- **decoration** — styles the element just built (`cl`, `attrWith`,
-  `clWhen`) and keeps the shape of what it decorates; unlike an ocular
-  it wraps nothing.
 - **copy function** — a pure function in the business module from
   what a line is told to the words on screen (`countLine`).
 - **business module** — the module beside the view holding the seed
@@ -260,6 +247,10 @@ a guessed field fails as `TypesDoNotUnify` on the options record.
 packages itself** (checkout's `stepper @"step"`). A signature with a
 bare `String`, `Maybe a` or `a` on either side is a smell: that value
 belongs in a field of the row, read by a business function.
+
+**A container with one role takes only that shape.** `cardActions`,
+`menu` and `dialog` hold emitters; `chipSet` and `fieldset` hold
+editors.
 
 ## Stages
 
