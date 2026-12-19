@@ -156,7 +156,7 @@ traced token op = do
 
 -- The exactness adversary: every emission carries a stale runtime copy of
 -- the sibling's field, typed at the operand's own narrow row — what an echo
--- wire over the widening coercion hands the merge.
+-- `identity` over the widening coercion hands the merge.
 fatA :: Int -> { a :: Int }
 fatA n = unsafeCoerce { a: n, b: 999 }
 
@@ -484,7 +484,7 @@ actedRig fromHandles = do
   m'.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
   pure { feed: \shape n -> m'.toUser (arrayOf shape n), fires: [ el.fire 1, el.fire 2 ], outs }
 
--- A term over the fed array itself, no elements to fire: the wire law's rig.
+-- A term over the fed array itself, no elements to fire: the identity law's rig.
 arrayRig :: forall o. Show o => PUI Effect (Array Item) o -> Effect Rig
 arrayRig m = do
   m' <- handles m
@@ -525,7 +525,7 @@ gatherFeeds = [ Feed, FeedAgain, FeedOnly1, FeedNone ]
 unitAlphabet :: Array Event
 unitAlphabet = [ Feed, FeedAgain, Fire1 ]
 
--- the unit laws, `merge f unit ≈ f`: the merge's own wire at zero labels,
+-- the unit laws, `merge f unit ≈ f`: the merge's own `identity` at zero labels,
 -- one per shape
 unitRig :: forall i o. Show o => (Int -> i) -> Effect (Op i o) -> (PUI Effect i o -> PUI Effect i o) -> Effect Rig
 unitRig mkFeed op beside = do
@@ -604,7 +604,7 @@ laws =
   -- the container action
   , { name: "acted monotonicity", alphabet: gatherAlphabet, len: two, rel: Refines
     , left: actedRig quieterP, right: actedRig identity }
-  , { name: "acted wire (acted @l identity ≈ identity)", alphabet: gatherFeeds, len: two, rel: Equal
+  , { name: "acted identity (acted @l identity ≈ identity)", alphabet: gatherFeeds, len: two, rel: Equal
     , left: arrayRig (acted @"k" (identity :: PUI Effect Item Item)), right: arrayRig (identity :: PUI Effect (Array Item) (Array Item)) }
   ]
 

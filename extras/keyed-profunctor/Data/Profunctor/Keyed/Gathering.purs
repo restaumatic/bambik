@@ -23,7 +23,7 @@
 -- |     class adds no answer of its own, and arming is the elements' own
 -- |     protocol (a carrier's `}[` components arm; `PUI`'s `edits` makes a
 -- |     `}{` component one by dropping its answers inside the feed). There
--- |     is no wire law: `gathering identity` would echo every survivor on
+-- |     is no identity law: `gathering identity` would echo every survivor on
 -- |     every feed, a repeated array included, which law 1 forbids at a
 -- |     variant output.
 -- |   * **monotonicity** — `p ⊑ p'` implies `gathering p ⊑ gathering p'`.

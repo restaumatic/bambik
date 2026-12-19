@@ -21,7 +21,7 @@
 -- |   * **empty** — fed `[]`, emits `[]` (the inhabited nullary of the `μ`;
 -- |     no starvation). No emission *before* the first feed: `[]` is not the
 -- |     only `Array b`, so announcing it at registration would fabricate
--- |     a value (contrast `{}`, the only value there is, which the wire
+-- |     a value (contrast `{}`, the only value there is, which
 -- |     `identity @{}` may echo freely — it says nothing).
 -- |   * **singleton** — fed `[a]`, behaves as the element fed `a` and emits
 -- |     `[b]` per element emission `b` (yanking at the container).
@@ -31,8 +31,8 @@
 -- |     reconcile whose elements echo gathers once, whole.
 -- |   * **identity follows key** — re-feeding a surviving key reuses its
 -- |     instance; permuting keys reorders without rebuilding.
--- |   * **wire** — `acted @l identity ≈ identity` at `Array` (elements are
--- |     echo wires, so every fed array gathers whole immediately).
+-- |   * **identity** — `acted @l identity ≈ identity` at `Array` (elements
+-- |     are `identity`, so every fed array gathers whole immediately).
 -- |     Composition is deliberately **not** preserved:
 -- |     `acted @l (p >>> q) ≠ acted @l p >>> acted @l q` in general —
 -- |     the right side gathers twice and re-feeds every `q`-element per
@@ -44,7 +44,7 @@
 -- | `acted @l`, `actedOf @l proj`, `actedAt @l @t`, and this member's own
 -- | `actedWithin @l @t select` (each described at its definition). The
 -- | three that read the fed value are **one lens over `acted`** — the
--- | `}{` merge of `acted` with the wire carrying the fed value — set
+-- | `}{` merge of `acted` with `identity` carrying the fed value — set
 -- | apart by their setter, the three ways a derived array is written
 -- | back to its base: `actedOf` writes nothing back (`const`: the array
 -- | is derived and has no base), `actedAt` writes the array back whole
@@ -128,7 +128,7 @@ actedAt w = focusField @t (acted @l w)
 -- | released row whose key `t` does not hold has no place to land and is
 -- | not written. Laws:
 -- |
--- |   * **wire** — `actedWithin @l @t select identity ≈ identity`: rows
+-- |   * **identity** — `actedWithin @l @t select identity ≈ identity`: rows
 -- |     written back unchanged are the row fed (the lens's GetPut).
 -- |   * **landing** — an element's release replaces, in `t`, the row of
 -- |     its key and nothing else; its key is the fed one, unforgeable.
@@ -161,7 +161,7 @@ actedWithin select w = beside identity landed (lcmap select (acted @l w))
     )
 
 -- The fed value beside a component reading it, as a record row so the
--- merge can carry it: the component owns `focus`, the wire owns `fed`,
+-- merge can carry it: the component owns `focus`, `identity` owns `fed`,
 -- and the release puts the two back together.
 beside :: forall p s r b t. RecordToRecord p => (s -> { | r }) -> ({ | r } -> b -> t) -> p { | r } b -> p s t
 beside box put w = dimap box (\o -> put o.fed o.focus) $ recordToRecord

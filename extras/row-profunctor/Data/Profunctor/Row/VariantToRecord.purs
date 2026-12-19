@@ -1,6 +1,6 @@
 -- | `Variant → Record` (`]{`) row profunctors. As at `}[`, the shape
 -- | class has no `Category` above it: a `]{` component's output is not
--- | its input, so there is no wire of this shape but at one label, where
+-- | its input, so there is no `identity` of this shape but at one label, where
 -- | a variant and a record are both their payload, and no `>>>` within
 -- | it. Two structures meet here:
 -- |
@@ -11,15 +11,15 @@
 -- |   * **The strength**, `Retaining` (`Data.Profunctor.Retaining`, `PUI`
 -- |     instances only): `p a b -> p (Either a c) (Tuple b c)`, a Mealy
 -- |     step receiving one case at a time and remembering the rest. It is
--- |     **not** the merge beside a wire: its pair needs memory, and the
+-- |     **not** the merge beside `identity`: its pair needs memory, and the
 -- |     merge has none, so a carrier gives it a body of its own.
 -- |
 -- | The `]{` operands at a loop's end share their output — each releases
 -- | the whole row the loop is fed next — and the merge is their block.
 -- | Its unit, `variantToRecordUnit`, is a method of the class, which has
--- | no `Category` above it; where `p` is one it is the wire entered from
+-- | no `Category` above it; where `p` is one it is `identity` entered from
 -- | the empty variant, never fed, at any row. Its residual operand,
--- | `variantToRecordResidual`, is the wire from the one-case row holding
+-- | `variantToRecordResidual`, is `identity` from the one-case row holding
 -- | the whole record. The shape's one word is `untold @l`, the unit
 -- | owning case `l`, releasing the empty record, built from the carrier's
 -- | own `identity`; releasing a case's payload is the carrier's

@@ -12,7 +12,7 @@
 -- |
 -- | ## Laws
 -- |
--- |   * **wire** — `dispatching identity ≈ identity`.
+-- |   * **identity** — `dispatching identity ≈ identity`.
 -- |   * **naturality** — `dispatching (dimap f g p) ≈ dimap (map f) (map g)
 -- |     (dispatching p)`.
 -- |   * **singleton** — fed one key only, `dispatching p ≈ second p`.
@@ -68,6 +68,6 @@ dispatchedOf f w = lcmap f (dispatched @l w)
 
 -- | `dispatched` for an entity arriving as case `c` of a variant, every
 -- | other case passing: the case prism `focusCase @c`, the `][` merge
--- | beside the wire, over the bare form.
+-- | beside `identity`, over the bare form.
 dispatchedOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. Dispatching p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
 dispatchedOn w = focusCase @c (dispatched @l w)

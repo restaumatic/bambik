@@ -274,7 +274,7 @@ recordToRecordLeaf leaf prop = do
 -- | cancel — it `close`s and releases nothing, forgetting the row;
 -- | `dismissed` fires when the host closes it by itself, releasing
 -- | nothing. Under `modalOver` it has no cancel, and `acknowledged` drops
--- | its release (beside the wire, the case consumed); under
+-- | its release (beside `identity`, the case consumed); under
 -- | `confirmedOver` it re-emits it (`focusCase @l`). The feed's **answer**
 -- | is the whole span the leaf is open: over when it has been decided,
 -- | cancelled or dismissed and what its release started has finished, so
@@ -393,7 +393,7 @@ instance Functor m => Profunctor (PUI m) where
   dimap pre post (PUI p) = PUI $ p <#> \reg prop -> (_ <<< pre) <$> reg (prop <<< post)
 
 -- `PUI` has no `Strong` or `Choice` instance: what a strength does is
--- the diagonal merge beside the wire, its residual operand
+-- the diagonal merge beside `identity`, its residual operand
 -- (Data.Profunctor.Row, "The residual operand"), written over the merge
 -- where it is needed — `focusField`/`focusCase` at one label, the merge
 -- with `identity` at a block.
@@ -474,16 +474,16 @@ strictNumber s =
 
 -- | The **introducing form of a `}{` component**: field `l` inserted into
 -- | the row fed, from `init` of the rest, in front of a component lifted
--- | to the whole row — `{ | b } → { l :: a | b }`. For a knotless
--- | pipeline, which states each field's initial value after the component
--- | owning it instead of in a seed (`w # introduced @l init`), so it needs
--- | no `looped` and no `with`; a pipeline whose handlers write into its
--- | fields keeps the lifted component in a `looped` row, where the knot
--- | re-feeds the field's current value and a reset lands as a feed of the
--- | whole row.
+-- | to the whole row — `{ | b } → { l :: a | b }`. For a pipeline with
+-- | no `looped`, which states each field's initial value after the
+-- | component owning it instead of in a seed (`w # introduced @l init`),
+-- | so it needs no `looped` and no `with`; a pipeline whose handlers
+-- | write into its fields keeps the lifted component in a `looped` row,
+-- | where `looped` re-feeds the field's current value and a reset lands
+-- | as a feed of the whole row.
 -- |
 -- | It is two components in sequence: `derivation @l init` merged with
--- | the wire (`recordToRecord … identity`), the pure insertion, and the
+-- | `identity` (`recordToRecord … identity`), the pure insertion, and the
 -- | component under `keepingEdits @l`, the carrier's part: in a chain of
 -- | such components an edit upstream re-feeds every component below it,
 -- | which the insertion alone would answer by feeding each init again
@@ -497,9 +497,9 @@ strictNumber s =
 -- | component's own, because the component is open on the rest of its
 -- | row; a label can be read off a closed row only, which is how its three
 -- | siblings take none, and stand over any number of fields or cases:
--- | `supplied` (a source out of `{}` beside the wire, the init no function
+-- | `supplied` (a source out of `{}` beside `identity`, the init no function
 -- | names — the source gives it), `continued` (a component closed on its
--- | input beside the wire, the mirror: an **exit** `[ | s ] → [ | b ]`
+-- | input beside `identity`, the mirror: an **exit** `[ | s ] → [ | b ]`
 -- | after the component where `init :: { | b } → a` stands before it —
 -- | the case leaving as one of the rest, the field computed from the
 -- | rest) and `acknowledged` (the exit into `[]`, which no function need
@@ -535,7 +535,7 @@ introduced init editor = recordToRecord field identity >>> keepingEdits @l edito
 -- | well, each source owning its field. It takes no label: the source it
 -- | follows is closed on its output, so its fields are read off its row
 -- | (the square, at `introduced`). It is the source fed `{}`, merged with
--- | the wire.
+-- | `identity`.
 supplied
   :: forall m b r s
    . Applicative m
@@ -592,7 +592,7 @@ keepingEdits (PUI p) = PUI $ p <#> \reg prop -> do
 -- | unfirst (seeded (Tuple a0 c0) >>> first g) ≈ seeded a0 >>> g
 -- | ```
 -- |
--- | — which is why the knot at a record junction is `looped`
+-- | — which is why the loop at a record junction is `looped`
 -- | (the self-feeding diagonal, ungated) rather than a derivation from
 -- | this class. Contrast `Cochoice` below, whose retraction holds raw:
 -- | this carrier is genuinely traced over `+` and only pointed-traced
@@ -607,7 +607,7 @@ instance Functor m => Costrong (PUI m) where
       prop b
     pure \a -> Ref.read cRef >>= case _ of
       Nothing -> do
-        guard.blocked "Costrong.unfirst: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through the knot instead (`looped`, closed by `with`), or seed a raw `unfirst`/`colens` chain from inside (`seeded`)." []
+        guard.blocked "Costrong.unfirst: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through `looped` instead (closed by `with`), or seed a raw `unfirst`/`colens` chain from inside (`seeded`)." []
         tr "Costrong.unfirst: input withheld (state unprimed)" a $> pure unit
       Just c -> leg $ Tuple a c
   unsecond (PUI p) = PUI $ p <#> \reg prop -> do
@@ -619,7 +619,7 @@ instance Functor m => Costrong (PUI m) where
       prop c
     pure \b -> Ref.read aRef >>= case _ of
       Nothing -> do
-        guard.blocked "Costrong.unsecond: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through the knot instead (`looped`, closed by `with`), or seed a raw chain from inside (`seeded`)." []
+        guard.blocked "Costrong.unsecond: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through `looped` instead (closed by `with`), or seed a raw chain from inside (`seeded`)." []
         tr "Costrong.unsecond: input withheld (state unprimed)" b $> pure unit
       Just a -> leg $ Tuple a b
 
@@ -718,12 +718,12 @@ instance Apply m => Semigroupoid (PUI m) where
         tr "compose: passed downstream" x
         leg2 x
 
--- | `identity` forwards its input straight to its output: the echo wire, and
--- | the unit of `compose`. It is also the unit of both diagonal merges at
--- | their unit object and, entered from the empty variant, of `]{` — the
--- | unit axis of each shape header.
+-- | `identity` forwards its input straight to its output, each feed
+-- | emitted unchanged, and is the unit of `compose`. It is also the unit
+-- | of both diagonal merges at their unit object and, entered from the
+-- | empty variant, of `]{` — the unit axis of each shape header.
 instance Applicative m => Category (PUI m) where
-  -- registration hands the continuation over, so the wire is the
+  -- registration hands the continuation over, so `identity` is the
   -- continuation itself: no state, nothing per instantiation
   identity = PUI $ pure pure
 
@@ -732,7 +732,7 @@ instance Applicative m => Category (PUI m) where
 -- | merely occurs. The **point** `announce a :: p {} a` is how this carrier
 -- | supplies that first value: one emission of `a` at registration, then
 -- | nothing — the informationless `{}` it is fed is ignored. `seeded`, the
--- | echo wire the seeded retractions prime their loops with, is derived
+-- | pointed `identity` the seeded retractions prime their loops with, is derived
 -- | from it through the `][` merge. An application's seed is not a
 -- | point: `with` answers every feed, the law's right-hand side below.
 -- |
@@ -742,7 +742,7 @@ instance Applicative m => Category (PUI m) where
 -- | behaviour —
 -- |
 -- |   * **answer** — `announce a ≈ lcmap (const a) identity`: the point is
--- |     the wire's answer to the terminal record's one value (up to
+-- |     `identity`'s answer to the terminal record's one value (up to
 -- |     stutter). On a timeless carrier that is an equality, `const`.
 -- |   * **early** — a carrier with a registration moment gives the answer
 -- |     at registration, before any feed arrives, and (by Repetition)
@@ -750,7 +750,7 @@ instance Applicative m => Category (PUI m) where
 -- |
 -- | That earliness is carrier structure, not algebra (a `Seeding` class
 -- | with a `(->)` instance was dropped for it): a seeded
--- | retraction composes a `seeded` wire into a positional loop no feed
+-- | retraction composes `seeded` into a positional loop no feed
 -- | can reach, and primes it only because the answer comes before the first input. The
 -- | merge units are *not* pointed: the record gates ignore a contribution
 -- | of zero fields — pointing is this word's business alone.
@@ -759,10 +759,10 @@ announce a = PUI $ pure \prop -> do
     _ <- prop a
     pure mempty
 
--- | The **seeded echo wire**: `identity`'s pass-through plus the point,
--- | derived through the `][` merge — the point owns one case, the wire
+-- | The **seeded `identity`**: `identity`'s pass-through plus the point,
+-- | derived through the `][` merge — the point owns one case, `identity`
 -- | the other, and both answer into the one row they share — so the
--- | pointed wire needs no second primitive. It is the initial-state
+-- | pointed `identity` needs no second primitive. It is the initial-state
 -- | supply a seeded value-level trace builds on: the seeded retractions
 -- | prime their loops by composing one into the traced chain.
 seeded :: forall m a. Applicative m => a -> PUI m a a
@@ -774,13 +774,13 @@ seeded a = dimap (inj (Proxy @"wire")) (on (Proxy @"seeded") identity case_) $ v
 -- | every feed reaches the pipeline as the seed, `lcmap (const seed)`.
 -- | After `begun` that is the one feed of `{}`, the start; after a `cue`
 -- | it is every cue, so `c >>> ( … # looped # with seed # closed )`
--- | starts over on each, as an action the feed asks before the knot lands
+-- | starts over on each, as an action the feed asks before `looped` lands
 -- | again on each.
 -- | Nothing is fed at registration: a pipeline no one feeds never gets
 -- | its seed. The seed is whatever the pipeline's first component takes:
--- | the state row into the knot (`w # looped # with seed`) or into a
--- | knotless pipeline, the seed's signature stating the row. Never `{}`:
--- | an action standing before the knot, asked by the start's feed
+-- | the state row into `looped` (`w # looped # with seed`) or into a
+-- | pipeline with no `looped`, the seed's signature stating the row. Never `{}`:
+-- | an action standing before `looped`, asked by the start's feed
 -- | (`feeds @l`), runs with no seed written. What `with` is fed is not
 -- | read, so it sits at any row. A pipeline's residual input row *is* its
 -- | initial-state obligation, discharged by `with` down to `{}`, the one
@@ -790,7 +790,7 @@ with a w = lcmap (const a) w
 
 -- | A chain **closed**: the row it ends in is let go and nothing leaves —
 -- | `with`'s mirror, the last word of a pipeline (`# looped # with seed #
--- | closed`; `# closed` under a knotless pipeline). `with` enters from
+-- | closed`; `# closed` under a pipeline with no `looped`). `with` enters from
 -- | `{}` with a value, the point; this exits into `[]` with none, `}[`'s
 -- | unit composed after the chain, and the vocabularies' entry demands
 -- | both ends: `PUI m {} []`, the pipeline with nothing left to supply
@@ -807,8 +807,8 @@ with a w = lcmap (const a) w
 closed :: forall m a r. Applicative m => PUI m a { | r } -> PUI m a (Variant ())
 closed w = w >>> recordToVariantUnit
 
--- | **The knot** — the point's sibling: the point says *a beginning
--- | exists* (one registration moment), the knot says *feedback exists* (an
+-- | **`looped`** — the point's sibling: the point says *a beginning
+-- | exists* (one registration moment), `looped` says *feedback exists* (an
 -- | emission can re-enter its own input), the two things a timeless
 -- | carrier lacks. The `}{` **self-trace**: feed a
 -- | component its own emissions, re-entrancy-guarded — leaves echo on a
@@ -817,13 +817,13 @@ closed w = w >>> recordToVariantUnit
 -- | carrier `Costrong`'s `unfirst` cannot self-feed (no `c` before the
 -- | first emission, no emission before the first input — the gate
 -- | deadlocks). The looped value is the state row, stated by the seed's
--- | signature, not on the knot (`w # looped # with seed`,
--- | `seed :: { n :: Int }`); it is a pipeline's only knot, cut at the
+-- | signature, not on `looped` (`w # looped # with seed`,
+-- | `seed :: { n :: Int }`); a pipeline has only one, cut at the
 -- | record junction where the state is held, an occurrence re-entering
 -- | through the `]{` component answering its case — so every component
 -- | of its body passes the row it is fed (guardrails L7). The variant
 -- | side needs no primitive (`Cochoice`'s `unleft` holds raw) and a
--- | one-field record knot would be a seeded `unfirst`; neither has a word
+-- | one-field record `looped` would be a seeded `unfirst`; neither has a word
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 -- |
 -- | Laws — the trace axioms restricted to the diagonal, stated up to
@@ -844,14 +844,14 @@ closed w = w >>> recordToVariantUnit
 -- | emission of the wrapped component is fed back to it exactly once,
 -- | before propagating; the echoes that re-feed provokes are swallowed.
 -- | The re-entry guard is the Repetition law of a record input made
--- | operational, and the knot does not deadlock where positional
+-- | operational, and `looped` does not deadlock where positional
 -- | `unfirst` does because a record input is **shared** — the loop-back
 -- | and the outside are two feeders of one input row; what is not a row
--- | consequence is the cycle itself, an emission becoming a feed. The
--- | knot hides nothing and takes no seed of its own: it exposes the whole
--- | row and is primed by its first feed (`with seed`) — a looped value is
--- | a state field, never a hidden channel (a `Looping` class with this
--- | one instance was dropped).
+-- | consequence is the cycle itself, an emission becoming a feed.
+-- | `looped` hides nothing and takes no seed of its own: it exposes the
+-- | whole row and is primed by its first feed (`with seed`) — a looped
+-- | value is a state field, never a hidden channel (a `Looping` class
+-- | with this one instance was dropped).
 -- |
 -- | Wrapped around a record merge it supplies the sibling cross-feed the
 -- | gated merge omits — every operand sees every emission re-broadcast,
@@ -860,7 +860,7 @@ closed w = w >>> recordToVariantUnit
 -- | honest: each `focusField @l` lift re-attaches the background it
 -- | retained at its last feed, and the loop re-feeds every component on
 -- | every emission, so none can emit a stale sibling for longer than the
--- | step in flight — which is why such components live inside the knot.
+-- | step in flight — which is why such components live inside `looped`.
 looped :: forall r m. Functor m => PUI m { | r } { | r } -> PUI m { | r } { | r }
 looped (PUI p) = PUI $ p <#> \reg prop -> do
     busyRef <- Ref.new false
@@ -944,7 +944,7 @@ pairing (PUI q1) (PUI q2) = PUI ado
   in \prop -> do
     -- what each owned label last held, how deep the feed under way is
     -- nested, and which sides answered it: a feed releases at its end
-    -- when every side owning a field did, so beside the wire a
+    -- when every side owning a field did, so beside `identity` a
     -- component is its own `first`. A side owning no
     -- field has no label here: its only possible emission is the
     -- informationless {}, so it never starves its sibling and neither
@@ -1058,7 +1058,7 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
     <> " have never been heard from, so the merged record cannot complete. Prime the silent operand (`seeded`/`announce`) or check that it emits at all."
 
 -- | One step of a loop, **the `}[` merge beside the residual operand**:
--- | `f` reads the field `fresh` and owns the case `done`, the wire
+-- | `f` reads the field `fresh` and owns the case `done`, `identity`
 -- | (`recordToVariantResidual`) reads `rest` and owns the case `rest`,
 -- | echoing every state it is fed. Every `Right c` is a state as it is
 -- | fed, every `Left b` an emission of `f`, each passed at once.
@@ -1077,7 +1077,7 @@ instance Applicative m => Resolving (PUI m) where
 -- | have been heard from (a `Tuple` with a missing half would be a
 -- | fabrication). A resume provoked by the release itself is only kept,
 -- | which is what makes the seeded retraction exact. It is **not** the
--- | `]{` merge beside a wire: that merge shares its output and
+-- | `]{` merge beside `identity`: that merge shares its output and
 -- | remembers nothing, so the memory a `Tuple b c` needs is this
 -- | instance's own.
 instance Functor m => Retaining (PUI m) where
@@ -1363,7 +1363,7 @@ ticks interval = PUI do
 -- | A **source**: a value the host gives from outside, which no seed can
 -- | supply. The host's own facts (where the device is, the time) are
 -- | never sources: a source owns a state field, and each change would
--- | turn the knot; they are read beside the state (`reading`). A source
+-- | be a turn of `looped`; they are read beside the state (`reading`). A source
 -- | owns one field, `l`, and reads nothing, so its input is `{}`: it
 -- | stands at the head of a pipeline, and one placed after a component
 -- | that releases any field is a type error (there it is `# supplied`).
@@ -1421,8 +1421,8 @@ derivation f = toField @l (lcmap f identity)
 -- | A component **over the row plus fields derived from it**: the block's
 -- | fields are computed at each feed and put beside the row for the
 -- | components inside, which read them by label like any field, and taken
--- | off again on the way out, so nothing derived reaches the knot or the
--- | seed. The block merged with the wire in, the components inside, the
+-- | off again on the way out, so nothing derived reaches `looped` or the
+-- | seed. The block merged with `identity` in, the components inside, the
 -- | derived labels deleted out — refinement at `}{` as re-presentation
 -- | under the diagonal. Laws: **computed at the feed** — every feed
 -- | reaches the components inside with the block's fields as they are
@@ -1471,11 +1471,12 @@ begun = lcmap case_ (announce {})
 -- | component is fed its row with `now` read under field `l`, and fed the
 -- | row it was last fed again each time `follow` reports a change — the
 -- | web vocabulary's host facts are this at one fact each (`PUI.Web`). A
--- | fact of the host is no state, so it is no state field and its changes
--- | never turn the knot. Laws: **read at the feed** — every feed reaches
--- | the inner component with `now` as it is then; **followed** — each
--- | change reported re-feeds it the row last fed, with `now` read again,
--- | quietly while the scope is suspended; **nothing leaves on a change**
+-- | fact of the host is no state, so it is no state field and none of
+-- | its changes is a turn of `looped`. Laws: **read at the feed** — every
+-- | feed reaches the inner component with `now` as it is then;
+-- | **followed** — each change reported re-feeds it the row last fed,
+-- | with `now` read again, quietly while the scope is suspended;
+-- | **nothing leaves on a change**
 -- | — what it passes on while a change re-feeds it is not passed on;
 -- | **the row leaves** — what it does release, an edit, leaves without
 -- | field `l`. The field must be one the row does not have: a fact
@@ -1762,7 +1763,7 @@ modalOver modal content = toCase @l $ atCase @l $ modal
 -- | off its row (the square, at `introduced`) — one leaf's, or a
 -- | `OneOf.do` block's, each leaf owning its case. It is the component
 -- | with its exit into `[]` (`silent`, placed by `rmap case_`), merged
--- | with the wire.
+-- | with `identity`.
 acknowledged
   :: forall m b v s x
    . Applicative m
@@ -1784,7 +1785,7 @@ acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
 -- | leaf any other way than its "OK" releases nothing, so nothing goes
 -- | on. It takes no label, like `acknowledged`: the component it follows
 -- | is closed on its input (the square, at `introduced`). It is the
--- | component with `exit` after it, merged with the wire.
+-- | component with `exit` after it, merged with `identity`.
 continued
   :: forall m b v s
    . Applicative m
@@ -1810,7 +1811,7 @@ silent = PUI $ pure \_ -> pure mempty
 -- | The transpose of an optic: the optic families quantify the *carrier*
 -- | (`Lens s t a b = forall p. Strong p => Optic p s t a b`) to gain
 -- | access to the data; fix the carrier and quantify the *data* instead
--- | and you gain access to the carrier — a shape-preserving decorator,
+-- | and you gain access to the carrier — a shape-preserving decoration,
 -- | which by parametricity cannot read or produce a value flowing through
 -- | it. The data is quantified over **rows**
 -- | only (`RowShaped`: a record or a variant), the types every component
@@ -1829,12 +1830,12 @@ silent = PUI $ pure \_ -> pure mempty
 -- | On the diagonals `v = identity`, the residual operand, makes it the
 -- | strength law (`ocular (first w) = first (ocular w)`, `left` likewise),
 -- | which is why an ocular slides freely past `focusField @l`. At `]{`
--- | the wire under a map is such a `v` (a `]{` component that builds
--- | nothing); at `}[` so is the wire read at the shape, passing a changed
+-- | `identity` under a map is such a `v` (a `]{` component that builds
+-- | nothing); at `}[` so is `identity` read at the shape, passing a changed
 -- | field as its case, and a source of the carrier's that builds nothing
 -- | (`ticks`). An `Ocular` owes all four equations, a shape's ocular
 -- | (below) the one at its shape. They hold for everything that merely
--- | wraps host nodes; a decorator that observes the flow — counts,
+-- | wraps host nodes; a decoration that observes the flow — counts,
 -- | buffers, replays or withholds it — breaks them, since inside the merge
 -- | it sees what a gate withholds and outside what `v` emits, and needs a
 -- | stated protocol instead (`variantToVariantLeaf`'s, say). Both halves
@@ -1887,15 +1888,15 @@ else instance Collected (Variant r)
 else instance RowShaped a => Collected (Array a)
 else instance Fail (Text "A collection's container wraps a component typed at rows or at an array of rows") => Collected a
 
--- | What an ocular is built from: a shape-preserving decorator at any
+-- | What an ocular is built from: a shape-preserving decoration at any
 -- | types, a leaf's `String` included. A vocabulary builds its leaves
 -- | with these and exports only oculars.
 type Decoration :: (Type -> Type -> Type) -> Type
 type Decoration p = forall a b. p a b -> p a b
 
 -- | A component with **nothing in it** but what an ocular builds: the
--- | ocular applied to the wire. Reads nothing, changes nothing: like
--- | every static it is the wire at its row, so it stands in a
+-- | ocular applied to `identity`. Reads nothing, changes nothing: like
+-- | every static it is `identity` at its row, so it stands in a
 -- | `Semigroupoid.do` block beside the vocabularies' other statics.
 static :: forall p r. Category p => Ocular p -> p { | r } { | r }
 static o = o identity
@@ -1980,16 +1981,16 @@ action run (PUI slot) = atCase @l $ PUI do
 
 -- | The **feeds as a request** — the `}[` component that builds nothing:
 -- | every feed leaves as case `l` carrying the row fed, the request
--- | nobody makes. It is how a pipeline opens on an effect: above the
--- | knot, asked by `begun`'s one feed of `{}`, its handler an action
--- | whose outcome is the state the knot loops (`feeds @l >>> (slot #
+-- | nobody makes. It is how a pipeline opens on an effect: above
+-- | `looped`, asked by `begun`'s one feed of `{}`, its handler an action
+-- | whose outcome is the state `looped` loops (`feeds @l >>> (slot #
 -- | action @l load) >>> capture @o`) — and after a cue, asked again at
 -- | each. It is `capture @l`'s mirror: that one is the `]{` component
--- | that builds nothing, this the `}[` one. **Derived**: the shape's wire
+-- | that builds nothing, this the `}[` one. **Derived**: `identity`
 -- | at case `l`, `toCase @l identity` (`recordToVariantResidual` under
 -- | the label). It does not arm — it answers every feed, a repeated one
 -- | included — so it stands only where each feed is an occasion: above
--- | a knot, never inside one, where every turn of the knot would ask it
+-- | `looped`, never inside it, where every turn of `looped` would ask it
 -- | again.
 -- | Laws: **echo** — a feed leaves as case `l`, unchanged, within its
 -- | step; **silence** — nothing leaves but on a feed. Closed to its
@@ -1997,17 +1998,17 @@ action run (PUI slot) = atCase @l $ PUI do
 feeds :: forall @l m r v. Applicative m => IsSymbol l => Cons l { | r } () v => PUI m { | r } [ | v ]
 feeds = toCase @l identity
 
--- | The occurrence path as **one component of the knot's body** (`}{`
+-- | The occurrence path as **one component of `looped`'s body** (`}{`
 -- | over `}[ … ]{`): fed a row it passes the row on, like every other
 -- | component there, and an occurrence releases the next state — the row
 -- | its handler answered with, passed on by the `]{` component owning its
 -- | case (`( Semigroupoid.do AnyOf.do …; OneOf.do …; EachOf.do … ) #
--- | stepped`). It is what one knot per pipeline asks of an occurrence
--- | path (guardrails L7): a bare path answers no feed and would leave the
--- | knot holding the row from before an edit above it, so the path
+-- | stepped`). It is what one `looped` per pipeline asks of an occurrence
+-- | path (guardrails L7): a bare path answers no feed and would leave
+-- | `looped` holding the row from before an edit above it, so the path
 -- | answers every feed with the row fed.
 -- |
--- | **Derived**: the wire and the path merged (`}[`), each owning its
+-- | **Derived**: `identity` and the path merged (`}[`), each owning its
 -- | case, both cases carrying the row — no landing and no step: an
 -- | occurrence is read once, where it is asked, and what its handler
 -- | answers replaces whatever the state became meanwhile.
@@ -2043,10 +2044,10 @@ capture = concluding @l (untold @l)
 -- | `untold @l`, which builds nothing. `status` is fed the
 -- | **occurrence**; what is released is its payload.
 -- |
--- | **Derived**: the wire and `status` under the `}{` merge, fed the
+-- | **Derived**: `identity` and `status` under the `}{` merge, fed the
 -- | payload and the occurrence in one two-field record (`event`, the
 -- | occurrence; `model`, the payload) — `status` contributes no field and
--- | is inert to the gate, the wire answers every feed with the payload,
+-- | is inert to the gate, `identity` answers every feed with the payload,
 -- | released once per feed.
 concluding
   :: forall @l m a v
@@ -2075,7 +2076,7 @@ instance
   NestedCases p r (RL.Cons l a tl) w
 
 -- | Every case of a source leaving as **the row the source was last fed,
--- | its own payload under field `p`** — the record merge with the wire,
+-- | its own payload under field `p`** — the record merge with `identity`,
 -- | as `joined`, the payload written into the row rather than set beside
 -- | it. The relation of `v` to `w` is the caller's signature to state
 -- | (`NestedCases`, or its one case written out). Plumbing.
@@ -2286,8 +2287,8 @@ instance Hosting m node => Accumulating (PUI m) where
 -- | therefore not a payload to fold back into the row by hand but a
 -- | whole-row component whose existence is gated, its `focusField @l`
 -- | lift re-attaching the rest of the row. One release per feed either
--- | way: attached, the content's own echo is the release; detached, the
--- | wire speaks for the absent content. What an edit does to the rest of
+-- | way: attached, the content's own echo is the release; detached,
+-- | `identity` speaks for the absent content. What an edit does to the rest of
 -- | the row is that edit's handler's to say, the component under
 -- | `edits @l`. The classifier is a function typed at the component's
 -- | row, and the pane names only its case (guardrails L18); a variant the
@@ -2301,7 +2302,7 @@ inCase f (PUI content) = PUI do
   pure \prop -> do
     editor <- reg prop
     pure \row -> case prj (Proxy @l) (f row) of
-      -- the wire speaks only for the absent content: attached, the
+      -- `identity` speaks only for the absent content: attached, the
       -- content's own echo is the release (one feed, one release)
       Nothing -> ensureDetached *> prop row
       -- attach before feeding, as `provided` does
@@ -2309,7 +2310,7 @@ inCase f (PUI content) = PUI do
 
 -- | Content **awaited**: built parked and attached at its first feed, for
 -- | good — the pane with no case to name, for content with nothing to do
--- | until its row arrives: the knot an opening action primes (`( … ) #
+-- | until its row arrives: `looped` an opening action primes (`( … ) #
 -- | looped # awaited`). Fed, it is the content: every feed passes to it
 -- | and whatever it emits leaves. Until then nothing of it is attached
 -- | and its scope is suspended, so it is silent as a detached pane is.
@@ -2339,7 +2340,7 @@ inCaseAt = inCase @c (Record.get (Proxy @l))
 -- | a tick skips its beat and an outcome that settles meanwhile is
 -- | dropped ("Scope", above). The pane family is indexed by the shape of
 -- | what the pane holds: `provided` for emitters, `inCase` for `}{`
--- | components (the wire while detached). An absent pane contributes
+-- | components (`identity` while detached). An absent pane contributes
 -- | nothing, so anything downstream waiting on it waits rather than
 -- | receiving a stale or invented value. There is no `Maybe` form: a
 -- | condition a pane depends on is a variant with named cases, and where
@@ -2592,7 +2593,7 @@ actingGuarded busyRef act = do
 -- element has spoken: `[]` releases `[]`, survivors re-release from kept
 -- slots without waiting, and an echo provoked *during* the reconcile (an
 -- element answering its feed, per the record-echo protocol) lands but
--- cannot gather a half-updated vector (the wire law, over every script in
+-- cannot gather a half-updated vector (the identity law, over every script in
 -- test/Exhaustive.purs). Between feeds an element's emission takes its
 -- slot and the whole is released again, retain-last. The keys are set
 -- before the reconcile so that an entrant's echo finds its slot.

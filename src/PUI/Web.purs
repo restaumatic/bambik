@@ -9,7 +9,7 @@
 -- | at all. Two floors share the module (guardrails L16): the **vocabulary**
 -- | an application imports —
 -- |
--- | - **decorators** — `attr`/`:=` and `attrDyn`/`:=>`, `cl`, and the
+-- | - **decorations** — `attr`/`:=` and `attrDyn`/`:=>`, `cl`, and the
 -- |   channel-fed `attrWith`, `attrAt` and `clWhen`; `init` for per-element
 -- |   setup;
 -- | - **text leaves** — `text`, `textAt`, `staticText`;
@@ -676,7 +676,7 @@ textLeaf f = PUI do
 -- | **Static copy**: text that is part of the structure — on screen before,
 -- | and regardless of, any state value — a value, never a label, since it
 -- | names no field and no case: `h3 $ staticText "Hours"`. Rendered at
--- | build, the wire at any row; a static inside a pane is still a static
+-- | build, `identity` at any row; a static inside a pane is still a static
 -- | (`staticText "Error" # inCaseAt @"faulty" @"condition"`, calculator).
 -- | Which copy is static and which a constant in a copy function is
 -- | writing.md's *Fixed copy is static or constant*.
@@ -856,7 +856,7 @@ dynamic build = PUI do
 -- | Lay out a list that is given up front and never changes — the courses
 -- | on a menu, a row of preset swatches: `ul $ each courses renderCourse`.
 -- | Like every static it is built once, at registration, on screen before
--- | any feed, and is the wire at its row: the elements are fed nothing, and
+-- | any feed, and is `identity` at its row: the elements are fed nothing, and
 -- | the row passes.
 each :: forall a r. Array a -> (a -> PUI Web {} {}) -> PUI Web { | r } { | r }
 each items build = built do
@@ -866,7 +866,7 @@ each items build = built do
     leg <- reg \_ -> pure (pure unit)
     void $ leg items
 
--- A static is the wire with something built at registration: what `built`
+-- A static is `identity` with something built at registration: what `built`
 -- builds is on screen before any feed, and every feed passes through it.
 built :: forall a r. Web a -> PUI Web { | r } { | r }
 built build = PUI (build $> pure)
@@ -1022,7 +1022,7 @@ timeZone = reading @l timeZoneNow unwatched
 -- | reads where it is drawn and no field of the state. `reading`'s laws,
 -- | the change being each `period`. The time has no source of its own: a
 -- | source would make it a field of the state, and each beat a turn of
--- | the knot. Beats fall on whole periods of the wall clock, one timer for
+-- | `looped`. Beats fall on whole periods of the wall clock, one timer for
 -- | every use of a period.
 timestamped
   :: forall @l r t

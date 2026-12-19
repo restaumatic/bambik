@@ -37,6 +37,6 @@ import Data.Tuple (Tuple)
 -- | — state must enter somewhere, and the seed is where. Tested in
 -- | test/Main.purs.
 -- |
--- | (No `(->)` instance: tying a knot takes state.)
+-- | (No `(->)` instance: feedback takes state.)
 class Profunctor p <= Coresolving p where
   coresolve :: forall a b c. p (Tuple a c) (Either b c) -> p a b

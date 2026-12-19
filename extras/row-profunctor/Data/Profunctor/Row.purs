@@ -75,12 +75,12 @@
 -- |
 -- | ## The residual operand
 -- |
--- | Every merge has a residual operand, the wire at the one label `rest`;
+-- | Every merge has a residual operand, `identity` at the one label `rest`;
 -- | beside it a component is its shape's strength, at every shape but
 -- | `]{`. At one label a record and a variant are both their payload,
--- | `[ rest :: c ] ≅ c ≅ { rest :: c }`, so the wire is a residual
+-- | `[ rest :: c ] ≅ c ≅ { rest :: c }`, so `identity` is a residual
 -- | operand at every shape. `merge f residual` is `first f`, `left f` and
--- | `resolve f` in turn. At `]{` the residual is the wire from the
+-- | `resolve f` in turn. At `]{` the residual is `identity` from the
 -- | one-case row holding the whole record, and beside it a component
 -- | answers its own cases and lets a row it is fed pass. That is not
 -- | `retain f`, whose pair of a release and the row last fed needs
@@ -388,7 +388,7 @@ class (Profunctor p, Category p) <= RecordToRecord p where
 -- | the occurrences that can happen. With no `Category` above it the
 -- | class carries its **unit**, fed anything and emitting nothing, at the
 -- | empty variant: an occurrence of no case never happens, and no function
--- | maps `{}` into `[]`, so no wire is it.
+-- | maps `{}` into `[]`, so it is no `identity`.
 class Profunctor p <= RecordToVariant p where
   recordToVariant
     :: forall i o1 o2 o
@@ -412,7 +412,7 @@ class (Profunctor p, Category p) <= VariantToVariant p where
 -- | merge's whole row, so nothing is remembered and nothing is withheld.
 -- | With no `Category` above it the class carries its **unit**, owning
 -- | no case: never fed, releasing nothing, at any row. Where `p` is a
--- | `Category` it is the wire entered from the empty variant, `lcmap
+-- | `Category` it is `identity` entered from the empty variant, `lcmap
 -- | case_ identity`.
 class Profunctor p <= VariantToRecord p where
   variantToRecord
@@ -424,42 +424,42 @@ class Profunctor p <= VariantToRecord p where
   variantToRecordUnit :: forall o. p [] { | o }
 
 -- =====================================================================
--- Units and residual operands: the wire at zero labels and at one
+-- Units and residual operands: `identity` at zero labels and at one
 -- =====================================================================
 
--- | The `}{` **unit**: the wire into `{}` at any row, owning no field.
+-- | The `}{` **unit**: `identity` into `{}` at any row, owning no field.
 -- | `recordToRecord f recordToRecordUnit ≈ f`, a gate counting a
 -- | contribution of zero fields as none.
 recordToRecordUnit :: forall p r. Category p => Profunctor p => p { | r } {}
 recordToRecordUnit = lcmap (const {}) identity
 
--- | The `}{` **residual operand**: the wire at the one-field row
+-- | The `}{` **residual operand**: `identity` at the one-field row
 -- | `{ rest :: c }`, the echo. Beside it a component is its own `first`:
 -- | whatever `f` leaves alone rides past as `rest`'s payload
 -- | (`focusField`).
 recordToRecordResidual :: forall p c. Category p => p { rest :: c } { rest :: c }
 recordToRecordResidual = identity
 
--- | The `][` **unit**: the wire entered from the empty variant, never
+-- | The `][` **unit**: `identity` entered from the empty variant, never
 -- | fed, at any output row. `variantToVariant f variantToVariantUnit ≈ f`.
 variantToVariantUnit :: forall p r. Category p => Profunctor p => p [] [ | r ]
 variantToVariantUnit = lcmap case_ identity
 
--- | The `][` **residual operand**: the wire at the one-case row
+-- | The `][` **residual operand**: `identity` at the one-case row
 -- | `[ rest :: c ]`, the echo. Beside it a component is its own `left`:
 -- | the cases `f` leaves alone ride past as `rest`'s payload
 -- | (`focusCase`).
 variantToVariantResidual :: forall p c. Category p => p [ rest :: c ] [ rest :: c ]
 variantToVariantResidual = identity
 
--- | The `]{` **residual operand**: the wire from the one-case row
+-- | The `]{` **residual operand**: `identity` from the one-case row
 -- | holding the whole record, `[ rest :: { | o } ] → { | o }`, the case
 -- | released as it is. Beside it a component answers its own cases and
 -- | lets the row of every other case pass.
 variantToRecordResidual :: forall p o. Category p => Profunctor p => p [ rest :: { | o } ] { | o }
 variantToRecordResidual = lcmap (on (Proxy @"rest") identity case_) identity
 
--- | The `}[` **residual operand**: the wire across the one-label row,
+-- | The `}[` **residual operand**: `identity` across the one-label row,
 -- | `{ rest :: c } → [ rest :: c ]`, the echo, each feed emitted as the
 -- | case. Beside it a component is its own `resolve`.
 recordToVariantResidual :: forall p c. Category p => Profunctor p => p { rest :: c } [ rest :: c ]
@@ -506,8 +506,8 @@ toCase = rmap (inj (Proxy @l))
 
 -- | The strength at one label: a component over field `l`'s value lifted
 -- | to the whole row, every other field carried past it — the merge of
--- | the component, reading `l` and owning a field of its own, with the
--- | wire owning the fed row, the two re-joined by setting `l`. Its
+-- | the component, reading `l` and owning a field of its own, with
+-- | `identity` owning the fed row, the two re-joined by setting `l`. Its
 -- | release is the merge's: a feed is answered when the component answers
 -- | it, and an emission between feeds leaves with the row last fed. Law:
 -- | at the closed singleton `focusField @l ≈ toField @l <<< atField @l`.
@@ -525,7 +525,7 @@ focusField w = rmap (\o -> Record.set (Proxy @l) o.focus o.rest) $ recordToRecor
 
 -- | The strength at one case: a component over case `l`'s payload lifted
 -- | to the whole row, every other case passed by — the merge of the
--- | component, owning `l` and answering as `l`, with the wire owning every
+-- | component, owning `l` and answering as `l`, with `identity` owning every
 -- | other case, coerced into the output row (`Cons l a' b v'` places `b`
 -- | there; `expand` would need the `Union` the two `Cons` imply). Law: at
 -- | the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
@@ -572,7 +572,7 @@ else instance
 
 
 -- | **Case `l` joined with the row its source was fed** (`}[`): the
--- | lens whose getter is `identity` — the record merge with the wire,
+-- | lens whose getter is `identity` — the record merge with `identity`,
 -- | the fed row riding beside the source as a field — and whose setter
 -- | distributes that row into the occurrence's case, so it leaves beside
 -- | the payload as one record, `{ event, model }`, under the same case

@@ -26,7 +26,7 @@ read and write one field of a record. Its imports are:
 - [`extras/row-profunctor`](../row-profunctor)'s two diagonal merge classes
   (`Data.Profunctor.Row`),
   for the stored forms that keep what they were fed: the strength is the merge
-  beside the wire (`focusField` for `actedAt`, `focusCase` for `dispatchedOn`,
+  beside `identity` (`focusField` for `actedAt`, `focusCase` for `dispatchedOn`,
   the record merge for `actedOf` and `actedWithin`);
 - the ecosystem's `profunctor`, `record`, `variant` and `ordered-collections`
   (the `Map` by which `actedWithin` writes rows back), and for the structural

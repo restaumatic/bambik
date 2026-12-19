@@ -21,8 +21,8 @@ No optic is built over these classes, and none of them has a row form in
 [`extras/row-profunctor`](../row-profunctor/README.md): a component is typed
 at one row, and what a loop carries is a field of its row, so the row layer
 reaches only `Lens` and `Prism` at one label, written over its merges
-(`focusField`, `focusCase`). On `PUI` each mixed strength is its shape's merge beside the
-wire at a one-label row; the classes' laws are tested on the `PUI` carrier
+(`focusField`, `focusCase`). On `PUI` each mixed strength is its shape's merge beside
+`identity` at a one-label row; the classes' laws are tested on the `PUI` carrier
 in the repo's `test/Main.purs`.
 
 ## Building

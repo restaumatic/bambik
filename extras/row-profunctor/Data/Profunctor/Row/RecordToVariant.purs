@@ -2,7 +2,7 @@
 -- | shape class has no `Category` above it: a `}[` component's output is
 -- | not its input, so there is no `>>>` within the shape, and the class
 -- | carries its unit, `recordToVariantUnit`, fed anything and emitting
--- | nothing. The wire crosses from record to variant only at one label,
+-- | nothing. `identity` crosses from record to variant only at one label,
 -- | where both are their payload: the residual operand
 -- | `recordToVariantResidual`, echoing each feed as the case. Two
 -- | structures meet here:
@@ -14,15 +14,15 @@
 -- |   * **The strength**, `Resolving` (`Data.Profunctor.Resolving`, `PUI`
 -- |     instances only): `p a b -> p (Tuple a c) (Either b c)`, one step
 -- |     of a loop answering with a decision. It is the merge of `f`
--- |     beside the **wire at a one-label row**, the residual operand, as
+-- |     beside **`identity` at a one-label row**, the residual operand, as
 -- |     `identity` is the diagonals': every fed `c` loops and an
 -- |     emission of `f` leaves the loop.
 -- |
--- | No function maps `{}` into `[]`, so no wire is the merge's unit and
+-- | No function maps `{}` into `[]`, so the merge's unit is no `identity` and
 -- | the class carries it, `recordToVariant f recordToVariantUnit ≈ f`;
 -- | on `PUI` it is the carrier's silent component (below). The shape's
 -- | one word is `joined`, the record strength at this shape: the `}{`
--- | merge of the component with the wire, `recordToRecord f identity`,
+-- | merge of the component with `identity`, `recordToRecord f identity`,
 -- | the fed row riding beside the component into its case. The class,
 -- | the merge and `joined` are stated in `Data.Profunctor.Row`; this
 -- | module is the shape's reading and its block form,
@@ -53,7 +53,7 @@
 -- |
 -- |   1–2. **Repetition, Answer** — nothing owed: a variant output has no
 -- |      current value, so the shapes say nothing of what a feed, new or
--- |      repeated, provokes; the wire echoes every feed. A `}[` component
+-- |      repeated, provokes; `identity` echoes every feed. A `}[` component
 -- |      a carrier supplies **arms** — fires nothing on a feed, every
 -- |      emission with a cause outside the channel (an input from the
 -- |      host, an `Aff` settling, quiescence) — which is what lets a loop

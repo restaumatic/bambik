@@ -74,7 +74,7 @@ whichever twin matches your design system.
   ([App shape](#app-shape)).
 - **merge** — several components over one shared value, written as a
   qualified `do` block ([The pipeline](#the-pipeline)).
-- **knot** — the app's one loop, `# looped`, closed with its **seed**,
+- **`looped`** — the app's one loop, closed with its **seed**,
   the state's value at start (`# looped # with freshCount`); the seed's
   signature is the state's row. The app's last word is `# closed`: the
   state is let go and nothing leaves.
@@ -85,7 +85,7 @@ whichever twin matches your design system.
   component. A container with one role takes only that
   shape: `cardActions`, `menu` and `dialog` hold emitters, `chipSet` and
   `fieldset` editors.
-- **decorator** — styles the element just built (`cl`, `attrWith`,
+- **decoration** — styles the element just built (`cl`, `attrWith`,
   `clWhen`) and keeps the shape of what it decorates; unlike an ocular
   it wraps nothing.
 - **copy function** — a pure function in the business module from
@@ -271,7 +271,7 @@ index from the line you need to the word and a demo that writes it.
 | The line | Write | Demo |
 | --- | --- | --- |
 | a display or chrome, always there | `headlineSmall $ text orderLine` | order-form |
-| an element whose whole face is its decorators | `circle >>> attrAt @"x" "cx" >>> attrWith "fill" circleFill $ identity` | circle-drawer, color-mixer |
+| an element whose whole face is its decorations | `circle >>> attrAt @"x" "cx" >>> attrWith "fill" circleFill $ identity` | circle-drawer, color-mixer |
 | a display shown in one case | `text ticketLine # inCaseAt @"serving" @"display"` | ticket-dispenser |
 | an editor that exists in one case | `filledTextField @"Table" # inCaseAt @"Dine in" @"Mode"` | order-form |
 | a scrolling list that shows the row just added or changed | `( orderRow # gatheredOf @"dish" @"line" tableLines ) # scrolling # revealing` | diner |
@@ -309,8 +309,8 @@ index from the line you need to the word and a demo that writes it.
 | an outcome told with a line of what is now known | `snackbar' @"Quote fetched" quoteLine`, `quoteLine` a copy function of the state | no demo; each vocabulary's header |
 | an effect that needs more than the state | its occurrence carries it: `listOf' @"Forecast requested" @"request" @"requested" … forecastRequests $ text cityLine`, then `… # action @"Forecast requested" fetchReport`, `fetchReport :: Requested -> Aff [ "Forecast fetched" :: Bulletin, … ]` | weather |
 | an effect whose outcome is told | `… # action @"Receipt" printReceipt`, answering `."Receipt printed"`, then `snackbar @"Receipt printed"`; an action with two outcomes answers with either case of the row (`submitOrder` with `."Order submitted"` or `."Total missing"`) and each is told on its line (`( modal @"Total missing" $ … ) # acknowledged`, then `snackbar @"Order submitted"`) | order-form |
-| the load before the knot: the feed asks, an action answers | `( Semigroupoid.do { feeds @"Form opened"; indeterminateLinearProgress # action @"Form opened" loadOrder; snackbar @"Order loaded" } )`, a stage above the knot, `loadOrder :: {} -> Aff [ "Order loaded" :: Order ]` | order-form, diner |
-| nothing of the knot on screen until the load lands | `( … ) # looped # awaited` | diner |
+| the load before `looped`: the feed asks, an action answers | `( Semigroupoid.do { feeds @"Form opened"; indeterminateLinearProgress # action @"Form opened" loadOrder; snackbar @"Order loaded" } )`, a stage above `looped`, `loadOrder :: {} -> Aff [ "Order loaded" :: Order ]` | order-form, diner |
+| nothing inside `looped` on screen until the load lands | `( … ) # looped # awaited` | diner |
 
 Facts the table cannot hold:
 
@@ -330,7 +330,7 @@ Facts the table cannot hold:
   `updatePerson`, which can move the picked person out of the filter,
   ends with it.
 - An occurrence path without `# stepped` compiles: its conclusions
-  release rows. It answers no feed, so the lines below it and the knot
+  release rows. It answers no feed, so the lines below it and `looped`
   stay blank until its first occurrence ([When it does not
   propagate](#when-it-does-not-propagate)).
 - A handler's line names only the case it was asked (`action @l f`);
@@ -377,7 +377,7 @@ Semigroupoid.do
 
 - The occurrence path — emitters, dialogs, handlers, conclusions — is
   one line of the body,
-  closed by `# stepped`; an app has **one knot**, and no form keeps a
+  closed by `# stepped`; an app has **one `looped`**, and no form keeps a
   `# looped` of its own. A body may hold several occurrence lines, each
   where its buttons are, and displays or editors below them.
 - What is asked carries what its emitter was told, and its handler
@@ -385,19 +385,19 @@ Semigroupoid.do
   case of the row its block's handlers share. The last answer wins: an
   action answers with the state it was handed, changed, so an edit made
   while it ran is overwritten (order-form's estimate).
-- `# looped # with seed` closes the knot; `# with seed` closes a flow
+- `# looped # with seed` closes the loop; `# with seed` closes a flow
   with no loop of its own (potluck). A forgotten seed is a compile error
-  at `body` naming the missing fields. A load before the knot is a stage
+  at `body` naming the missing fields. A load before `looped` is a stage
   of its own above it: `feeds @l`, the request the feed itself asks,
   the action that answers it, and the status or `capture` that concludes
-  its outcome; the outcome is the state the knot loops, so that knot
+  its outcome; the outcome is the state `looped` loops, so that `looped`
   takes no seed (order-form). `feeds @l` asks at every feed, so it
-  stands only above a knot: inside one, every conclusion would ask it
+  stands only above `looped`: inside it, every conclusion would ask it
   again.
 - `# closed` is the app's last word: `body` takes an application with
   nothing left to supply and nothing left to hear, as a program is an
-  `Effect Unit`. It lets a **record** go — the state after the knot, the
-  row a knotless flow ends in (`# with invitation # closed`, potluck) —
+  `Effect Unit`. It lets a **record** go — the state after `looped`, the
+  row a flow with no `looped` ends in (`# with invitation # closed`, potluck) —
   and takes nothing else, so an occurrence that would leave the app
   unheard is a compile error at `closed`: handle and conclude it on an
   occurrence path, or end it with `# acknowledged`. An app whose last line already ends every
@@ -410,13 +410,13 @@ Semigroupoid.do
   several occasions as an `EachOf.do` block of cues
   (`pageReady`, `pageShown`, `windowFocused`, `sentinel div`). Each cue feeds the
   application `{}` again: a line with no state reads its facts again, a
-  load runs again and lands on the knot after it, replacing its state,
+  load runs again and lands on `looped` after it, replacing its state,
   and `# with seed` answers with the seed, so a seeded application
-  starts over. A cue stands only at the head; inside a knot time and
+  starts over. A cue stands only at the head; inside `looped`, time and
   occasions are occurrences (`ticks`) and facts (`timestamped`).
 - **A form is the exception to the loop.** When nothing in the logic
   writes into a field — no load, handler or normalizer touches it,
-  and every editor exists unconditionally — the form needs no knot and
+  and every editor exists unconditionally — the form needs no `looped` and
   no seed: each editor is followed by `# introduced @l init`, its label
   written again, `init` a function of the row the editors above it have
   built (signup-form). Displays, panes and the action follow below; edits
@@ -426,7 +426,7 @@ Semigroupoid.do
 | Shape | Demos |
 | --- | --- |
 | the smallest loop: display, button, handler, conclusion | counter |
-| a load before the knot, a form, occurrences, actions, statuses | order-form (all four shapes) |
+| a load before `looped`, a form, occurrences, actions, statuses | order-form (all four shapes) |
 | a loop plus fixed payloads | cashbox, inbox, tic-tac-toe, shopping-cart |
 | a fixed grid or canvas fed as data, updated in place | cells, circle-drawer, tic-tac-toe, calculator |
 | collections | todo-list, shopping-cart, reorder, potluck, venue, contacts, diner |
@@ -435,13 +435,13 @@ Semigroupoid.do
 | effects and time | password-generator, stopwatch, timer, weather |
 | structure that varies with the data | markdown-previewer |
 | no design system at all | restaurant-menu, hello-world |
-| a knot fed from upstream, no seed of its own | order-form |
+| a `looped` fed from upstream, no seed of its own | order-form |
 | an action that retries until it succeeds | payment (`chargeFlaky`) |
 | a running maximum, a wizard's step, a counter: state fields | auction (`action @"Bid changed" raiseTop`), checkout (`stepper @"step"`), ticket-dispenser |
 | a reusable sub-form over a sub-record; an occurrence intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox |
 | a keyed occurrence stream | departures (`dispatchedOf`) |
 | facts read again each time the window is focused | at-a-glance (`windowFocused`) |
-| a load run again on each return (`pageShown`), with no state; landing on a knot | fresh-on-return; back-to-saved |
+| a load run again on each return (`pageShown`), with no state; landing on `looped` | fresh-on-return; back-to-saved |
 | a load run each time an element scrolls into view | back-to-top (`sentinel div`) |
 | a clock folded into a stored list | scoreboard (`action @"Clock ticked" goalScored`, `actedAt @"team" @"scores"`) |
 
@@ -614,13 +614,13 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   and function of the business module carries a `-- |` comment stating
   the rule it implements in the domain's terms, never the screen that
   shows it.
-- **The architecture reads off the pipeline**: a load, if any, before the
-  knot; inside it, lines in screen order — editors, displays, and each
+- **The architecture reads off the pipeline**: a load, if any, before
+  `looped`; inside it, lines in screen order — editors, displays, and each
   occurrence line where its buttons are, its emitters (`}[`), then its dialogs
-  and handlers (`][`), then its conclusions (`]{`); the knot closing
+  and handlers (`][`), then its conclusions (`]{`); `looped` closing
   them. No registries, config objects or reflective assembly.
 - **A line leads with what is seen, via `$`, and trails with data
-  concerns, via `#`**; a decorator rides its element. How lines break,
+  concerns, via `#`**; a decoration rides its element. How lines break,
   indent and import is [Formatting](#formatting).
 
 ### Types and values
@@ -980,7 +980,7 @@ contract, but about appearance, not meaning.
   `static`, whose argument is an ocular: `static (el "input" >>> "type"
   := "checkbox")`. `#` binds tighter than `$`: where a chain must apply
   to a whole wrapped element, open the paren before the wrapper.
-- **A decorator rides its element**: composed onto a container with
+- **A decoration rides its element**: composed onto a container with
   `>>>` (`td >>> attrWith "style" cellFace $ …`, `span >>> clWhen
   isCompleted "todo-done" $ textAt @"title"`) or trailing a finished
   leaf with `#` (`… # tooltip "Members get 10% off"`); never leading.

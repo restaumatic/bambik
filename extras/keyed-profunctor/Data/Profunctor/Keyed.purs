@@ -78,7 +78,7 @@
 -- | Each member's module carries its class, its laws and its forms; the
 -- | instances are the carrier's. A stored form that keeps the rest of what
 -- | it was fed is its strength over the bare form, and the strength is
--- | the diagonal merge beside the wire, so those forms ask for the merge
+-- | the diagonal merge beside `identity`, so those forms ask for the merge
 -- | class (`actedAt` is `focusField`, `dispatchedOn` `focusCase`,
 -- | `actedOf` and `actedWithin` the record
 -- | merge with the fed value as its residual operand); every other one is

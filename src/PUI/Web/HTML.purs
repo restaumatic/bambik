@@ -9,7 +9,7 @@
 -- | tells an occurrence, `button` reports a click. `hr` is fixed decoration,
 -- | and `body` mounts the finished screen.
 -- |
--- | Everything that names no element — the decorators, the text leaves,
+-- | Everything that names no element — the decorations, the text leaves,
 -- | the occurrence sources, the panes, the platform sources and the
 -- | structure builders — lives in the parent module, `PUI.Web`, shared
 -- | with SVG and the design systems.
@@ -553,7 +553,7 @@ h6 = el "h6"
 -- | signature that first dresses the page for its catalogue and then
 -- | mounts here, so no vocabulary acts on the page at import time
 -- | (guardrails L11). The app must be closed at both ends, `PUI Web {}
--- | []`, as a program is an `Effect Unit`: a knot left unprimed is a
+-- | []`, as a program is an `Effect Unit`: a `looped` left unprimed is a
 -- | compile error here naming the missing fields, and an occurrence left
 -- | unheard is one at `closed` (L7). Nothing is discarded at mount: the
 -- | listener is `case_`. Mounting

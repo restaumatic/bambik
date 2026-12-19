@@ -1,7 +1,7 @@
 -- | `Variant → Variant` (`][`) row profunctors. Three structures meet
 -- | at this shape, each built on the one before:
 -- |
--- |   * **`Category`** — `identity`, the wire passing every occurrence,
+-- |   * **`Category`** — `identity`, passing every occurrence,
 -- |     and `>>>`. A superclass of the merge.
 -- |   * **The merge**, `VariantToVariant`: two components side by side,
 -- |     each owning its cases of the input, both answering in one shared
@@ -9,7 +9,7 @@
 -- |     `VariantToVariant.do` block (`bind`/`discard`).
 -- |   * **The strength** (`Choice`'s `left`): a component acting on some
 -- |     cases, every other case passed by. Here it is the merge with `identity` as its
--- |     residual operand, the wire owning every case `f` does not:
+-- |     residual operand, `identity` owning every case `f` does not:
 -- |     `variantToVariant f identity ≈ left f` under the codiagonal (both
 -- |     sides leave as the one row), and with no other case `≈ f`:
 -- |     `identity` is the merge's unit, named at the empty input
@@ -17,7 +17,7 @@
 -- |     `variantToVariantResidual`).
 -- |
 -- | The strength at row granularity needs no word of its own, as at
--- | `}{`: it is the merge written with the wire, `variantToVariant block
+-- | `}{`: it is the merge written with `identity`, `variantToVariant block
 -- | identity`, the block handed its cases and every other case released
 -- | unchanged (a case in both is a compile error); the carrier's
 -- | `acknowledged` and `continued` are this form. The strength at one
@@ -62,7 +62,7 @@
 -- | On `PUI`: dispatch in, passage out — no broadcast, no gate, no state
 -- | (`Applicative m` suffices; the one merge with neither feed
 -- | obligation). `Cochoice`'s retraction holds raw here — `unleft (left
--- | g) = g` — the one shape where it does, which is why a knot at this
+-- | g) = g` — the one shape where it does, which is why a loop at this
 -- | shape would need no class of its own. Probes carry law and shape in
 -- | test/Main.purs; 3, 4 and 6 run over every script to a bound in
 -- | test/Exhaustive.purs.
@@ -75,7 +75,7 @@
 -- | those that wait on the host before answering. Over the latter the
 -- | carrier writes the strength at one case (`focusCase`), re-emitting
 -- | the case with the row its content released or consuming it, and the
--- | merge beside the wire (`acknowledged`, `continued`), the cases ending
+-- | merge beside `identity` (`acknowledged`, `continued`), the cases ending
 -- | there or going on as the exit names. Either way such a component
 -- | names only its own cases, and the block beside it stays typed at
 -- | exactly the cases that change the row fed next. A block of `][`

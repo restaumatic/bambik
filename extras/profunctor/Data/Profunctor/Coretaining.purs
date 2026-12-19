@@ -26,6 +26,6 @@ import Data.Tuple (Tuple)
 -- | `coretain (seeded (Right c0) >>> retain g) ≈ g` — state must enter
 -- | somewhere, and the seed is where. Tested in test/Main.purs.
 -- |
--- | (No `(->)` instance: tying a knot takes state.)
+-- | (No `(->)` instance: feedback takes state.)
 class Profunctor p <= Coretaining p where
   coretain :: forall a b c. p (Either a c) (Tuple b c) -> p a b

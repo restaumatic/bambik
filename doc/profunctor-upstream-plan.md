@@ -48,7 +48,7 @@ of strength: `Strong` `}{`, `Choice` `][`, and the two mixed shapes `}[`
 and `]{`), and a concrete downstream consumer needs them to exist upstream —
 PR #13 cited profunctor-lenses' `re`; this PR can cite a carrier with
 lawful instances of all four, `resolve` written as its shape's merge
-beside the wire and `retain` with a body of its own (the `]{` merge
+beside `identity` and `retain` with a body of its own (the `]{` merge
 remembers nothing), and all four retractions tested
 (`coresolve (resolve g >>> seeded (Right c0)) ≈ g`).
 

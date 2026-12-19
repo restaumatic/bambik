@@ -1,23 +1,23 @@
 -- | `Record → Record` (`}{`) row profunctors. Three structures meet at
 -- | this shape, each built on the one before:
 -- |
--- |   * **`Category`** — `identity`, the wire, and `>>>`, a sequence of
--- |     components each passing on the row it is fed. A superclass of the
--- |     merge.
+-- |   * **`Category`** — `identity`, each feed emitted unchanged, and
+-- |     `>>>`, a sequence of components each passing on the row it is
+-- |     fed. A superclass of the merge.
 -- |   * **The merge**, `RecordToRecord`: two components side by side over
 -- |     one shared input row, each owning its part of the output — the
 -- |     pairing `⟨f, g⟩` of the product, written as a `RecordToRecord.do`
 -- |     block (`bind`/`discard`).
 -- |   * **The strength** (`Strong`'s `first`): a component acting on part
 -- |     of a row, the rest carried past it. Here it is the merge with `identity` as
--- |     its residual operand, the wire owning every field `f` does not:
+-- |     its residual operand, `identity` owning every field `f` does not:
 -- |     `recordToRecord f identity ≈ first f` under the diagonal `r ↦ (r,
 -- |     r)`, and with nothing left to carry `≈ f`, so `identity` is the
 -- |     merge's unit, named at the empty output `recordToRecordUnit`
 -- |     (and at one field, `recordToRecordResidual`).
 -- |
 -- | The strength at row granularity needs no word of its own: it is the
--- | merge written with the wire, `recordToRecord block identity`, the
+-- | merge written with `identity`, `recordToRecord block identity`, the
 -- | fields the block computes from the row put beside it (a feed of `r`
 -- | the block answers with `d` releases `Record.union d r`; a field the
 -- | row already has is a compile error); the carrier's `introduced`,
@@ -29,7 +29,7 @@
 -- | the words are stated in `Data.Profunctor.Row`; this module is the
 -- | shape's reading and its block form, `RecordToRecord.do`, which an
 -- | application writes `AllOf.do`: every operand is fed and all give
--- | their fields together. The co-strength `Costrong` ties the knot,
+-- | their fields together. The co-strength `Costrong` closes a loop,
 -- | which at this shape is the carrier's whole-row `looped`.
 -- |
 -- | ## What the shape carries
@@ -37,7 +37,7 @@
 -- | A `}{` row holds every field at once, and the row a loop re-feeds is
 -- | one: on `PUI`, the row `looped` re-enters whole and the seed's
 -- | signature states. Every component typed at this shape is fed that row
--- | and releases a row — the wire, `focusField @l` over a component of one
+-- | and releases a row — `identity`, `focusField @l` over a component of one
 -- | field, a component releasing the row it was fed, and a source owning
 -- | the field it supplies. A correction of the row by a function of it
 -- | (a value clamped to a bound, a selection dropped once a filter
@@ -91,7 +91,7 @@
 -- |      up to repetition, exactly one. The row downstream is therefore
 -- |      always whole and current, never torn and never stale. A law of
 -- |      the carrier's primitive components: they answer on the nose
--- |      (`identity` is the echo wire, `focusField @l` the echo with its
+-- |      (`identity` is the echo, `focusField @l` the echo with its
 -- |      background), a component passing the row answers with the row it
 -- |      was fed, and a component built from them without a variant keeps
 -- |      it — by `>>>`, by 5, by the `}{` words — refining the liveness
@@ -128,7 +128,7 @@
 -- |      contribution. The no-torn clause holds of every operand; a
 -- |      feed is released when both answered it, and one an operand sat
 -- |      out releases nothing — what it learnt is kept for the next
--- |      release. Read at the wire, which always answers, the release is
+-- |      release. Read at `identity`, which always answers, the release is
 -- |      the other operand's to give: the strength above.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `recordToRecord w1 w2 ⊑ recordToRecord w1' w2`.

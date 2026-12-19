@@ -1271,7 +1271,7 @@ caption w = span w # cl "mdc-typography--caption"
 overline :: Ocular (PUI Web)
 overline w = span w # cl "mdc-typography--overline"
 
--- MD2 elevation levels as surface decorators (`mdc-elevation--z*` from the
+-- MD2 elevation levels as surface decorations (`mdc-elevation--z*` from the
 -- prebuilt stylesheet; levels 10 and 20 pad like `PUI.Web.MDC3`'s
 -- `elevation3`/`elevation5`)
 
@@ -1741,7 +1741,7 @@ topAppBar title content = PUI do
 -- | the content, both fed what the drawer is fed. The nav is live, not a
 -- | static menu — it is the stage, so what it emits is the drawer's
 -- | output: a selectable nav (a `listOf` of sections with its handler, `#
--- | stepped`) lands its pick on the row, the app's knot feeds the drawer
+-- | stepped`) lands its pick on the row, the app's `looped` feeds the drawer
 -- | again, and the content shows that state beside it
 -- | (photo-gallery).
 drawer :: forall r o. { title :: String, subtitle :: String } -> PUI Web { | r } o -> PUI Web { | r } { | r } -> PUI Web { | r } o

@@ -28,7 +28,7 @@ import Data.Tuple (Tuple)
 -- | State enters guaranteed (product input) and leaves optionally (a branch of
 -- | the sum output), so the step may *halt*. It is the positional
 -- | product→sum merge `p a b -> p c d -> p (Tuple a c) (Either b d)` with
--- | its second operand fixed to the wire, from a product's component to
+-- | its second operand fixed to `identity`, from a product's component to
 -- | a sum's case: the state loops as it is fed and `b` finishes the
 -- | loop as `p a b` emits it.
 -- | No `(->)` instance: a function answers each input once, so it cannot

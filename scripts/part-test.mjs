@@ -25,7 +25,7 @@
 // of output/, and every test runs on a fresh page.
 //
 // The view's own tests, `test/View.test.mjs` beside `View.purs`, run the
-// application itself as it starts — its load, its knot, whatever it opens
+// application itself as it starts — its load, its `looped`, whatever it opens
 // on — so they name no seed (`npm run part -- diner View`).
 //
 // What a test is handed:

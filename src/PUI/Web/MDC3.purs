@@ -1056,7 +1056,7 @@ labelMedium w = span w # cl "md-typescale-label-medium"
 labelSmall :: Ocular (PUI Web)
 labelSmall w = span w # cl "md-typescale-label-small"
 
--- MD3 elevation levels as surface decorators (box shadows over the tokens;
+-- MD3 elevation levels as surface decorations (box shadows over the tokens;
 -- levels 3 and 5 pad like `PUI.Web.MDC2`'s `elevation10`/`elevation20`)
 
 -- | Lift the content onto a **barely raised surface** — the resting height
@@ -1538,7 +1538,7 @@ topAppBarCss = """
 -- | the content, both fed what the drawer is fed. The nav is live, not a
 -- | static menu — it is the stage, so what it emits is the drawer's
 -- | output: a selectable nav (a `listOf` of sections with its handler, `#
--- | stepped`) lands its pick on the row, the app's knot feeds the drawer
+-- | stepped`) lands its pick on the row, the app's `looped` feeds the drawer
 -- | again, and the content shows that state beside it
 -- | (photo-gallery).
 drawer :: forall r o. { title :: String, subtitle :: String } -> PUI Web { | r } o -> PUI Web { | r } { | r } -> PUI Web { | r } o

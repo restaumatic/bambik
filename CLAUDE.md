@@ -31,7 +31,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 
 ## Source map
 
-- **src/PUI.purs**: the carrier `PUI`, the knot `looped`, the host-neutral vocabulary, and the plumbing the vocabularies build on (its export list keeps them apart).
+- **src/PUI.purs**: the carrier `PUI`, the loop `looped`, the host-neutral vocabulary, and the plumbing the vocabularies build on (its export list keeps them apart).
 - **src/PUI/Web.purs** (+ .js): the DOM carrier and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
 - **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies.
@@ -61,16 +61,15 @@ Script headers (listed under *Verification*) and `demo/page.js` are tool manuals
 
 ## Terms
 
-Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, knot, pane, ocular, decorator, leaf as app writers meet it, cue, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
+Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, pane, ocular, decoration, leaf as app writers meet it, cue, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
 
 - **registration** — the one moment an instance is wired up: it is handed its output continuation, returns its input leg and allocates its state.
 - **feed** / **emission** — a value arriving at a component's input / leaving at its output.
 - **step** — one feed and everything it causes synchronously.
 - **answer** — what a feed gets back. Within its step, the output's emissions: a record output owes one whole row (law 2), and `unanswering` drops them. After it, the `Aff` the input leg returns, complete when the runs the step started are over (L1).
-- **wire** — `identity` as a component: each feed is emitted unchanged.
 - **diagonal** / **mixed** — the shapes `}{`, `][` / the shapes `}[`, `]{`.
 - **shared** / **owned** — a merge's two sides: a shared side is one row common to every operand; an owned side is split into disjoint parts, one per operand. The input decides which is which.
-- **residual operand** — the wire at the label `rest`; a merge beside it is the shape's strength.
+- **residual operand** — `identity` at the label `rest`; a merge beside it is the shape's strength.
 - **gate** — holds a record output until every owned field has a value, then keeps the last values.
 - **release** — a record output's emission of a whole row, once its gate opens.
 - **leaf** — a component a vocabulary builds directly over its host, answering in one shape (`recordToRecordLeaf`, `variantToVariantLeaf`, `eventLeaf`). Each web vocabulary names its own kinds of leaf (L3's table).
@@ -93,19 +92,19 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
 ### L2. Carrier polymorphism, honest instances.
 - `Data.Profunctor.*` MUST stay carrier-generic; laws MUST be testable on a probe carrier (`PUI Effect`) without a DOM.
-- A class MUST NOT be given an instance a carrier cannot honestly support. Missing instances are theorems about the carrier (`(->)` has no `Retaining`, no `Resolving`, no point or knot) and MUST be kept missing.
+- A class MUST NOT be given an instance a carrier cannot honestly support. Missing instances are theorems about the carrier (`(->)` has no `Retaining`, no `Resolving`, no point or `looped`) and MUST be kept missing.
 
 ### L3. The compass is closed: four shapes, and only four.
 - Rows come in two shapes, record `{ … }` and variant `[ … ]`, giving four component shapes: `}{`, `}[`, `][`, `]{`. No fifth.
 - Every exported component MUST end in one of the four row forms, each side a record or a variant. The sort of each shape and its words sit in `Data.Profunctor.Row`'s header and this doc's history; update both when the table shifts.
 - **An ocular is typed at rows** (`Ocular p = p a b -> p a b` for every record or variant `a`, `b` — `RowShaped`); ocular admission law: `ocular (merge w v) = merge (ocular w) v`. A wrapper at any type is a `Decoration`, never exported.
 - Shapes are the four arrows of the cycle — narration, interaction, transaction, conclusion — named known/told/asked/done (writing.md, *Terms*). Application docs MUST use these words.
-- **Docs speak their layer's words.** A record holds every field at once; a variant holds one case at a time, and a value of it is an **occurrence**. What the knot holds is **the state**; the module beside a view is its **business module**. Prose MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, carrier) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the cycle words are the application's):
+- **Docs speak their layer's words.** A record holds every field at once; a variant holds one case at a time, and a value of it is an **occurrence**. What `looped` holds is **the state**; the module beside a view is its **business module**. Prose MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, carrier) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the cycle words are the application's):
 
   | Layer | Its words (each layer also uses those below it) |
   | --- | --- |
-  | Algebra (`extras/`) | record, variant, occurrence, shape, merge, operand, owned/shared, unit, residual operand, wire, strength, feed, emission, answer, release, gate |
-  | Carrier (`PUI`) | component, registration, run, knot, seed, point, state, emitter (`}[`), handler (`][`), leaf, leaf protocol, arming, and `PUI`'s own words |
+  | Algebra (`extras/`) | record, variant, occurrence, shape, merge, operand, owned/shared, unit, residual operand, `identity`, strength, feed, emission, answer, release, gate |
+  | Carrier (`PUI`) | component, registration, run, seed, point, state, emitter (`}[`), handler (`][`), leaf, leaf protocol, arming, and `PUI`'s own words |
   | Web vocabularies | element, ocular, cue, the kinds of leaf (editor, display, status), leaf names, DOM event |
   | Application (writing.md, *Terms*) | known/told/asked/done, narration/interaction/transaction/conclusion, stage (the component on a line), business module, copy function |
 - **Diagonals are monotone in definiteness:** a line passes the row or makes it more definite; it MUST NOT lower definiteness. A merge is the other operation. Every diagonal word is in one of three cells per shape — pass, refine, replace — and a new one MUST name its cell.
@@ -120,7 +119,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - **One side shared, one owned, decided by the input:** record input shared / output owned; variant input owned / output shared (see the four-cell table in `Data.Profunctor.Row`).
 - **A block is its shape's merge**, with nothing added: `AllOf.do` = `recordToRecord`, `AnyOf.do` = `recordToVariant`, `OneOf.do` = `variantToVariant`, `EachOf.do` = `variantToRecord`. A block MUST NOT be a second primitive.
 - **Tensor law** (stated in `Data.Profunctor.Row`, *The tensor law*): a record-fed merge has its strength's type with the bystander in second place (the tensor); a variant-fed merge is the copairing. A new merge MUST be stated in one of those forms and name the side it shares and the free map that pays for it.
-- **Strength and merge:** on diagonals the merge has `Category` for superclass and the wire is the merge's residual operand. `PUI` instantiates neither `Strong` nor `Choice`; strengths are written over the merge. **Checkable form:** `grep -rEn "^import Data\.Profunctor\.(Strong|Choice)\b" src/ demo/ extras/*/Data/Profunctor/` is empty; `profunctor-lenses` is in no dependency list.
+- **Strength and merge:** on diagonals the merge has `Category` for superclass and `identity` is the merge's residual operand. `PUI` instantiates neither `Strong` nor `Choice`; strengths are written over the merge. **Checkable form:** `grep -rEn "^import Data\.Profunctor\.(Strong|Choice)\b" src/ demo/ extras/*/Data/Profunctor/` is empty; `profunctor-lenses` is in no dependency list.
 - Merge emissions MUST be runtime-exact: trimmed to their declared row before the gates combine them.
 
 ### L5. Units are forced, not designed.
@@ -129,15 +128,15 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - Pointing is `announce`, never a unit's. Every starvation bug in the library's history was variant behaviour where record behaviour was required; units and point make that a diagnosable error.
 
 ### L6. Record gates.
-- A gate MUST withhold until every field has a producer that has spoken, and retain last-known values thereafter. **Zero-field operands are pre-satisfied and inert**, so a wire, a silent display and an announcing one are one operand.
+- A gate MUST withhold until every field has a producer that has spoken, and retain last-known values thereafter. **Zero-field operands are pre-satisfied and inert**, so `identity`, a silent display and an announcing one are one operand.
 - A step MUST release when every participant answered in it, or when it restated the participants, and otherwise release nothing and keep what it learnt. One gating rule, written where it runs — no second statement.
 - A gate MUST NOT be papered over with invented data. *Rejected:* type-derived seeds (`Initial`/`Default`), auto-announcing leaves, `Maybe initial` slots in wiring. Any proposal whose effect is "gates open at registration" is wrong by construction.
 
 ### L7. Pointedness is a typing discipline, supplied by terms.
 - Every vocabulary's `body` demands `PUI Web {} []`, feeds `{}` once after registration, and listens with `case_`. The one exit is `closed`; an app left open fails at `body`.
-- The knot MUST be primed by a term the caller supplies (`# looped # with seed`, or `feeds @l` above it). An unprimed knot is a compile error at `body` naming the fields.
+- `looped` MUST be primed by a term the caller supplies (`# looped # with seed`, or `feeds @l` above it). An unprimed `looped` is a compile error at `body` naming the fields.
 - Cues (`PUI Web [] {}`) are never fed; the host MUST NOT feed a mounted component. `body app = mounted (begun >>> app)`. A seed is no point.
-- At most **one knot** per app. The occurrence path MUST be written as one line, `( emitters; dialogs; handlers; conclusions ) # stepped`. No `looped` inside another; `feeds @l` stands above the knot, never inside.
+- At most **one `looped`** per app. The occurrence path MUST be written as one line, `( emitters; dialogs; handlers; conclusions ) # stepped`. No `looped` inside another; `feeds @l` stands above `looped`, never inside.
 - **What becomes known is decided in `][` alone:** `}[` and `]{` leaves MUST NOT take a function that decides what becomes known. **Every handler is an action.** An edit with consequences is `edits @l`, never a function mapped over an editor's line. An emitter MUST NOT be primed.
 
 ### L8. Values on the wire are plain business values.
@@ -153,7 +152,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - No markup DSL, no template language, no HTML string surface in the public vocabulary.
 
 ### L11. No global anything.
-- No global store, dispatcher, message bus, subscription registry, context providers, portals or ref escape hatches. All communication travels the wires: composition, merges, the one knot.
+- No global store, dispatcher, message bus, subscription registry, context providers, portals or ref escape hatches. All communication travels the wires: composition, merges, the one `looped`.
 - A vocabulary MUST NOT act on the page at import time; page-level setup is the work of its `body`, run at mount.
 
 ### L12. The vocabulary never forces a nominal type.
@@ -167,7 +166,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
 ### L14. The library stays small by rule, not by accident.
 - **Demo-reachability:** every export is reached by a demo or a law test; what nothing reaches gets pruned.
-- **Three grounds delete a word:** subsumption (*e.g.* `synced`/`latch` → `looped`, `Sequencing` → `Acting`, `labeled`, `constantly`, `humanizeLabel`, the per-shape knots); narrowing/widening coercions (inlined, never vocabulary); unreachable by design (a word whose only use another rule forbids).
+- **Three grounds delete a word:** subsumption (*e.g.* `synced`/`latch` → `looped`, `Sequencing` → `Acting`, `labeled`, `constantly`, `humanizeLabel`, the per-shape forms of `looped`); narrowing/widening coercions (inlined, never vocabulary); unreachable by design (a word whose only use another rule forbids).
 - **What the app needs to hold is a state field; occurrences are handled in the app's loop.** A word MUST NOT keep application state the state row does not hold, nor fold occurrences beside the loop's handlers.
 - **The environment is never a source.** Facts of the host are read beside the state (`reading @l`, `stamping @l`, `stampingEdits @l`); `PUI.Web` names each fact once per form. *Rejected:* `clock @l`.
 - **Scope:** bambik owns state↔UI wiring and its algebra. No router, animation system, theme engine, CSS-in-PS layer, state-management add-on, HTTP client.
@@ -207,7 +206,7 @@ Three floors, each greppable:
 ### L19. What is drawn leads; what is wired trails.
 - Every view line is `uiElement # plumbing` (writing.md, *Formatting*). The API is shaped by the line.
 - A word that **draws nothing** (pane, collection, `stepped`, `looped`, `with`, `edits`, `action`, `joined`, `introduced`, `supplied`, `continued`, `acknowledged`) takes the component it wraps as the last argument and is written trailing. It MUST NOT be published in a form that can only lead.
-- A word that **draws** (ocular, framing component, `body`) leads with `$`. A decorator rides its element and never leads. Exception: `static (…)`.
+- A word that **draws** (ocular, framing component, `body`) leads with `$`. A decoration rides its element and never leads. Exception: `static (…)`.
 - When a behaviour cannot be written trailing, the fix is in the leaves. *Rejected:* `prefixed`/`suffixed`.
 
 ### L20. Design systems are interchangeable.

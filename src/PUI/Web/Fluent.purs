@@ -487,7 +487,7 @@ cardCss = """
 .fluent-card { background: var(--colorNeutralBackground1, #fff); color: var(--colorNeutralForeground1, #242424); font-family: var(--fontFamilyBase, 'Segoe UI', sans-serif); border-radius: var(--borderRadiusXLarge, 8px); box-shadow: var(--shadow4, 0 2px 4px rgba(0,0,0,.14)); padding: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 """
 
--- statics (chrome with a face, the wire at any row)
+-- statics (chrome with a face, `identity` at any row)
 
 -- the divider's face, a `{}`-static
 dividerExact :: PUI Web {} {}

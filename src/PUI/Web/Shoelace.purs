@@ -394,7 +394,7 @@ group w = PUI do
     (div >>> "slot" := "header" >>> "id" := headingId $ staticText (reflectSymbol (Proxy @l)))
       >>> (div >>> "style" := cardBodyStyle $ focusField @l w)
 
--- statics (chrome with a face, the wire at any row)
+-- statics (chrome with a face, `identity` at any row)
 
 -- the divider's face, a `{}`-static
 dividerExact :: PUI Web {} {}
