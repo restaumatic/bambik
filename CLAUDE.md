@@ -71,10 +71,10 @@ Application terms (record, variant, label, shape, the four rows and arrows, stag
 - **diagonal** / **mixed** — the shapes `}{`, `][` / the shapes `}[`, `]{`.
 - **shared** / **owned** — a merge's two sides: a shared side is one row common to every operand; an owned side is split into disjoint parts, one per operand. The input decides which is which.
 - **residual operand** — the wire at the label `rest`; a merge beside it is the shape's strength.
-- **gate** — holds a record output until every owned field is known, then keeps the last values.
+- **gate** — holds a record output until every owned field has a value, then keeps the last values.
 - **release** — a record output's emission of a whole row, once its gate opens.
-- **leaf** — a component a vocabulary builds over one element: an editor, display, emitter, handler or status.
-- **leaf protocol** — what leaves promise beyond the six laws. **Arming**: an emitter fires on a gesture, a tick or a settled `Aff`, never on a feed.
+- **leaf** — a component a vocabulary builds directly over its host, answering in one shape (`recordToRecordLeaf`, `variantToVariantLeaf`, `eventLeaf`). Each web vocabulary names its own kinds of leaf (L3's table).
+- **leaf protocol** — what leaves promise beyond the six laws. **Arming**: an emitter fires on an input from its host or a settled `Aff`, never on a feed.
 - **cue** — `PUI Web [] {}` at the head of a chain: never fed, it feeds `{}` once per occasion.
 - **probe** — a test component on `PUI Effect`, fired by hand.
 - **`≈`** / **`⊑`** — equal emissions under every script (any interleaving of feeds and firings) / emits a subsequence of.
@@ -106,8 +106,8 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
   | Layer | Its words (each layer also uses those below it) |
   | --- | --- |
   | Algebra (`extras/`) | record, variant, occurrence, shape, merge, operand, owned/shared, unit, residual operand, wire, strength, feed, emission, answer, release, gate |
-  | Carrier (`PUI`) | component, registration, run, knot, seed, point, state, emitter (`}[`), handler (`][`), and `PUI`'s own words |
-  | Web vocabularies | element, ocular, editor, display, status, leaf names, DOM event |
+  | Carrier (`PUI`) | component, registration, run, knot, seed, point, state, emitter (`}[`), handler (`][`), leaf, leaf protocol, arming, and `PUI`'s own words |
+  | Web vocabularies | element, ocular, cue, the kinds of leaf (editor, display, status), leaf names, DOM event |
   | Application (writing.md, *Terms*) | known/told/asked/done, narration/interaction/transaction/conclusion, stage (the component on a line), business module, copy function |
 - **Diagonals are monotone in definiteness:** a line passes the row or makes it more definite; it MUST NOT lower definiteness. A merge is the other operation. Every diagonal word is in one of three cells per shape — pass, refine, replace — and a new one MUST name its cell.
 - Every component is one shape; rows MUST speak the **business label** (the leaf's own type argument). No canonical label (`value`/`clicked`/`event`) in application code. A leaf reading structured data takes a read function; it MUST NOT force the app to name rows by the leaf's private names. No rename adopter (*rejected:* `asField`/`asCase`).
