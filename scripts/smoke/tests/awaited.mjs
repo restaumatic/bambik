@@ -1,4 +1,4 @@
-// Content awaited (`awaited`), on the real DOM (diner): the knot a load
+// Content awaited (`awaited`), on the real DOM (diner): the `looped` a load
 // primes is not on screen while the load runs — only the progress bar
 // stands — and is attached, for good, by the feed the load lands.
 import { byName } from '../../demos.mjs'

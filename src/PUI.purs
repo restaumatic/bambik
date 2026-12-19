@@ -766,9 +766,9 @@ announce a = PUI $ pure \prop -> do
 -- | supply a seeded value-level trace builds on: the seeded retractions
 -- | prime their loops by composing one into the traced chain.
 seeded :: forall m a. Applicative m => a -> PUI m a a
-seeded a = dimap (inj (Proxy @"wire")) (on (Proxy @"seeded") identity case_) $ variantToVariant
+seeded a = dimap (inj (Proxy @"passing")) (on (Proxy @"seeded") identity case_) $ variantToVariant
   (dimap (const {}) (inj (Proxy @"seeded")) (announce a) :: PUI m [ point :: {} ] [ seeded :: a ])
-  (dimap (on (Proxy @"wire") identity case_) (inj (Proxy @"seeded")) identity :: PUI m [ wire :: a ] [ seeded :: a ])
+  (dimap (on (Proxy @"passing") identity case_) (inj (Proxy @"seeded")) identity :: PUI m [ passing :: a ] [ seeded :: a ])
 
 -- | Discharge a pipeline's initial obligation with its starting value:
 -- | every feed reaches the pipeline as the seed, `lcmap (const seed)`.

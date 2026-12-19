@@ -1,5 +1,5 @@
 // `select'`'s unavailable options (MDC3, on its law-bench row; MDC2's
-// `select'` keeps its row at `const []`): the cases the model rules out
+// `select'` keeps its row at `const []`): the cases the row fed rules out
 // are drawn disabled, re-read on every feed, and a real click on one picks
 // nothing. The bench's two samples are a row that rules option `two` out
 // and a row that rules nothing out: fed the first, `two` is disabled and a

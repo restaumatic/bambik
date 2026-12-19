@@ -44,7 +44,7 @@ export const run = async ({ ev, assertEq, sleep }) => {
 
   // the edits fold: rename a track through the in-row field — the element's
   // output row excludes the id, the carrier re-attaches it, and the edit
-  // lands in the model (visible after another rotation re-feeds the row).
+  // lands in the state (visible after another rotation re-feeds the row).
   await ev(`(() => {
     const input = document.querySelector('ul li .mdc-text-field__input')
     input.value = 'Track 2 (remastered)'

@@ -1,27 +1,28 @@
 -- | Bounded exhaustive checking of the merge laws — every script up to a
--- | stated length, with a fresh token per event — on the `PUI Effect`
--- | carrier, at the four merges and at the container action. Why a bound
--- | and not a sample: what a merge keeps between events is finite (which
--- | owned labels, or fed keys, have spoken) and it never inspects a
--- | payload, so two terms that differ at all differ on a short script, and
--- | a fresh token per event is the most distinguishing environment there
--- | is. The lengths are set from the plain two- and three-operand merges
--- | (below, at `two` and `three`).
+-- | stated length, with a fresh token per feed or firing — on the
+-- | `PUI Effect` carrier, at the four merges and at the container action.
+-- | Why a bound and not a sample: what a merge keeps between feeds and
+-- | firings is finite (which owned labels, or fed keys, have spoken) and it
+-- | never inspects a payload, so two terms that differ at all differ on a
+-- | short script, and a fresh token per feed or firing is the most
+-- | distinguishing environment there is. The lengths are set from the
+-- | plain two- and three-operand merges (below, at `two` and `three`).
 -- |
--- | A **script** is a sequence of events at the boundary of a term: `Feed`
--- | (a fresh token fed), `FeedAgain` (the last feed repeated, token and
--- | shape), `FireK` (operand or element K emits a fresh token), and for the
--- | collection the two other feed shapes — `FeedOnly1` (an array holding
--- | element 1 alone) and `FeedNone` (the empty array), which change
--- | its keys. A **rig** is a term wired to collect its boundary output stream as
--- | text; a **law** names two rigs, the event alphabet and length to
--- | enumerate, and the relation the two output streams must stand in at
--- | every prefix. Beside the paired laws, three single-rig checks:
--- | repetition (deleting a repeated feed changes nothing up to stutter),
--- | answer (one release per feed, untorn — `[]` for the empty array) and
--- | projection's input half at every shape (each operand is fed exactly its
--- | projection of the boundary feeds) — the laws of Data.Profunctor.Row
--- | ("The laws") the merge must preserve or provide.
+-- | A **script** is a sequence of feeds and firings at the boundary of a
+-- | term: `Feed` (a fresh token fed), `FeedAgain` (the last feed
+-- | repeated, token and shape), `FireK` (operand or element K emits a
+-- | fresh token), and for the collection the two other feed shapes —
+-- | `FeedOnly1` (an array holding element 1 alone) and `FeedNone` (the
+-- | empty array), which change its keys. A **rig** is a term wired to
+-- | collect its boundary output stream as text; a **law** names two rigs,
+-- | the script's alphabet and length to enumerate, and the relation the
+-- | two output streams must stand in at every prefix. Beside the paired
+-- | laws, three single-rig checks: repetition (deleting a repeated feed
+-- | changes nothing up to stutter), answer (one release per feed, untorn
+-- | — `[]` for the empty array) and projection's input half at every shape
+-- | (each operand is fed exactly its projection of the boundary feeds) —
+-- | the laws of Data.Profunctor.Row ("The laws") the merge must preserve
+-- | or provide.
 module Test.Exhaustive (run) where
 
 import Prelude

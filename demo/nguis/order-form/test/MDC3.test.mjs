@@ -1,5 +1,5 @@
-// Experiment model-folds: the load primes the knot with no landing; an
-// estimate returns the up-to-date model, which overwrites an edit made
+// Experiment model-folds: the load primes `looped` with no landing; an
+// estimate returns the up-to-date state, which overwrites an edit made
 // while the estimate is out.
 const typeRemark = text => `(() => { const f = [...document.querySelectorAll('md-filled-text-field')].find(e => e.label === 'Remarks'); f.value = ${JSON.stringify(text)}; f.dispatchEvent(new Event('input', { bubbles: true })); return f.value })()`
 const remark = `[...document.querySelectorAll('md-filled-text-field')].find(e => e.label === 'Remarks').value`

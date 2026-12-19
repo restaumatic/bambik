@@ -1,6 +1,6 @@
 // Applications mounted unfed under a cue at their head (`PUI Web [] {}`:
 // pageReady, pageShown, windowFocused, sentinel), on the real DOM: a cue re-feeds a
-// chain with no model, re-runs a load, lands a load on a knot again, and a
+// chain with no state, re-runs a load, lands a load on `looped` again, and a
 // sentinel cues where it stands.
 import { byName } from '../../demos.mjs'
 
@@ -37,9 +37,9 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
     assertEq(await ev(`document.querySelectorAll('#demo-column tr').length`), 4, `[${page}] the rows are re-fed in place`)
   }
   if (page === 'back-to-saved') {
-    assertEq(await ev(q('strong')), 'A table for 2', `[${page}] the load lands the server's booking on the knot`)
+    assertEq(await ev(q('strong')), 'A table for 2', `[${page}] the load lands the server's booking on \`looped\``)
     await ev(click('One more'))
-    assertEq(await ev(q('strong')), 'A table for 3', `[${page}] the knot runs`)
+    assertEq(await ev(q('strong')), 'A table for 3', `[${page}] \`looped\` runs`)
     assertEq((await ev(q('p:nth-of-type(2)'))).startsWith('Not saved'), true, `[${page}] and says the change is not saved`)
     await ev(focus)
     await sleep(700)
@@ -49,7 +49,7 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
     assertEq(await ev(q('strong')), 'A table for 2', `[${page}] the page shown again lands the load again: the unsaved change is gone`)
     await ev(click('One more'))
     await ev(click('One more'))
-    assertEq(await ev(q('strong')), 'A table for 3', `[${page}] the second click of a double click is no event`)
+    assertEq(await ev(q('strong')), 'A table for 3', `[${page}] the second click of a double click is no occurrence`)
     await sleep(400)
     await ev(click('One more'))
     await sleep(400)

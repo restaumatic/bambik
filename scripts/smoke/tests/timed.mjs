@@ -1,8 +1,8 @@
-// The time run beside the model (`timed`, `timing`), on the
+// The time run beside the state (`timed`, `timing`), on the
 // real DOM. Timer: the line follows the time on its own, a run that
 // reached its duration stops there, a duration raised resumes it from
 // where it stopped — the slider's edit leaves as a request carrying its
-// moment — and Reset's event carries its own. Stopwatch: Stop, Lap and Start each carry the
+// moment — and Reset's occurrence carries its own. Stopwatch: Stop, Lap and Start each carry the
 // time they left at, so a halted watch keeps its reading and resumes it.
 import { byName } from '../../demos.mjs'
 

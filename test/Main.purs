@@ -21,11 +21,12 @@
 -- |   and let go, the closed-singleton iso with `toCase @l identity`, the
 -- |   indicator started and ended within the asking step when the `Aff`
 -- |   is pure.
--- | - **`stepped`** — the event path as one line: every fed row answered
--- |   once, the event released carries the row it was computed from
+-- | - **`stepped`** — the occurrence path as one line: every fed row
+-- |   answered once, the occurrence released carries the row it was computed
+-- |   from
 -- |   (last-writer-wins when a fresher feed came between).
--- | - **`looped`** — one knot: an edit above the path re-enters it, the
--- |   knot releases each model once.
+-- | - **`looped`** — one `looped`: an edit above the path re-enters it,
+-- |   `looped` releases each state once.
 -- | - **The coined classes' retraction laws**, each seeded: `Resolving`
 -- |   / `Coresolving`, `Retaining` / `Coretaining`, `Costrong` /
 -- |   `Cochoice`. Why seeded: the raw composites are dead on their
@@ -38,12 +39,12 @@
 -- |   (g >>> k)` on the merge beside `identity`, and its boundary form on
 -- |   echo-total operands.
 -- | - **Cues, ticks and scopes**: a cue at the head of a chain feeds it
--- |   once; a seeded knot under a cue starts over on each; tick sources
+-- |   once; a seeded `looped` under a cue starts over on each; tick sources
 -- |   beat while their scope is active and skip while it is not.
 -- |
 -- | **Probes** (defined near the top): a `PUI Effect` operand that fires
 -- | its user-output leg by hand (`probeIO`), a logging variant that
--- | records what its user-input leg received, a decorator that captures
+-- | records what its user-input leg received, a decoration that captures
 -- | emissions (the counter-example to the ocular admission law, which
 -- | observes what a gate drops), and an element probe for the container
 -- | action (`acted` instantiates once per key). `handles` registers a
@@ -175,7 +176,7 @@ isSubsequence xs ys = case uncons xs, uncons ys of
   Just x, Just y -> isSubsequence (if x.head == y.head then x.tail else xs) y.tail
 
 -- A **node-wrapping** ocular: a construction-time effect (here, a build log)
--- and untouched channels — the shape of every design-system decorator. The
+-- and untouched channels — the shape of every design-system decoration. The
 -- admission law `ocular (first w) = first (ocular w)` holds for exactly this
 -- shape.
 wrappingOcular :: forall a b. Ref.Ref Int -> PUI Effect a b -> PUI Effect a b
@@ -183,12 +184,12 @@ wrappingOcular builds w = fromHandles do
   Ref.modify_ (_ + 1) builds
   handles w
 
--- A **capturing** decorator: observes the emission channel (here, counts it).
+-- A **capturing** decoration: observes the emission channel (here, counts it).
 -- Still a natural transformation, but not an ocular — it sees what a gate
 -- drops, so the admission law fails before priming (the module header's
--- "a decorator that captures … breaks these").
-capturingDecorator :: forall a b. Ref.Ref Int -> PUI Effect a b -> PUI Effect a b
-capturingDecorator seen w = fromHandles do
+-- "the counter-example to the ocular admission law").
+capturingDecoration :: forall a b. Ref.Ref Int -> PUI Effect a b -> PUI Effect a b
+capturingDecoration seen w = fromHandles do
   w' <- handles w
   pure { toUser: w'.toUser, fromUser: \prop -> w'.fromUser \b -> Ref.modify_ (_ + 1) seen *> prop b }
 
@@ -360,7 +361,7 @@ main = do
     m.toUser (."Count" { count: 3 })
     Ref.read outs >>= assertEqual "action/pure: what the handler answers is released within the step that asked" [ { count: 4 } ]
     Ref.read slotLog >>= assertEqual "action/pure: the indicator started and ended within that step" [ "started", "ended" ]
-  -- the payload may hold more than the model: what the view added is read
+  -- the payload may hold more than the row fed: what the view added is read
   -- and let go
   do
     outs <- Ref.new ([] :: Array { count :: Int })
@@ -368,7 +369,7 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3, by: 10 })
     Ref.read outs >>= assertEqual "action: a field the view added is read and let go" [ { count: 13 } ]
-  -- the status is fed the event, and the payload is released untouched
+  -- the status is fed the occurrence, and the payload is released untouched
   do
     ins <- Ref.new ([] :: Array [ "Count" :: { count :: Int } ])
     outs <- Ref.new ([] :: Array { count :: Int })
@@ -377,7 +378,7 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3 })
     Ref.read outs >>= assertEqual "concluding: the payload is the released row" [ { count: 3 } ]
-    Ref.read ins >>= assertEqual "concluding: the status is fed the event" [ ."Count" { count: 3 } ]
+    Ref.read ins >>= assertEqual "concluding: the status is fed the occurrence" [ ."Count" { count: 3 } ]
   do
     outs <- Ref.new ([] :: Array { count :: Int })
     m <- handles (capture @"Count" :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
@@ -423,11 +424,11 @@ main = do
     m.toUser (."C" { n: 8 })
     Ref.read outs >>= assertEqual "][: each handler answers into the shared row" [ ."A" { n: 6 }, ."Halved" { n: 3 }, ."Odd" { n: 7 }, ."Odd" { n: 8 } ]
 
-  -- stepped: the event path as one line of the body, rows in and rows out.
+  -- stepped: the occurrence path as one line of the body, rows in and rows out.
   -- The line passes every row it is fed, once (passage), and releases what
-  -- its path releases (release). The path's event carries the row it was
-  -- computed from, so an event computed from an earlier row releases that
-  -- row's result: the last writer wins, and what was fed meanwhile is
+  -- its path releases (release). The path's occurrence carries the row it
+  -- was computed from, so an occurrence computed from an earlier row
+  -- releases that row's result: the last writer wins, and what was fed meanwhile is
   -- overwritten.
   do
     propRef <- Ref.new Nothing
@@ -442,11 +443,12 @@ main = do
     Ref.read outs >>= assertEqual "stepped/release: the path's row is released" [ { count: 3 }, { count: 4 } ]
     m.toUser { count: 10 }
     fire propRef (."Count" { count: 3 })
-    Ref.read outs >>= assertEqual "stepped/release: an event computed from an earlier row overwrites the row fed since"
+    Ref.read outs >>= assertEqual "stepped/release: an occurrence computed from an earlier row overwrites the row fed since"
       [ { count: 3 }, { count: 4 }, { count: 10 }, { count: 4 } ]
-  -- one knot: an edit above an event path travels down the body as a row,
-  -- the path passes it, and it re-enters at the knot — so the event that
-  -- follows carries the edited row, and the knot releases each model once.
+  -- one `looped`: an edit above an occurrence path travels down the body as
+  -- a row, the path passes it, and it re-enters at `looped` — so the
+  -- occurrence that follows carries the edited row, and `looped` releases
+  -- each state once.
   do
     editRef <- Ref.new Nothing
     eventRef <- Ref.new Nothing
@@ -462,10 +464,10 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { n: 1 }
     fire editRef { n: 5 }
-    Ref.read outs >>= assertEqual "one knot: an edit above an event path reaches the knot at once" [ { n: 1 }, { n: 5 } ]
-    Ref.read shown >>= \rows -> assertEqual "one knot: the path was told the edited row" (Just { n: 5 }) (rows !! (length rows - 1))
+    Ref.read outs >>= assertEqual "one `looped`: an edit above an occurrence path reaches `looped` at once" [ { n: 1 }, { n: 5 } ]
+    Ref.read shown >>= \rows -> assertEqual "one `looped`: the path was told the edited row" (Just { n: 5 }) (rows !! (length rows - 1))
     fire eventRef (."Bump" { n: 5 })
-    Ref.read outs >>= assertEqual "one knot: the event carries the edited row" [ { n: 1 }, { n: 5 }, { n: 6 } ]
+    Ref.read outs >>= assertEqual "one `looped`: the occurrence carries the edited row" [ { n: 1 }, { n: 5 }, { n: 6 } ]
 
   -- == Zero-field operands (L6): a contribution of zero fields is no ==
   -- == contribution, so `identity`, a silent display and an announcing one ==
@@ -549,7 +551,7 @@ main = do
     fedCounts <- { first: _, second: _ } <$> (length <$> Ref.read fed1) <*> (length <$> Ref.read fed2)
     assertEqual "]{ copairing: a case neither operand owns reaches neither" { first: 0, second: 1 } fedCounts
 
-  -- == The trace quartet: each co-strength ties the knot its strength adds. ==
+  -- == The trace quartet: each co-strength closes the loop its strength opens. ==
 
   -- Costrong/unfirst (×-diagonal trace, state): gated until a first state
   -- emission arrives; thereafter inputs are paired with the retained state.
@@ -899,10 +901,10 @@ main = do
         m.toUser {}
         Ref.read outs
     point <- stream (announce { n: 7 })
-    wire <- stream (lcmap (const { n: 7 }) identity)
-    assertEqual "announce/answer: the point emits the wire's answer, early" [ { n: 7 } ] point
-    assertEqual "announce/answer: the wire answers every {} feed alike" [ { n: 7 }, { n: 7 } ] wire
-    assertEqual "announce/answer: announce a ≈ lcmap (const a) identity up to stutter" (nub point) (nub wire)
+    ident <- stream (lcmap (const { n: 7 }) identity)
+    assertEqual "announce/answer: the point emits `identity`'s answer, early" [ { n: 7 } ] point
+    assertEqual "announce/answer: `identity` answers every {} feed alike" [ { n: 7 }, { n: 7 } ] ident
+    assertEqual "announce/answer: announce a ≈ lcmap (const a) identity up to stutter" (nub point) (nub ident)
 
 
   -- compose registers downstream first, so an upstream registration
@@ -1165,8 +1167,8 @@ main = do
   -- actedWithin (the updatable selection) is the same lens over `acted`
   -- with the setter that lands rows by key: the elements are the rows
   -- `select` picks from the stored array, and a release replaces, in the
-  -- stored array, the row of its key and nothing else. Wire: rows written
-  -- back unchanged are the row fed. The key is the fed one, unforgeable.
+  -- stored array, the row of its key and nothing else. Identity: rows
+  -- written back unchanged are the row fed. The key is the fed one, unforgeable.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
@@ -1431,7 +1433,7 @@ main = do
     m.toUser 1
     Ref.read ins >>= assertEqual "raw coresolve∘resolve: inputs never reach g" []
 
-  -- == The knot's laws (PUI.looped): yanking, conjugation ==
+  -- == `PUI.looped`'s laws: yanking, conjugation ==
   -- == (the corrected dinaturality), idempotence — and the counterexample ==
   -- == that corrected it. ==
 
@@ -1692,13 +1694,13 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ match { "Edited": _.row } o ]) outs
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 3 } ] }
-    Ref.read outs >>= assertEqual "editing list: the elements' answers to a feed are no events" []
+    Ref.read outs >>= assertEqual "editing list: the elements' answers to a feed are no occurrences" []
     fireElem roster 1 { k: "b", v: 30 }
     Ref.read outs >>= assertEqual "editing list: a user's edit leaves as the case, carrying its row" [ { k: "b", v: 30 } ]
     Ref.read builds >>= assertEqual "editing list: a surviving key is re-fed, not rebuilt" 2
 
   -- edits @l: one editor's edits as a request — its answer to a feed is
-  -- no event (silence), a user's edit leaves as the case, unchanged (passage)
+  -- no occurrence (silence), a user's edit leaves as the case, unchanged (passage)
   do
     editRef <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ "Edited" :: { n :: Int } ])
@@ -1711,7 +1713,7 @@ main = do
     m <- handles (edits @"Edited" editor)
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { n: 1 }
-    Ref.read outs >>= assertEqual "edits/silence: the editor's answer to a feed is no event" []
+    Ref.read outs >>= assertEqual "edits/silence: the editor's answer to a feed is no occurrence" []
     fire editRef { n: 2 }
     Ref.read outs >>= assertEqual "edits/passage: a user's edit leaves as the case" [ ."Edited" { n: 2 } ]
 
@@ -1875,7 +1877,7 @@ main = do
   -- `joined` around a click — the library's own emitter derivation: a click
   -- before any feed does nothing (the record merge's gate), a feed emits nothing,
   -- two feeds arm the same one row, and a click replays the whole row last
-  -- fed beside its event.
+  -- fed beside its click.
   do
     trigger <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ clicked :: { event :: {}, model :: { a :: Int, b :: String } } ])
@@ -2002,7 +2004,7 @@ main = do
 
   -- == The ocular admission law (PUI's header): ocular (merge w v) = ==
   -- == merge (ocular w) v for a faceless v, at each shape's merge. A ==
-  -- == node-wrapping ocular passes all four; a capturing decorator, ==
+  -- == node-wrapping ocular passes all four; a capturing decoration, ==
   -- == which sees inside what the gate withholds and outside what v ==
   -- == emits, breaks each. ==
   do
@@ -2016,17 +2018,17 @@ main = do
         inside <- observedAt ps.inside
         outside <- observedAt ps.outside
         when (inside.n == outside.n) $ void $ throw
-          ("capturing decorator at " <> shape <> ": inside and outside the merge it should count differently, counted "
+          ("capturing decoration at " <> shape <> ": inside and outside the merge it should count differently, counted "
             <> show inside.n <> " both times")
       cases = [ show (inj (Proxy @"s") "a" :: Shown), show (inj (Proxy @"t") true :: Shown), show (inj (Proxy @"s") "b" :: Shown) ]
     narrationPlacements wrappingOcular >>= admitted "}{" [ show { s: "b", t: true } ]
     interactionPlacements wrappingOcular >>= admitted "}[" cases
     transactionPlacements wrappingOcular >>= admitted "][" cases
     conclusionPlacements wrappingOcular >>= admitted "]{" [ show { s: "a" }, show { s: "v" }, show { s: "b" } ]
-    narrationPlacements capturingDecorator >>= refused "}{"
-    interactionPlacements capturingDecorator >>= refused "}["
-    transactionPlacements capturingDecorator >>= refused "]["
-    conclusionPlacements capturingDecorator >>= refused "]{"
+    narrationPlacements capturingDecoration >>= refused "}{"
+    interactionPlacements capturingDecoration >>= refused "}["
+    transactionPlacements capturingDecoration >>= refused "]["
+    conclusionPlacements capturingDecoration >>= refused "]{"
 
   -- announce's naturality: rmap f (announce a) = announce (f a).
   do
@@ -2143,7 +2145,7 @@ main = do
     c.fromUser \_ -> pure unit
     Ref.read ins >>= assertEqual "begun/once: the chain is fed at registration" [ { n: 1 } ]
 
-  -- A seeded knot under a cue starts over on each: the seed answers every
+  -- A seeded `looped` under a cue starts over on each: the seed answers every
   -- feed, so what was changed since the last cue is gone.
   do
     tell <- Ref.new (pure unit)
@@ -2151,11 +2153,11 @@ main = do
     gProp <- Ref.new Nothing
     c <- handles (cue (\t -> Ref.write t tell $> pure unit) >>> with { n: 1 } (looped (probeIO ins gProp :: PUI Effect { n :: Int } { n :: Int })))
     c.fromUser \_ -> pure unit
-    Ref.read ins >>= assertEqual "cue/with: a seeded knot no one has cued shows nothing" []
+    Ref.read ins >>= assertEqual "cue/with: a seeded `looped` no one has cued shows nothing" []
     join (Ref.read tell)
     fire gProp { n: 2 }
     join (Ref.read tell)
-    Ref.read ins >>= assertEqual "cue/with: each cue lands the seed on the knot again" [ { n: 1 }, { n: 2 }, { n: 1 } ]
+    Ref.read ins >>= assertEqual "cue/with: each cue lands the seed on `looped` again" [ { n: 1 }, { n: 2 }, { n: 1 } ]
 
   -- A child scope is active only while every ancestor is: suspending the
   -- parent silences the child, and cancelling the parent cancels it.
@@ -2283,7 +2285,7 @@ main = do
       delay (Milliseconds 20.0)
       delay (Milliseconds 20.0)
       liftEffect gesture
-      liftEffect $ Ref.read emitted >>= assertEqual "gesture/quantum: one after it is an event" 2
+      liftEffect $ Ref.read emitted >>= assertEqual "gesture/quantum: one after it is emitted" 2
       liftEffect $ Ref.read withheld >>= assertEqual "gesture/quantum: withheld for the quantum, let go, withheld again" [ true, false, true ]
 
   -- the answer crosses a collection: a row's emission that feeds a run
@@ -2416,8 +2418,8 @@ main = do
     Ref.read ins >>= assertEqual "derived: re-fed, computed again" [ { n: 5, thrice: 15, twice: 10 }, { n: 7, thrice: 21, twice: 14 } ]
     Ref.read outs >>= assertEqual "derived: answered once per feed" [ { n: 5 }, { n: 6 }, { n: 7 } ]
 
-  -- == A fact beside the model (`reading`, `stamping`): read at the    ==
-  -- == feed or as the event leaves, followed with no turn.             ==
+  -- == A fact beside the state (`reading`, `stamping`): read at the    ==
+  -- == feed or as the occurrence leaves, followed with no turn.        ==
   do
     fact <- Ref.new 1
     changed <- Ref.new (Nothing :: Maybe (Effect Unit))
@@ -2451,7 +2453,7 @@ main = do
     fire prop (.go { n: 1 })
     Ref.write 4 fact
     fire prop (.go { n: 2 })
-    Ref.read outs >>= assertEqual "stamping: each event carries the fact as it leaves" [ { f: 3, n: 1 }, { f: 4, n: 2 } ]
+    Ref.read outs >>= assertEqual "stamping: each occurrence carries the fact as it leaves" [ { f: 3, n: 1 }, { f: 4, n: 2 } ]
 
   -- == Every script to a bound, exhaustively — test/Exhaustive.purs. ==
   Exhaustive.run

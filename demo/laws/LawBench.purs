@@ -25,8 +25,8 @@ foreign import register :: String -> String -> Array Emitted -> Array (Effect Un
 bench :: forall i o. String -> String -> Array i -> PUI Web i o -> Bench
 bench name shape samples ui = Bench { name, mount }
   where
-  mount node = runDomInNode node (wire :: Web Unit)
-  wire = do
+  mount node = runDomInNode node (registering :: Web Unit)
+  registering = do
     reg <- un PUI ui
     liftEffect do
       legRef <- Ref.new \_ -> pure (pure unit)

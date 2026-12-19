@@ -1,8 +1,8 @@
-// Facts of the host read beside the model (`geolocated`, `online`,
+// Facts of the host read beside the state (`geolocated`, `online`,
 // `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`,
 // `timeZone`), on the real DOM (here-and-now, both twins): each line
 // follows its fact as the platform changes it, emulated through CDP, with
-// no model to turn. And an event that carries where the device was
+// no `looped` to turn. And an occurrence that carries where the device was
 // (`geolocating`, incident-report): the filed report keeps the place of
 // its click.
 import { byName } from '../../demos.mjs'

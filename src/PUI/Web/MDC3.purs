@@ -431,8 +431,8 @@ debouncedTextField settleTime = let config = { floatingLabel: reflectSymbol (Pro
 -- Focus-guarded like `Web.input`: feeds never clobber the field
 -- being typed in (the element delegates focus, so the host is the
 -- activeElement), but still echo so the channel stays live. Debouncing
--- sits at the DOM boundary (`Web.onInputDebounced`), in front of the wire
--- rather than on it, so the field stays loop-safe.
+-- sits at the DOM boundary (`Web.onInputDebounced`), before the value
+-- enters the component, so the field stays loop-safe.
 textFieldLeaf :: String -> Maybe Number -> String -> String -> PUI Web String String
 textFieldLeaf tag mDebounce floatingLabel hint = PUI do
   element tag (pure unit)
