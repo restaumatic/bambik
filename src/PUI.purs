@@ -13,8 +13,8 @@
 -- |
 -- | **The carrier contract.** A `PUI` value denotes, per instantiation, one
 -- | process reached in three phases: constructed in `m`, then registered
--- | once, which hands the downstream continuation over and returns the
--- | input leg, then feeds and emissions interleaving. A feed cannot precede
+-- | once (`Registration`: handed its `Emit`, it returns its `Feed`), then
+-- | feeds and emissions interleaving, each a `Step`. A feed cannot precede
 -- | registration, so every instance keeps its state — a gate, a retained
 -- | pair, a re-entry cell — in the registration `Effect`, allocated once per
 -- | instantiation, and asks of `m` only the structure it composes with:
@@ -48,6 +48,11 @@ module PUI
   , TransactionOcular
   , ConclusionOcular
   , PUI(..)
+  , Registration
+  , Feed
+  , Emit
+  , Step
+  , Answer
   , Hooks
   , Logged
   , Sink
@@ -204,18 +209,33 @@ import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
 -- The carrier
 --------------------------------------------------------------------------------
 
--- | Built in `m`, then **registered**: handed the downstream continuation,
--- | registration returns the input leg. A feed therefore cannot precede
--- | registration, and a component that only forwards needs no state: the
--- | continuation is in scope where the input leg is made.
--- |
--- | Each leg answers with what its step left running: a feed or an
--- | emission is one synchronous step, as the laws read it, and the `Aff`
--- | it returns completes when the runs it started are over — the `Aff` of
--- | an `action`, and whatever that run's outcome started in turn. A step
--- | that started nothing returns `pure unit`, complete as it is launched;
--- | steps side by side are over when both are (`<>`).
-newtype PUI m i o = PUI (m ((o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))))
+-- | What a step leaves running: complete when the runs the step started
+-- | are over — the `Aff` of an `action`, and whatever that run's outcome
+-- | started in turn. A step that started nothing answers `pure unit`,
+-- | complete as it is launched; steps side by side are over when both
+-- | are (`<>`).
+type Answer = Aff Unit
+
+-- | One feed or one emission and everything it causes synchronously, as
+-- | the laws read it. Within the step the emissions it causes answer the
+-- | feed — a record output owes one whole row (law 2), and `unanswering`
+-- | drops them; after it, the `Answer` it returns.
+type Step = Effect Answer
+
+-- | A component's input leg: each value fed to it is one `Step`.
+type Feed i = i -> Step
+
+-- | The continuation a component emits into: each emission is one `Step`.
+type Emit o = o -> Step
+
+-- | The one moment an instance is wired up: handed the downstream `Emit`,
+-- | it allocates its state and returns its `Feed`. A feed therefore
+-- | cannot precede registration, and a component that only forwards needs
+-- | no state: the continuation is in scope where the leg is made.
+type Registration i o = Emit o -> Effect (Feed i)
+
+-- | The carrier: a component built in `m`, then registered.
+newtype PUI m i o = PUI (m (Registration i o))
 
 -- The leaf protocol, as functions, one per shape a leaf answers in. A
 -- leaf is a component a vocabulary builds over its host; every leaf of
@@ -243,8 +263,7 @@ recordToRecordLeaf
      , reports :: Effect Unit -> Effect Unit
      , read :: a -> Effect a
      }
-  -> (a -> Effect (Aff Unit))
-  -> Effect (a -> Effect (Aff Unit))
+  -> Registration a a
 recordToRecordLeaf leaf prop = do
   lastRef <- Ref.new Nothing
   busyRef <- Ref.new false
@@ -285,13 +304,12 @@ variantToVariantLeaf
   :: forall a
    . { open :: Effect Unit
      , close :: Effect Unit
-     , content :: (a -> Effect (Aff Unit)) -> Effect (a -> Effect (Aff Unit))
-     , reports :: Effect (Aff Unit) -> Effect Unit
+     , content :: Registration a a
+     , reports :: Step -> Effect Unit
      , cancels :: Effect Unit -> Effect Unit
      , dismissed :: Effect Unit -> Effect Unit
      }
-  -> (a -> Effect (Aff Unit))
-  -> Effect (a -> Effect (Aff Unit))
+  -> Registration a a
 variantToVariantLeaf leaf prop = do
   shownRef <- Ref.new Nothing
   openingRef <- Ref.new Nothing
@@ -350,8 +368,7 @@ optionLeaf
      , reports :: Effect Unit -> Effect Unit
      , picked :: Effect Boolean
      }
-  -> ([ | o ] -> Effect (Aff Unit))
-  -> Effect ([ | v ] -> Effect (Aff Unit))
+  -> Registration [ | v ] [ | o ]
 optionLeaf leaf prop = do
   busyRef <- Ref.new false
   let emit = prop (inj (Proxy @c) {})
@@ -369,7 +386,7 @@ optionLeaf leaf prop = do
 -- | Register with the input leg in scope of the continuation: a feedback
 -- | re-entering the component from its own emission. A re-entry fired
 -- | during registration is held and delivered once the leg exists.
-registeredSelf :: forall i o. ((o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))) -> ((i -> Effect (Aff Unit)) -> o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))
+registeredSelf :: forall i o. Registration i o -> (Feed i -> Emit o) -> Effect (Feed i)
 registeredSelf reg continuation = do
   legRef <- Ref.new (Left [])
   let
@@ -1609,7 +1626,7 @@ occurrencesOn gesture (PUI content) = PUI do
 -- | each runs `emit` and withholds the node as `gesturing` says. For a
 -- | leaf with a part of its own that emits — the decision of a `][` leaf
 -- | (`variantToVariantLeaf`'s `reports`). Plumbing.
-gestures :: forall m. Interacting m => Gesture -> m (Effect (Aff Unit) -> Effect Unit)
+gestures :: forall m. Interacting m => Gesture -> m (Step -> Effect Unit)
 gestures gesture = gestured gesture <#> \{ listen, withhold } emit ->
   gesturing doubleClickQuantum withhold emit >>= listen
 
@@ -1619,7 +1636,7 @@ gestures gesture = gestured gesture <#> \{ listen, withhold } emit ->
 -- | over: the `Aff` the emission returned, joined with the wait. The
 -- | quantum is what makes the second of two gestures in quick succession
 -- | no occurrence. Plumbing.
-gesturing :: Milliseconds -> (Boolean -> Effect Unit) -> Effect (Aff Unit) -> Effect (Effect Unit)
+gesturing :: Milliseconds -> (Boolean -> Effect Unit) -> Step -> Effect (Effect Unit)
 gesturing quantum withhold emit = do
   withheldRef <- Ref.new false
   pure do
@@ -2224,7 +2241,7 @@ class MonadEffect m <= Hosting m node | m -> node where
   attachable :: forall r. m r -> m { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
 
 type Hooks a b node =
-  { instantiate :: Effect { register :: (b -> Effect (Aff Unit)) -> Effect (a -> Effect (Aff Unit)), node :: node, cancel :: Effect Unit }
+  { instantiate :: Effect { register :: Registration a b, node :: node, cancel :: Effect Unit }
   , detach :: node -> Effect Unit
   , restack :: Array node -> Effect Unit
   }
@@ -2448,7 +2465,7 @@ unanswering (PUI p) = PUI $ p <#> \reg prop -> do
 
 -- The dispatch mode: one instance per key, fed on its key, its emissions
 -- forwarded as they come; nothing is ever detached.
-dispatchedWith :: forall k a b node. Ord k => Hooks a b node -> ((Tuple k b) -> Effect (Aff Unit)) -> Effect ((Tuple k a) -> Effect (Aff Unit))
+dispatchedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Tuple k a) (Tuple k b)
 dispatchedWith hooks prop = do
   indexRef <- Ref.new Map.empty
   orderRef <- Ref.new []
@@ -2465,7 +2482,7 @@ dispatchedWith hooks prop = do
 -- whole is released again, retain-last. The key is enrolled before its
 -- instance is built, so an element speaking at registration finds its
 -- slot.
-accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> ((Array (Tuple k b)) -> Effect (Aff Unit)) -> Effect ((Tuple k a) -> Effect (Aff Unit))
+accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Tuple k a) (Array (Tuple k b))
 accumulatedWith hooks prop = do
   keysRef <- Ref.new []
   knownRef <- Ref.new Map.empty
@@ -2503,7 +2520,7 @@ ensureInstance
   :: forall k a b node
    . Ord k
   => Hooks a b node
-  -> (k -> b -> Effect (Aff Unit))
+  -> (k -> Emit b)
   -> Ref.Ref (Map.Map k (ActingEntry k a node))
   -> Ref.Ref (Array (ActingEntry k a node))
   -> k
@@ -2525,7 +2542,7 @@ ensureInstance hooks onEmit indexRef orderRef k = do
 -- unique, and identity is never read back from what the host holds.
 type ActingEntry k a node =
   { key :: k
-  , feed :: a -> Effect (Aff Unit)
+  , feed :: Feed a
   , node :: node
   , cancel :: Effect Unit
   }
@@ -2539,11 +2556,11 @@ reconcileKeyed
   :: forall k a b node
    . Ord k
   => Hooks a b node
-  -> (k -> b -> Effect (Aff Unit))
+  -> (k -> Emit b)
   -> Ref.Ref Boolean
   -> Ref.Ref (Array (ActingEntry k a node))
   -> Array (Tuple k a)
-  -> Effect (Aff Unit)
+  -> Step
 reconcileKeyed hooks onEmit busyRef entriesRef items =
   actingGuarded busyRef do
     Ref.write true busyRef
@@ -2569,7 +2586,7 @@ reconcileKeyed hooks onEmit busyRef entriesRef items =
 instantiated
   :: forall k a b node
    . Hooks a b node
-  -> (k -> b -> Effect (Aff Unit))
+  -> (k -> Emit b)
   -> k
   -> Effect (ActingEntry k a node)
 instantiated hooks onEmit k = do
@@ -2580,7 +2597,7 @@ instantiated hooks onEmit k = do
 -- Skip a feed that arrives while a reconcile is in flight: the whole step,
 -- rekeying included, so a mid-reconcile re-feed can neither enrol keys the
 -- reconcile is not building nor gather a half-updated vector.
-actingGuarded :: Ref.Ref Boolean -> Effect (Aff Unit) -> Effect (Aff Unit)
+actingGuarded :: Ref.Ref Boolean -> Step -> Step
 actingGuarded busyRef act = do
   busy <- Ref.read busyRef
   if busy then pure (pure unit) else act
@@ -2597,7 +2614,7 @@ actingGuarded busyRef act = do
 -- test/Exhaustive.purs). Between feeds an element's emission takes its
 -- slot and the whole is released again, retain-last. The keys are set
 -- before the reconcile so that an entrant's echo finds its slot.
-actedWith :: forall k a b node. Ord k => Hooks a b node -> ((Array (Tuple k b)) -> Effect (Aff Unit)) -> Effect ((Array (Tuple k a)) -> Effect (Aff Unit))
+actedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Array (Tuple k a)) (Array (Tuple k b))
 actedWith hooks prop = do
   keysRef <- Ref.new []
   membersRef <- Ref.new Set.empty
@@ -2633,7 +2650,7 @@ actedWith hooks prop = do
 
 -- The forward (collapsed) mode: element emissions exit onto the shared
 -- channel as they happen; nothing gates.
-collapsedWith :: forall k a b node. Ord k => Hooks a b node -> ((Tuple k b) -> Effect (Aff Unit)) -> Effect ((Array (Tuple k a)) -> Effect (Aff Unit))
+collapsedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Array (Tuple k a)) (Tuple k b)
 collapsedWith hooks prop = do
   entriesRef <- Ref.new []
   busyRef <- Ref.new false

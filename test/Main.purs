@@ -80,7 +80,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -2315,7 +2315,7 @@ main = do
     laterA <- Ref.new Nothing
     held <- Ref.new ([] :: Array Boolean)
     let
-      complete :: Aff Unit -> Effect Boolean
+      complete :: Answer -> Effect Boolean
       complete aff = do
         over' <- Ref.new false
         launchAff_ (aff *> liftEffect (Ref.write true over'))
@@ -2341,7 +2341,7 @@ main = do
   do
     laterRow <- Ref.new Nothing
     let
-      complete :: Aff Unit -> Effect Boolean
+      complete :: Answer -> Effect Boolean
       complete aff = do
         over' <- Ref.new false
         launchAff_ (aff *> liftEffect (Ref.write true over'))

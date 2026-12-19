@@ -147,11 +147,10 @@ import Data.Profunctor.Row (focusCase, focusField)
 import Data.Variant (inj, match, prj) as Variant
 import Data.Variant.Case (caseText)
 import Effect (Effect)
-import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (CollectionOcular, Decoration, Gesture(..), InteractionOcular, Ocular, PUI(..), NarrationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (CollectionOcular, Decoration, Registration, Gesture(..), InteractionOcular, Ocular, PUI(..), NarrationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
@@ -466,7 +465,7 @@ textFieldLeaf variant mDebounce floatingLabel hint = PUI do
 
 -- the shared text-field/text-area registration: write through the foundation's
 -- `value` (focus-guarded, echoing), read the native input's events
-textFieldRegistration :: Component -> Node -> Maybe Number -> (String -> Effect (Aff Unit)) -> Effect (String -> Effect (Aff Unit))
+textFieldRegistration :: Component -> Node -> Maybe Number -> Registration String String
 textFieldRegistration comp inputNode mDebounce = recordToRecordLeaf
   { show: setStringProp "value" comp
   , held: isFocused inputNode

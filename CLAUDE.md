@@ -63,10 +63,8 @@ Script headers (listed under *Verification*) and `demo/page.js` are tool manuals
 
 Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, pane, ocular, decoration, leaf as app writers meet it, cue, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
 
-- **registration** — the one moment an instance is wired up: it is handed its output continuation, returns its input leg and allocates its state.
-- **feed** / **emission** — a value arriving at a component's input / leaving at its output.
-- **step** — one feed and everything it causes synchronously.
-- **answer** — what a feed gets back. Within its step, the output's emissions: a record output owes one whole row (law 2), and `unanswering` drops them. After it, the `Aff` the input leg returns, complete when the runs the step started are over (L1).
+- **feed** / **emission** — a value arriving at a component's input / leaving at its output; on `PUI`, through its `Feed` / `Emit`.
+- **registration**, **step**, **answer** — the types `Registration`, `Step`, `Answer` in `PUI`, each documented where it is defined.
 - **diagonal** / **mixed** — the shapes `}{`, `][` / the shapes `}[`, `]{`.
 - **shared** / **owned** — a merge's two sides: a shared side is one row common to every operand; an owned side is split into disjoint parts, one per operand. The input decides which is which.
 - **residual operand** — `identity` at the label `rest`; a merge beside it is the shape's strength.
@@ -84,7 +82,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 > A UI component is a profunctor. Everything is structure on the one core type — instances, plain combinators, laws — never machinery beside it.
 
 ### L1. One core type.
-- Core: `PUI m i o = PUI (m (Registration i o))`, `Registration i o = (o -> Effect (Aff Unit)) -> Effect (i -> Effect (Aff Unit))` — see `src/PUI.purs` header.
+- Core: `newtype PUI m i o = PUI (m (Registration i o))`, spelled out by the type synonyms `Registration`, `Feed`, `Emit`, `Step`, `Answer` — each defined and documented in `src/PUI.purs`.
 - A feed or emission is one synchronous step; its answer completes when the runs it started are over. A component MUST NOT learn a run is over from anything but that answer.
 - A component passing a feed or emission on MUST pass the answer back. The registration is the only form: continuation and leg carry the answer.
 - Every feature MUST be an instance of a class on `PUI m`, a plain combinator over such, or a law relating them. No runtime beside the type (no scheduler, store, context registry, lifecycle machine).
