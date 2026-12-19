@@ -61,7 +61,7 @@ Script headers (listed under *Verification*) and `demo/page.js` are tool manuals
 
 ## Terms
 
-Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, knot, pane, ocular, decorator, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
+Application terms (record, variant, label, shape, the four rows and arrows, stage, merge, knot, pane, ocular, decorator, leaf as app writers meet it, cue, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated. The library adds:
 
 - **registration** — the one moment an instance is wired up: it is handed its output continuation, returns its input leg and allocates its state.
 - **feed** / **emission** — a value arriving at a component's input / leaving at its output.
@@ -75,7 +75,6 @@ Application terms (record, variant, label, shape, the four rows and arrows, stag
 - **release** — a record output's emission of a whole row, once its gate opens.
 - **leaf** — a component a vocabulary builds directly over its host, answering in one shape (`recordToRecordLeaf`, `variantToVariantLeaf`, `eventLeaf`). Each web vocabulary names its own kinds of leaf (L3's table).
 - **leaf protocol** — what leaves promise beyond the six laws. **Arming**: an emitter fires on an input from its host or a settled `Aff`, never on a feed.
-- **cue** — `PUI Web [] {}` at the head of a chain: never fed, it feeds `{}` once per occasion.
 - **probe** — a test component on `PUI Effect`, fired by hand.
 - **`≈`** / **`⊑`** — equal emissions under every script (any interleaving of feeds and firings) / emits a subsequence of.
 

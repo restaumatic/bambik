@@ -63,6 +63,15 @@ whichever twin matches your design system.
 - **stage** — the component on one line of the pipeline: its output is
   the next line's input. Every stage passes the row it is fed. "A line
   is fed" means its stage is.
+- **leaf** — a component the vocabulary builds directly, over one
+  element: an editor, display, emitter, handler or status
+  (`filledTextField @"Email"`, `button @"Count"`,
+  `snackbar @"Card charged"`). Everything else in a view wraps, merges
+  or wires leaves.
+- **cue** — a component at the head of an application that is never
+  fed and feeds `{}` once per occasion of the host (`pageReady`,
+  `windowFocused`); an application fed more than once starts with one
+  ([App shape](#app-shape)).
 - **merge** — several components over one shared value, written as a
   qualified `do` block ([The pipeline](#the-pipeline)).
 - **knot** — the app's one loop, `# looped`, closed with its **seed**,
@@ -73,7 +82,7 @@ whichever twin matches your design system.
   case (`# provided @"bookable" bookingState`).
 - **ocular** — a wrapper that shows content and changes no data: an
   element, a surface, typography (`card`, `headline4`, `div`), around a
-  component typed at rows. A container with one role takes only that
+  component. A container with one role takes only that
   shape: `cardActions`, `menu` and `dialog` hold emitters, `chipSet` and
   `fieldset` editors.
 - **decorator** — styles the element just built (`cl`, `attrWith`,
@@ -83,7 +92,8 @@ whichever twin matches your design system.
   what a line is told to the words on screen (`countLine`).
 - **business module** — the module beside the view holding the seed
   and every function the view calls, for all four arrows; the view
-  determines its signatures up to their tails
+  determines its signatures up to their **tails**, the fields and cases
+  of each row that only business functions reach
   ([Writing order](#writing-order)).
 - **design system** — a third-party look with its own **catalogue** of
   components: Material Design 2 or 3, Shoelace, Fluent, Bootstrap.
