@@ -10,7 +10,7 @@
 -- | and `body` mounts the finished screen.
 -- |
 -- | Everything that names no element — the decorations, the text leaves,
--- | the pointer emitters, the panes, the platform sources and the
+-- | the pointer interactions, the panes, the platform sources and the
 -- | structure builders — lives in the parent module, `PUI.Web`, shared
 -- | with SVG and the design systems.
 module PUI.Web.HTML
@@ -346,7 +346,7 @@ modalFace { title, decide, cancel } content = PUI do
 
 -- | A bare `<button>`, captioned by its label verbatim. It reports, as case
 -- | `l`, that the user requested something, carrying the row it was being
--- | shown at the time: `button @"Count"`. An emitter, `}[`,
+-- | shown at the time: `button @"Count"`. An interaction, `}[`,
 -- | disabled until it has been shown something (a click before any value
 -- | arrived has nothing to report), and unavailable while a run its click
 -- | fed is out.

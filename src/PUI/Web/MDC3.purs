@@ -1537,7 +1537,7 @@ topAppBarCss = """
 -- | The permanent **navigation drawer**: a titled nav panel pinned beside
 -- | the content, both fed what the drawer is fed. The nav is live, not a
 -- | static menu — it is the component itself, so what it emits is the drawer's
--- | output: a selectable nav (a `listOf` of sections with its handler, `#
+-- | output: a selectable nav (a `listOf` of sections with its transaction, `#
 -- | stepped`) lands its pick on the row, the app's `looped` feeds the drawer
 -- | again, and the content shows that state beside it
 -- | (photo-gallery).

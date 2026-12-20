@@ -1,6 +1,6 @@
--- | A record's **known** fields, its fields at a narrower row: a handler
--- | is fed the row its emitter was fed — the state, and whatever was added
--- | beside it on the way (a picked array element, a timestamp, a
+-- | A record's **known** fields, its fields at a narrower row: a
+-- | transaction is fed the row its interaction was fed — the state, and
+-- | whatever was added beside it on the way (a picked array element, a
 -- | position) — and answers with the next state, so its last step is to
 -- | let the added fields go. `known` is that step, typed
 -- | by its result: `pressKey asked@{ pressed: { key } } = pure $ ."Key

@@ -14,14 +14,14 @@
 -- | - **The four merges at a case each** (passage and emission): `}{`
 -- |   beside `identity` = `first` under the diagonal; `][` beside `identity`
 -- |   = `left` under the codiagonal; `]{` as the copairing (latest
--- |   contribution wins); `OneOf.do` as a handler merge each owning the
+-- |   contribution wins); `OneOf.do` as a transaction merge each owning the
 -- |   case it was asked.
--- | - **The handler protocol**: `action @l f`, `answering @l`,
+-- | - **The transaction protocol**: `action @l f`, `answering @l`,
 -- |   `concluding @l`, `capture @l` — payload fields the view added read
 -- |   and let go, the closed-singleton iso with `toCase @l identity`, the
 -- |   indicator started and ended within the asking step when the `Aff`
 -- |   is pure.
--- | - **`stepped`** — emitters, handlers and conclusions as one line:
+-- | - **`stepped`** — interactions, transactions and conclusions as one line:
 -- |   every fed row answered once, the case emitted carries the row it
 -- |   was computed from (last-writer-wins when a fresher feed came between).
 -- | - **`looped`** — one `looped`: an edit above the path re-enters it,
@@ -156,7 +156,7 @@ dedupConsecutive = foldl (\acc x -> if last acc == Just x then acc else acc <> [
 
 -- `PUI Effect`'s click: a case carrying nothing, whatever the feed —
 -- `PUI.occurrencesOn Click` without the DOM. `joined` around it is the
--- derivation every vocabulary emitter is (`PUI.replayed`).
+-- derivation every vocabulary interaction is (`PUI.replayed`).
 clickSource :: forall i. Ref.Ref (Maybe (Effect Unit)) -> PUI Effect i [ clicked :: {} ]
 clickSource trigger = fromHandles $ pure
   { toUser: \_ -> pure unit
@@ -347,8 +347,8 @@ main = do
     Ref.read outs >>= assertEqual "][ merge beside `identity`: the operand's cases handled, the others passing" [ .err "5", .note "6", .err "e", .note "n" ]
 
   -- action @l f then capture @l': one case handled, then concluded. The
-  -- handler's payload is the row its emitter replayed and it answers with
-  -- the case its `Aff` names; the conclusion emits that payload
+  -- transaction's payload is the row its interaction replayed and it
+  -- answers with the case its `Aff` names; the conclusion emits that payload
   -- untouched — the closed singleton unwrapped, an iso with toCase @l
   -- identity both ways. An `Aff` that is `pure` answers within the step
   -- that asked, its indicator started and ended in it.
@@ -358,7 +358,7 @@ main = do
     m <- handles ((action @"Count" (\r -> pure (."Counted" r { count = r.count + 1 })) (lifecycle slotLog) >>> capture @"Counted") :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3 })
-    Ref.read outs >>= assertEqual "action/pure: what the handler answers is emitted within the step that asked" [ { count: 4 } ]
+    Ref.read outs >>= assertEqual "action/pure: what the transaction answers is emitted within the step that asked" [ { count: 4 } ]
     Ref.read slotLog >>= assertEqual "action/pure: the indicator started and ended within that step" [ "started", "ended" ]
   -- the payload may hold more than the row fed: what the view added is read
   -- and let go
@@ -407,7 +407,7 @@ main = do
     m.toUser (."A" { n: 5 })
     m.toUser (."B" { n: 5 })
     Ref.read outs >>= assertEqual "]{ merge: each path emits the whole row" [ { n: 6 }, { n: 10 } ]
-  -- OneOf.do: handlers side by side, each owning the case it was
+  -- OneOf.do: transactions side by side, each owning the case it was
   -- asked, all answering into the one shared row — two may answer with
   -- the same case
   do
@@ -421,10 +421,10 @@ main = do
     m.toUser (."B" { n: 6 })
     m.toUser (."B" { n: 7 })
     m.toUser (."C" { n: 8 })
-    Ref.read outs >>= assertEqual "][: each handler answers into the shared row" [ ."A" { n: 6 }, ."Halved" { n: 3 }, ."Odd" { n: 7 }, ."Odd" { n: 8 } ]
+    Ref.read outs >>= assertEqual "][: each transaction answers into the shared row" [ ."A" { n: 6 }, ."Halved" { n: 3 }, ."Odd" { n: 7 }, ."Odd" { n: 8 } ]
 
-  -- stepped: emitters, handlers and conclusions as one line of the body,
-  -- rows in and rows out. The line passes every row it is fed, once
+  -- stepped: interactions, transactions and conclusions as one line of
+  -- the body, rows in and rows out. The line passes every row it is fed, once
   -- (passage), and emits what its path emits (emission). The path's
   -- emitted case carries the row it was computed from, so a case computed
   -- from an earlier row emits that row's result: the last writer wins,
@@ -671,9 +671,9 @@ main = do
       [ { a: 9, b: "kept" }, { a: 7, b: "fresh" } ]
 
   -- focusField's variant mirror (the dialog's lift): case `a` is handed
-  -- to the handler and leaves as `a` again, every other case passes on,
-  -- and the handler's emissions leave as `a` — no gate, the + side keeps
-  -- no state.
+  -- to the inner component and leaves as `a` again, every other case
+  -- passes on, and the inner component's emissions leave as `a` — no
+  -- gate, the + side keeps no state.
   do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
@@ -684,7 +684,7 @@ main = do
     m.toUser (.a 1)
     m.toUser (.b true)
     fire gProp "late"
-    Ref.read ins >>= assertEqual "focusCase: its case reaches the handler, the others do not" [ 1 ]
+    Ref.read ins >>= assertEqual "focusCase: its case reaches the inner component, the others do not" [ 1 ]
     Ref.read outs >>= assertEqual "focusCase: other cases pass, emissions leave as the case"
       [ .a "early", .b true, .a "late" ]
 
@@ -808,7 +808,7 @@ main = do
     Ref.read outs >>= assertEqual "}[ broadcast: either operand's case exits, ungated" [ .x 7, .y "e" ]
 
   -- ][ merge (dispatch): each input case is routed to exactly its one
-  -- handler; outputs may overlap and both exit.
+  -- transaction; outputs may overlap and both exit.
   do
     ins1 <- Ref.new ([] :: Array [ x :: Int ])
     ins2 <- Ref.new ([] :: Array [ y :: String ])
@@ -820,10 +820,10 @@ main = do
       (probeIO ins2 p2Prop :: PUI Effect [ y :: String ] [ ok :: Int, err :: String ]))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.x 5)
-    Ref.read ins1 >>= assertEqual "][ dispatch: case routed to its one handler" [ .x 5 ]
-    Ref.read ins2 >>= assertEqual "][ dispatch: the other handler not invoked" []
+    Ref.read ins1 >>= assertEqual "][ dispatch: case routed to its one transaction" [ .x 5 ]
+    Ref.read ins2 >>= assertEqual "][ dispatch: the other transaction not invoked" []
     m.toUser (.y "boom")
-    Ref.read ins2 >>= assertEqual "][ dispatch: second case routed to its handler" [ .y "boom" ]
+    Ref.read ins2 >>= assertEqual "][ dispatch: second case routed to its transaction" [ .y "boom" ]
     fire p1Prop (.ok 1)
     fire p2Prop (.err "e")
     Ref.read outs >>= assertEqual "][ dispatch: outputs may overlap, both exit" [ .ok 1, .err "e" ]
@@ -1872,8 +1872,8 @@ main = do
     assertEqual "repetition }{: the state retained after two feeds is that after one" [ { a: 1, b: "y" } ] once
     assertEqual "answer }{: a feed its owner sat out is not answered" [ { a: 1, b: "y" } ] twice
 
-  -- Repetition and answer at }[, and the emitter's replay contract, on
-  -- `joined` around a click — the library's own emitter derivation: a click
+  -- Repetition and answer at }[, and the interaction's replay contract, on
+  -- `joined` around a click — the library's own interaction derivation: a click
   -- before any feed does nothing (the record merge's gate), a feed emits nothing,
   -- two feeds arm the same one row, and a click replays the whole row last
   -- fed beside its click.
@@ -2060,7 +2060,7 @@ main = do
     Ref.read outs >>= assertEqual "disjoint operands are the merge's reachable shape, and emit once" [ { a: 5, b: 105 } ]
 
   -- == Scope: a subtree that is out is silent — the pane law for the ==
-  -- == emitters that originate their cases themselves (`ticks`, `action`). ==
+  -- == interactions that originate their cases themselves (`ticks`, `action`). ==
   -- A tick source built in a scope beats while the scope is active, skips
   -- its beats while it is suspended (a detached pane), beats again once
   -- resumed, and ends its loop once cancelled (a leaver, a rebuild).

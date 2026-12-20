@@ -1,4 +1,4 @@
-// A clicked emitter is withheld while the run its click started is out,
+// A clicked interaction is withheld while the run its click started is out,
 // across a collection: a list row whose pick feeds an action after the
 // list stays unavailable until the action's outcome has landed.
 import { byName } from '../../demos.mjs'

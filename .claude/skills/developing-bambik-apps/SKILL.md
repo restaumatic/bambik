@@ -37,7 +37,7 @@ Read top to bottom, the view is the screen: a heading showing
 `countLine` of the state, then a `Count` button whose press `increment`
 handles, answering with the next count under the case `"Counted"`,
 concluded silently (the heading already shows the count) — the
-button, its handler and its conclusion one line of the body, closed by
+button, its transaction and its conclusion one line of the body, closed by
 `# stepped` — the whole over
 the state `{ counted :: Int }` started at `freshCount`, and ended by
 `# closed`: nothing leaves the application. The view names design

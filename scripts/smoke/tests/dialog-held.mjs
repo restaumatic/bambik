@@ -1,4 +1,4 @@
-// The emitter that opens a dialog is withheld for the whole of the dialog:
+// The interaction that opens a dialog is withheld for the whole of the dialog:
 // while it is open, and let go once it is dismissed by the platform
 // (Escape) or cancelled — the dismissal is the vocabulary's to report.
 import { byName } from '../../demos.mjs'

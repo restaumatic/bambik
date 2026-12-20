@@ -1133,7 +1133,7 @@ tabWith glyph = PUI do
 -- | carries no label (it names no field and no case) and emits nothing,
 -- | so its output is `{}`, the row `action` takes its slot at:
 -- | a line after it that reads a field is a type error. Between runs it
--- | keeps its place, out of sight and still: every handler has one, and
+-- | keeps its place, out of sight and still: every transaction has one, and
 -- | an indicator that animated unseen would be paid for in every frame.
 indeterminateLinearProgress :: PUI Web [ started :: {}, ended :: {} ] {}
 indeterminateLinearProgress = PUI do
@@ -1365,14 +1365,15 @@ dialog title content = PUI do
 -- | button that opened it replayed, the flow **withheld until the user
 -- | confirms** with the button the case **captions** verbatim, when the
 -- | case leaves again carrying the row the content last answered, handled
--- | in the handlers' merge like any emitted case (`confirmed @"Refund a
+-- | in the transactions' merge like any emitted case (`confirmed @"Refund a
 -- | customer" $ body1 $ text refundLine` among the dialogs, `action
--- | @"Refund a customer" refundStandard` among the handlers, cashbox).
+-- | @"Refund a customer" refundStandard` among the transactions, cashbox).
 -- | The dialog has no title of
 -- | its own; the content states what is at stake. Cancel (or Escape, or
--- | the scrim) consumes the case, so a declined decision reaches no handler;
--- | its caption is chrome, "Cancel", unless `confirmed'` gives the copy
--- | the screen speaks. Every other case passes through untouched. The
+-- | the scrim) consumes the case, so a declined decision reaches no
+-- | transaction; its caption is chrome, "Cancel", unless `confirmed'`
+-- | gives the copy the screen speaks. Every other case passes through
+-- | untouched. The
 -- | content needs no button of its own: a display emits the row it
 -- | shows, and editors inside amend the payload before it goes on. Not an
 -- | `Ocular`: the confirm replays the row last shown, and replay is lawful
@@ -1479,7 +1480,7 @@ modalFace { title, decide, cancel } content = PUI do
 -- | label verbatim (`snackbar @"Card charged"`); mutually exclusive
 -- | outcomes are sibling snackbars, one per case. A `]{` leaf, it
 -- | **emits** its case's payload untouched and decides nothing: the
--- | payload is the whole row emitted next, computed by the handler that
+-- | payload is the whole row emitted next, computed by the transaction that
 -- | named the case. The only function a status takes is copy: `snackbar'
 -- | @l line` tells `line` of that row instead of the label (`snackbar'
 -- | @"Quote fetched" quoteLine`).
@@ -1739,7 +1740,7 @@ topAppBar title content = PUI do
 -- | The permanent **navigation drawer**: a titled nav panel pinned beside
 -- | the content, both fed what the drawer is fed. The nav is live, not a
 -- | static menu — it is the component itself, so what it emits is the drawer's
--- | output: a selectable nav (a `listOf` of sections with its handler, `#
+-- | output: a selectable nav (a `listOf` of sections with its transaction, `#
 -- | stepped`) lands its pick on the row, the app's `looped` feeds the drawer
 -- | again, and the content shows that state beside it
 -- | (photo-gallery).

@@ -6,7 +6,7 @@
 // business, checked by the compiler and the laws; this checks that the
 // `PUI Web` actually runs it in a browser. A vocabulary's `body` also dresses
 // the page at mount where the dressing leaves a DOM footprint (guardrails L11).
-// And a page at rest is still where it is not seen: every handler has a
+// And a page at rest is still where it is not seen: every transaction has a
 // progress indicator, and one that animated between runs would be paid for
 // in every frame.
 import { all } from '../../demos.mjs'

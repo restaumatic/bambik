@@ -22,7 +22,7 @@
 // `acknowledged` emits nothing (the case consumed);
 // `confirmed`'s cancel, clicked first, closes it emitting nothing, and the
 // next feed opens it again.
-// Emitters are then clicked once to
+// Interactions are then clicked once to
 // check the replay half of the }[ protocol: the click leaves as the leaf's
 // case carrying the row last fed.
 const vocabularies = ['mdc2', 'mdc3', 'shoelace', 'fluent', 'bootstrap', 'html']

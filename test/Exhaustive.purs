@@ -106,8 +106,8 @@ echoOp f = do
   e <- emitter
   pure { p: fromHandles (pure { toUser: \r -> e.emit (f r.s), fromUser: e.register }), fire: e.emit <<< f }
 
--- }[ emitter, the leaf protocol: a feed arms and never emits; a fire emits `f`
--- of the token.
+-- }[ interaction, the leaf protocol: a feed arms and never emits; a fire
+-- emits `f` of the token.
 armedOp :: forall o. (Int -> Variant o) -> Effect (Op { s :: Int } (Variant o))
 armedOp f = do
   e <- emitter
@@ -264,10 +264,10 @@ fromMaybeEmpty dflt = case _ of
 checkAnswer :: String -> Array Event -> Int -> Effect Rig -> Effect Int
 checkAnswer = checkAnsweredBy 1
 
--- Arming at `}[`, the emitters' leaf protocol (the shape's answer law owes
+-- Arming at `}[`, the interactions' leaf protocol (the shape's answer law owes
 -- nothing there): over operands that arm, no feed of the merge is answered
 -- within its step. Stated per step, not as "a script with its feeds removed
--- emits the same": a feed arms a replaying emitter, so it shapes what a
+-- emits the same": a feed arms a replaying interaction, so it shapes what a
 -- later click carries.
 checkArming :: String -> Array Event -> Int -> Effect Rig -> Effect Int
 checkArming = checkAnsweredBy 0
@@ -394,8 +394,8 @@ rvTwo merge = do
   b <- rvB
   rig recordFeed (merge a.p b.p) [ a.fire, b.fire ]
 
--- The real emitter: `joined` around a click — what every vocabulary
--- emitter is derived as (`PUI.Web.replayed`). A click before any feed is
+-- The real interaction: `joined` around a click — what every vocabulary
+-- interaction is derived as (`PUI.Web.replayed`). A click before any feed is
 -- withheld; a feed arms it; a click replays the row last fed.
 type Joined = { event :: Int, model :: { s :: Int } }
 
@@ -648,8 +648,8 @@ run = do
   checkRepetition "}{ repetition (feed-idempotence of the merge)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkAnswer "}{ answer (one untorn emission per feed)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkArming "}[ arming (no feed answered within its step)" evAlphabet two (rvTwo recordToVariant) >>= count
-  checkArming "}[ arming over joined emitters" evAlphabet two rjTwo >>= count
-  checkRepetition "}[ repetition (leaf protocol kept by the merge, over joined emitters)" rrAlphabet two rjTwo >>= count
+  checkArming "}[ arming over joined interactions" evAlphabet two rjTwo >>= count
+  checkRepetition "}[ repetition (leaf protocol kept by the merge, over joined interactions)" rrAlphabet two rjTwo >>= count
   checkRepetition "acted repetition (feed-idempotence of the collection)" [ Feed, FeedAgain, FeedOnly1, Fire1, Fire2 ] two (actedRig identity) >>= count
   checkAnswer "acted answer (one untorn emission per feed, [] included)" gatherAlphabet two (actedRig identity) >>= count
   for_ projections \law -> checkProjection law >>= count

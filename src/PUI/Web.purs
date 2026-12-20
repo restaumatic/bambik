@@ -13,7 +13,7 @@
 -- |   channel-fed `attrWith`, `attrAt` and `clWhen`; `init` for per-element
 -- |   setup;
 -- | - **text leaves** — `text`, `textAt`, `staticText`;
--- | - **pointer emitters** — `onClickedXY @l`, `onHoveredXY @l`,
+-- | - **pointer interactions** — `onClickedXY @l`, `onHoveredXY @l`,
 -- |   `onContextMenuXY @l`;
 -- | - **panes** (re-exported from `PUI`) — `provided`, `inCase`,
 -- |   `providedAt`, `inCaseAt`, and `awaited`, content absent until its
@@ -333,7 +333,7 @@ foreign import childCount :: Node -> Effect Int
 foreign import childrenFrom :: Int -> Node -> Effect (Array Node)
 foreign import liveRun :: Array Node -> Effect (Array Node)
 
--- | Pointer-down emitter with coordinates mapped into the element's local
+-- | Pointer-down interaction with coordinates mapped into the element's local
 -- | space (an SVG's viewBox units when present, CSS pixels otherwise) —
 -- | works for mouse, touch and pen alike.
 foreign import onPointerXY :: String -> Node -> (Number -> Number -> Effect Unit) -> Effect Unit
@@ -781,7 +781,7 @@ attrAt name = attrWith name (Record.get (Proxy @l))
 -- | shapes are in the same units whatever size the drawing is on screen.
 -- | The canvas gesture, where the place clicked *is* the case emitted:
 -- | `svg >>> "viewBox" := "0 0 500 300" $ onClickedXY @"Canvas clicked"
--- | @"at" $ …`. An emitter: case `l` leaves carrying the row
+-- | @"at" $ …`. An interaction: case `l` leaves carrying the row
 -- | the container was fed, with the point under field `p`, as a stamped
 -- | button carries its time. The primary button only; a right click is
 -- | `onContextMenuXY`'s.
@@ -888,7 +888,7 @@ geolocated
   -> PUI Web { | r } { | r }
 geolocated = reading @l position positionChanges
 
--- | An emitter whose case **carries where the device was** when it
+-- | An interaction whose case **carries where the device was** when it
 -- | left, `geolocated`'s cases, under field `l` of its payload — `button
 -- | @"File the report" # geolocating @"position"` (incident-report): a
 -- | place the state keeps is a fact of the case, never the device's
@@ -1051,12 +1051,12 @@ timed
   -> PUI Web { | r } { | r }
 timed period = reading @l timeRun (everyMs period.ms)
 
--- | An emitter whose case **carries the time it left at**: the wall
+-- | An interaction whose case **carries the time it left at**: the wall
 -- | clock is read as the case leaves and joins its payload under field
 -- | `l` — `button @"Punch in" # timestamping @"time"`, handled by
 -- | `action @"Punch in" punchIn`, `punchIn :: Clocked -> Aff [ "Punched in" :: Shift ]`, `Clocked` the
--- | shift with the time beside it. The handler stays a function of its
--- | payload; no timer runs. Takes an emitter closed to one case, whose
+-- | shift with the time beside it. The transaction function still takes its
+-- | payload alone; no timer runs. Takes an interaction closed to one case, whose
 -- | payload is a record without field `l`.
 timestamping
   :: forall @l c a b v w i
@@ -1071,7 +1071,7 @@ timestamping
   -> PUI Web i [ | w ]
 timestamping = stamping @l @c localTime unwatched
 
--- | An emitter whose case **carries the time run** when it left:
+-- | An interaction whose case **carries the time run** when it left:
 -- | `timestamping` with `timed`'s clock — `button' @"Lap" { icon: "flag" }
 -- | # timing @"time"`, handled by `action @"Lap" recordLap` (stopwatch).
 timing
