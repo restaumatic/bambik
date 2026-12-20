@@ -397,7 +397,7 @@ rvTwo merge = do
 -- The real interaction: `joined` around a click — what every vocabulary
 -- interaction is derived as (`PUI.Web.replayed`). A click before any feed is
 -- withheld; a feed arms it; a click replays the row last fed.
-type Joined = { event :: Int, model :: { s :: Int } }
+type Joined = { payload :: Int, fed :: { s :: Int } }
 
 rjA :: Effect (Op { s :: Int } (Variant (x :: Joined)))
 rjA = armedOp (\n -> .x n) <#> \a -> a { p = joined @"x" a.p }

@@ -216,7 +216,7 @@ module Data.Profunctor.Row
   , focusField
   , focusCase
   , joined
-  , untold
+  , dropped
   , class JoinedCases
   , Or
   , type (+)
@@ -562,12 +562,12 @@ class JoinedCases ls r v v1
 instance
   ( JoinedCases ls r v0 v10
   , Row.Cons l e v0 v
-  , Row.Cons l { event :: e, model :: { | r } } v10 v1
+  , Row.Cons l { payload :: e, fed :: { | r } } v10 v1
   ) =>
   JoinedCases (Or l ls) r v v1
 else instance
   ( Row.Cons l e () v
-  , Row.Cons l { event :: e, model :: { | r } } () v1
+  , Row.Cons l { payload :: e, fed :: { | r } } () v1
   ) =>
   JoinedCases l r v v1
 
@@ -590,15 +590,15 @@ joined
   => RecordToRecord p
   => p { | r } [ | v ]
   -> p { | r } [ | v1 ]
-joined source = rmap (\o -> withModel o.model o.event) $ recordToRecord
-  (toField @"event" source)
-  (toField @"model" identity)
+joined source = rmap (\o -> withFed o.fed o.emitted) $ recordToRecord
+  (toField @"emitted" source)
+  (toField @"fed" identity)
   where
-  withModel :: { | r } -> [ | v ] -> [ | v1 ]
-  withModel r e = case (unsafeCoerce e :: VariantRep _) of
-    VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { event: rep.value, model: r } })
+  withFed :: { | r } -> [ | v ] -> [ | v1 ]
+  withFed r e = case (unsafeCoerce e :: VariantRep _) of
+    VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { payload: rep.value, fed: r } })
 
 -- | Case `l`, **untold**: the `]{` unit owning case `l`, emitting the
 -- | empty record whatever the case carries. `lcmap (const {}) identity`.
-untold :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
-untold = lcmap (const {}) identity
+dropped :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
+dropped = lcmap (const {}) identity

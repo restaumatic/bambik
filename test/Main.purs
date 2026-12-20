@@ -1879,8 +1879,8 @@ main = do
   -- fed beside its click.
   do
     trigger <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array [ clicked :: { event :: {}, model :: { a :: Int, b :: String } } ])
-    m <- handles (joined @"clicked" (clickSource trigger) :: PUI Effect { a :: Int, b :: String } [ clicked :: { event :: {}, model :: { a :: Int, b :: String } } ])
+    outs <- Ref.new ([] :: Array [ clicked :: { payload :: {}, fed :: { a :: Int, b :: String } } ])
+    m <- handles (joined @"clicked" (clickSource trigger) :: PUI Effect { a :: Int, b :: String } [ clicked :: { payload :: {}, fed :: { a :: Int, b :: String } } ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     click trigger
     Ref.read outs >>= assertEqual "emission }[: a click before any feed does nothing" []
@@ -1888,11 +1888,11 @@ main = do
     Ref.read outs >>= assertEqual "arming }[ (leaf protocol): a feed is answered by no emission" []
     m.toUser { a: 1, b: "x" }
     click trigger
-    Ref.read outs >>= assertEqual "repetition }[: fed twice, one click replays the one row" [ .clicked { event: {}, model: { a: 1, b: "x" } } ]
+    Ref.read outs >>= assertEqual "repetition }[: fed twice, one click replays the one row" [ .clicked { payload: {}, fed: { a: 1, b: "x" } } ]
     m.toUser { a: 2, b: "y" }
     click trigger
     Ref.read outs >>= assertEqual "emission }[: the whole row last fed"
-      [ .clicked { event: {}, model: { a: 1, b: "x" } }, .clicked { event: {}, model: { a: 2, b: "y" } } ]
+      [ .clicked { payload: {}, fed: { a: 1, b: "x" } }, .clicked { payload: {}, fed: { a: 2, b: "y" } } ]
 
   -- No component law at ][ — what `≈` counts, on `identity` and its merge: nothing at
   -- registration, one case forwarded exactly once, two cases

@@ -153,9 +153,9 @@ actedWithin
 actedWithin select w = beside identity landed (lcmap select (acted @l w))
   where
   landed :: { | r } -> Array { | r1 } -> { | r }
-  landed fed released = withStructuralOrd @k
+  landed fed emitted = withStructuralOrd @k
     ( let
-        byKey = Map.fromFoldable (map (keyed @l) released)
+        byKey = Map.fromFoldable (map (keyed @l) emitted)
       in
         Record.modify (Proxy @t) (map \stored -> fromMaybe stored (Map.lookup (Record.get (Proxy @l) stored) byKey)) fed
     )

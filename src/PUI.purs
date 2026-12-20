@@ -192,7 +192,7 @@ import Data.Profunctor.Keyed.Gathering (gathered) as Adopters
 import Data.Profunctor.Keyed.Gathering (gatheredOf) as Keyed
 import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, untold, recordToVariantResidual, recordToVariantUnit, variantToVariant)
+import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantResidual, recordToVariantUnit, variantToVariant)
 import Data.String (joinWith, trim)
 import Data.String.CodeUnits (toCharArray)
 import Data.Int (fromString) as Int
@@ -803,7 +803,7 @@ announce a = PUI $ pure \prop -> do
 -- | prime their loops by composing one into the traced chain.
 seeded :: forall m a. Applicative m => a -> PUI m a a
 seeded a = dimap (inj (Proxy @"passing")) (on (Proxy @"seeded") identity case_) $ variantToVariant
-  (dimap (const {}) (inj (Proxy @"seeded")) (announce a) :: PUI m [ point :: {} ] [ seeded :: a ])
+  (dimap (const {}) (inj (Proxy @"seeded")) (announce a) :: PUI m [ start :: {} ] [ seeded :: a ])
   (dimap (on (Proxy @"passing") identity case_) (inj (Proxy @"seeded")) identity :: PUI m [ passing :: a ] [ seeded :: a ])
 
 -- | Discharge a pipeline's initial obligation with its starting value:
@@ -994,7 +994,7 @@ pairing (PUI q1) (PUI q2) = PUI ado
     guard2 <- gateGuard
     let
       -- the whole row once every label has been heard from, never torn
-      release = do
+      emitRow = do
         known <- Ref.read knownRef
         case traverse (\l -> Tuple l <$> Map.lookup l known) labels of
           Just fields -> guard1.fed *> guard2.fed *> prop (assembledRow fields)
@@ -1006,7 +1006,7 @@ pairing (PUI q1) (PUI q2) = PUI ado
         | otherwise = do
             Ref.modify_ (\known -> foldl (\m (Tuple l v) -> Map.insert l v m) known fields) knownRef
             depth <- Ref.read depthRef
-            if depth > 0 then Ref.write true answeredRef $> pure unit else release
+            if depth > 0 then Ref.write true answeredRef $> pure unit else emitRow
     leg1 <- reg1 (contributed answered1Ref <<< fieldsOf labels1)
     leg2 <- reg2 (contributed answered2Ref <<< fieldsOf labels2)
     -- broadcast in, one emission out per feed its sides answered — the
@@ -1020,7 +1020,7 @@ pairing (PUI q1) (PUI q2) = PUI ado
       else do
         answered1 <- Ref.read answered1Ref <* Ref.write false answered1Ref
         answered2 <- Ref.read answered2Ref <* Ref.write false answered2Ref
-        if (Array.null labels1 || answered1) && (Array.null labels2 || answered2) then (fed <> _) <$> release else pure fed
+        if (Array.null labels1 || answered1) && (Array.null labels2 || answered2) then (fed <> _) <$> emitRow else pure fed
   where
   owned = fieldsOwnedOut (Proxy @o1) (Proxy @o2) (Proxy @o)
   labels1 = owned.first
@@ -1120,19 +1120,19 @@ instance Functor m => Retaining (PUI m) where
   retain (PUI p) = PUI $ p <#> \reg prop -> do
     bRef <- Ref.new Nothing
     cRef <- Ref.new Nothing
-    releasingRef <- Ref.new false
+    emittingRef <- Ref.new false
     let
-      release = do
-        releasing <- Ref.read releasingRef
+      emitRow = do
+        emitting <- Ref.read emittingRef
         b <- Ref.read bRef
         c <- Ref.read cRef
-        if releasing then pure (pure unit) else (Tuple <$> b <*> c) # foldMap \known -> do
-          Ref.write true releasingRef
-          released <- prop known
-          Ref.write false releasingRef
-          pure released
-    leg <- reg \b -> Ref.write (Just b) bRef *> release
-    pure $ either leg \c -> Ref.write (Just c) cRef *> release
+        if emitting then pure (pure unit) else (Tuple <$> b <*> c) # foldMap \known -> do
+          Ref.write true emittingRef
+          sent <- prop known
+          Ref.write false emittingRef
+          pure sent
+    leg <- reg \b -> Ref.write (Just b) bRef *> emitRow
+    pure $ either leg \c -> Ref.write (Just c) cRef *> emitRow
 
 
 --------------------------------------------------------------------------------
@@ -1473,7 +1473,7 @@ derived
   => PUI m { | r } { | d }
   -> PUI m { | v } { | v }
   -> PUI m { | r } { | r }
-derived block inner = rmap forget (recordToRecord block identity >>> inner)
+derived fields inner = rmap forget (recordToRecord fields identity >>> inner)
   where
   forget :: { | v } -> { | r }
   forget v = unsafeCoerce (foldl (\row l -> unsafeDelete l row :: { | v }) v (fieldsOwnedOut (Proxy @d) (Proxy @r) (Proxy @v)).first)
@@ -1595,7 +1595,7 @@ followed follow = source @"change" (pure unit) \tell -> follow (tell unit)
 -- | that carries a field of the row it was fed: `replayed @l (Record.get
 -- | (Proxy @k)) (occurrencesOn Click content)`. Plumbing.
 replayed :: forall @l m r k v. Applicative m => IsSymbol l => Cons l k () v => ({ | r } -> k) -> PUI m { | r } [ occurred :: {} ] -> PUI m { | r } [ | v ]
-replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") (inj (Proxy @l) <<< f <<< _.model) case_)
+replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") (inj (Proxy @l) <<< f <<< _.fed) case_)
 
 -- | What a host reports about gestures on what it built, for the
 -- | interactions that read nothing else: a **gesture** on the host
@@ -2032,9 +2032,9 @@ feeds = toCase @l identity
 -- | (`stepped silent ≈ identity`); **emission** — what the path emits
 -- | outside a feed leaves as it is.
 stepped :: forall m r. Applicative m => PUI m { | r } { | r } -> PUI m { | r } { | r }
-stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"event") identity case_)) $ recordToVariant
+stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"emitted") identity case_)) $ recordToVariant
   (toCase @"fed" identity :: PUI m { | r } [ fed :: { | r } ])
-  (toCase @"event" path :: PUI m { | r } [ event :: { | r } ])
+  (toCase @"emitted" path :: PUI m { | r } [ emitted :: { | r } ])
 
 -- | One case **captured** (`]{`): the component owning case `l` that
 -- | builds nothing, whose payload is the next state, whole (`capture @o`
@@ -2050,13 +2050,13 @@ capture
   => IsSymbol l
   => Cons l o () v
   => PUI m [ | v ] o
-capture = concluding @l (untold @l)
+capture = concluding @l (dropped @l)
 
 -- | The `]{` answer behind every `]{` leaf — plumbing: a `{}`-output
 -- | component owning case `l` (`status`), and the case's payload
 -- | emitted untouched, in one leaf. The vocabularies build their `]{`
 -- | leaves with it through `statusOver`, and `capture @l` is it over
--- | `untold @l`, which builds nothing. `status` is fed the
+-- | `dropped @l`, which builds nothing. `status` is fed the
 -- | **case**; what is emitted is its payload.
 -- |
 -- | **Derived**: `identity` and `status` under the `}{` merge, fed the
@@ -2071,9 +2071,9 @@ concluding
   => Cons l a () v
   => PUI m [ | v ] {}
   -> PUI m [ | v ] a
-concluding status = dimap (\v -> { event: v, model: on (Proxy @l) identity case_ v }) _.model $ recordToRecord
-  (dimap _.model { model: _ } identity :: PUI m { event :: [ | v ], model :: a } { model :: a })
-  (lcmap _.event status :: PUI m { event :: [ | v ], model :: a } {})
+concluding w = dimap (\v -> { fed: v, payload: on (Proxy @l) identity case_ v }) _.payload $ recordToRecord
+  (dimap _.payload { payload: _ } identity :: PUI m { fed :: [ | v ], payload :: a } { payload :: a })
+  (lcmap _.fed w :: PUI m { fed :: [ | v ], payload :: a } {})
 
 -- | `NestedCases p r vl w`: `w` holds each case of the row list `vl`, its
 -- | payload `a` become the row `r` with `a` under field `p`. Decided by
@@ -2096,9 +2096,9 @@ instance
 -- | it. The relation of `v` to `w` is the caller's signature to state
 -- | (`NestedCases`, or its one case written out). Plumbing.
 nesting :: forall @p m r v w. Applicative m => IsSymbol p => PUI m { | r } [ | v ] -> PUI m { | r } [ | w ]
-nesting src = rmap (\o -> nest o.model o.event) $ recordToRecord
-  (toField @"event" src)
-  (toField @"model" identity)
+nesting src = rmap (\o -> nest o.fed o.emitted) $ recordToRecord
+  (toField @"emitted" src)
+  (toField @"fed" identity)
   where
   nest :: { | r } -> [ | v ] -> [ | w ]
   nest r e = case (unsafeCoerce e :: VariantRep _) of
@@ -2488,7 +2488,7 @@ accumulatedWith hooks prop = do
   indexRef <- Ref.new Map.empty
   orderRef <- Ref.new []
   let
-    release = do
+    emitRow = do
       keys <- Ref.read keysRef
       known <- Ref.read knownRef
       case traverse (\k -> Tuple k <$> Map.lookup k known) keys of
@@ -2500,14 +2500,14 @@ accumulatedWith hooks prop = do
       else do
         Ref.modify_ (Map.insert k b) knownRef
         depth <- Ref.read depthRef
-        if depth > 0 then pure (pure unit) else release
+        if depth > 0 then pure (pure unit) else emitRow
   pure \(Tuple k a) -> do
     Ref.modify_ (_ + 1) depthRef
     Ref.modify_ (\keys -> if k `elem` keys then keys else keys <> [ k ]) keysRef
     e <- ensureInstance hooks onEmit indexRef orderRef k
     fed <- e.feed a
     depth <- Ref.modify (_ - 1) depthRef
-    if depth > 0 then pure fed else (fed <> _) <$> release
+    if depth > 0 then pure fed else (fed <> _) <$> emitRow
 
 -- Look up the instance for a runtime case, instantiating it on first
 -- appearance and wiring its emissions through `onEmit` over its own key.
@@ -2621,7 +2621,7 @@ actedWith hooks prop = do
   entriesRef <- Ref.new []
   busyRef <- Ref.new false
   let
-    release = do
+    emitRow = do
       keys <- Ref.read keysRef
       known <- Ref.read knownRef
       case traverse (\k -> Tuple k <$> Map.lookup k known) keys of
@@ -2633,7 +2633,7 @@ actedWith hooks prop = do
       else do
         Ref.modify_ (Map.insert k b) knownRef
         depth <- Ref.read depthRef
-        if depth > 0 then pure (pure unit) else release
+        if depth > 0 then pure (pure unit) else emitRow
   pure \items -> actingGuarded busyRef do
     let
       keys = map fst items
@@ -2644,7 +2644,7 @@ actedWith hooks prop = do
     Ref.modify_ (Map.filterKeys (_ `Set.member` members)) knownRef
     fed <- reconcileKeyed hooks onEmit busyRef entriesRef items
     depth <- Ref.modify (_ - 1) depthRef
-    if depth > 0 then pure fed else (fed <> _) <$> release
+    if depth > 0 then pure fed else (fed <> _) <$> emitRow
 
 -- The forward (collapsed) mode: element emissions exit onto the shared
 -- channel as they happen; nothing gates.
