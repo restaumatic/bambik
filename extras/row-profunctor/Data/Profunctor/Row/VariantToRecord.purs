@@ -15,7 +15,7 @@
 -- |     merge has none, so an instance gives it a body of its own.
 -- |
 -- | The `]{` operands at a loop's end share their output — each emits
--- | the whole row the loop is fed next — and the merge is their block.
+-- | the whole row the loop is fed next — and they form one merge.
 -- | Its unit, `variantToRecordUnit`, is a method of the class, which has
 -- | no `Category` above it; where `p` is one it is `identity` entered from
 -- | the empty variant, never fed, at any row. Its residual operand,
@@ -37,7 +37,7 @@
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
 -- | a component `w :: p [ | v ] { | o }` answers its cases with a row,
 -- | emitting the row its case carries, or emits nothing and so is
--- | typed at every output, like the silent component; a block of them is
+-- | typed at every output, like the silent component; several of them are
 -- | merged by `m = variantToRecord w1 w2`, inputs owned (`OwnedCasesIn`),
 -- | the output **shared** — one type every operand emits, a record
 -- | row: at a loop's end on `PUI`, the row the loop is fed next, which

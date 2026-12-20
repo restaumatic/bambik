@@ -30,7 +30,7 @@
 -- |
 -- | **The gate is written out.** Every product-shaped output
 -- | — the `}{` merge over its owned labels, the keyed collection's
--- | gather over its element keys — keeps what each participant last said
+-- | gather over its element keys — keeps what each merge operand or element last said
 -- | and emits once all have spoken, once per feed. Each is written in
 -- | place on the core type: the values held, the depth of the feed under
 -- | way and whether an emission is due, in refs allocated at registration.
@@ -354,11 +354,11 @@ variantToVariantLeaf leaf prop = do
 -- | The **option leaf** — one case `c` of a field holding a variant,
 -- | `[ c :: {} ] → [ | o ]`: options are merged `OneOf.do`, so each is
 -- | fed only when the field holds its case. Fed, it marks itself picked
--- | on the host (`show`) and **echoes** its case, so the lifted block
+-- | on the host (`show`) and **echoes** its case, so the lifted merge
 -- | answers every feed (one feed, one option, one echo). When `reports`
 -- | fires and `picked` says the host picked it, it emits its case; a
 -- | report while its own write is in progress is that write's echo and
--- | is dropped. Exclusivity is the block's and the host's.
+-- | is dropped. Exclusivity is the merge's and the host's.
 optionLeaf
   :: forall @c v b o
    . IsSymbol c
@@ -413,7 +413,7 @@ instance Functor m => Profunctor (PUI m) where
 -- the diagonal merge beside `identity`, its residual operand
 -- (Data.Profunctor.Row, "The residual operand"), written over the merge
 -- where it is needed — `focusField`/`focusCase` at one label, the merge
--- with `identity` at a block.
+-- with `identity` at row granularity.
 -- The merge's refs are allocated at registration, once per
 -- instantiation, which keeps every `actedOf` row on its own, and an
 -- emission before any feed arrived is the merge's to withhold, so the
@@ -548,7 +548,7 @@ introduced init editor = recordToRecord field identity >>> keepingEdits @l edito
 -- | change the host reports leaves as the row last fed with the new
 -- | value; a report before any feed is withheld (the merge's: no row has
 -- | been fed yet). Sources that open a pipeline together are merged,
--- | `AllOf.do`, and such a block may stand under `supplied` as
+-- | `AllOf.do`, and such a merge may stand under `supplied` as
 -- | well, each source owning its field. It takes no label: the source it
 -- | follows is closed on its output, so its fields are read off its row
 -- | (the square, at `introduced`). It is the source fed `{}`, merged with
@@ -612,8 +612,8 @@ keepingEdits (PUI p) = PUI $ p <#> \reg prop -> do
 -- | — which is why the loop at a record junction is `looped`
 -- | (the self-feeding diagonal, ungated) rather than a derivation from
 -- | this class. Contrast `Cochoice` below, whose retraction holds raw:
--- | `PUI` is genuinely traced over `+` and only pointed-traced
--- | over `×`.
+-- | `PUI` is genuinely traced over `+` and over `×` only once
+-- | seeded.
 instance Functor m => Costrong (PUI m) where
   unfirst (PUI p) = PUI $ p <#> \reg prop -> do
     cRef <- Ref.new Nothing
@@ -647,7 +647,7 @@ instance Functor m => Costrong (PUI m) where
 -- | emission (variant-output components do not echo, so the leaf protocol cannot
 -- | provoke a synchronous spin — that no case is echoed synchronously is this
 -- | instance's termination argument). Retraction law: `unleft (left g) = g`,
--- | holding **raw** — no seed: the one trace whose yanking needs no pointing
+-- | holding **raw** — no seed: the one trace whose yanking needs no `seeded`
 -- | (the `+`/`×` asymmetry).
 instance Functor m => Cochoice (PUI m) where
   unleft (PUI p) = PUI $ p <#> \reg prop -> (_ <<< Left) <$> registeredSelf reg \self -> case _ of
@@ -744,21 +744,21 @@ instance Applicative m => Category (PUI m) where
   -- continuation itself: no state, nothing per instantiation
   identity = PUI $ pure pure
 
--- | **Pointedness: the terminal record's one answer.** A record channel
+-- | **The start: the terminal record's one answer.** A record channel
 -- | holds a value from its start; a case on a variant channel
--- | is merely emitted. The **point** `announce a :: p {} a` is how `PUI`
+-- | is merely emitted. `announce a :: p {} a` is how `PUI`
 -- | supplies that first value: one emission of `a` at registration, then
 -- | nothing — the informationless `{}` it is fed is ignored. `seeded`, the
--- | pointed `identity` the seeded retractions prime their loops with, is derived
--- | from it through the `][` merge. An application's seed is not a
--- | point: `with` answers every feed, the law's right-hand side below.
+-- | announcing `identity` the seeded retractions prime their loops with, is
+-- | derived from it through the `][` merge. An application's seed is no
+-- | `announce`: `with` answers every feed, the law's right-hand side below.
 -- |
 -- | `{}` has exactly one value, so every feed of a `{}`-input component is
 -- | a repetition of the first, and the Repetition law of a record input
 -- | makes answering it once and answering it every time the same
 -- | behaviour —
 -- |
--- |   * **answer** — `announce a ≈ lcmap (const a) identity`: the point is
+-- |   * **answer** — `announce a ≈ lcmap (const a) identity`: `announce a` is
 -- |     `identity`'s answer to the terminal record's one value (up to
 -- |     stutter). On a timeless profunctor that is an equality, `const`.
 -- |   * **early** — a profunctor with a registration moment gives the answer
@@ -769,17 +769,18 @@ instance Applicative m => Category (PUI m) where
 -- | with a `(->)` instance was dropped for it): a seeded
 -- | retraction composes `seeded` into a positional loop no feed
 -- | can reach, and primes it only because the answer comes before the first input. The
--- | merge units are *not* pointed: the record gates ignore a contribution
--- | of zero fields — pointing is this word's business alone.
+-- | merge units do *not* announce: the record gates ignore a contribution
+-- | of zero fields — emitting at registration is this word's business
+-- | alone.
 announce :: forall m a. Applicative m => a -> PUI m {} a
 announce a = PUI $ pure \prop -> do
     _ <- prop a
     pure mempty
 
--- | The **seeded `identity`**: `identity`'s pass-through plus the point,
--- | derived through the `][` merge — the point owns one case, `identity`
+-- | The **seeded `identity`**: `identity`'s pass-through plus `announce`,
+-- | derived through the `][` merge — `announce` owns one case, `identity`
 -- | the other, and both answer into the one row they share — so the
--- | pointed `identity` needs no second primitive. It is the initial-state
+-- | announcing `identity` needs no second primitive. It is the initial-state
 -- | supply a seeded value-level trace builds on: the seeded retractions
 -- | prime their loops by composing one into the traced chain.
 seeded :: forall m a. Applicative m => a -> PUI m a a
@@ -801,14 +802,14 @@ seeded a = dimap (inj (Proxy @"passing")) (on (Proxy @"seeded") identity case_) 
 -- | (`feeds @l`), runs with no seed written. What `with` is fed is not
 -- | read, so it sits at any row. A pipeline's residual input row *is* its
 -- | initial-state obligation, discharged by `with` down to `{}`, the one
--- | self-pointed record, which the vocabularies' entry demands.
+-- | record with a single value, which the vocabularies' entry demands.
 with :: forall a m b r. Applicative m => a -> PUI m a b -> PUI m { | r } b
 with a w = lcmap (const a) w
 
 -- | A chain **closed**: the row it ends in is let go and nothing leaves —
 -- | `with`'s mirror, the last word of a pipeline (`# looped # with seed #
 -- | closed`; `# closed` under a pipeline with no `looped`). `with` enters from
--- | `{}` with a value, the point; this exits into `[]` with none, `}[`'s
+-- | `{}` with a value; this exits into `[]` with none, `}[`'s
 -- | unit composed after the chain, and the vocabularies' entry demands
 -- | both ends: `PUI m {} []`, the pipeline with nothing left to supply
 -- | and nothing left to hear. It takes a **record**: state that leaves
@@ -824,7 +825,7 @@ with a w = lcmap (const a) w
 closed :: forall m a r. Applicative m => PUI m a { | r } -> PUI m a (Variant ())
 closed w = w >>> recordToVariantUnit
 
--- | **`looped`** — the point's sibling: the point says *a beginning
+-- | **`looped`** — `announce`'s sibling: `announce` says *a beginning
 -- | exists* (one registration moment), `looped` says *feedback exists* (an
 -- | emission can re-enter its own input), the two things a timeless
 -- | profunctor lacks. The `}{` **self-trace**: feed a
@@ -857,7 +858,7 @@ closed w = w >>> recordToVariantUnit
 -- | false for every non-involutive iso (counterexample in test/Main.purs).
 -- | The triple is necessary, not sufficient — `looped = identity`
 -- | satisfies all three — so what the word *means* is a fourth,
--- | behavioral law (temporal, like the point's): **re-entry** — each
+-- | behavioral law (temporal, like `announce`'s): **re-entry** — each
 -- | emission of the wrapped component is fed back to it exactly once,
 -- | before propagating; the echoes that re-feed provokes are swallowed.
 -- | The re-entry guard is the Repetition law of a record input made
@@ -1384,7 +1385,7 @@ ticks interval = PUI do
 -- | owns one field, `l`, and reads nothing, so its input is `{}`: it
 -- | stands at the head of a pipeline, and one placed after a component
 -- | that emits any field is a type error (there it is `# supplied`).
--- | It is **pointed**: it announces its first value at registration
+-- | It **announces** its first value at registration
 -- | (`now`), so a merge of sources is a row the gate emits at once and
 -- | keeps current. Every feed is answered with the last value held
 -- | (Answer at `}{`), and each change the host reports is an emission
@@ -1419,7 +1420,7 @@ source now watch = PUI do
 
 -- | A field **derived** from the row: the `}{` producer that reads the
 -- | row and owns one field, `f` of what it is fed, answering every feed —
--- | the operand of a block of derivations (`AllOf.do`), each
+-- | the operand of a merge of derivations (`AllOf.do`), each
 -- | computed once per feed and emitted together, the row re-presented
 -- | in the terms its readers need. It is what a source is with the row
 -- | read instead of `{}` fed: the second operand kind of the `}{`
@@ -1435,14 +1436,14 @@ derivation
   -> PUI m { | r } { | s }
 derivation f = toField @l (lcmap f identity)
 
--- | A component **over the row plus fields derived from it**: the block's
+-- | A component **over the row plus fields derived from it**: the derived
 -- | fields are computed at each feed and put beside the row for the
 -- | components inside, which read them by label like any field, and taken
 -- | off again on the way out, so nothing derived reaches `looped` or the
--- | seed. The block merged with `identity` in, the components inside, the
+-- | seed. The derivations merged with `identity` in, the components inside, the
 -- | derived labels deleted out — refinement at `}{` as re-presentation
 -- | under the diagonal. Laws: **computed at the feed** — every feed
--- | reaches the components inside with the block's fields as they are
+-- | reaches the components inside with the derived fields as they are
 -- | then, in one row; **the row leaves** — what they emit, a feed
 -- | answered or an edit, leaves without them. Components that all read
 -- | one expensive derivation read it once (`w # derived (derivation @l
@@ -1475,7 +1476,7 @@ cue watch = PUI do
     pure case_
 
 -- | The cue of **having begun**: one `{}` at registration and none
--- | after — the point of the terminal record entered from the empty
+-- | after — `announce` of the terminal record entered from the empty
 -- | variant, `lcmap case_ (announce {})`, so it is no primitive. It is
 -- | the head every vocabulary's `body` puts before an application
 -- | (`body app = mounted (begun >>> app)`). Law: **once** — exactly one
@@ -1605,7 +1606,7 @@ instance Interacting Effect where
 -- | `Click` for most, a `DoubleClick` where a vocabulary asks for one —
 -- | leaves as a case carrying nothing; the content is fed the row
 -- | and its output written off. At the closed empty row,
--- | `occurrencesOn Click c :: PUI m {} [ occurred :: {} ]` is the point's
+-- | `occurrencesOn Click c :: PUI m {} [ occurred :: {} ]` is `announce`'s
 -- | dual, a case out of the terminal record (`ticks` is its timer
 -- | sibling). One fixed case: the label is the leaf's to state, and
 -- | `replayed @l` relabels while it attaches the row. Law: **one emission
@@ -1813,7 +1814,7 @@ continued
 continued exit leaf = variantToVariant (rmap exit leaf) identity
 
 -- | `PUI`'s **silent component**: fed anything, emitting nothing —
--- | the one component into `[]`, the variant with no case, and the point's
+-- | the one component into `[]`, the variant with no case, and `announce`'s
 -- | mirror (`announce a` leaves `{}` and needs a value; this enters `[]`
 -- | and needs none). `rmap case_` places it at any variant row
 -- | (`acknowledged`'s exit); placed at `[]` it is `}[`'s unit,
@@ -1921,16 +1922,16 @@ static o = o identity
 -- | An action **owns the case it handles**: the handler, the `][`
 -- | component of case `l` (`slot # action @l run`), fed the row the
 -- | emitter replayed, running the `Aff` on it, its outcome leaving as a
--- | case of the row `w`. That row is the **one row its block's handlers
+-- | case of the row `w`. That row is the **one row its merge's handlers
 -- | share**: every handler's `Aff` is typed at the pipeline's whole
 -- | outcome variant and answers with whichever of its cases it means, so
 -- | two handlers may answer with the same case, the pipeline names only
 -- | the request, and every hole stays determined — what follows the
--- | block, the `]{` components and the waiting `][` leaves after it,
+-- | merge, the `]{` components and the waiting `][` leaves after it,
 -- | fixes the row. `PUI` has no other handler: one that need not
 -- | wait answers with `pure` and is run within the step that asked. It
 -- | stands **after the emitters**: in sequence after its emitter, or in
--- | the handlers' block.
+-- | the handlers' merge.
 -- |
 -- | It is **opened by its slot**: the slot is a `]{` component of the
 -- | run's two lifecycle cases, `started` and `ended`, and of
@@ -2416,7 +2417,7 @@ editsOf f editor = nesting @p (Keyed.gatheredOf @k f (edits @"edited" editor)) #
 -- | outside a feed — leaves as case `l` carrying the row the component
 -- | emits, the row it was fed with the edit in it, and the component's
 -- | answer to a feed emits no case — `w # edits @l` in an emitter
--- | block, handled by `action @l run`. It is how an edit with
+-- | merge, handled by `action @l run`. It is how an edit with
 -- | consequences goes the way every request goes: its handler runs once,
 -- | on that edit, where a function mapped over the component's output
 -- | would run on every pass and have to be idempotent. Closed to its

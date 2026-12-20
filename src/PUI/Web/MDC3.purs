@@ -511,7 +511,7 @@ checkbox = fieldLeaf @l $
 -- | The options are leaves, one per case of the field, merged
 -- | `OneOf.do` in the order they are shown:
 -- | `radioButton @"Roast" $ OneOf.do radio @"Light"; radio @"Dark"`.
--- | The block closes the field's cases; the group lifts it onto field `l`.
+-- | The merge closes the field's cases; the group lifts it onto field `l`.
 -- A selector group in three forms, over one clearing of its options:
 -- every feed first shows nothing picked, then the one option owning the
 -- fed case shows itself, so a case no option owns (an unpicked one) shows
@@ -618,7 +618,7 @@ slider' config = fieldLeaf @l $ (sliderLeaf false (reflectSymbol (Proxy @l)) con
 -- | `slider` reporting continuously while the thumb moves — for a live
 -- | readout or preview that has to follow the drag. Whatever it drives
 -- | should be cheap to redo; a drag that should land in the history as one
--- | change needs the plain `slider`, or a `debounced` stage downstream.
+-- | change needs the plain `slider`, or a `debounced` line downstream.
 sliderLive :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
 sliderLive = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (sliderLeaf true config.label "")
 
@@ -1536,7 +1536,7 @@ topAppBarCss = """
 
 -- | The permanent **navigation drawer**: a titled nav panel pinned beside
 -- | the content, both fed what the drawer is fed. The nav is live, not a
--- | static menu — it is the stage, so what it emits is the drawer's
+-- | static menu — it is the component itself, so what it emits is the drawer's
 -- | output: a selectable nav (a `listOf` of sections with its handler, `#
 -- | stepped`) lands its pick on the row, the app's `looped` feeds the drawer
 -- | again, and the content shows that state beside it

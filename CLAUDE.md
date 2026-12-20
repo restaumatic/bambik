@@ -61,7 +61,7 @@ Script headers (listed under *Verification*) and `demo/page.js` are tool manuals
 
 ## Terms
 
-Application terms (record, variant, label, shape, the four rows and arrows, stage, leaf as app writers meet it, merge, seed, pane, copy function, business module, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated, nor are code names (`Registration`, `Feed`, `Emit`, `Step`, `Answer`, `looped`, `identity`, `Ocular`, `Decoration`, `cue`, `probe`, …): their doc comments define them. The library adds:
+Application terms (record, variant, label, shape, the four rows and arrows, leaf as app writers meet it, merge, seed, pane, read function, business module, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated, nor are code names (`Registration`, `Feed`, `Emit`, `Step`, `Answer`, `looped`, `identity`, `Ocular`, `Decoration`, `cue`, `probe`, …): their doc comments define them. The library adds:
 
 - **diagonal** / **mixed** — the shapes `}{`, `][` / the shapes `}[`, `]{`.
 - **shared** / **owned** — a merge's two sides: a shared side is one row common to every operand; an owned side is split into disjoint parts, one per operand. The input decides which is which.
@@ -86,7 +86,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
 ### L2. Polymorphism in `p`, honest instances.
 - `Data.Profunctor.*` MUST stay generic in `p`; laws MUST be testable on `PUI Effect` without a DOM.
-- A class MUST NOT be given an instance a `p` cannot honestly support. Missing instances are theorems about that `p` (`(->)` has no `Retaining`, no `Resolving`, no point or `looped`) and MUST be kept missing.
+- A class MUST NOT be given an instance a `p` cannot honestly support. Missing instances are theorems about that `p` (`(->)` has no `Retaining`, no `Resolving`, no `announce` or `looped`) and MUST be kept missing.
 
 ### L3. The compass is closed: four shapes, and only four.
 - Rows come in two shapes, record `{ … }` and variant `[ … ]`, giving four component shapes: `}{`, `}[`, `][`, `]{`. No fifth.
@@ -98,11 +98,11 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
   | Layer | Its words (each layer also uses those below it) |
   | --- | --- |
   | Algebra (`extras/`) | record, variant, shape, merge, operand, owned/shared, unit, residual operand, strength, gate |
-  | `PUI` | component, run, seed, point, state, emitter (`}[`), handler (`][`), leaf, leaf protocol, arming |
+  | `PUI` | component, run, seed, state, emitter (`}[`), handler (`][`), leaf, leaf protocol, arming |
   | Web vocabularies | element, the kinds of leaf (editor, display, status), DOM event |
-  | Application (writing.md, *Terms*) | known/told/asked/done, narration/interaction/transaction/conclusion, stage (the component on a line), business module, copy function |
+  | Application (writing.md, *Terms*) | known/told/asked/done, narration/interaction/transaction/conclusion, business module, read function |
 - **Diagonals are monotone in definiteness:** a line passes the row or makes it more definite; it MUST NOT lower definiteness. A merge is the other operation. Every diagonal word is in one of three cells per shape — pass, refine, replace — and a new one MUST name its cell.
-- Every component is one shape; rows MUST speak the **business label** (the leaf's own type argument). No canonical label (`value`/`clicked`/`event`) in application code. A leaf reading structured data takes a read function; it MUST NOT force the app to name rows by the leaf's private names. No rename adopter (*rejected:* `asField`/`asCase`).
+- Every component is one shape; rows MUST speak the **label** (the leaf's own type argument). No canonical label (`value`/`clicked`/`event`) in application code. A leaf reading structured data takes a read function; it MUST NOT force the app to name rows by the leaf's private names. No rename adopter (*rejected:* `asField`/`asCase`).
 - **Conditions are cases.** No published word may need the app to store a `Maybe`, or a `Boolean` no Boolean editor edits. `Boolean` enters a row only through `checkbox`, `toggleSwitch`, `iconToggle`. *Rejected:* `optioned`.
 - **A label is the copy it draws.** Emitters take no `label:` config (two buttons = two cases). Editors take no caption; copy variants ride the primed sibling. A leaf takes no options record unless genuinely needed; optional presentation is a primed sibling. Selector options MUST render in the order written.
 - **Anchor invariant:** every view line names exactly one semantic anchor in the anchor's own position. A visible `@"…"` names a row label; copy that is no label is a String value (`staticText`, `topAppBar`, `columnHeader`). An ocular MUST NOT take a label.
@@ -111,7 +111,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 ### L4. The merge law.
 - One form: every merge takes two operands. **Owned** sides relate three rows by that side's class (`OwnedCasesIn`, `OwnedFieldsOut`, `OwnedCasesOut`); **shared** sides are one repeated row variable.
 - **One side shared, one owned, decided by the input:** record input shared / output owned; variant input owned / output shared (see the four-cell table in `Data.Profunctor.Row`).
-- **A block is its shape's merge**, with nothing added: `AllOf.do` = `recordToRecord`, `AnyOf.do` = `recordToVariant`, `OneOf.do` = `variantToVariant`, `EachOf.do` = `variantToRecord`. A block MUST NOT be a second primitive.
+- **A `do` block is its shape's merge**, with nothing added: `AllOf.do` = `recordToRecord`, `AnyOf.do` = `recordToVariant`, `OneOf.do` = `variantToVariant`, `EachOf.do` = `variantToRecord`. A `do` block MUST NOT be a second primitive.
 - **Tensor law** (stated in `Data.Profunctor.Row`, *The tensor law*): a record-fed merge has its strength's type with the bystander in second place (the tensor); a variant-fed merge is the copairing. A new merge MUST be stated in one of those forms and name the side it shares and the free map that pays for it.
 - **Strength and merge:** on diagonals the merge has `Category` for superclass and `identity` is the merge's residual operand. `PUI` instantiates neither `Strong` nor `Choice`; strengths are written over the merge. **Checkable form:** `grep -rEn "^import Data\.Profunctor\.(Strong|Choice)\b" src/ demo/ extras/*/Data/Profunctor/` is empty; `profunctor-lenses` is in no dependency list.
 - Merge emissions MUST be runtime-exact: trimmed to their declared row before the gates combine them.
@@ -119,17 +119,17 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 ### L5. Units are forced, not designed.
 - Every shape's unit MUST own nothing and MUST be named beside its residual operand. `merge f unit ≈ f` at every shape (test/Exhaustive.purs); a merge MUST NOT carry a second unit.
 - Owned sides stay empty; a record gate MUST treat zero-field contributions as no contribution, making the `}{` unit inert.
-- Pointing is `announce`, never a unit's. Every starvation bug in the library's history was variant behaviour where record behaviour was required; units and point make that a diagnosable error.
+- Only `announce` emits at registration; no unit does. Every starvation bug in the library's history was variant behaviour where record behaviour was required; units and `announce` make that a diagnosable error.
 
 ### L6. Record gates.
 - A gate MUST withhold until every field has a producer that has spoken, and retain last-known values thereafter. **Zero-field operands are pre-satisfied and inert**, so `identity`, a silent display and an announcing one are one operand.
-- A step MUST emit when every participant answered in it, or when it restated the participants, and otherwise emit nothing and keep what it learnt. One gating rule, written where it runs — no second statement.
+- A step MUST emit when every merge operand answered in it, or when it restated the merge operands, and otherwise emit nothing and keep what it learnt. One gating rule, written where it runs — no second statement.
 - A gate MUST NOT be papered over with invented data. *Rejected:* type-derived seeds (`Initial`/`Default`), auto-announcing leaves, `Maybe initial` slots in wiring. Any proposal whose effect is "gates open at registration" is wrong by construction.
 
-### L7. Pointedness is a typing discipline, supplied by terms.
+### L7. A start is a typing discipline, supplied by terms.
 - Every vocabulary's `body` demands `PUI Web {} []`, feeds `{}` once after registration, and listens with `case_`. The one exit is `closed`; an app left open fails at `body`.
 - `looped` MUST be primed by a term the caller supplies (`# looped # with seed`, or `feeds @l` above it). An unprimed `looped` is a compile error at `body` naming the fields.
-- Cues (`PUI Web [] {}`) are never fed; the host MUST NOT feed a mounted component. `body app = mounted (begun >>> app)`. A seed is no point.
+- Cues (`PUI Web [] {}`) are never fed; the host MUST NOT feed a mounted component. `body app = mounted (begun >>> app)`. A seed is no `announce`.
 - At most **one `looped`** per app. Emitters, dialogs, handlers and conclusions MUST be written as one line, `( … ) # stepped`, in that order. No `looped` inside another; `feeds @l` stands above `looped`, never inside.
 - **What becomes known is decided in `][` alone:** `}[` and `]{` leaves MUST NOT take a function that decides what becomes known. **Every handler is an action.** An edit with consequences is `edits @l`, never a function mapped over an editor's line. An emitter MUST NOT be primed.
 
@@ -150,7 +150,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - A vocabulary MUST NOT act on the page at import time; page-level setup is the work of its `body`, run at mount.
 
 ### L12. The vocabulary never forces a nominal type.
-- Rows speak business labels; options are anonymous records; durations are `{ ms :: Number }`, never `Milliseconds`; selector options carry variant-row values, never strings as enums. *Rejected:* `labeled`.
+- Rows speak labels; options are anonymous records; durations are `{ ms :: Number }`, never `Milliseconds`; selector options carry variant-row values, never strings as enums. *Rejected:* `labeled`.
 
 ### L13. Laws before API; failures have names.
 - A combinator without laws in its module header is not vocabulary. The six shape laws sit in `Data.Profunctor.Row` (*The laws*); value-level laws run in `spago test`, laws only `PUI Web` can show in the smoke harness.

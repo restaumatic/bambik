@@ -57,7 +57,7 @@
 -- | and a generic `Hosting m node =>` instance. The gather gate is the
 -- | record merges' gate with the labels supplied at runtime —
 -- | written out in `PUI`'s `actedWith` over the fed keys, rekeyed per
--- | feed, the empty law its zero-participant emission; its laws over every
+-- | feed, the empty law its emission when no key is fed; its laws over every
 -- | script to a bound are test/Exhaustive.purs.
 module Data.Profunctor.Keyed.Acting
   ( class Acting

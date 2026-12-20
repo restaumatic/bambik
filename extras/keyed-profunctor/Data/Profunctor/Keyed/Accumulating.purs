@@ -73,6 +73,6 @@ accumulatedOf f w = lcmap f (accumulated @l w)
 
 -- | `accumulated` for an entity arriving as case `c` of a variant: the
 -- | `]{` operand owning that case, closed to it like every `]{` operand
--- | of a block.
+-- | of a merge.
 accumulatedOn :: forall @l @c r r1 p k b1 b2 v. Accumulating p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => p { | r } { | r1 } -> p [ | v ] (Array { | r1 })
 accumulatedOn = accumulatedOf @l (case_ # on (Proxy @c) identity)

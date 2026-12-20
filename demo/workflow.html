@@ -54,7 +54,7 @@
     for the pizza, a line showing what's in the oven, a button that places the
     order, a toast that tells the outcome. Write exactly that. The button, its
     action and the snackbar are the <code>stepped</code> line, one line closed by
-    <code># stepped</code>. Three holes: the display's copy function, the
+    <code># stepped</code>. Three holes: the display's read function, the
     action, the seed. The labels are not holes — <code>@"Pizza"</code> is the
     field, <code>@"Order"</code> the case the button emits and the action
     owns, <code>@"Pizza ordered"</code> the outcome the snackbar tells,
@@ -171,7 +171,7 @@ Error 4 of 4:
 
     <p>The last message is the one to read: one numbering of unknowns across
     all the holes, so <code>t0</code> is one tail, the same in all three,
-    because <code>looped</code> loops one row through every stage. The reported type is
+    because <code>looped</code> loops one row through every line. The reported type is
     the signature with its tail filled. Here the order is just the pizza, so
     the tail is empty: write the hint down with <code>| t0</code> gone and the
     row closed. A state holding more — a size, a note no line shows — would
@@ -197,7 +197,7 @@ orderLine r = "In the oven: " &lt;&gt; r."Pizza"
 </code></pre>
 
     <p>One signature in, its hint with the tail filled: its hole is gone,
-    the compiler now checks the function against the row the stage is fed,
+    the compiler now checks the function against the row the line is fed,
     and the other two holes have lost their <code>t0</code> — the tail is
     one row's, so filling it once filled it everywhere:</p>
 
@@ -363,7 +363,7 @@ in value declaration order
     what it was fed, and the action is the first line that wants the
     case back —
     <code>Variant</code> against <code>Record</code>. Read the two sides and
-    look <em>upstream</em> for the stage that changed the shape; put the
+    look <em>upstream</em> for the line that changed the shape; put the
     heading back above the button, where it is on the screen. writing.md
     lists the other common messages under <em>When it does not
     compile</em>.</p>

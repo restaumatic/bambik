@@ -279,7 +279,7 @@ outputFace line = el "output" $ statusText line
 
 -- TODO disable button after click?
 -- | The **witness rung** — see `PUI.Web.MDC2.confirmed`: `focusCase @l`
--- | over the modal, the `][` stage of case `l`, its confirm button
+-- | over the modal, the `][` component of case `l`, its confirm button
 -- | captioned by the case and re-emitting it with the row its content
 -- | answered, a cancel consuming it, every other case passing. Over the native `<dialog>`, opened with `showModal`.
 confirmed
@@ -317,7 +317,7 @@ modal = modalOver @l modalFace
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over the native `<dialog>`, opened modal, an optional heading, the
--- content stage, an optional cancel button and the deciding button, named
+-- content, an optional cancel button and the deciding button, named
 -- by the heading or else by the decision; Escape closes the element by
 -- itself, emitting nothing
 modalFace
@@ -559,8 +559,8 @@ h6 = el "h6"
 -- | listener is `case_`. Mounting
 -- | registers the wiring and then feeds `{}` **once**, the terminal
 -- | record's one value, before `body` returns: a `{}`-input display
--- | renders on that feed and a seed (`with`) answers it; a point
--- | (`announce`) has already answered at registration and, by Repetition
+-- | renders on that feed and a seed (`with`) answers it;
+-- | `announce` has already answered at registration and, by Repetition
 -- | at `{}`, has nothing more to say. That one feed is the cue
 -- | `begun` at the application's head: `body` is `mounted` under it.
 body :: PUI Web {} [] -> Effect Unit

@@ -6,7 +6,7 @@
 //   npm run part -- diner Hall       # the tests of one part
 //
 // A part is a submodule of the view (`Diner.View.Hall` in View/Hall.purs), a
-// stage from the state to the state; its tests sit in the app's test/
+// line from the state to the state; its tests sit in the app's test/
 // directory at the part's own path, `test/View/Hall.test.mjs`:
 //
 //   export const tests = [
@@ -94,7 +94,7 @@ for (const file of existsSync(testDir) ? walk(testDir).filter(f => f.endsWith('.
   const app = part?.mod === demo.mod
   if (!part || !(app || part.mod?.startsWith(`${demo.mod}.`))) fail(`${file} tests no part of ${demo.mod} (no ${partFile})`)
   const exported = exportsOf(part.src)
-  if (exported.length !== 1) fail(`${part.mod} exports ${exported.join(', ') || 'no value'}; a part exports its one stage`)
+  if (exported.length !== 1) fail(`${part.mod} exports ${exported.join(', ') || 'no value'}; a part exports its one line`)
   const { tests } = await import(pathToFileURL(path.resolve(file)))
   if (app && tests.some(t => t.seed)) fail(`${file}: the application starts by itself, its tests name no seed`)
   suites.push({ file, partName, part: part.mod, fn: exported[0], tests, app })

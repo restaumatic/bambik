@@ -563,7 +563,7 @@ checkbox = fieldLeaf @l $ PUI do
 -- | The options are leaves, one per case of the field, merged
 -- | `OneOf.do` in the order they are shown:
 -- | `radioButton @"Roast" $ OneOf.do radio @"Light"; radio @"Dark"`.
--- | The block closes the field's cases; the group lifts it onto field `l`,
+-- | The merge closes the field's cases; the group lifts it onto field `l`,
 -- | so the state always has one. Two siblings hold a variant instead:
 -- | `radioButtonUnpicked @l @c` for a choice owed but not yet made,
 -- | `radioButtonOptional @l @c @n` for one the user may leave unmade. Every
@@ -691,7 +691,7 @@ slider = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (sli
 -- | `slider` reporting continuously while the thumb moves — for a live
 -- | readout or preview that has to follow the drag. Whatever it drives
 -- | should be cheap to redo; a drag that should land in the history as one
--- | change needs the plain `slider`, or a `debounced` stage downstream.
+-- | change needs the plain `slider`, or a `debounced` line downstream.
 sliderLive :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
 sliderLive = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (sliderLeaf true config.label)
 
@@ -1365,7 +1365,7 @@ dialog title content = PUI do
 -- | button that opened it replayed, the flow **withheld until the user
 -- | confirms** with the button the case **captions** verbatim, when the
 -- | case leaves again carrying the row the content last answered, handled
--- | in the handlers' block like any emitted case (`confirmed @"Refund a
+-- | in the handlers' merge like any emitted case (`confirmed @"Refund a
 -- | customer" $ body1 $ text refundLine` among the dialogs, `action
 -- | @"Refund a customer" refundStandard` among the handlers, cashbox).
 -- | The dialog has no title of
@@ -1405,7 +1405,7 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 -- | nothing. The "OK" decides nothing, so it is chrome and takes no
 -- | caption. It owns its case and is open on its output, so modals stand
 -- | side by side in a `OneOf.do` block; on a `stepped` line a
--- | modal or a block of them is followed by the word that says what
+-- | modal or a merge of them is followed by the word that says what
 -- | becomes of the cases — `# acknowledged`
 -- | (`PUI`) ends it there and lets every other case pass (`( modal @"About
 -- | this dashboard" $ body1 $ text aboutLine ) # acknowledged`, weather),
@@ -1420,8 +1420,8 @@ modal
 modal = modalOver @l modalFace
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
--- over the MDCDialog foundation's markup, an optional title, the content
--- stage, an optional cancel button and the deciding button, named by the
+-- over the MDCDialog foundation's markup, an optional title, the content,
+-- an optional cancel button and the deciding button, named by the
 -- title or else by the decision; Escape and the scrim close the
 -- foundation by itself, emitting nothing
 modalFace
@@ -1738,7 +1738,7 @@ topAppBar title content = PUI do
 
 -- | The permanent **navigation drawer**: a titled nav panel pinned beside
 -- | the content, both fed what the drawer is fed. The nav is live, not a
--- | static menu — it is the stage, so what it emits is the drawer's
+-- | static menu — it is the component itself, so what it emits is the drawer's
 -- | output: a selectable nav (a `listOf` of sections with its handler, `#
 -- | stepped`) lands its pick on the row, the app's `looped` feeds the drawer
 -- | again, and the content shows that state beside it

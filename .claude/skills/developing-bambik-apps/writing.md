@@ -4,7 +4,7 @@ The rules for the two app modules the scaffold ships: the view module
 (`src/<Suffix>.purs`, module `<App>.<Suffix>`, named by its design
 system) and the business module beside it (`src/<App>.purs`, module
 `<App>`: the app itself). [Code style](#code-style) is the strict
-contract and [Formatting](#formatting) its layout; [Stages](#stages) is
+contract and [Formatting](#formatting) its layout; [Lines](#lines) is
 the reference from the line you need to the word and the demo that
 shows it; [Writing order](#writing-order) is how the two modules get
 written. Other files of this skill point here and state no rules.
@@ -55,13 +55,10 @@ whichever twin matches your design system.
   What becomes known is decided in the transactions alone: a handler
   answers with what is known next under the case that says what was
   done, and a conclusion passes it on untouched. Every arrow carries
-  business of its own: narration decides what is told (copy functions,
+  business of its own: narration decides what is told (read functions,
   derivations, classifiers), interaction which cases can be emitted and their
   names, a conclusion how a case is told. An emitter and a conclusion
   take no function but copy.
-- **stage** — the component on one line of the pipeline: its output is
-  the next line's input. Every stage passes the row it is fed. "A line
-  is fed" means its stage is.
 - **leaf** — a component the vocabulary builds directly, over one
   element: an editor, display, emitter, handler or status
   (`filledTextField @"Email"`, `button @"Count"`,
@@ -74,8 +71,8 @@ whichever twin matches your design system.
   row.
 - **pane** — a component that exists only while the state is in one
   case (`# provided @"bookable" bookingState`).
-- **copy function** — a pure function in the business module from
-  what a line is told to the words on screen (`countLine`).
+- **read function** — a pure function in the business module from
+  what a line is told to what it shows (`countLine`).
 - **business module** — the module beside the view holding the seed
   and every function the view calls, for all four arrows; the view
   determines its signatures up to their **tails**, the fields and cases
@@ -112,12 +109,12 @@ import Data.Profunctor.Row.VariantToRecord as EachOf
 | **fed a record**: every line is fed the whole row | `AllOf.do` (`}{`): all give their fields together | `AnyOf.do` (`}[`): any one may answer, with its case |
 | **fed a variant**: one line is fed, the one owning the case | `EachOf.do` (`]{`): each, in its turn, gives the whole row | `OneOf.do` (`][`): the one fed answers into the one row of cases |
 
-Every block has one shared side and one owned side, and its input says
-which. A block fed a record (`AllOf.do`, `AnyOf.do`) feeds every line
+Every merge has one shared side and one owned side, and its input says
+which. A merge fed a record (`AllOf.do`, `AnyOf.do`) feeds every line
 the whole row, and each line gives a part of its own: a field, a case.
-A block fed a variant (`OneOf.do`, `EachOf.do`) feeds one line, the one
-owning the case, and what that line gives is the block's whole output.
-The same four names serve on a `stepped` line and off it. A block of one
+A merge fed a variant (`OneOf.do`, `EachOf.do`) feeds one line, the one
+owning the case, and what that line gives is the merge's whole output.
+The same four names serve on a `stepped` line and off it. A merge of one
 operand is written as its line alone.
 
 - `AllOf.do` (`}{`) — **sources** and **derivations**, each
@@ -136,7 +133,7 @@ operand is written as its line alone.
   @"position"`), so what the state keeps is the moment or place of
   something the user did; time measured is the same with `timed`
   and `timing`, never a count of beats folded into the state. A
-  source reads nothing, so it is typed at `{}` and a block of sources
+  source reads nothing, so it is typed at `{}` and a merge of sources
   opens the flow; below a line that emits a field it is a compile
   error, and there a source is followed by `# supplied`, which inserts
   its field into the row (incident-report). The rule: **merge what
@@ -144,18 +141,18 @@ operand is written as its line alone.
   displays read the row, so they are lines, never operands.
 - `AnyOf.do` (`}[`) — a row of emitters over what is told, each
   owning the case it emits, and each case asked carrying the row the
-  block was told. The block lists what can be asked, and the handlers
+  merge was told. The merge lists what can be asked, and the handlers
   after it name exactly the same cases: a case written twice, a handler
   for a case nothing emits and an emitted case with no handler are
   compile errors.
 - `OneOf.do` (`][`) — one leaf per case, in the order shown, all typed
   at one row. On a `stepped` line they are the handlers, one per case
   asked, each owning that case and answering into the one row of cases
-  done, which the conclusions after the block take. Every handler is an
+  done, which the conclusions after the merge take. Every handler is an
   action, opened by its progress indicator: `indeterminateLinearProgress
   # action @l f`, `f` a function from what was asked to an `Aff` of what
   was done. One that need not wait answers with `pure`, within the step
-  that asked; two handlers may answer with the same case. That block is
+  that asked; two handlers may answer with the same case. That merge is
   where the app decides what becomes known. Off a `stepped` line they are a selector's
   options (`select @"Flight type" $ OneOf.do` over `option @"one-way
   flight"`, `option @"return flight"`), or the modals one `#
@@ -164,22 +161,22 @@ operand is written as its line alone.
   however many handlers answer with it, each owning its case and
   emitting what is known next, the whole state: `capture @l`, or the
   status that tells it. A conclusion decides nothing, so it takes no
-  function but copy. At an application's head, a block of cues, each
+  function but copy. At an application's head, a merge of cues, each
   feeding the application again ([App shape](#app-shape)).
 
-**A line refines, a block re-presents.** Read a pipeline as what each
+**A line refines, a merge re-presents.** Read a pipeline as what each
 line does to what it is told. Most lines pass the row with its shape
 unchanged (editors, displays, groups, panes, lists, `stepped`). A few
 make it more definite: `introduced @l` and `# supplied` add a field, `#
 acknowledged` drops a case, each with the user supplying what the field
 or the case's absence stands for. No line goes the other way: a view
-drops no field and admits no case. A block is where a new row is stated
+drops no field and admits no case. A merge is where a new row is stated
 in terms of the old — sources produce fields, emitters produce
 cases, a handler turns one case into its outcomes, the conclusions
-return the state — so a change of page or view is a block, never a line
-that narrows. A block of sources, derivations or emitters yields only what
+return the state — so a change of page or view is a merge, never a line
+that narrows. A merge of sources, derivations or emitters yields only what
 its operands own; it is `# supplied`, `# derived` and `# stepped` that
-put the row the view carries back beside what the block produced.
+put the row the view carries back beside what the merge produced.
 
 **The one runtime rule.** A record merge — and everything built on one —
 shows nothing until every field it waits for has a value, then updates
@@ -221,7 +218,7 @@ a guessed field fails as `TypesDoNotUnify` on the options record.
   option (a room's seats) is state data, never part of its name; options
   the state rules out stay drawn and disabled, given as a function from
   the row (`select'`, in its header).
-- **Displays** take a copy function, not a label (`headline4 $ text
+- **Displays** take a read function, not a label (`headline4 $ text
   countLine`); so does a number drawn as a bar (`linearProgress
   elapsedFraction`).
 - **Emitters** emit their own case; two buttons are two cases, each
@@ -251,9 +248,9 @@ belongs in a field of the row, read by a business function.
 `menu` and `dialog` hold emitters; `chipSet` and `fieldset` hold
 editors.
 
-## Stages
+## Lines
 
-An editor, a display or chrome is a stage as it stands. Everything else
+An editor, a display or chrome is a line as it stands. Everything else
 takes a trailing word that says what it is for. What each word does is
 its header ([Looking things up](#looking-things-up)); this table is the
 index from the line you need to the word and a demo that writes it.
@@ -284,22 +281,22 @@ index from the line you need to the word and a demo that writes it.
 | the `stepped` line, one line of the body | `( Semigroupoid.do { button @"Count"; indeterminateLinearProgress # action @"Count" increment; capture @"Counted" } ) # stepped`; several emitters, handlers and conclusions are an `AnyOf.do`, a `OneOf.do` and an `EachOf.do` inside it, the dialogs between | counter; crud, cashbox |
 | an emitted case answered with what is known next | `… # action @"Add" addTodo`, `addTodo :: Todos -> Aff [ "Todo added" :: Todos ]`, handed what its button was told and answering `pure $ ."Todo added" $ …`, then `capture @"Todo added"` | todo-list, counter |
 | an emitted case that carries more than the state | `… # action @"Person picked" pick`, `pick :: Picked -> Aff Done`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
-| several handlers answering with one case | `createPerson`, `updatePerson` and `deletePerson` each answer `."People changed"`, concluded once by `capture @"People changed"`; the row a block's handlers share is named once, `type Done = [ "Person selected" :: Catalogue, "People changed" :: Catalogue ]` | crud, shopping-cart, inbox |
+| several handlers answering with one case | `createPerson`, `updatePerson` and `deletePerson` each answer `."People changed"`, concluded once by `capture @"People changed"`; the row a merge's handlers share is named once, `type Done = [ "Person selected" :: Catalogue, "People changed" :: Catalogue ]` | crud, shopping-cart, inbox |
 | an emitted case carrying where the pointer was | `onClickedXY @"Canvas clicked" @"at" $ …`, handled by `… # action @"Canvas clicked" clickCanvas`, `clickCanvas :: Pointed -> Aff Done` | circle-drawer |
 | a constant replacing the state whole | `… # action @"New game" startOver`, `startOver _ = pure $ ."Game restarted" openingPosition`, then `capture @"Game restarted"` | tic-tac-toe, quiz |
 | a `stepped` line that exists in one case | `( … ) # stepped # inCaseAt @"watching" @"phase"` | ticker |
 | an emitter inside a list element of a list element | `( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem )` inside `# gatheredOf @"number" @"ticket" ticketsPage`, handled by `… # action @"Pozycja wydana" plateDish`: the case emitted carries the ticket, and in it the line | diner |
 | a line that shows time measured: what has run since a moment the state keeps | `( displaySmall $ text elapsedLine ) # timed @"time" tickPeriod`, `time :: { ms :: Number }` the time run since the page opened, `{ ms: 0.0 }` in a seed that moment | stopwatch, timer |
 | an emitted case stamped with the time run, to measure from | `button' @"Lap" { icon: "flag" } # timing @"time"`, handled by `… # action @"Lap" recordLap` | stopwatch, timer |
-| an edit with consequences: the edit leaves as a case | `( Semigroupoid.do { filledTextField @"Surname prefix" # edits @"Surname prefix edited"; indeterminateLinearProgress # action @"Surname prefix edited" filterChanged; capture @"Filter applied" } ) # stepped`; beside other emitters, in their block, and stamped like any emitted case (`sliderLive @"Duration" # edits @"Duration changed" # timing @"time"`) | crud, temperature-converter, auction; timer, circle-drawer |
+| an edit with consequences: the edit leaves as a case | `( Semigroupoid.do { filledTextField @"Surname prefix" # edits @"Surname prefix edited"; indeterminateLinearProgress # action @"Surname prefix edited" filterChanged; capture @"Filter applied" } ) # stepped`; beside other emitters, in their merge, and stamped like any emitted case (`sliderLive @"Duration" # edits @"Duration changed" # timing @"time"`) | crud, temperature-converter, auction; timer, circle-drawer |
 | a case emitted periodically | `ticks @"Clock ticked" tickPeriod` | ticker, order-dashboard |
 | an effect beside other handlers | `indeterminateLinearProgress # action @"Place order" placeOrder` in the `OneOf.do` block, `snackbar @"Order placed"` in the `EachOf.do` block | espresso-bar, order-form |
 | an effect on the line after its button | `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, then `snackbar @"Card charged"` | payment, ticker |
 | an effect whose outcome needs no telling | `… # action @"Shuffle" shuffleSetlist`, then `capture @"Setlist reordered"` | reorder, password-generator |
-| an outcome told with a line of what is now known | `snackbar' @"Quote fetched" quoteLine`, `quoteLine` a copy function of the state | no demo; each vocabulary's header |
+| an outcome told with a line of what is now known | `snackbar' @"Quote fetched" quoteLine`, `quoteLine` a read function of the state | no demo; each vocabulary's header |
 | an effect that needs more than the state | its case carries it: `listOf' @"Forecast requested" @"request" @"requested" … forecastRequests $ text cityLine`, then `… # action @"Forecast requested" fetchReport`, `fetchReport :: Requested -> Aff [ "Forecast fetched" :: Bulletin, … ]` | weather |
 | an effect whose outcome is told | `… # action @"Receipt" printReceipt`, answering `."Receipt printed"`, then `snackbar @"Receipt printed"`; an action with two outcomes answers with either case of the row (`submitOrder` with `."Order submitted"` or `."Total missing"`) and each is told on its line (`( modal @"Total missing" $ … ) # acknowledged`, then `snackbar @"Order submitted"`) | order-form |
-| the load before `looped`: the feed asks, an action answers | `( Semigroupoid.do { feeds @"Form opened"; indeterminateLinearProgress # action @"Form opened" loadOrder; snackbar @"Order loaded" } )`, a stage above `looped`, `loadOrder :: {} -> Aff [ "Order loaded" :: Order ]` | order-form, diner |
+| the load before `looped`: the feed asks, an action answers | `( Semigroupoid.do { feeds @"Form opened"; indeterminateLinearProgress # action @"Form opened" loadOrder; snackbar @"Order loaded" } )`, a line above `looped`, `loadOrder :: {} -> Aff [ "Order loaded" :: Order ]` | order-form, diner |
 | nothing inside `looped` on screen until the load lands | `( … ) # looped # awaited` | diner |
 
 Facts the table cannot hold:
@@ -311,8 +308,8 @@ Facts the table cannot hold:
   a selection of a stored array is `actedWithin`'s element; one whose
   edits must leave a projection that reshapes its rows is `editsOf`'s.
 - Nothing is discarded: a chain whose output is not the state
-  (departures' `dispatchedOf` stream) ends the block, and what feeds it
-  is a source, not a loop.
+  (departures' `dispatchedOf` stream) ends the `do` block, and what
+  feeds it is a source, not a loop.
 - An edit with consequences is an emitted case (`# edits @l`), and its handler
   runs once, on that edit. No function runs on every change, so an
   invariant another handler can break is kept by that handler too:
@@ -325,11 +322,11 @@ Facts the table cannot hold:
   ([When it does not propagate](#when-it-does-not-propagate)).
 - A handler's line names only the case it was asked (`action @l f`);
   what it answers with is in its `Aff`'s signature, the one row of
-  cases every handler of its block shares. An `Aff` that throws
+  cases every handler of its merge shares. An `Aff` that throws
   emits nothing and warns in the console, so a failure the user must
   see is an outcome case.
 - Every handler is opened by a progress indicator, and an indicator
-  keeps its place on the page while nothing runs: where a block's
+  keeps its place on the page while nothing runs: where a merge's
   indicators would push a row of buttons apart, the emitters stand in a
   container of their own above the handlers (Diner's `pager`).
 - How sure the business must be that the user read something is a
@@ -372,12 +369,12 @@ Semigroupoid.do
   where its buttons are, and displays or editors below them.
 - What is asked carries what its emitter was told, and its handler
   answers from it with what is known next, the whole state, under a
-  case of the row its block's handlers share. The last answer wins: an
+  case of the row its merge's handlers share. The last answer wins: an
   action answers with the state it was handed, changed, so an edit made
   while it ran is overwritten (order-form's estimate).
 - `# looped # with seed` closes the loop; `# with seed` closes a flow
   with no loop of its own (potluck). A forgotten seed is a compile error
-  at `body` naming the missing fields. A load before `looped` is a stage
+  at `body` naming the missing fields. A load before `looped` is a line
   of its own above it: `feeds @l`, the request the feed itself asks,
   the action that answers it, and the status or `capture` that concludes
   its outcome; the outcome is the state `looped` loops, so that `looped`
@@ -459,10 +456,10 @@ Semigroupoid.do
 
 ## Modals
 
-A dialog is a stage on the `stepped` line between the emitters and the
+A dialog is a component on the `stepped` line between the emitters and the
 handlers, naming the one case it intercepts; every other case passes
 through untouched, and a modal is never a state field. The three words
-are in the [Stages](#stages) table: `confirmed @l` re-emits its case
+are in the [Lines](#lines) table: `confirmed @l` re-emits its case
 with the content's row, handled like any emitted case, its Cancel consuming it;
 `( modal @l $ … ) # acknowledged` ends the case there whichever way the
 dialog closes; `( modal @l $ … ) # continued exit` lets it go on as the
@@ -503,7 +500,7 @@ its content the same row; the navigation's pick is handled on a
   every element has answered — at once
   for editors, after every choice for selectors still unpicked. An
   element cannot change its own key; add, remove and reorder are
-  sibling stages over the enclosing state.
+  sibling lines over the enclosing state.
 - **A selection edited in place** is `actedWithin`: the rows a
   function of the business module selects from a stored array — a filter, a sort, the
   one picked row — are the elements, and every edit is written back
@@ -529,7 +526,7 @@ its content the same row; the navigation's pick is handled on a
   business module.
 - **The business module** (`<App>.purs`, module `<App>`) exports
   exactly the names the view imports — seed, periods, fixed payloads,
-  copy functions, parsers, classifiers, handlers, `Aff` actions — and
+  read functions, parsers, classifiers, handlers, `Aff` actions — and
   nothing a view line does not type. It imports only the domain
   (`Prelude`, plain data modules, `Effect`, `Aff`, `Data.Variant.Case`),
   never `PUI`, `PUI.Web.*`, a design-system module or the merges. Its
@@ -542,14 +539,14 @@ its content the same row; the navigation's pick is handled on a
 - An action owns its button's case and names nothing else on its line
   (`action @"Submit order" submitOrder`); the cases it answers with are
   its `Aff`'s (`submitOrder :: Order -> Aff Done`, `Done` the row of its
-  block, `"Total missing" :: {}` and `"Order submitted" :: Order` among
+  merge, `"Total missing" :: {}` and `"Order submitted" :: Order` among
   its cases), and each is
   concluded or closed after it. It is
   opened by its progress indicator, which owns the run's `started` and
   `ended` and nothing else; it stands after the emitters, on the line
   after its button or in the `OneOf.do` block beside the other
   handlers. No
-  word passes an emitted case around a stage.
+  word passes an emitted case around a component.
 - A run needs no "busy" in the state. A clicked button is unavailable
   for 300 ms, so the second click of an accidental double click emits
   no case, and for as long as the action its click started is running, so
@@ -569,7 +566,7 @@ breaks one is wrong even if it compiles and runs.
 **The anchor invariant.** Every view line names exactly one anchor, in
 the anchor's own position, and the anchor says what the line is: a
 **field** (the type argument of an editor, selector or group), a
-**case** (the type argument of an emitter, pane or status), a **copy
+**case** (the type argument of an emitter, pane or status), a **read
 function** (the positional argument of a display), or **nothing**
 (chrome; a static's text is a value, not an anchor). So every leaf reads
 as a noun phrase — word, anchor, positional arguments:
@@ -648,7 +645,7 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   labels, icons, styles, structure, layout numbers (`{ columns: 80,
   rows: 3 }`).
 - **Copy is a function, not a field.** A display's text comes from a
-  copy function in the business module, unit-testable (`countLine {
+  read function in the business module, unit-testable (`countLine {
   counted: 3 } == "3"`). A whole line is one function, glue included —
   never several leaves with `staticText` between them, never a formatter
   in the view. A field shown as stored names the field (`textAt
@@ -664,24 +661,24 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   "text" }`). A separator is written the same way and shows itself only
   between things (`divider $ slider @"Attendees" # inCaseAt @"chosen"
   @"Room"`). A static inside a pane is still a static (`staticText
-  "Error" # inCaseAt @"faulty" @"condition"`) — a copy function that
+  "Error" # inCaseAt @"faulty" @"condition"`) — a read function that
   ignores its row is a static in the wrong module. A **constant** shows
   only through data — a sentence's glue, a business value in a line —
-  and lives in the copy function that reads it. Text that *is* data (a
+  and lives in the read function that reads it. Text that *is* data (a
   parsed markdown run) is `staticText` too.
 - **A label is read back, never restated.** A line that shows a case
   label reads it with `caseText` from `Data.Variant.Case`, adapting at
   most its letter case (`"Paying by " <> toLower (caseText
-  r."Method")`); grammar a sentence needs lives in its copy function,
+  r."Method")`); grammar a sentence needs lives in its read function,
   never in the label. A `match` that only echoes its labels is the label
-  restated; a map that does real work stays a named copy function. An
+  restated; a map that does real work stays a named read function. An
   affix the option shows is part of its copy (`radio @"15 min"`).
 - **Emitted cases carry data, never UI copy** — a reason is a case of its own.
 
 ### Business functions
 
 - **The signature is the hint with its tails filled**
-  ([Writing order](#writing-order)): the row the stage is fed, closed,
+  ([Writing order](#writing-order)): the row the line is fed, closed,
   never narrowed to the fields the body reads, never opened with a
   tail, never coerced at the call site. A name two lines call at
   different rows is the one case for a `forall`: generalize to the
@@ -724,14 +721,14 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   handlers that do it.** `"People changed"` is one case for creating,
   updating and deleting a person, concluded once; a handler whose
   outcome is told or concluded differently answers with a case of its
-  own (`"Person selected"`). Where a block's handlers answer with more
+  own (`"Person selected"`). Where a merge's handlers answer with more
   than one case, name their row once, as a synonym, and type every
-  handler of the block at it (`pick :: Picked -> Aff Done`): the
-  handlers of one block share one row.
+  handler of the merge at it (`pick :: Picked -> Aff Done`): the
+  handlers of one merge share one row.
 - **A status only after an effect.** A command answered with `pure`
   is concluded silently, by `capture @l`: the screen already shows its
   result. A status tells its case;
-  a line of what is now known is the primed status's copy function. A
+  a line of what is now known is the primed status's read function. A
   value the user must keep is a state field or what an `acknowledged`
   dialog shows; a reason is a sibling case.
 - **A handler carries no field it does not touch.** Group buttons into
@@ -777,7 +774,7 @@ Write the view first and the business module to that list.
 With the watch build running ([building.md](building.md)):
 
 1. **Write the view**, each line naming its anchors. Labels need no
-   hole; every other value — a copy function, a handler, a classifier,
+   hole; every other value — a read function, a handler, a classifier,
    an action, the seed — starts as a typed hole, any name after `?`
    (`text ?countLine`; `… # action @"Count" ?increment`; `# looped # with
    ?freshCount # closed`). A hole fails the build by design.
@@ -795,10 +792,10 @@ With the watch build running ([building.md](building.md)):
    ```
 
    The view fixed that the three share one row (`t0` everywhere), that
-   the copy function returns a `String` and the handler an `Aff` of the
+   the read function returns a `String` and the handler an `Aff` of the
    row under `"Counted"`, the case the conclusion after it names; it
    named no field, so the whole row is the tail. A handler's hint is
-   the whole row of cases its block answers into, one case per
+   the whole row of cases its merge answers into, one case per
    conclusion after it. A label on a line puts its
    field in the row: temperature-converter's two editors make every
    hint `{ "Celsius" :: String, "Fahrenheit" :: String | t0 }`. Inbox's,
@@ -813,7 +810,7 @@ With the watch build running ([building.md](building.md)):
    — what is asked is the state's row with the picked `message` beside
    it, a message being whatever the list's rows are (`t0`, `t1` twice),
    and the handler returns the state without it, under any of the three
-   cases the block's conclusions take; `inboxState` returns a variant with an `empty` case
+   cases the merge's conclusions take; `inboxState` returns a variant with an `empty` case
    because `inCase @"empty" inboxState` says so, and stopwatch's
    `providedAt @"halted" @"phase"` puts `phase :: [ halted :: t2 | t3 ]`
    in its state the same way.
@@ -824,7 +821,7 @@ With the watch build running ([building.md](building.md)):
    String`, `increment :: Count -> Aff [ "Counted" :: Count ]`,
    `freshCount :: Count`. Close
    every row: a filled tail adds the fields and cases only business
-   functions reach, and the result is the row the stage is fed. Do not
+   functions reach, and the result is the row the line is fed. Do not
    narrow it to the fields the body reads and do not leave a tail open.
    A name reported at two different rows is the one case for a
    `forall`. A row named through a `type` synonym is the same row: the
@@ -850,11 +847,11 @@ Every component and every merge obeys a small set of laws. What they
 give you while writing:
 
 - **A `do` block is again a component.** A merge of components is a
-  component of the same shape, so blocks nest to any depth and each can
-  be read as one stage.
+  component of the same shape, so merges nest to any depth and each can
+  be read as one line.
 - **Order and grouping inside a merge are not observable.** Reordering
-  a merge's lines, extracting a sub-block, or adding chrome or a display
-  changes screen order and nothing else.
+  a merge's lines, grouping some into a `do` block of their own, or
+  adding chrome or a display changes screen order and nothing else.
 - **Faults are local.** A merge operand gets exactly its part of the
   value and never a sibling's emission, so a misbehaving line is found
   by reading that line. Lines influence each other only through a loop
@@ -865,7 +862,7 @@ give you while writing:
 - **Telling asks nothing.** Feeding a button, a list or a selector the
   state does not make it emit; only the user asks. So the
   loop can feed its emitters freely, and settles instead of spinning.
-- **Waiting is safe.** Putting a stage that holds things back —
+- **Waiting is safe.** Putting a component that holds things back —
   `confirmed`, `acted`, a debounce — anywhere only delays what flows; it
   never produces a new or inconsistent value.
 - **A blank pane is a missing seed.** A merge that shows nothing is
@@ -889,7 +886,7 @@ Most wiring mistakes surface as `Could not match type` between two rows,
 reported where the rows meet rather than where the mistake is: a row
 flows down the pipeline until a line cannot take it. Read the two rows
 in the message, the one the line wants and the one it got, and look
-**upstream** of the reported line for the stage that changed the row.
+**upstream** of the reported line for the line that changed the row.
 
 | The message | Reported at | The mistake | The fix |
 | --- | --- | --- | --- |
@@ -897,15 +894,15 @@ in the message, the one the line wants and the one it got, and look
 | `Type of expression contains additional label pressed` | the handler, in the business module | what was asked holds a field the state does not, and the handler returned it | let it go: `known asked`, or build the state from the fields (calculator's `pressKey`) |
 | `Record` against `Variant`, the state's row against `Variant ()` | the whole app expression | the app is not ended: its last row still leaves it | end it with `# closed` (counter) |
 | `Variant` against `Record` | `closed`, or `stepped` | an emitted case leaves unconcluded: the last line emits, or a handler answers and nothing concludes its case | handle and conclude it on a `stepped` line, `( … ) # stepped`, or end it with a message, `( modal @l $ … ) # acknowledged` (flight-booker) |
-| `( "Cout" :: … )` against `( "Count" :: … )`, the handler's spelling first; under three or more emitters the emitter's first | the handler on a path of lines; the first line of the handler block under one or two emitters; the first line of the emitter block under three or more | a case spelled one way on its emitter and another on its handler | spell the case the same on both |
+| `( "Cout" :: … )` against `( "Count" :: … )`, the handler's spelling first; under three or more emitters the emitter's first | the handler on a path of lines; the first line of the handler merge under one or two emitters; the first line of the emitter merge under three or more | a case spelled one way on its emitter and another on its handler | spell the case the same on both |
 | `( "Counted" :: … )` against `( "Count" :: … )` | the conclusion on a path of lines | the conclusion follows the emitter: the handler is missing | add the handler between them (`indeterminateLinearProgress # action @"Count" increment`) |
-| `( "Reset" :: … )` against `( … )` | the first line of the emitter block | no handler takes the case | add its handler (ticker's `… # action @"Clock ticked" tick`), or remove the emitter |
-| `( "Undo" :: … )` against `( … )`; under three or more emitters `( … )` against `( "Undo" :: … )` | under one or two emitters the handler's own line, the second's of two, or the line above it when it is the block's last; under three or more the first line of the emitter block | a handler for a case the block does not emit once: two handlers take it, or nothing emits it | keep one handler per case; remove the handler nothing asks, or add the emitter it was written for |
-| `( "Refused" :: {}, … )` and `( … )`, in either order, `while trying to match type [ … ]` with a shorter `[ … ]` | the line below the handler, or its own line when it is the block's last | a handler typed at a row other than its block's | type every handler of the block at the one row of cases, named once (`save :: Tally -> Aff Done`) |
+| `( "Reset" :: … )` against `( … )` | the first line of the emitter merge | no handler takes the case | add its handler (ticker's `… # action @"Clock ticked" tick`), or remove the emitter |
+| `( "Undo" :: … )` against `( … )`; under three or more emitters `( … )` against `( "Undo" :: … )` | under one or two emitters the handler's own line, the second's of two, or the line above it when it is the merge's last; under three or more the first line of the emitter merge | a handler for a case the merge does not emit once: two handlers take it, or nothing emits it | keep one handler per case; remove the handler nothing asks, or add the emitter it was written for |
+| `( "Refused" :: {}, … )` and `( … )`, in either order, `while trying to match type [ … ]` with a shorter `[ … ]` | the line below the handler, or its own line when it is the merge's last | a handler typed at a row other than its merge's | type every handler of the merge at the one row of cases, named once (`save :: Tally -> Aff Done`) |
 | `( "Countd" :: … )` against `( "Counted" :: … )` | the conclusion | a case spelled one way in its handlers' row and another on its conclusion | spell the case as the handlers' row does |
-| `( … )` against `( "Saved" :: … )` | a line of the conclusion block | the handlers' row names a case nothing concludes | add the conclusion (`capture @"Saved"`, or the status that tells it), or end the case with a message (`( modal @"Refused" $ … ) # acknowledged`) |
+| `( … )` against `( "Saved" :: … )` | a line of the conclusion merge | the handlers' row names a case nothing concludes | add the conclusion (`capture @"Saved"`, or the status that tells it), or end the case with a message (`( modal @"Refused" $ … ) # acknowledged`) |
 | `( "Ghost" :: … )` against `( … )` | the conclusion | a conclusion for a case the handlers' row does not name, or a case concluded twice | keep one conclusion per case of the row; add the case to the row if a handler is to answer with it |
-| `Two merge operands own the label "Count"` | a line of the block | a label written twice in one block: a case two emitters emit, a field two sources produce | two buttons are two business actions — give each its own case and its own handler (stopwatch's Start and Stop) |
+| `Two merge operands own the label "Count"` | a line of the merge | a label written twice in one merge: a case two emitters emit, a field two sources produce | two buttons are two business actions — give each its own case and its own handler (stopwatch's Start and Stop) |
 | `( "E-mail" :: … \| t3 )` against the state's row, `while solving Cons "E-mail"` | the editor line | an editor, selector or pane names a field or case the state does not have | spell the label as the state has it, or add the field to the state |
 | `( size :: Int … )` against `( … )` | the seed line | a business function names a field the state does not have | copy the signature from the hole its line reports ([Writing order](#writing-order)) |
 
@@ -951,7 +948,7 @@ case; close it, `( … ) # stepped`. Three aids find it in the browser:
   them.
 - **How it is written in a real app**: the demos under
   `.spago/bambik/<tag>/demo/`.
-- **Which word fits a situation**: the [Stages](#stages) table, from
+- **Which word fits a situation**: the [Lines](#lines) table, from
   the line you need to the word and a demo; for a design system's
   editors, emitters, statuses and typography, its module header.
 
@@ -982,6 +979,6 @@ contract, but about appearance, not meaning.
 - **A long signature breaks** at 100 columns: the name on its own line,
   `::` and each `->` leading a line beneath it, a record or variant too
   long for its line one field per line under its bracket (cells).
-- **Two-space indentation.** A block's lines sit two columns deeper than
-  its opener, `( Semigroupoid.do` included; a closer returns to its
-  opener's column. No four-space steps, no alignment to a mid-line token.
+- **Two-space indentation.** A `do` block's lines sit two columns
+  deeper than its opener, `( Semigroupoid.do` included; a closer returns
+  to its opener's column. No four-space steps, no alignment to a mid-line token.

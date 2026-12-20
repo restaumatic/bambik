@@ -14,7 +14,7 @@
 -- | - **The four merges at a case each** (passage and emission): `}{`
 -- |   beside `identity` = `first` under the diagonal; `][` beside `identity`
 -- |   = `left` under the codiagonal; `]{` as the copairing (latest
--- |   contribution wins); `OneOf.do` as a handler block each owning the
+-- |   contribution wins); `OneOf.do` as a handler merge each owning the
 -- |   case it was asked.
 -- | - **The handler protocol**: `action @l f`, `answering @l`,
 -- |   `concluding @l`, `capture @l` — payload fields the view added read
@@ -321,17 +321,17 @@ main = do
   CaseTest.run
 
   -- }{ merge, `identity` the residual operand (`first` under the
-  -- diagonal): a feed of `r` the block answers with `d` emits
+  -- diagonal): a feed of `r` the operand answers with `d` emits
   -- `Record.union d r`.
   do
     outs <- Ref.new ([] :: Array { x :: Int, n :: Int })
     m <- handles (recordToRecord (rmap (\r -> { n: r.x + 1 }) identity) identity :: PUI Effect { x :: Int } { x :: Int, n :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { x: 1 }
-    Ref.read outs >>= assertEqual "}{ merge beside `identity`: the row plus the block's fields" [ { x: 1, n: 2 } ]
+    Ref.read outs >>= assertEqual "}{ merge beside `identity`: the row plus the operand's fields" [ { x: 1, n: 2 } ]
 
   -- ][ merge, `identity` the residual operand (`left` under the
-  -- codiagonal): a case of the block's handed to it, every other case
+  -- codiagonal): a case of the operand's handed to it, every other case
   -- emitted unchanged — the }{ probe's mirror.
   do
     let
@@ -344,7 +344,7 @@ main = do
     m.toUser (.warn 6)
     m.toUser (.err "e")
     m.toUser (.note "n")
-    Ref.read outs >>= assertEqual "][ merge beside `identity`: the block's cases handled, the others passing" [ .err "5", .note "6", .err "e", .note "n" ]
+    Ref.read outs >>= assertEqual "][ merge beside `identity`: the operand's cases handled, the others passing" [ .err "5", .note "6", .err "e", .note "n" ]
 
   -- action @l f then capture @l': one case handled, then concluded. The
   -- handler's payload is the row its emitter replayed and it answers with
@@ -486,7 +486,7 @@ main = do
     fire gProp { a: 3 }
     Ref.read outs >>= assertEqual "zero-field law }{: a zero-field operand never starves the gate" [ { a: 3 } ]
 
-  -- }{ zero-participant answer: when *no* operand owns a field the merge's
+  -- }{ empty-row answer: when *no* operand owns a field the merge's
   -- row is the empty one, always known, so a feed is answered by it exactly
   -- once — whether both operands echo, one does, or neither (Answer,
   -- preserved) — and nothing is emitted at registration, where there is
@@ -505,12 +505,12 @@ main = do
         pure { registered, fed }
     ins <- Ref.new []
     both <- join $ zeroFieldMerge <$> (echoProbe (const {}) ins <$> Ref.new Nothing) <*> (echoProbe (const {}) ins <$> Ref.new Nothing)
-    assertEqual "zero-participant }{: nothing at registration" [] both.registered
-    assertEqual "zero-participant }{: two echoing operands, one answer per feed" [ {}, {} ] both.fed
+    assertEqual "empty-row }{: nothing at registration" [] both.registered
+    assertEqual "empty-row }{: two echoing operands, one answer per feed" [ {}, {} ] both.fed
     neither <- join $ zeroFieldMerge <$> (probe <$> Ref.new Nothing) <*> (probe <$> Ref.new Nothing)
-    assertEqual "zero-participant }{: silent operands, still one answer per feed" [ {}, {} ] neither.fed
+    assertEqual "empty-row }{: silent operands, still one answer per feed" [ {}, {} ] neither.fed
 
-  -- ]{ zero-participant quiet: a dispatched case owes nothing, so the
+  -- ]{ empty-row quiet: a dispatched case owes nothing, so the
   -- same empty-row gate stays quiet there.
   do
     p1 <- Ref.new Nothing
@@ -520,7 +520,7 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.x unit)
     m.toUser (.y unit)
-    Ref.read outs >>= assertEqual "zero-participant ]{: a dispatched case is owed nothing" []
+    Ref.read outs >>= assertEqual "empty-row ]{: a dispatched case is owed nothing" []
 
   -- ]{ copairing: each operand emits the whole shared row, forwarded
   -- as it comes — no gate, nothing retained
@@ -653,7 +653,7 @@ main = do
 
   -- field (the leaf lift): a scalar control lifted under a label is a
   -- whole-row citizen — the background is retained by the merge's `identity`
-  -- operand and re-attached to every emission, so the stage is
+  -- operand and re-attached to every emission, so the component is
   -- runtime-complete by construction and no output completion exists.
   do
     gProp <- Ref.new Nothing
@@ -719,7 +719,7 @@ main = do
     Ref.read focused >>= assertEqual "focusCase ≈ toCase <<< atCase at the closed singleton" expected
 
   -- with (the discharge form, announce's composition closure): the wrapped
-  -- stage receives its initial state at registration and the result is
+  -- component receives its initial state at registration and the result is
   -- closed — input {}, nothing left to feed
   do
     ins <- Ref.new ([] :: Array { n :: Int })
@@ -757,13 +757,13 @@ main = do
     Ref.read ins >>= assertEqual "closed/transparency: every feed reaches the chain" [ { n: 3 }, { n: 4 } ]
     Ref.read heard >>= assertEqual "closed/silence: an answered feed is not emitted" 0
 
-  -- seeded (the pointedness primitive): one emission of the seed at
+  -- seeded (the announcing primitive): one emission of the seed at
   -- registration, then a plain `identity`
   do
     outs <- Ref.new ([] :: Array Int)
     m <- handles (seeded 1 :: PUI Effect Int Int)
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    Ref.read outs >>= assertEqual "seeded: point — the seed emits once at registration" [ 1 ]
+    Ref.read outs >>= assertEqual "seeded: announce — the seed emits once at registration" [ 1 ]
     m.toUser 2
     Ref.read outs >>= assertEqual "seeded: identity — inputs forward unchanged" [ 1, 2 ]
 
@@ -885,9 +885,9 @@ main = do
     m.toUser {}
     Ref.read outs >>= assertEqual "announce: exactly one registration emission" [ { n: 42 } ]
 
-  -- The point's answer law: the point is `identity`'s answer to the terminal
-  -- record's one value, announce a ≈ lcmap (const a) identity — under the
-  -- mount's protocol (register, feed {} once) the streams agree, and a
+  -- `announce`'s answer law: `announce a` is `identity`'s answer to the
+  -- terminal record's one value, announce a ≈ lcmap (const a) identity —
+  -- under the mount's protocol (register, feed {} once) the streams agree, and a
   -- further {} feed differs only by stutter (Repetition at {}).
   do
     let
@@ -901,7 +901,7 @@ main = do
         Ref.read outs
     point <- stream (announce { n: 7 })
     ident <- stream (lcmap (const { n: 7 }) identity)
-    assertEqual "announce/answer: the point emits `identity`'s answer, early" [ { n: 7 } ] point
+    assertEqual "announce/answer: announce emits `identity`'s answer, early" [ { n: 7 } ] point
     assertEqual "announce/answer: `identity` answers every {} feed alike" [ { n: 7 }, { n: 7 } ] ident
     assertEqual "announce/answer: announce a ≈ lcmap (const a) identity up to stutter" (nub point) (nub ident)
 
@@ -925,7 +925,7 @@ main = do
 
   -- == Category laws on `PUI`: `identity` is a two-sided unit of ==
   -- == `>>>` and `>>>` associates. Each law is an equality of the observed ==
-  -- == streams on both legs — what the stages were fed, what left the ==
+  -- == streams on both legs — what the components were fed, what left the ==
   -- == composite — under the registration protocol (register `fromUser` ==
   -- == once, then feed). ==
 
@@ -945,7 +945,7 @@ main = do
     l.toUser 1 *> l.toUser 2
     fire gProp "a" *> fire gProp "b"
     fire lProp "a" *> fire lProp "b"
-    Ref.read insG >>= \expected -> Ref.read insL >>= assertEqual "Category/left identity: the stage is fed the same stream" expected
+    Ref.read insG >>= \expected -> Ref.read insL >>= assertEqual "Category/left identity: the component is fed the same stream" expected
     Ref.read outsG >>= \expected -> Ref.read outsL >>= assertEqual "Category/left identity: the composite emits the same stream" expected
     Ref.read insL >>= assertEqual "Category/left identity: nothing lost on the way in" [ 1, 2 ]
     Ref.read outsL >>= assertEqual "Category/left identity: nothing lost on the way out" [ "a", "b" ]
@@ -966,13 +966,13 @@ main = do
     r.toUser 1 *> r.toUser 2
     fire gProp "a" *> fire gProp "b"
     fire rProp "a" *> fire rProp "b"
-    Ref.read insG >>= \expected -> Ref.read insR >>= assertEqual "Category/right identity: the stage is fed the same stream" expected
+    Ref.read insG >>= \expected -> Ref.read insR >>= assertEqual "Category/right identity: the component is fed the same stream" expected
     Ref.read outsG >>= \expected -> Ref.read outsR >>= assertEqual "Category/right identity: the composite emits the same stream" expected
     Ref.read insR >>= assertEqual "Category/right identity: nothing lost on the way in" [ 1, 2 ]
     Ref.read outsR >>= assertEqual "Category/right identity: nothing lost on the way out" [ "a", "b" ]
 
   -- associativity: (f >>> g) >>> h = f >>> (g >>> h), observed at every
-  -- stage: each grouping is driven through the same script — feed the
+  -- component: each grouping is driven through the same script — feed the
   -- composite, fire f (reaches g), fire g (reaches h), fire h (leaves).
   do
     let
@@ -1001,12 +1001,12 @@ main = do
     assertEqual "Category/associativity: g fed alike" left.gs right.gs
     assertEqual "Category/associativity: h fed alike" left.hs right.hs
     assertEqual "Category/associativity: emits alike" left.os right.os
-    assertEqual "Category/associativity: the script reached every stage" { fs: [ 1, 2 ], gs: [ "f1", "f2" ], hs: [ true, false ], os: [ 0.5, 1.5 ] } left
+    assertEqual "Category/associativity: the script reached every component" { fs: [ 1, 2 ], gs: [ "f1", "f2" ], hs: [ true, false ], os: [ 0.5, 1.5 ] } left
 
   -- a `{}`-output operand beside `identity`: unconditional pass-through — no
   -- echo needed from it (its zero-field side is pre-satisfied), and any {}
   -- it does emit is no contribution: nothing re-fires. (A display is no
-  -- longer built this way — it is a stage emitting the row it shows — but
+  -- longer built this way — it is a component emitting the row it shows — but
   -- a vocabulary's chrome beside an owned field is.)
   do
     gProp <- Ref.new Nothing
@@ -1527,7 +1527,7 @@ main = do
 
   -- Interchange: (f ⊗ g) >>> (h ⊗ k) vs (f >>> h) ⊗ (g >>> k) — the
   -- merged-first side synchronizes at the middle gate, so it fails on the
-  -- nose and holds as refinement: its stage feeds are the withheld tail of
+  -- nose and holds as refinement: its components' feeds are the withheld tail of
   -- the free side's, and once every operand has spoken the sides agree.
   do
     let
@@ -1641,10 +1641,10 @@ main = do
     Ref.read shown >>= assertEqual "continued: its case is shown to the leaf" [ { n: 1 } ]
     Ref.read outs >>= assertEqual "continued: each emission leaves as the case its exit names, every other case passes" [ .passed 10, .passed 50, .passed 2 ]
 
-  -- == supplied: acknowledged's exact mirror — a stage out of {} beside   ==
-  -- == `identity`: every feed answered with the row fed plus the source's   ==
-  -- == value, a report outside a feed leaving as the row last fed with    ==
-  -- == the new value, a report before any feed withheld.                  ==
+  -- == supplied: acknowledged's exact mirror — a component out of {}      ==
+  -- == beside `identity`: every feed answered with the row fed plus the   ==
+  -- == source's value, a report outside a feed leaving as the row last    ==
+  -- == fed with the new value, a report before any feed withheld.         ==
   do
     fed <- Ref.new ([] :: Array {})
     propRef <- Ref.new Nothing
@@ -1658,9 +1658,9 @@ main = do
     Ref.read outs >>= assertEqual "supplied: the row fed plus the field, a report landing on the row last fed, none before a feed"
       [ { n: 1, x: 1 }, { n: 2, x: 1 }, { n: 1, x: 5 } ]
 
-  -- == unanswering: a stage with its answers dropped — silence (a feed is ==
-  -- == answered by no emission), passage (an emission outside a feed    ==
-  -- == leaves unchanged), idempotence.                                   ==
+  -- == unanswering: a component with its answers dropped — silence (a     ==
+  -- == feed is answered by no emission), passage (an emission outside a   ==
+  -- == feed leaves unchanged), idempotence.                               ==
   do
     let
       run lifted = do
@@ -1677,7 +1677,7 @@ main = do
     raw <- run identity
     once <- run unanswering
     twice <- run (unanswering <<< unanswering)
-    assertEqual "unanswering: the bare stage answers every feed" [ 1, 7, 2, 8 ] raw
+    assertEqual "unanswering: the bare component answers every feed" [ 1, 7, 2, 8 ] raw
     assertEqual "unanswering: silence and passage" [ 7, 8 ] once
     assertEqual "unanswering: idempotence" once twice
 
@@ -1812,8 +1812,8 @@ main = do
     lower <- run gated
     upper <- run ungated
     assertEqual "monotonicity of >>>: p ⊑ p' ⇒ p >>> q ⊑ p' >>> q" true (isSubsequence lower upper)
-    assertEqual "monotonicity of >>>: the gated side's stage sees the residual only" [ "b" ] lower
-    assertEqual "monotonicity of >>>: the ungated side's stage sees everything" [ "early", "b" ] upper
+    assertEqual "monotonicity of >>>: the gated side's component sees the residual only" [ "b" ] lower
+    assertEqual "monotonicity of >>>: the ungated side's component sees everything" [ "early", "b" ] upper
 
   -- and the merge: p ⊑ p' ⇒ p ⊗ r ⊑ p' ⊗ r — the gated leaf lift (`focusField`,
   -- completing each emission from the retained background, so withholding
@@ -2040,7 +2040,7 @@ main = do
     l <- run (rmap show (announce 42))
     r <- run (announce (show 42))
     assertEqual "announce naturality: rmap f (announce a) = announce (f a)" r l
-    assertEqual "announce naturality: the point fires once" [ "42" ] l
+    assertEqual "announce naturality: announce fires once" [ "42" ] l
 
   -- == What one-feed-one-emission is reachable FROM. The torn row        ==
   -- == needs operands owning DISJOINT rows: sources, never editors. ==
@@ -2123,7 +2123,7 @@ main = do
     join (Ref.read tell)
     Ref.read cues >>= assertEqual "cue: a tell after the end is not passed on" 3
 
-  -- A cue at the head of a chain feeds it: each tell reaches the stage
+  -- A cue at the head of a chain feeds it: each tell reaches the component
   -- after it as one feed of `{}`.
   do
     tell <- Ref.new (pure unit)
@@ -2397,7 +2397,7 @@ main = do
     Ref.read over' >>= assertEqual "completion/leaf: a display's echo carries back what follows it" false
 
   -- == A row re-presented beside itself (`derivation`, `derived`): the ==
-  -- == block's fields computed at each feed, in one row, inside only.  ==
+  -- == derived fields computed at each feed, in one row, inside only. ==
   do
     ins <- Ref.new ([] :: Array { n :: Int, thrice :: Int, twice :: Int })
     prop <- Ref.new Nothing

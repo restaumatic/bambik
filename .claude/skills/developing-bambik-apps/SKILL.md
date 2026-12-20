@@ -44,7 +44,7 @@ the state `{ counted :: Int }` started at `freshCount`, and ended by
 system words and business values; the business module is plain
 functions typed as the view reported them, unit-testable, importing no
 UI, its signatures read off the view (writing.md's *Writing order*). What the screen reads is a
-copy function (`countLine`), taken by the display at the leaf.
+read function (`countLine`), taken by the display at the leaf.
 
 ## Reading order on skill trigger
 
@@ -56,7 +56,7 @@ order:
    files, the counter as starter.
 2. **[writing.md](writing.md)** — write the two modules. Its sections:
    *Terms* (the only vocabulary this skill uses), *The pipeline*,
-   *Components*, *Stages* (the reference: from the line you need to the
+   *Components*, *Lines* (the reference: from the line you need to the
    word and its demo), *App shape*, *Conditional visibility*,
    *Modals*, *Collections*, *View module and business module*, **Code style** (the
    contract for application code: *Layout*, *Types and values*,

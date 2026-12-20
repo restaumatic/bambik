@@ -635,7 +635,7 @@ text = textLeaf
 
 -- | `text` of one field shown as it is stored: the field is named by its
 -- | label, never picked by a function (`textAt @"title"`). A line that
--- | formats, joins or derives is a copy function, `text`.
+-- | formats, joins or derives is a read function, `text`.
 textAt :: forall @l b r. IsSymbol l => Cons l String b r => PUI Web { | r } { | r }
 textAt = text (Record.get (Proxy @l))
 
@@ -668,7 +668,7 @@ textLeaf f = PUI do
   modify_ _ { sibling = newNode}
   node <- gets (_.sibling)
   -- the display's answer to the feed is the row it was fed, so the
-  -- stage after it is fed it (`confirmed`'s confirm replays what its
+  -- component after it is fed it (`confirmed`'s confirm replays what its
   -- content last answered). Nothing at registration, since an answer
   -- needs a feed. Every display follows this protocol (`recordToRecordLeaf` with nothing reported).
   pure $ recordToRecordLeaf { show: \s -> setTextNodeValue node (f s), held: pure false, reports: \_ -> pure unit, read: pure }
@@ -678,7 +678,7 @@ textLeaf f = PUI do
 -- | names no field and no case: `h3 $ staticText "Hours"`. Rendered at
 -- | build, `identity` at any row; a static inside a pane is still a static
 -- | (`staticText "Error" # inCaseAt @"faulty" @"condition"`, calculator).
--- | Which copy is static and which a constant in a copy function is
+-- | Which copy is static and which a constant in a read function is
 -- | writing.md's *Fixed copy is static or constant*.
 staticText :: forall r. String -> PUI Web { | r } { | r }
 staticText content = built do
@@ -1014,7 +1014,7 @@ timeZone
   -> PUI Web { | r } { | r }
 timeZone = reading @l timeZoneNow unwatched
 
--- | A line that **reads the time**: the stage is fed its row with the wall
+-- | A line that **reads the time**: the line is fed its row with the wall
 -- | clock under field `l` — `( labelLarge $ text waitLine ) # timestamped
 -- | @"time" clockPeriod`, `waitLine :: { placed :: Time, time :: { hours ::
 -- | Int, minutes :: Int, seconds :: Int } | r } -> String` — and fed it

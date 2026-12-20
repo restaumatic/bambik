@@ -65,7 +65,7 @@ isFeed = case _ of
   _ -> false
 
 -- | The shape of a feed: the whole value, or — for a collection, whose fed
--- | array is its participant set — element 1 alone, or nothing. A merge
+-- | array is the set of elements it enrols — element 1 alone, or nothing. A merge
 -- | rig ignores the shape.
 data Shape = Whole | Only1 | None
 
@@ -446,7 +446,7 @@ vvThree merge = do
 --------------------------------------------------------------------------------
 
 -- The container action: the record merge's knowledge at runtime keys. The fed array is
--- the participant set — `Whole` enrols elements 1 and 2, `Only1` element 1,
+-- the set of elements enrolled — `Whole` enrols elements 1 and 2, `Only1` element 1,
 -- `None` nobody — and each element echoes `{ v: s }` of its feed.
 type Item = { k :: Int, s :: Int }
 
@@ -458,7 +458,7 @@ arrayOf shape n = case shape of
 
 -- An echo element, firable per key: each instance enrols its emit leg under
 -- the key it is fed, so `fire k` reaches the instance currently holding `k`
--- (a leaver's stale instance still fires — and is no participant).
+-- (a leaver's stale instance still fires — and is enrolled no more).
 type Elem = { p :: PUI Effect Item { v :: Int }, fire :: Int -> Int -> Effect Unit }
 
 echoElem :: Effect Elem

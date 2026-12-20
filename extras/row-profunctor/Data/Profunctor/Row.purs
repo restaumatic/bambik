@@ -127,7 +127,7 @@
 -- |
 -- | Along a diagonal, composition refines a row and a merge re-presents
 -- | it. A record is more definite with more fields, a variant with fewer
--- | cases. A block beside the residual operand raises definiteness; a
+-- | cases. A merge beside the residual operand raises definiteness; a
 -- | bare merge states a new row in terms of the old.
 -- |
 -- | ## The laws
@@ -300,7 +300,7 @@ instance LabelAbsent l rest own other => LabelAbsentK GT l rest own other
 -- parts disjoint, the whole their union. The two an instance acts on by
 -- label have one member, each part's labels, and what produces it is
 -- their instance's context and nothing else. A word typed at rows it
--- cannot inspect (`supplied`, `acknowledged`, a block's `bind`) holds
+-- cannot inspect (`supplied`, `acknowledged`, a `do` block's `bind`) holds
 -- the class and hands its merge exactly those rows, so the solver
 -- answers with the word's own constraint and never opens the instance;
 -- a word whose operand's row inference leaves open states it
@@ -543,7 +543,7 @@ focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <
 -- | **The cases a source is joined at**, one label or several: a source
 -- | of two cases names both, `joined @(l1 + l2)`, since only
 -- | every label at once says the source has these cases and no others —
--- | two `joined`s would leave the source's rest open to the block's other
+-- | two `joined`s would leave the source's rest open to the merge's other
 -- | cases. A variant is a sum and `+` lists its summands, in any order and
 -- | to any length.
 data Or :: forall k. Symbol -> k -> Type

@@ -18,8 +18,8 @@
 -- |
 -- | The strength at row granularity needs no word of its own: it is the
 -- | merge written with `identity`, `recordToRecord block identity`, the
--- | fields the block computes from the row put beside it (a feed of `r`
--- | the block answers with `d` emits `Record.union d r`; a field the
+-- | fields `block` computes from the row put beside it (a feed of `r`
+-- | `block` answers with `d` emits `Record.union d r`; a field the
 -- | row already has is a compile error); `PUI`'s `introduced`,
 -- | `supplied` and `derived` are this form. The strength at one label is
 -- | `focusField`, the field lens at a `p` with the merge rather than with
@@ -134,7 +134,7 @@
 -- |      `recordToRecord w1 w2 ⊑ recordToRecord w1' w2`.
 -- |
 -- | On `PUI`: broadcast in one step, gate out (written out in the
--- | instance) — the participants are the owned field labels, each
+-- | instance) — it gathers over the owned field labels, each
 -- | retaining its last value; the merge emits once every owned field
 -- | has a value, withholds and drops before. An operand owning no field
 -- | enrols nothing, so it is born satisfied and never starves its
@@ -143,7 +143,7 @@
 -- | emitting on cases (a route through a variant) owning fields,
 -- | which answers on its case and which the watchdog cannot tell
 -- | from a breach; one silent before any feed is unprimed (`with`,
--- | `seeded`, or a source, pointed by construction — the merge's common
+-- | `seeded`, or a source, announcing by construction — the merge's common
 -- | use, sources each owning its field and emitted together at
 -- | registration). Probes carry law and shape in test/Main.purs; 3–6,
 -- | with 5's two clauses, run over every script to a bound in

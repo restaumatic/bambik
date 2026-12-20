@@ -10,7 +10,7 @@
 -- |   * **The merge**, `RecordToVariant`: two components side by side over
 -- |     one shared input row, each emitting its own cases — the record
 -- |     copied, the cases owned. `RecordToVariant.do` (`bind`/`discard`)
--- |     is the merge: a block lists the cases that can be emitted.
+-- |     is the merge, which lists the cases that can be emitted.
 -- |   * **The strength**, `Resolving` (`Data.Profunctor.Resolving`, `PUI`
 -- |     instances only): `p a b -> p (Tuple a c) (Either b c)`, one step
 -- |     of a loop answering with a decision. It is the merge of `f`
@@ -47,9 +47,9 @@
 -- | cases is one stream of tagged cases, so the product of
 -- | the operands' outputs is the variant of their cases. Both operands
 -- | are fed and both may emit, and a case has one operand emitting it: a
--- | block lists the cases that can be emitted, a case written twice is
+-- | merge lists the cases that can be emitted, a case written twice is
 -- | a compile error naming it, and so is a `][` component after the
--- | block answering a case nothing emits.
+-- | merge answering a case nothing emits.
 -- |
 -- |   1–2. **Repetition, Answer** — nothing owed: a variant output has no
 -- |      current value, so the shapes say nothing of what a feed, new or

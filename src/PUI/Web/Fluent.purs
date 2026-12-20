@@ -193,7 +193,7 @@ sliderLeaf lbl measure = el "fluent-field" >>> "label-position" := "above" $ PUI
 -- | lay out in the open. Its options are `option` leaves, one per case of
 -- | the field, merged `OneOf.do` in the order listed:
 -- | `dropdown @"Room" $ OneOf.do option @"Focus pod"; option
--- | @"Boardroom"`. The block closes the field's cases and the dropdown
+-- | @"Boardroom"`. The merge closes the field's cases and the dropdown
 -- | lifts it onto field `l`, which holds the option itself. Two siblings
 -- | hold a variant instead: `dropdownUnpicked @l @c` for a choice owed
 -- | but not yet made, `dropdownOptional @l @c @n` for one the user may
