@@ -28,12 +28,12 @@
 -- |
 -- | Each shape's class is one **merge** of two **operands**, with one side
 -- | **shared** (one row common to every operand) and one **owned** (split
--- | into disjoint parts, one per operand), decided by the input. A record is copied, so a record
--- | input is shared: every operand is fed and every operand answers, each
--- | giving a part of the output, and the output is owned. A case has one
--- | operand answering it, so a variant input is owned: one operand is
--- | fed and one answers, so what it gives is the whole output, and the
--- | output is shared.
+-- | into disjoint parts, one per operand), decided by the input. A record
+-- | is copied, so a record input is shared: every operand is fed and every
+-- | operand answers, each giving a part of the output, and the output is
+-- | owned. A case has one operand answering it, so a variant input is
+-- | owned: one operand is fed and one answers, so what it gives is the
+-- | whole output, and the output is shared.
 -- |
 -- | ```
 -- | shape  merge             in           out

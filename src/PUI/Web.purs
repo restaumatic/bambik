@@ -13,8 +13,8 @@
 -- | Design 2 or 3, Shoelace, Fluent, Bootstrap; plain HTML is none); a
 -- | **vocabulary** is the module naming one catalogue's components
 -- | (`PUI.Web.MDC3`, …, or `PUI.Web.HTML`); a **twin** is the same
--- | application's view under another vocabulary, over the same business
--- | module.
+-- | application's view under another vocabulary, calling the same
+-- | functions.
 -- |
 -- | No *element* lives here — elements are the submodules' to name
 -- | (`PUI.Web.HTML`, `PUI.Web.SVG`, and one module per design system). What
