@@ -789,7 +789,9 @@ instance Applicative m => Category (PUI m) where
 -- | can reach, and primes it only because the answer comes before the first input. The
 -- | merge units do *not* announce: the record gates ignore a contribution
 -- | of zero fields — emitting at registration is this word's work
--- | alone.
+-- | alone. Every starvation bug in the library's history was variant
+-- | behaviour where record behaviour was required; the units and this
+-- | word make that a diagnosable error.
 announce :: forall m a. Applicative m => a -> PUI m {} a
 announce a = PUI $ pure \prop -> do
     _ <- prop a

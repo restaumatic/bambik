@@ -20,21 +20,21 @@ Each module documents itself in its header: its words, their signatures and thei
 - **demo/laws/**: the leaf-law benches.
 - **demo/index.html**: the demo index; its *Start here* is the reading order through the demos. **demo/page.js**: the demo page chrome, documented in its header.
 - **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark; each script's header is its manual (see *Verification*). The header of scripts/demos.mjs holds the registry and the naming conventions (one app per directory, twins, module names).
-- **.claude/skills/developing-bambik-apps/**: the authoring skill, shipped with each release. **writing.md**: how application code is written, demos included — terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style, and tracing and the starvation watchdog (*When it does not propagate*); read it before writing or reviewing a demo. Its deployed copies are demo/index.html's `#code-style` and `#tracing` notes, and demo/workflow.html, a replay of its *Writing order*; update them when writing.md changes. **bootstrap.md**: the pins and how an application consumes the library (*Pins*, *Troubleshooting*), the single source of truth for the fork and variant-library versions. **building.md**: dev mode, verification in a headless browser, bundling.
+- **.claude/skills/developing-bambik-apps/**: the authoring skill, shipped with each release. **writing.md**: how application code is written, demos included — terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style, and tracing and the starvation watchdog (*When it does not propagate*); read it before writing or reviewing a demo; its deployed copies are listed in admission gate 7. **bootstrap.md**: the pins and how an application consumes the library (*Pins*, *Troubleshooting*), the single source of truth for the fork and variant-library versions. **building.md**: dev mode, verification in a headless browser, bundling.
 - **doc/**: **variant-sugar.md**, the forked compiler — what it adds and why, the three sugar forms and their desugarings; read it first, since the rest of the repo is written in its notation. The other files are optional: **presentation-20min.md** is an older talk kept for the archive, which predates the current `PUI` and the present vocabularies.
 
 ## Guardrails
 
-Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong even if it works. Groundings sit in file headers; precedents name the rejected design, not the date. The git log is the full record.
+Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong even if it works. Groundings sit in file headers; precedents name the rejected design, not the date.
 
-> A UI component is a profunctor. Everything is structure on the one core type — instances, plain combinators, laws — never machinery beside it.
+> A UI component is a row profunctor. Everything is structure on the one core type — instances, plain combinators, laws — never machinery beside it.
 
 ### L1. One core type.
 - Core: `newtype PUI m i o = PUI (m (Registration i o))`, spelled out by the type synonyms `Registration`, `Feed`, `Emit`, `Step`, `Answer` — each defined and documented in `src/PUI.purs`.
 - A feed or emission is one synchronous step; its answer completes when the runs it started are over. A component MUST NOT learn a run is over from anything but that answer.
 - A component passing a feed or emission on MUST pass the answer back. The registration is the only form: continuation and leg carry the answer.
 - Every feature MUST be an instance of a class on `PUI m`, a plain combinator over such, or a law relating them. No runtime beside the type (no scheduler, store, context registry, lifecycle machine).
-- Before a bespoke class or combinator is admitted, it MUST be located in standard algebra first; a new concept needs proof of irreducibility. *Rejected:* `Sequencing` (now `Acting`), `synced`/`latch` (now `looped`). *Model proofs:* `looped`, `Resolving`, `Retaining`.
+- Before a bespoke class or combinator is admitted, it MUST be located in standard algebra first; a new concept needs proof of irreducibility (L14 lists the words this rule removed). *Model proofs:* `looped`, `Resolving`, `Retaining`.
 
 ### L2. Polymorphism in `p`, honest instances.
 - `Data.Profunctor.*` MUST stay generic in `p`; laws MUST be testable on `PUI Effect` without a DOM.
@@ -45,7 +45,9 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - Every exported component MUST end in one of the four row forms, each side a record or a variant. The sort of each shape and its words sit in `Data.Profunctor.Row`'s header; update it when the table shifts.
 - **An ocular is typed at rows** (`Ocular`, `RowShaped`); ocular admission law: `ocular (merge w v) = merge (ocular w) v`. A wrapper at any type is a `Decoration`, exported as such and never as an ocular: an element's attributes and classes (`cl`, `attr`, `attrDyn`, `init`, `el`, …), and `separating` and `revealing`. `Ocular` is the one ocular type: a container restricted to one shape, or a collection's container (rows or arrays of rows, `Collected`), states that in its own signature, never through a named sub-type.
 - In `PUI` the four shapes are the four arrows of the cycle `looped` closes — narration, interaction, transaction, conclusion (`PUI`'s header); the application names the rows between them known/told/asked/done (writing.md, *Terms*). Docs MUST use these words.
-- **Docs speak their layer's words**, each defined once, in the header the table below names for its layer; words known from PureScript or the profunctor ecosystem are not restated: prose says the state and the business module, and MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, `PUI`) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the row words known/told/asked/done are the application's). A code name is no vocabulary word: its doc comment defines it, and no glossary restates it.
+- **Docs speak their layer's words**, each defined once, in the header the table below names for its layer. Words known from PureScript or the profunctor ecosystem are not restated. A code name is no vocabulary word: its doc comment defines it, and no glossary restates it.
+- Prose says the state and the business module, and MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names.
+- Below the web vocabularies (algebra, `PUI`) prose MUST NOT use visual words (view, screen, render, display) or cite leaves. No layer explains its own words with a higher layer's (the row words known/told/asked/done are the application's).
 
   | Layer (where its words are defined) | Its words (each layer also uses those below it) |
   | --- | --- |
@@ -71,7 +73,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 ### L5. Units are forced, not designed.
 - Every shape's unit MUST own nothing and MUST be named beside its residual operand. `merge f unit ≈ f` at every shape (test/Exhaustive.purs); a merge MUST NOT carry a second unit.
 - Owned sides stay empty; a record gate MUST treat zero-field contributions as no contribution, making the `}{` unit inert.
-- Only `announce` emits at registration; no unit does. Every starvation bug in the library's history was variant behaviour where record behaviour was required; units and `announce` make that a diagnosable error.
+- Only `announce` emits at registration; no unit does.
 
 ### L6. Record gates.
 - A gate MUST withhold until every field has a producer that has spoken, and retain last-known values thereafter. **Zero-field operands are pre-satisfied and inert**, so `identity`, a silent display and an announcing one are one operand.
@@ -112,13 +114,13 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
 ### L14. The library stays small by rule, not by accident.
 - **Demo-reachability:** every export is reached by a demo or a law test; what nothing reaches gets pruned.
-- **Three grounds delete a word:** subsumption (*e.g.* `synced`/`latch` → `looped`, `Sequencing` → `Acting`, `labeled`, `constantly`, `humanizeLabel`, the per-shape forms of `looped`); narrowing/widening coercions (inlined, never vocabulary); unreachable by design (a word whose only use another rule forbids).
+- **Three grounds delete a word:** subsumption (*e.g.* `synced`/`latch` → `looped`, `Sequencing` → `Acting`, `constantly`, `humanizeLabel`, the per-shape forms of `looped`); narrowing/widening coercions (inlined, never vocabulary); unreachable by design (a word whose only use another rule forbids).
 - **What the app needs to hold is a state field; emitted cases are handled in the app's loop.** A word MUST NOT keep application state the state row does not hold, nor fold emitted cases beside the loop's transactions.
-- **The environment is never a source.** Facts of the host are read beside the state (`reading @l`, `stamping @l`, `stampingEdits @l`); `PUI.Web` names each fact once per form. *Rejected:* `clock @l`.
+- **The environment is never a source.** Facts of the host are read beside the state (`reading @l`, `stamping @l`); `PUI.Web` names each fact once per form. *Rejected:* `clock @l`.
 - **Scope:** bambik owns state↔UI wiring and its algebra. No router, animation system, theme engine, CSS-in-PS layer, state-management add-on, HTTP client.
 
 ### L15. Demos are the contract.
-- `demo/7guis/`, `demo/nguis/` are the compatibility fixtures. Any library change MUST leave every demo compiling, bundling and behaving correctly, verified by:
+- `demo/7guis/`, `demo/nguis/` and `demo/diner/` are the compatibility fixtures. Any library change MUST leave every demo compiling, bundling and behaving correctly, verified by:
   1. `spago build`
   2. `spago test`
   3. `npm run bundle-demos`
@@ -129,15 +131,15 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
 ### L16. The import tower.
 Three floors, each greppable:
-- **Algebra layer** (`PUI`, `Data.Profunctor.Row.*`, `Data.Profunctor.Keyed.*`, coined classes) — the only importer of `Data.Profunctor` and its `.Costrong`/`.Cochoice` siblings; never `.Strong`/`.Choice`.
-- **Vocabulary layer** (`PUI.Web.*`, packaged components) — builds from `PUI` plus the row vocabulary, never imports the ecosystem algebra. **Checkable form:** `grep "import Data.Profunctor (" src/PUI/Web/ demo/` is empty.
-- **Application layer** — vocabulary only, no `Data.Profunctor`, no `PUI` internals.
+- **Algebra layer** (`PUI`, `Data.Profunctor.Row.*`, `Data.Profunctor.Keyed.*`, coined classes) — the only importer of the module `Data.Profunctor` and its `.Costrong`/`.Cochoice` siblings; never `.Strong`/`.Choice`.
+- **Vocabulary layer** (`PUI.Web.*`, packaged components) — builds from `PUI` plus the row vocabulary (`Data.Profunctor.Row`, `Data.Profunctor.Keyed.Structural`), never imports the ecosystem algebra. **Checkable form:** `grep "import Data.Profunctor (" src/PUI/Web/ demo/` is empty.
+- **Application layer** — vocabulary only: a web vocabulary, `PUI`'s public words, and the do-block merges `Data.Profunctor.Row.*` (L4). Never the module `Data.Profunctor`, never `PUI` internals.
 
 **Mechanism-argument doctrine:** a projection is an argument of the mechanism that consumes it, never a loose `lcmap`/`rmap`. A shape none fits is a missing-vocabulary signal, never a reason to import one floor down.
 
 ### L17. Copy is a function, not a field.
 - A display whose content is copy MUST take a read function (`text :: ({|r} -> String) -> PUI Web {|r} {|r}`) and carry no label. The function MUST be a named function of the business module. A field shown as stored uses `textAt @l`. No formatter brackets, no view-side lambdas, no read adopter.
-- Numeric displays (`linearProgress`, `progressBar`, `gauge`, `ratingDisplay`) take a read function too — derivation is formatting — and only that. Quantity editors keep label-as-field.
+- Numeric displays (`linearProgress`, `progressBar`, `ratingDisplay`, and packaged ones such as order-dashboard's `gauge`) take a read function too — derivation is formatting — and only that. Quantity editors keep label-as-field.
 - A state field MUST exist because the app must hold it, not because a display wanted a `String`. A `present<App>` normalization feeding a display is a violation. A shared read is `derived (derivation @l f)`, not a field. **Checkable form:** `npm run check-view-model` rejects any lambda in a `text` read.
 - A status tells its case (`snackbar @"Card charged"`). Its primed sibling tells a line of what is known (`snackbar' @l line`) — copy is the one function a `]{` leaf may take.
 
@@ -168,9 +170,9 @@ Any proposed change passes these in order:
 2. **Laws** — stated in the module header before any demo; value-level tests on `PUI Effect`, bench or smoke for laws only `PUI Web` can show.
 3. **Subsumption sweep** — ask what the new form makes derivable, and delete that.
 4. **Honesty audit** — no dishonest instance, no unjustified default, no wire metadata, no renaming of ecosystem concepts.
-5. **Reachability** — a demo or law test reaches it; exactly one nominal type (`Expr`) survives in demos.
+5. **Reachability** — a demo or law test reaches it; exactly one nominal type (`Expr`) survives in the L15 fixtures.
 6. **Green stack** — L15's four commands pass; no demo edited except where the demo is the subject.
-7. **Sync** — library rules here; application rules only in `.claude/skills/developing-bambik-apps/writing.md`. Deployed restatements are exactly two: demo/index.html's `#code-style` and `#tracing` notes, and demo/workflow.html, a replay of writing.md's *Writing order*.
+7. **Sync** — library rules here; application rules only in `.claude/skills/developing-bambik-apps/writing.md`. Deployed restatements are exactly two: demo/index.html's `#code-style` and `#tracing` notes, and demo/workflow.html, a replay of writing.md's *Writing order*; update them when writing.md changes.
 
 ## Working in this repo
 
