@@ -35,7 +35,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 - **src/PUI/Web.purs** (+ .js): `PUI Web` and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
 - **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies.
-- **extras/**: the algebra under `PUI`, in five packages (row-profunctor, keyed-profunctor, profunctor, variant, record), each but variant with a README.md.
+- **extras/**: the algebra under `PUI`, in four packages (row-profunctor, keyed-profunctor, profunctor, variant), each but variant with a README.md.
 - **test/**: Main.purs (the laws), Exhaustive.purs (bounded exhaustive check of the merges), Observing.purs (probe handles).
 - **demo/7guis/**, **demo/nguis/**: the demo suites. **demo/laws/**: the leaf-law benches. **demo/diner/**: the Diner application.
 - **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark.
@@ -50,7 +50,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 4. `src/PUI.purs` header — `PUI`.
 5. `src/PUI/Web.purs` header — `PUI Web`.
 6. One design-system vocabulary header (e.g. `src/PUI/Web/MDC3.purs`) — to see the shape.
-7. `extras/*/README.md`, in order: `row-profunctor` → `keyed-profunctor` → `profunctor` → `record`. The first two follow directly from step 3; `profunctor` holds the coined classes the Guardrails cite; `record` is a one-function utility.
+7. `extras/*/README.md`, in order: `row-profunctor` → `keyed-profunctor` → `profunctor`. The first two follow directly from step 3; `profunctor` holds the coined classes the Guardrails cite.
 8. `test/Main.purs` header + `test/Exhaustive.purs` header — together list the laws these two files check (`Main.purs` case by case; `Exhaustive.purs` the merge laws under a bound). The rest of both files is `PureScript` test code, executed by `spago test`, not read.
 9. Demos in the order of demo/index.html's *Start here* — the contract made executable.
 10. Return to this document, now for *Guardrails* (L1–L20), *Working in this repo*, *Verification*, *Deploying demos*, *Cutting a release* — the map, Source map and Reading order were already read when you arrived.

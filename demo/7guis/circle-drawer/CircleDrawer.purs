@@ -7,8 +7,8 @@ import Effect.Aff (Aff)
 import Data.Array (filter, head, index, length, mapWithIndex, snoc, sortWith, unsnoc, updateAt)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.Number (round, sqrt)
-import Data.Record.Known (known)
 import Data.Variant (match)
+import Record.Extra (pick)
 
 type Canvas = { | CanvasRow () }
 
@@ -97,7 +97,7 @@ type Done =
   ]
 
 hover :: Pointed -> Aff Done
-hover pointed = pure $ ."Circle pointed" $ hoverAt pointed.at (known pointed)
+hover pointed = pure $ ."Circle pointed" $ hoverAt pointed.at (pick pointed)
 
 hoverAt :: { x :: Number, y :: Number } -> Canvas -> Canvas
 hoverAt p m@{ circles, mode } = match
@@ -107,7 +107,7 @@ hoverAt p m@{ circles, mode } = match
   } mode
 
 clickCanvas :: Pointed -> Aff Done
-clickCanvas pointed = pure $ ."Drawing changed" $ clickAt pointed.at (known pointed)
+clickCanvas pointed = pure $ ."Drawing changed" $ clickAt pointed.at (pick pointed)
 
 clickAt :: { x :: Number, y :: Number } -> Canvas -> Canvas
 clickAt p@{ x, y } m@{ circles, mode } = match
@@ -119,7 +119,7 @@ clickAt p@{ x, y } m@{ circles, mode } = match
   } mode
 
 openMenu :: Pointed -> Aff Done
-openMenu pointed = pure $ ."Adjustment changed" $ openMenuAt pointed.at (known pointed)
+openMenu pointed = pure $ ."Adjustment changed" $ openMenuAt pointed.at (pick pointed)
 
 openMenuAt :: { x :: Number, y :: Number } -> Canvas -> Canvas
 openMenuAt p m@{ circles, mode, selected } = match

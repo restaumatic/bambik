@@ -700,10 +700,10 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   state's row, opened.** Write the state as a row synonym with a tail and both types
   over it (`type TallyRow r = ( … | r )`, `type Tally = { | TallyRow ()
   }`, `type Pressed = { | TallyRow ( pressed :: Key ) }`); the transaction
-  reads what was added and lets it go with `known`, from
-  `Data.Record.Known`, which gives what is known out of what was asked
+  reads what was added and lets it go with `pick`, from
+  `Record.Extra`, which gives what is known out of what was asked
   (`pressKey asked@{ pressed: { key } } = pure $
-  ."Key pressed" $ press key (known asked)`). A small state is as well
+  ."Key pressed" $ press key (pick asked)`). A small state is as well
   rebuilt (`openMessage { message, messages } = pure $ ."Message read"
   $ { messages: … }`).
 - **One record per business function.** Records that travel together
@@ -900,7 +900,7 @@ in the message, the one the line wants and the one it got, and look
 | The message | Reported at | The mistake | The fix |
 | --- | --- | --- | --- |
 | the state's row against `()` | the whole app expression | the loop has no seed: the entry feeds only `{}` | close the loop with `# with freshCount` (counter) |
-| `Type of expression contains additional label pressed` | the transaction function, in the business module | what was asked holds a field the state does not, and the transaction function returned it | let it go: `known asked`, or build the state from the fields (calculator's `pressKey`) |
+| `Type of expression contains additional label pressed` | the transaction function, in the business module | what was asked holds a field the state does not, and the transaction function returned it | let it go: `pick asked`, or build the state from the fields (calculator's `pressKey`) |
 | `Record` against `Variant`, the state's row against `Variant ()` | the whole app expression | the app is not ended: its last row still leaves it | end it with `# closed` (counter) |
 | `Variant` against `Record` | `closed`, or `stepped` | an emitted case leaves unconcluded: the last line emits, or a transaction answers and nothing concludes its case | handle and conclude it on a `stepped` line, `( … ) # stepped`, or end it with a message, `( modal @l $ … ) # acknowledged` (flight-booker) |
 | `( "Cout" :: … )` against `( "Count" :: … )`, the transaction's spelling first; under three or more interactions the interaction's first | the transaction in a `Semigroupoid.do` sequence; the first line of the transaction merge under one or two interactions; the first line of the interaction merge under three or more | a case spelled one way on its interaction and another on its transaction | spell the case the same on both |

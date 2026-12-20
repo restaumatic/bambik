@@ -113,7 +113,6 @@ import Data.Foldable (sum)
 import Data.Map (Map)
 import Data.Int (fromString)
 import Data.Map as Map
-import Data.Record.Known (known)
 import Data.Set as Set
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String (Pattern(..), Replacement(..), contains, joinWith, replaceAll, split, toLower, trim)
@@ -124,6 +123,7 @@ import Data.Variant (default, match, on)
 import Data.Variant.Case (caseText)
 import Diner.Service as Service
 import Effect.Aff (Aff)
+import Record.Extra (pick)
 import Type.Proxy (Proxy(..))
 
 -- | The restaurant during a service: the station being worked at, the
@@ -497,7 +497,7 @@ colourOf = match
 
 -- | The picked table is the one being served.
 serveTable :: { | DinerRow ( seating :: Seating ) } -> Aff [ "Stolik obsługiwany" :: Diner ]
-serveTable picked = pure $ ."Stolik obsługiwany" $ (known picked) { table = picked.seating.number }
+serveTable picked = pure $ ."Stolik obsługiwany" $ (pick picked) { table = picked.seating.number }
 
 -- | The table being served and what it is up to: free, taking an order, or
 -- | which order it waits for, where that order is and since when.
@@ -563,11 +563,11 @@ menuPage diner = map offer (paged diner (sortWith _.name (sought diner)))
 
 -- | One portion of the named dish onto the table's order, taken from stock.
 orderDish :: { | DinerRow ( offer :: Offer ) } -> Aff [ "Danie zamówione" :: Diner ]
-orderDish picked = pure $ ."Danie zamówione" $ withOneMore picked.offer.name (known picked)
+orderDish picked = pure $ ."Danie zamówione" $ withOneMore picked.offer.name (pick picked)
 
 -- | One more portion of a line's dish, taken from stock.
 addUnit :: OnLine -> Aff Taken
-addUnit picked = pure $ ."Zamówienie zmienione" $ withOneMore picked.line.dish (known picked)
+addUnit picked = pure $ ."Zamówienie zmienione" $ withOneMore picked.line.dish (pick picked)
 
 -- | One portion fewer, back in stock; the last portion of a line removes the
 -- | line, and the last line the order.
@@ -579,7 +579,7 @@ returnUnit picked = pure $ ."Zamówienie zmienione" $ case takenAt diner of
     }
   Nothing -> diner
   where
-  diner = known picked
+  diner = pick picked
   name = picked.line.dish
   fewer o = case mapMaybe oneFewer o.lines of
     [] -> Nothing
@@ -599,7 +599,7 @@ removeDish picked = pure $ ."Zamówienie zmienione" $ case takenAt diner of
     }
   Nothing -> diner
   where
-  diner = known picked
+  diner = pick picked
   name = picked.line.dish
   ordered order = maybe 0 _.quantity (find (\l -> l.dish == name) order.lines)
   without o = case filter (\l -> l.dish /= name) o.lines of
@@ -613,7 +613,7 @@ placeOrder sent = do
   number <- Service.taken (maybe 0 _.number (takenAt diner))
   pure (."Zamówienie złożone" (advanced number cooked diner))
   where
-  diner = known sent
+  diner = pick sent
   cooked = on (Proxy @"taking") (\_ -> Just (.cooking { placed: momentAt sent.time diner })) (default Nothing)
 
 -- | Whether the kitchen has anything to cook.
@@ -659,7 +659,7 @@ plateDish :: { | DinerRow ( ticket :: { | TicketRow ( line :: Line ) } ) } -> Af
 plateDish picked = pure $ ."Danie na talerzu" $ diner
   { orders = map (\o -> if o.number == number then o { lines = map plated o.lines } else o) diner.orders }
   where
-  diner = known picked
+  diner = pick picked
   { number, line: { dish } } = picked.ticket
   plated l = if l.dish == dish then l { state = .plated {} } else l
 
@@ -670,7 +670,7 @@ readyLine { ticket: { number, table } } = "Przekazać zamówienie #" <> show num
 -- | A cooking order goes to the pass; an order at any other stage stays as
 -- | it is.
 markReady :: OnTicket -> Aff Cooked
-markReady picked = pure $ ."Zamówienie na wydawce" $ advanced picked.ticket.number ready (known picked)
+markReady picked = pure $ ."Zamówienie na wydawce" $ advanced picked.ticket.number ready (pick picked)
   where
   ready = on (Proxy @"cooking") (\{ placed } -> Just (.ready { placed })) (default Nothing)
 
@@ -710,7 +710,7 @@ paymentLine { bill: { number, table, total } } =
 -- | An order at the pass paid for its bill's total; an order at any other
 -- | stage stays as it is.
 settle :: OnBill -> Aff [ "Rachunek zapłacony" :: Diner ]
-settle picked = pure $ ."Rachunek zapłacony" $ advanced number paid (known picked)
+settle picked = pure $ ."Rachunek zapłacony" $ advanced number paid (pick picked)
   where
   { number, total } = picked.bill
   paid = on (Proxy @"ready") (\{ placed } -> Just (.paid { placed, total })) (default Nothing)

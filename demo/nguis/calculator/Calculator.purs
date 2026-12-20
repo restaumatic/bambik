@@ -8,9 +8,9 @@ import Data.Array (elem)
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Number (fromString)
 import Data.Number.Format (precision, toStringWith)
-import Data.Record.Known (known)
 import Data.String (Pattern(..), contains, stripPrefix, stripSuffix)
 import Data.Variant (match)
+import Record.Extra (pick)
 
 type Tally = { | TallyRow () }
 
@@ -58,7 +58,7 @@ functionKeys :: Array String
 functionKeys = [ "C", "±" ]
 
 pressKey :: Pressed -> Aff [ "Key pressed" :: Tally ]
-pressKey asked@{ pressed: { key } } = pure $ ."Key pressed" $ press key (known asked)
+pressKey asked@{ pressed: { key } } = pure $ ."Key pressed" $ press key (pick asked)
 
 press :: String -> Tally -> Tally
 press key tally@{ entry, operation, input }

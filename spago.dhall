@@ -34,6 +34,7 @@ to generate this file without the comments in this block.
   , "qualified-do"
   , "random"
   , "record"
+  , "record-extra"
   , "refs"
   , "strings"
   , "transformers"
