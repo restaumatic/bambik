@@ -1,6 +1,6 @@
 # Bambik
 
-A prototype PureScript library implementing **Profunctor User Interfaces**. A UI component is a profunctor, so `focusField @l`, which focuses a field, is the value that mounts that field's editor into the form. There is no virtual DOM, no global store and no message plumbing.
+This is a research project exploring the idea of *profunctor user interfaces*: web UIs written in [PureScript](https://www.purescript.org/), built over a design system (Material Design 2 and 3, Shoelace, Fluent, Bootstrap, or plain HTML) where UI is a row profunctor.
 
 This file is a map, plus the library's normative rules (*Guardrails*). The map says where each topic is stated once; the *Guardrails* section is itself that one place for MUST / MUST NOT rules and admission gates. Working in this repo, verification, deploy and release follow — each stated once, here.
 
@@ -31,13 +31,18 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 
 ## Source map
 
+- **extras/row-profunctor/Data/Profunctor/Row.purs**: the algebra in brief — the four shapes, their merges, units and strengths, and the six laws; **Row/{RecordToRecord,RecordToVariant,VariantToVariant,VariantToRecord}.purs**: one shape each, its class, merge and unit.
+- **extras/keyed-profunctor/Data/Profunctor/Keyed.purs**: the keyed square's floor — the four shapes over a runtime key, for collections; **Keyed/{Acting,Gathering,Dispatching,Accumulating}.purs**: one shape each (`}{`, `}[`, `][`, `]{`); **Keyed/Structural.purs**: structural equality and order of plain values, so no business type need close `Eq`/`Ord`.
+- **extras/profunctor/Data/Profunctor/{Resolving,Retaining}.purs**: the coined strengths at `}[` and `]{`, stated positionally beside `Strong` and `Choice`; **{Coresolving,Coretaining}.purs**: their co-strengths.
+- **extras/variant/Data/Variant/Case.purs**: the case label of a variant value, read at runtime.
+- Each extras package but variant has a README.md.
 - **src/PUI.purs**: `PUI`, the loop `looped`, the host-neutral vocabulary, and the plumbing the vocabularies build on (its export list keeps them apart).
 - **src/PUI/Web.purs** (+ .js): `PUI Web` and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
 - **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies.
-- **extras/**: the algebra under `PUI`, in four packages (row-profunctor, keyed-profunctor, profunctor, variant), each but variant with a README.md.
 - **test/**: Main.purs (the laws), Exhaustive.purs (bounded exhaustive check of the merges), Observing.purs (probe handles).
-- **demo/7guis/**, **demo/nguis/**: the demo suites. **demo/laws/**: the leaf-law benches. **demo/diner/**: the Diner application.
+- **demo/7guis/**, **demo/nguis/**: the demo suites. **demo/diner/**: Diner, the example of a larger application — where each 7GUIs and nGUIs demo is one small task.
+- **demo/laws/**: the leaf-law benches.
 - **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark.
 
 ## Reading order
