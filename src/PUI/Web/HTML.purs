@@ -6,11 +6,11 @@
 -- | surface, and `group @l` is the labelled group over it. **Native controls** are the places a plain-HTML screen takes a
 -- | value: `input` and `textArea` edit a string, `select`/`rangeInput` a
 -- | choice and a bounded quantity, `progress` shows a fraction, `output`
--- | tells an occurrence, `button` reports a click. `hr` is fixed decoration,
+-- | tells a case, `button` reports a click. `hr` is fixed decoration,
 -- | and `body` mounts the finished screen.
 -- |
 -- | Everything that names no element — the decorations, the text leaves,
--- | the occurrence sources, the panes, the platform sources and the
+-- | the pointer emitters, the panes, the platform sources and the
 -- | structure builders — lives in the parent module, `PUI.Web`, shared
 -- | with SVG and the design systems.
 module PUI.Web.HTML
@@ -254,7 +254,7 @@ progress f = PUI do
 
 -- | What just happened, stated in place — the native `<output>`, HTML's
 -- | element for the result of a user action: the floor's status, showing
--- | the latest occurrence's case label and keeping it on the page (plain
+-- | the latest case's label and keeping it on the page (plain
 -- | HTML has nothing that dismisses itself). A `]{` leaf: it answers its
 -- | case, releasing the payload untouched (`output @"Card charged"`, the
 -- | case carrying the row released next); a status tells its case
@@ -305,7 +305,7 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 -- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
 -- | showing it as its title and showing its payload until the user
 -- | closes it with its "OK", which releases the case again; followed on
--- | an occurrence path by `# acknowledged`. Over the native `<dialog>`.
+-- | a `stepped` line by `# acknowledged`. Over the native `<dialog>`.
 modal
   :: forall @l r v b o
    . IsSymbol l
@@ -346,7 +346,7 @@ modalFace { title, decide, cancel } content = PUI do
 
 -- | A bare `<button>`, captioned by its label verbatim. It reports, as case
 -- | `l`, that the user requested something, carrying the row it was being
--- | shown at the time: `button @"Count"`. An occurrence source, `}[`,
+-- | shown at the time: `button @"Count"`. An emitter, `}[`,
 -- | disabled until it has been shown something (a click before any value
 -- | arrived has nothing to report), and unavailable while a run its click
 -- | fed is out.
@@ -554,7 +554,7 @@ h6 = el "h6"
 -- | mounts here, so no vocabulary acts on the page at import time
 -- | (guardrails L11). The app must be closed at both ends, `PUI Web {}
 -- | []`, as a program is an `Effect Unit`: a `looped` left unprimed is a
--- | compile error here naming the missing fields, and an occurrence left
+-- | compile error here naming the missing fields, and a case left
 -- | unheard is one at `closed` (L7). Nothing is discarded at mount: the
 -- | listener is `case_`. Mounting
 -- | registers the wiring and then feeds `{}` **once**, the terminal

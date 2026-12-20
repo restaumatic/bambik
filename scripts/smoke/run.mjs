@@ -3,8 +3,8 @@
 // Chrome via CDP, and runs the assertions in tests/*.mjs. Only what the laws
 // cannot reach lives here: the leaf-law bench (every published component
 // alone, including real input), the every-demo mount check, and the
-// carrier-only laws (the container action's identity following the key in
-// the DOM). The value-level laws live in test/ (`spago test`); an app's
+// laws only `PUI Web` can show (the container action's identity
+// following the key in the DOM). The value-level laws live in test/ (`spago test`); an app's
 // wiring is implied by them and its own code, so no demo is walked.
 //
 //   npm run smoke              # all tests (bundle the demos first:

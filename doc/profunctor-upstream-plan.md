@@ -46,7 +46,7 @@ loses. The winning argument is the one PR #13 made for `Costrong`/`Cochoice`:
 these are the **missing complements of an existing family** (the four corners
 of strength: `Strong` `}{`, `Choice` `][`, and the two mixed shapes `}[`
 and `]{`), and a concrete downstream consumer needs them to exist upstream —
-PR #13 cited profunctor-lenses' `re`; this PR can cite a carrier with
+PR #13 cited profunctor-lenses' `re`; this PR can cite a profunctor with
 lawful instances of all four, `resolve` written as its shape's merge
 beside `identity` and `retain` with a body of its own (the `]{` merge
 remembers nothing), and all four retractions tested
@@ -66,7 +66,7 @@ in review:
    shows the maintainers accept "impossible under strict evaluation" as an
    answer — but that precedent is 2016, and a 2026 reviewer may reasonably
    ask what, in the registry, will ever instantiate these. The honest answer:
-   stateful/timeful carriers (bambik's `PUI` is one), which by nature live
+   stateful/timeful profunctors (bambik's `PUI` is one), which by nature live
    downstream — the same answer `Costrong` gives today.
 
 ### Code changes required before the PR
@@ -79,7 +79,7 @@ in review:
   methods, so upstream symmetry means every instance implements both.
   Either add the four siblings (and pick their names) or argue the
   single-method shape in the proposal issue.
-- [ ] **Rewrite every doc comment carrier-neutral.** The current headers name
+- [ ] **Rewrite every doc comment generic in `p`.** The current headers name
   `PUI`, `Data.Profunctor.Row.*`, the `extras/` packages,
   merges and gating — none of which exist upstream. Keep the Loop/Done
   and Mealy-step intuitions; restate them in the house style of
@@ -90,15 +90,15 @@ in review:
   (`coresolve (resolve g) = g`, `coretain (retain g) = g`) plus naturality
   of the state channel `c`, written as class-doc bullets exactly as
   `Data.Profunctor`'s own Identity/Composition laws are. "≅ up to time,
-  once primed" is carrier talk and cannot appear. Issue #2 is the cautionary
+  once primed" is `PUI` talk and cannot appear. Issue #2 is the cautionary
   tale: unsettled laws are what kept `Loop` out.
-- [ ] **Inventory instances for the in-repo carriers.** The package ships
+- [ ] **Inventory instances for the in-repo profunctors.** The package ships
   `Star`, `Join`, `Split`. For each of the four classes, either supply a
   lawful instance or record the impossibility in the proposal (as issue #46
   did for `Costrong (->)`), so that "no instances" reads as a stated fact
-  about strict/stateless carriers, not an omission. The class
+  about strict/stateless profunctors, not an omission. The class
   headers here state each one (`Resolving`: no `(->)` instance, a function
-  answering once giving only the trivial one; `Retaining`: a stateless carrier
+  answering once giving only the trivial one; `Retaining`: a stateless profunctor
   has no `b` for a `Right c`).
 - [ ] **Match house mechanics**: modules currently carry export lists —
   upstream modules are bare `module X where` (either passes CI; the style

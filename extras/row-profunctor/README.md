@@ -9,15 +9,14 @@ names instead because they belong in those existing upstream families.
 
 The algebra here is general, not specific to its first client, and a
 candidate for extraction into its own standalone package with bambik as
-that client. Nothing in this package mentions `PUI` or a carrier — verified
-by `grep`: no module here imports `PUI`, `PUI.Web`, `Effect`, or any
-carrier type.
+that client. Nothing in this package mentions `PUI` — verified
+by `grep`: no module here imports `PUI`, `PUI.Web` or `Effect`.
 
 The algebra — the four merge classes, their units and residual operands,
 the strengths at one label (`focusField`, `focusCase`), the halves
 (`atField`/`toField`/`atCase`/`toCase`), and the retentions (`joined`,
 `untold`) — is stated in [`Data.Profunctor.Row`](Data/Profunctor/Row.purs)'s
-header. Its laws are tested on the `PUI Effect` carrier in `test/Main.purs`
+header. Its laws are tested on `PUI Effect` in `test/Main.purs`
 case by case and in `test/Exhaustive.purs` under a bound.
 
 The same four shapes over a runtime key — the keyed square, one `μ` past
@@ -30,7 +29,7 @@ from this one only `Data.Profunctor.Row`.
 Not a rewrite — the module boundary is already in place — but three things worth
 knowing before cutting a package:
 
-1. **The carrier instances stay behind.** The merge instances live in `PUI`. That
+1. **The `PUI` instances stay behind.** The merge instances live in `PUI`. That
    split is already enforced (this package has no `PUI` import), so extraction is
    a move, not a disentangling.
 2. **No sibling package comes along.** The optics at one label are this
@@ -52,9 +51,9 @@ knowing before cutting a package:
    at all — positional `Tuple`/`Either` only — so it is fork-independent
    outright.)
 
-Meanwhile `src/` holds the carrier and its vocabularies — `PUI`,
-`PUI.Web`, `PUI.Web.*` — so the split already reads: **`src/` is
-bambik's carrier and vocabularies, `extras/` is the general algebra they
+Meanwhile `src/` holds `PUI` and its vocabularies — `PUI.Web`,
+`PUI.Web.*` — so the split already reads: **`src/` is
+`PUI` and its vocabularies, `extras/` is the general algebra they
 stand on.**
 
 ## Building

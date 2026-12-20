@@ -14,7 +14,7 @@
 -- | The `×`-power over the keys is the keyed array, `Array (Tuple k a)`:
 -- | every key's value at once. The `+`-power is one keyed entity,
 -- | `Tuple k a`: one key's value at a time. So the four members are one
--- | formula read at four tensor pairs, each a minimal **unary** carrier
+-- | formula read at four tensor pairs, each a minimal **unary** class
 -- | primitive:
 -- |
 -- | | Shape | Strength | Class | Primitive |
@@ -44,7 +44,7 @@
 -- |
 -- | **A materialized identity field of the row** (guardrails L9): a label
 -- | form names the field (`acted @"id"`) and no envelope is written. `Ord
--- | k` is the carrier's Map-indexing requirement — identity semantics
+-- | k` is an instance's Map-indexing requirement — identity semantics
 -- | remain equality — supplied structurally by the label forms
 -- | (`Data.Profunctor.Keyed.Structural`), so no instance is demanded of the
 -- | key's type. Keys must be unique; a key may be a value the element
@@ -76,7 +76,7 @@
 -- | stored.
 -- |
 -- | Each member's module carries its class, its laws and its forms; the
--- | instances are the carrier's. A stored form that keeps the rest of what
+-- | instances are `PUI`'s. A stored form that keeps the rest of what
 -- | it was fed is its strength over the bare form, and the strength is
 -- | the diagonal merge beside `identity`, so those forms ask for the merge
 -- | class (`actedAt` is `focusField`, `dispatchedOn` `focusCase`,

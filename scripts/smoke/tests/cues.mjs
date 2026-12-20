@@ -49,7 +49,7 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
     assertEq(await ev(q('strong')), 'A table for 2', `[${page}] the page shown again lands the load again: the unsaved change is gone`)
     await ev(click('One more'))
     await ev(click('One more'))
-    assertEq(await ev(q('strong')), 'A table for 3', `[${page}] the second click of a double click is no occurrence`)
+    assertEq(await ev(q('strong')), 'A table for 3', `[${page}] the second click of a double click emits no case`)
     await sleep(400)
     await ev(click('One more'))
     await sleep(400)

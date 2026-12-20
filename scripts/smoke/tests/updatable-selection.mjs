@@ -1,6 +1,6 @@
 // The updatable selection (`actedWithin`) on the real DOM: an editor fed a
 // row a function picked from a stored array writes the row back where its
-// key is stored. Carrier-only: the element of a surviving key keeps its
+// key is stored. Only `PUI Web` can show it: the element of a surviving key keeps its
 // node and its focus while the list beside it is re-rendered from the same
 // data, a row that leaves the selection takes its element with it — the
 // content a pane among its siblings attached after the build included (the

@@ -4,7 +4,7 @@
 // so an unprimed gate, a failed custom-element bind or a crashing leaf on any
 // page fails here by name. What an app does with its wiring is its own code's
 // business, checked by the compiler and the laws; this checks that the
-// carrier actually runs it in a browser. A vocabulary's `body` also dresses
+// `PUI Web` actually runs it in a browser. A vocabulary's `body` also dresses
 // the page at mount where the dressing leaves a DOM footprint (guardrails L11).
 // And a page at rest is still where it is not seen: every handler has a
 // progress indicator, and one that animated between runs would be paid for

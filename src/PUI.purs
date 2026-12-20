@@ -1,4 +1,4 @@
--- | The carrier: the profunctor `PUI` and its combinators.
+-- | The profunctor `PUI` and its combinators.
 -- |
 -- | **Two compositions.** `PUI` composes sequentially (`Semigroupoid.do`,
 -- | emissions feeding downstream) and in parallel (the row merges, the
@@ -11,7 +11,7 @@
 -- | record it began from — which applications name in the skill's writing.md
 -- | (*Terms*); `looped` closes it.
 -- |
--- | **The carrier contract.** A `PUI` value denotes, per instantiation, one
+-- | **`PUI`'s contract.** A `PUI` value denotes, per instantiation, one
 -- | process reached in three phases: constructed in `m`, then registered
 -- | once (`Registration`: handed its `Emit`, it returns its `Feed`), then
 -- | feeds and emissions interleaving, each a `Step`. A feed cannot precede
@@ -75,7 +75,7 @@ module PUI
   , setTracing
   , setDiagnostics
   , diagnosticsOn
-  -- carrier plumbing the vocabularies and the law tests build on, not
+  -- `PUI` plumbing the vocabularies and the law tests build on, not
   -- application vocabulary: no application writes one (`introduced` closes over
   -- `announce`; the retraction laws prime their loops with `seeded`)
   , announce
@@ -206,7 +206,7 @@ import Record (get, insert, set) as Record
 import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
 
 --------------------------------------------------------------------------------
--- The carrier
+-- The core type
 --------------------------------------------------------------------------------
 
 -- | What a step leaves running: complete when the runs the step started
@@ -234,7 +234,7 @@ type Emit o = o -> Step
 -- | no state: the continuation is in scope where the leg is made.
 type Registration i o = Emit o -> Effect (Feed i)
 
--- | The carrier: a component built in `m`, then registered.
+-- | A component built in `m`, then registered.
 newtype PUI m i o = PUI (m (Registration i o))
 
 -- The leaf protocol, as functions, one per shape a leaf answers in. A
@@ -501,7 +501,7 @@ strictNumber s =
 -- |
 -- | It is two components in sequence: `derivation @l init` merged with
 -- | `identity` (`recordToRecord … identity`), the pure insertion, and the
--- | component under `keepingEdits @l`, the carrier's part: in a chain of
+-- | component under `keepingEdits @l`, `PUI`'s part: in a chain of
 -- | such components an edit upstream re-feeds every component below it,
 -- | which the insertion alone would answer by feeding each init again
 -- | over the value edited. Consequences, accepted with the word: state
@@ -522,7 +522,7 @@ strictNumber s =
 -- | rest) and `acknowledged` (the exit into `[]`, which no function need
 -- | name: a component typed at `[]` emits nothing, where an init out of
 -- | `{}` is still a value somebody has to give — a record must be whole,
--- | an occurrence may end).
+-- | a case may end).
 introduced
   :: forall @l m a b r s
    . Applicative m
@@ -599,8 +599,8 @@ keepingEdits (PUI p) = PUI $ p <#> \reg prop -> do
 -- | through the component's input where possible, or use `looped` for the
 -- | self-feeding diagonal special case, which has no gate.
 -- |
--- | The raw retraction composite `unfirst (first g)` is **dead** on this
--- | carrier: `unfirst`'s input gate waits on an emission that `first`'s own
+-- | The raw retraction composite `unfirst (first g)` is **dead** on
+-- | `PUI`: `unfirst`'s input gate waits on an emission that `first`'s own
 -- | gate withholds until fed, and no outside channel breaks the circle. So
 -- | the retraction law is stated (and tested) in **seeded** form, for `g`
 -- | honoring the record-echo protocol (each feed answered):
@@ -612,7 +612,7 @@ keepingEdits (PUI p) = PUI $ p <#> \reg prop -> do
 -- | — which is why the loop at a record junction is `looped`
 -- | (the self-feeding diagonal, ungated) rather than a derivation from
 -- | this class. Contrast `Cochoice` below, whose retraction holds raw:
--- | this carrier is genuinely traced over `+` and only pointed-traced
+-- | `PUI` is genuinely traced over `+` and only pointed-traced
 -- | over `×`.
 instance Functor m => Costrong (PUI m) where
   unfirst (PUI p) = PUI $ p <#> \reg prop -> do
@@ -643,9 +643,9 @@ instance Functor m => Costrong (PUI m) where
 -- | The `+`-diagonal **trace** (dual of `Choice`): a looped-branch emission
 -- | re-enters the component as input — feedback of **control**, i.e. iteration —
 -- | until an exit-branch emission passes through. The re-entry is a feed,
--- | so in `PUI` the loop is an *occurrence* loop: it advances on the component's next
+-- | so in `PUI` the loop is an *emission* loop: it advances on the component's next
 -- | emission (variant-output components do not echo, so the leaf protocol cannot
--- | provoke a synchronous spin — that no occurrence is echoed synchronously is this
+-- | provoke a synchronous spin — that no case is echoed synchronously is this
 -- | instance's termination argument). Retraction law: `unleft (left g) = g`,
 -- | holding **raw** — no seed: the one trace whose yanking needs no pointing
 -- | (the `+`/`×` asymmetry).
@@ -745,8 +745,8 @@ instance Applicative m => Category (PUI m) where
   identity = PUI $ pure pure
 
 -- | **Pointedness: the terminal record's one answer.** A record channel
--- | holds a value from its start; an occurrence on a variant channel
--- | merely occurs. The **point** `announce a :: p {} a` is how this carrier
+-- | holds a value from its start; a case on a variant channel
+-- | is merely emitted. The **point** `announce a :: p {} a` is how `PUI`
 -- | supplies that first value: one emission of `a` at registration, then
 -- | nothing — the informationless `{}` it is fed is ignored. `seeded`, the
 -- | pointed `identity` the seeded retractions prime their loops with, is derived
@@ -760,12 +760,12 @@ instance Applicative m => Category (PUI m) where
 -- |
 -- |   * **answer** — `announce a ≈ lcmap (const a) identity`: the point is
 -- |     `identity`'s answer to the terminal record's one value (up to
--- |     stutter). On a timeless carrier that is an equality, `const`.
--- |   * **early** — a carrier with a registration moment gives the answer
+-- |     stutter). On a timeless profunctor that is an equality, `const`.
+-- |   * **early** — a profunctor with a registration moment gives the answer
 -- |     at registration, before any feed arrives, and (by Repetition)
 -- |     never again: feeding it `{}` changes nothing.
 -- |
--- | That earliness is carrier structure, not algebra (a `Seeding` class
+-- | That earliness is `PUI`'s structure, not algebra (a `Seeding` class
 -- | with a `(->)` instance was dropped for it): a seeded
 -- | retraction composes `seeded` into a positional loop no feed
 -- | can reach, and primes it only because the answer comes before the first input. The
@@ -812,7 +812,7 @@ with a w = lcmap (const a) w
 -- | unit composed after the chain, and the vocabularies' entry demands
 -- | both ends: `PUI m {} []`, the pipeline with nothing left to supply
 -- | and nothing left to hear. It takes a **record**: state that leaves
--- | has no reader, and letting it go loses nothing, while an occurrence
+-- | has no reader, and letting it go loses nothing, while a case
 -- | that leaves is one nobody heard, so a chain ending in a variant with
 -- | a case left is a type error at this word, `Variant` against `Record`
 -- | — handle the cases and turn them back into the row (`# stepped`) or
@@ -827,16 +827,16 @@ closed w = w >>> recordToVariantUnit
 -- | **`looped`** — the point's sibling: the point says *a beginning
 -- | exists* (one registration moment), `looped` says *feedback exists* (an
 -- | emission can re-enter its own input), the two things a timeless
--- | carrier lacks. The `}{` **self-trace**: feed a
+-- | profunctor lacks. The `}{` **self-trace**: feed a
 -- | component its own emissions, re-entrancy-guarded — leaves echo on a
 -- | feed, and the guard swallows the echoes the re-feed provokes. A
--- | primitive because no ecosystem class reaches it: on this gated
--- | carrier `Costrong`'s `unfirst` cannot self-feed (no `c` before the
+-- | primitive because no ecosystem class reaches it: on gated
+-- | `PUI`, `Costrong`'s `unfirst` cannot self-feed (no `c` before the
 -- | first emission, no emission before the first input — the gate
 -- | deadlocks). The looped value is the state row, stated by the seed's
 -- | signature, not on `looped` (`w # looped # with seed`,
 -- | `seed :: { n :: Int }`); a pipeline has only one, cut at the
--- | record junction where the state is held, an occurrence re-entering
+-- | record junction where the state is held, an emitted case re-entering
 -- | through the `]{` component answering its case — so every component
 -- | of its body passes the row it is fed (guardrails L7). The variant
 -- | side needs no primitive (`Cochoice`'s `unleft` holds raw) and a
@@ -1123,12 +1123,12 @@ instance Functor m => Retaining (PUI m) where
 -- ## Scope: a subtree that is out
 --
 -- Every word whose emissions have no cause on the channel — a tick, an
--- effect settling — runs in a **scope**, the carrier's record of whether the
+-- effect settling — runs in a **scope**, `PUI`'s record of whether the
 -- subtree it was built in is attached. A pane parks its content and
 -- **suspends** its scope, so a `ticks` inside skips its beats and an
 -- `action` that settles inside posts nothing: the pane law — a detached
--- emitter *is* silent — holds for emitters that originate occurrences
--- themselves, not only for those whose occurrences come from a host node
+-- emitter *is* silent — holds for emitters that originate their cases
+-- themselves, not only for those whose cases come from a host node
 -- no longer attached. A collection's leaver and a vocabulary's rebuild
 -- **cancel** their scope: a cancelled `ticks` ends its loop and the
 -- finalizers registered on the scope run (an observer disconnects). Scopes
@@ -1207,7 +1207,7 @@ onCancel sc@(Scope s) fin = do
 
 -- | A construction monad that knows the scope of the subtree being built:
 -- | `Web` keeps it in its state, opened by the panes and the collections;
--- | `Effect`, the probe carrier, reads an ambient one (`inScope`), the root
+-- | `Effect`, `PUI Effect`'s monad, reads an ambient one (`inScope`), the root
 -- | by default, so the law tests run in an always-active scope.
 class MonadEffect m <= Scoped m where
   scope :: m Scope
@@ -1218,7 +1218,7 @@ ambientScopeRef = unsafePerformEffect (newScope Nothing Active >>= Ref.new)
 instance Scoped Effect where
   scope = Ref.read ambientScopeRef
 
--- | Build on the `Effect` carrier under a scope of the test's choosing.
+-- | Build in `Effect`, for `PUI Effect`, under a scope of the test's choosing.
 inScope :: forall a. Scope -> Effect a -> Effect a
 inScope sc act = do
   prev <- Ref.read ambientScopeRef
@@ -1232,7 +1232,7 @@ inScope sc act = do
 -- The emission trace and the gate starvation watchdog: an instrument
 -- pointed at the combinators below, not part of the algebra they state. Both
 -- switches and the log sink are parameters, so this has no JavaScript of its
--- own and both are no-ops until a carrier installs a sink
+-- own and both are no-ops until a host binding installs a sink
 -- (`PUI.Web.adoptHostDiagnostics` passes the browser console at the mount
 -- entries), so a headless `spago test` over `PUI Effect` probes is silent.
 
@@ -1242,7 +1242,7 @@ inScope sc act = do
 -- | *module*.
 foreign import data Logged :: Type
 
--- | Where diagnostics go. A carrier installs one; until then both are no-ops,
+-- | Where diagnostics go. A host binding installs one; until then both are no-ops,
 -- | so nothing prints even with the switches on. `warn` carries, beside the
 -- | message, the field labels the failure is about (the starving gate's
 -- | missing sibling fields; empty when the failure has no field locus) as
@@ -1267,19 +1267,19 @@ tracingRef = unsafePerformEffect (Ref.new false)
 diagnosticsRef :: Ref.Ref Boolean
 diagnosticsRef = unsafePerformEffect (Ref.new false)
 
--- | Turn the emission trace on or off. Off at startup; a carrier calls this
+-- | Turn the emission trace on or off. Off at startup; a host binding calls this
 -- | with whatever its host offers (`PUI.Web` reads `window.__bambikTrace` and
 -- | the `bambik-trace` local-storage key).
 setTracing :: Boolean -> Effect Unit
 setTracing on = Ref.write on tracingRef
 
--- | Turn starvation warnings on or off. Off at startup, so a carrier that
--- | never opts in — the `Effect` probe carrier the law tests run on — stays
+-- | Turn starvation warnings on or off. Off at startup, so a `PUI m` that
+-- | never opts in — `PUI Effect`, which the law tests run on — stays
 -- | silent.
 setDiagnostics :: Boolean -> Effect Unit
 setDiagnostics on = Ref.write on diagnosticsRef
 
--- | Whether development diagnostics are on — for a carrier's own
+-- | Whether development diagnostics are on — for a host binding's own
 -- | dev-only annotations.
 diagnosticsOn :: Effect Boolean
 diagnosticsOn = Ref.read diagnosticsRef
@@ -1298,7 +1298,7 @@ tr tag a = do
 
 -- | Report a failure through the installed sink. Unlike `tr` this is **not**
 -- | gated on the trace switch — a swallowed failure is exactly what leaves a
--- | pipeline dead with no diagnosis — but it is still a no-op until a carrier
+-- | pipeline dead with no diagnosis — but it is still a no-op until a host binding
 -- | installs a sink, so a headless `spago test` stays silent.
 warn :: String -> Effect Unit
 warn msg = do
@@ -1531,13 +1531,13 @@ reading now follow (PUI inner) = PUI ado
   name = reflectSymbol (Proxy @l)
   PUI changes = followed follow :: PUI m {} { change :: Unit }
 
--- | An emitter whose occurrence **carries a fact** as it leaves: `now` is
+-- | An emitter whose case **carries a fact** as it leaves: `now` is
 -- | read then and joins the payload of case `c` under field `l` (the web
 -- | vocabulary's stamping words are this, `PUI.Web`). The handler stays a
--- | function of the occurrence. `follow` runs from registration to the
+-- | function of the case. `follow` runs from registration to the
 -- | end of the scope and reports to no one: it keeps a fact the host only
 -- | learns by watching (where the device is) current for the moment of
--- | the occurrence.
+-- | the emission.
 -- | Plumbing.
 stamping
   :: forall @l @c m a b t v w i
@@ -1567,11 +1567,11 @@ stamping now follow (PUI inner) = PUI ado
 followed :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m {} { change :: Unit }
 followed follow = source @"change" (pure unit) \tell -> follow (tell unit)
 
--- | `joined` at the empty payload: the gesture source's occurrence
+-- | `joined` at the empty payload: the gesture source's case
 -- | carries nothing, so its `event` field is dropped, `f` is read off the
 -- | row last fed and the case is renamed from the source's to `l`. Replay
 -- | is the `}{` strength's retention and nothing else — the primed
--- | strength law: an occurrence before any feed is withheld, a feed never
+-- | strength law: a case emitted before any feed is withheld, a feed never
 -- | emits. With `occurrencesOn` this is how a vocabulary builds a pick
 -- | that carries a field of the row it was fed: `replayed @l (Record.get
 -- | (Proxy @k)) (occurrencesOn Click content)`. Plumbing.
@@ -1579,7 +1579,7 @@ replayed :: forall @l m r k v. Applicative m => IsSymbol l => Cons l k () v => (
 replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") (inj (Proxy @l) <<< f <<< _.model) case_)
 
 -- | What a host reports about gestures on what it built, for the
--- | occurrence sources that read nothing else: a **gesture** on the host
+-- | emitters that read nothing else: a **gesture** on the host
 -- | node built last (`occurrencesOn`), and the **focus** of the container
 -- | being built (`departures`). Each method is read at build time and
 -- | hands back the registration, so the place it speaks of is fixed where
@@ -1593,20 +1593,20 @@ class MonadEffect m <= Interacting m where
   -- | there already), and register an action run each time it leaves.
   focused :: m { focusInside :: Effect Unit, onDeparture :: Effect Unit -> Effect Unit }
 
--- | The gestures an occurrence source listens for.
+-- | The gestures a gesture emitter listens for.
 data Gesture = Click | DoubleClick
 
 instance Interacting Effect where
   gestured _ = pure { listen: \_ -> pure unit, withhold: \_ -> pure unit }
   focused = pure { focusInside: pure unit, onDeparture: \_ -> pure unit }
 
--- | The occurrence source a vocabulary's gesture emitters are built from:
+-- | The source a vocabulary's gesture emitters are built from:
 -- | each `gesture` on the host node built last (the content's own) — a
 -- | `Click` for most, a `DoubleClick` where a vocabulary asks for one —
--- | leaves as an occurrence carrying nothing; the content is fed the row
+-- | leaves as a case carrying nothing; the content is fed the row
 -- | and its output written off. At the closed empty row,
 -- | `occurrencesOn Click c :: PUI m {} [ occurred :: {} ]` is the point's
--- | dual, an occurrence out of the terminal record (`ticks` is its timer
+-- | dual, a case out of the terminal record (`ticks` is its timer
 -- | sibling). One fixed case: the label is the leaf's to state, and
 -- | `replayed @l` relabels while it attaches the row. Law: **one emission
 -- | at a time** — after a gesture the node is marked unavailable, a
@@ -1635,7 +1635,7 @@ gestures gesture = gestured gesture <#> \{ listen, withhold } emit ->
 -- | dropped — until `quantum` has passed and what the emission started is
 -- | over: the `Aff` the emission returned, joined with the wait. The
 -- | quantum is what makes the second of two gestures in quick succession
--- | no occurrence. Plumbing.
+-- | emit no case. Plumbing.
 gesturing :: Milliseconds -> (Boolean -> Effect Unit) -> Step -> Effect (Effect Unit)
 gesturing quantum withhold emit = do
   withheldRef <- Ref.new false
@@ -1653,12 +1653,12 @@ gesturing quantum withhold emit = do
           Ref.write false withheldRef
           withhold false
 
--- | How long after a gesture a further one on the same node is no
--- | occurrence: the carrier's repeat quantum.
+-- | How long after a gesture a further one on the same node emits
+-- | no case: `PUI`'s repeat quantum.
 doubleClickQuantum :: Milliseconds
 doubleClickQuantum = Milliseconds 300.0
 
--- | The **departure** source of a container: an occurrence each time the
+-- | The **departure** source of a container: a case each time the
 -- | focus leaves the container and, on every feed, the focus moved to the
 -- | container's first host node unless it is already inside, so content a
 -- | pane attaches is ready at once. Nothing leaves inside a feed. Placed
@@ -1675,7 +1675,7 @@ departures = PUI do
 -- | The gesture-emitter protocol over any `{}`-output component built on
 -- | the host: replay the row last fed on each `Click`, as case `l` (a
 -- | gesture before any row arrived is withheld) — `replayed` over the
--- | component's `Click` occurrences, the component placed at the row by
+-- | component's `Click` gestures, the component placed at the row by
 -- | `lcmap (const {})`, the host node built last listening. Every
 -- | vocabulary's gesture emitters are this over their own host part.
 -- | Plumbing.
@@ -1685,7 +1685,7 @@ eventLeaf chrome = replayed @l identity (occurrencesOn Click (lcmap (const {}) c
 -- | A `]{` leaf over a vocabulary's `face`: the `face` handed a function
 -- | giving case `l`'s label, adopted at case `l` — every vocabulary's
 -- | `]{` leaves owning one case are this over their own `face`. The
--- | `face` is fed the occurrence and what is released is its payload,
+-- | `face` is fed the case and what is released is its payload,
 -- | untouched: the case carries the next state, computed by the handler
 -- | that emitted it. Plumbing.
 statusOver
@@ -1812,7 +1812,7 @@ continued
   -> PUI m [ | v ] [ | b ]
 continued exit leaf = variantToVariant (rmap exit leaf) identity
 
--- | The carrier's **silent component**: fed anything, emitting nothing —
+-- | `PUI`'s **silent component**: fed anything, emitting nothing —
 -- | the one component into `[]`, the variant with no case, and the point's
 -- | mirror (`announce a` leaves `{}` and needs a value; this enters `[]`
 -- | and needs none). `rmap case_` places it at any variant row
@@ -1825,10 +1825,10 @@ silent = PUI $ pure \_ -> pure mempty
 
 -- Ocular types
 
--- | The transpose of an optic: the optic families quantify the *carrier*
+-- | The transpose of an optic: the optic families quantify the *profunctor*
 -- | (`Lens s t a b = forall p. Strong p => Optic p s t a b`) to gain
--- | access to the data; fix the carrier and quantify the *data* instead
--- | and you gain access to the carrier — a shape-preserving decoration,
+-- | access to the data; fix the profunctor and quantify the *data* instead
+-- | and you gain access to the profunctor — a shape-preserving decoration,
 -- | which by parametricity cannot read or produce a value flowing through
 -- | it. The data is quantified over **rows**
 -- | only (`RowShaped`: a record or a variant), the types every component
@@ -1849,7 +1849,7 @@ silent = PUI $ pure \_ -> pure mempty
 -- | which is why an ocular slides freely past `focusField @l`. At `]{`
 -- | `identity` under a map is such a `v` (a `]{` component that builds
 -- | nothing); at `}[` so is `identity` read at the shape, passing a changed
--- | field as its case, and a source of the carrier's that builds nothing
+-- | field as its case, and a source of `PUI`'s that builds nothing
 -- | (`ticks`). An `Ocular` owes all four equations, a shape's ocular
 -- | (below) the one at its shape. They hold for everything that merely
 -- | wraps host nodes; a decoration that observes the flow — counts,
@@ -1860,7 +1860,7 @@ silent = PUI $ pure \_ -> pure mempty
 type Ocular :: (Type -> Type -> Type) -> Type
 type Ocular p = forall a b. RowShaped a => RowShaped b => p a b -> p a b
 
--- | The two carriers of a row, a record and a variant, and
+-- | The two shapes of a row, a record and a variant, and
 -- | nothing else, so an ocular is shape-preserving over rows only. A
 -- | keyed collection is wrapped by a `CollectionOcular`, its elements
 -- | one by one by an `Ocular`.
@@ -1927,13 +1927,13 @@ static o = o identity
 -- | two handlers may answer with the same case, the pipeline names only
 -- | the request, and every hole stays determined — what follows the
 -- | block, the `]{` components and the waiting `][` leaves after it,
--- | fixes the row. The carrier has no other handler: one that need not
+-- | fixes the row. `PUI` has no other handler: one that need not
 -- | wait answers with `pure` and is run within the step that asked. It
 -- | stands **after the emitters**: in sequence after its emitter, or in
 -- | the handlers' block.
 -- |
 -- | It is **opened by its slot**: the slot is a `]{` component of the
--- | run's two lifecycle occurrences, `started` and `ended`, and of
+-- | run's two lifecycle cases, `started` and `ended`, and of
 -- | nothing else — a `]{` component answering an outcome is never the
 -- | slot, and the types forbid it. The outcome is answered after the
 -- | action by the `]{` component owning its case (`capture @l` where
@@ -2015,19 +2015,19 @@ action run (PUI slot) = atCase @l $ PUI do
 feeds :: forall @l m r v. Applicative m => IsSymbol l => Cons l { | r } () v => PUI m { | r } [ | v ]
 feeds = toCase @l identity
 
--- | The occurrence path as **one component of `looped`'s body** (`}{`
--- | over `}[ … ]{`): fed a row it passes the row on, like every other
--- | component there, and an occurrence releases the next state — the row
--- | its handler answered with, passed on by the `]{` component owning its
--- | case (`( Semigroupoid.do AnyOf.do …; OneOf.do …; EachOf.do … ) #
--- | stepped`). It is what one `looped` per pipeline asks of an occurrence
+-- | Emitters, handlers and conclusions as **one component of `looped`'s
+-- | body** (`}{` over `}[ … ]{`): fed a row it passes the row on, like
+-- | every other component there, and an emitted case releases the next
+-- | state — the row its handler answered with, passed on by the `]{`
+-- | component owning its case (`( Semigroupoid.do AnyOf.do …; OneOf.do
+-- | …; EachOf.do … ) # stepped`). It is what one `looped` per pipeline asks of such a
 -- | path (guardrails L7): a bare path answers no feed and would leave
 -- | `looped` holding the row from before an edit above it, so the path
 -- | answers every feed with the row fed.
 -- |
 -- | **Derived**: `identity` and the path merged (`}[`), each owning its
 -- | case, both cases carrying the row — no landing and no step: an
--- | occurrence is read once, where it is asked, and what its handler
+-- | emitted case is read once, where it is asked, and what its handler
 -- | answers replaces whatever the state became meanwhile.
 -- |
 -- | Laws: **passage** — a feed is answered with the row fed, once
@@ -2059,11 +2059,11 @@ capture = concluding @l (untold @l)
 -- | released untouched, in one leaf. The vocabularies build their `]{`
 -- | leaves with it through `statusOver`, and `capture @l` is it over
 -- | `untold @l`, which builds nothing. `status` is fed the
--- | **occurrence**; what is released is its payload.
+-- | **case**; what is released is its payload.
 -- |
 -- | **Derived**: `identity` and `status` under the `}{` merge, fed the
--- | payload and the occurrence in one two-field record (`event`, the
--- | occurrence; `model`, the payload) — `status` contributes no field and
+-- | payload and the case in one two-field record (`event`, the
+-- | case; `model`, the payload) — `status` contributes no field and
 -- | is inert to the gate, `identity` answers every feed with the payload,
 -- | released once per feed.
 concluding
@@ -2108,9 +2108,9 @@ nesting src = rmap (\o -> nest o.model o.event) $ recordToRecord
 
 -- | The **picking collection** the vocabularies build their picking leaves
 -- | on: one element component per element of the projection, keyed by
--- | field `k`, its `occurred` occurrence leaving as case `l` carrying the
+-- | field `k`, its case `occurred` leaving as case `l` carrying the
 -- | row the collection was fed with the picked element under field `p` —
--- | `gatheredOf @k @p f` over the element's occurrences. Plumbing.
+-- | `gatheredOf @k @p f` over the element's emitted cases. Plumbing.
 pickedOf
   :: forall @l @k @p m node r e pr key b v
    . Hosting m node
@@ -2171,7 +2171,7 @@ gatheredAt = gatheredOf @k @p (Record.get (Proxy @t))
 
 -- | Debounce the component: values feed it live, and its emissions forward
 -- | only after `millis` of quiescence — the last value of a burst passes,
--- | a newer emission superseding the pending one. A carrier primitive of
+-- | a newer emission superseding the pending one. A `PUI` primitive of
 -- | time, as `ticks` is: quiescence is no merge's to supply.
 debounced :: forall m. Functor m => { ms :: Number } -> Decoration (PUI m)
 debounced millis (PUI p) = PUI $ p <#> \reg prop -> do
@@ -2187,8 +2187,8 @@ debounced millis (PUI p) = PUI $ p <#> \reg prop -> do
     pure (pure unit)
 
 -- The keyed square on PUI (classes in Data.Profunctor.Keyed.{Acting,
--- Dispatching, Gathering, Accumulating} — the pure algebra; instances live with the
--- carriers, like the merge instances above).
+-- Dispatching, Gathering, Accumulating} — the pure algebra; instances live with
+-- `PUI`, like the merge instances above).
 --
 -- Four classes, one per shape, share one instance discipline: the element
 -- is a row and rows carry their identity, so every member is
@@ -2215,22 +2215,22 @@ debounced millis (PUI p) = PUI $ p <#> \reg prop -> do
 --
 -- Which member: everything at once (a projection of the state) → ×-input;
 -- one entity at a time (a stream, a tick, a push) → +-input. Then an
--- individual occurrence → gathered/dispatched; the aggregate as a joint
+-- individual emission → gathered/dispatched; the aggregate as a joint
 -- decision → acted; the aggregate as running state of a stream →
 -- accumulated; a collection that passes its row on → actedOf. The
 -- +-members never detach or restack: the absence of a key is no signal,
 -- so removal and ordering are a ×-member's upstream. In the
--- product-output members the carrier re-sets the key on every emission
+-- product-output members `PUI` re-sets the key on every emission
 -- from the input row, so identity is unforgeable (guardrails L9).
 
 
--- | What a stateful carrier contributes to the keyed collection: how to
+-- | What a host `m` contributes to `PUI m`'s keyed collection: how to
 -- | **instantiate** one element component at runtime and how to **place** it —
 -- | detach a leaver, restack survivors into the current key order. The keyed
--- | reconciler and both emission modes are carrier-generic above this, so
--- | `Acting (PUI m)` holds for every hosting carrier: a carrier with host
+-- | reconciler and both emission modes are generic in `m` above this, so
+-- | `Acting (PUI m)` holds for every `m` with `Hosting m`: an `m` with host
 -- | nodes supplies their placement, while `Effect` (below) is placement-free
--- | — the probe carrier the value-level law tests run on.
+-- | — `PUI Effect`, which the value-level law tests run on.
 class MonadEffect m <= Hosting m node | m -> node where
   hosting :: forall a b. PUI m a b -> m (Hooks a b node)
   -- | Build a pane's content parked, in a scope of its own that starts
@@ -2265,14 +2265,14 @@ instance Hosting Effect Unit where
     pure { result, ensureAttached: resumeScope child, ensureDetached: suspendScope child }
 
 
--- | Keyed, retaining collection on any hosting carrier (laws in
+-- | Keyed, retaining collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Acting`'s header; the vocabulary form is `acted @l`).
 instance Hosting m node => Acting (PUI m) where
   acting w = PUI do
     hooks <- hosting w
     pure $ actedWith hooks
 
--- | One instance per key on any hosting carrier (laws in
+-- | One instance per key on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Dispatching`'s header; the vocabulary forms are
 -- | `dispatched @l`, `dispatchedOf @l proj`, `dispatchedOn @l @c`).
 instance Hosting m node => Dispatching (PUI m) where
@@ -2280,7 +2280,7 @@ instance Hosting m node => Dispatching (PUI m) where
     hooks <- hosting w
     pure $ dispatchedWith hooks
 
--- | The emitting collection on any hosting carrier (laws in
+-- | The emitting collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Gathering`'s header; the vocabulary forms are
 -- | `gathered @l`, `gatheredOf @l proj`, `gatheredAt @l @t`).
 instance Hosting m node => Gathering (PUI m) where
@@ -2288,7 +2288,7 @@ instance Hosting m node => Gathering (PUI m) where
     hooks <- hosting w
     pure $ collapsedWith hooks
 
--- | The keyed Mealy on any hosting carrier (laws in
+-- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Accumulating`'s header; the vocabulary forms are
 -- | `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c`).
 instance Hosting m node => Accumulating (PUI m) where
@@ -2352,7 +2352,7 @@ inCaseAt = inCase @c (Record.get (Proxy @l))
 -- | firing nothing is the same answer — an emitter removed by `provided`
 -- | *is* silent. For a gesture source that is the host's doing (a parked
 -- | node gets no gestures); for a `ticks` or an `action` inside, whose
--- | occurrences have no cause on the channel, it is the pane's **scope**:
+-- | emissions have no cause on the channel, it is the pane's **scope**:
 -- | the content is built in a scope the pane suspends while detached, so
 -- | a tick skips its beat and an outcome that settles meanwhile is
 -- | dropped ("Scope", above). The pane family is indexed by the shape of
@@ -2384,7 +2384,7 @@ providedAt = provided @c (Record.get (Proxy @l))
 -- | components, an edit of an element leaving as case `l` carrying the
 -- | row the collection was fed with the edited element under field `p`,
 -- | while an element's answer to the collection's own feed — every `}{`
--- | leaf echoes what it is fed — is no occurrence and is dropped inside
+-- | leaf echoes what it is fed — emits no case and is dropped inside
 -- | that feed (`unanswering`). It is the collection for a projection that
 -- | joins or reshapes its rows, which has no canonical way back —
 -- | `w # editsOf @l @k @p f`, the handler writing the edit back by key; a
@@ -2415,7 +2415,7 @@ editsOf f editor = nesting @p (Keyed.gatheredOf @k f (edits @"edited" editor)) #
 -- | A `}{` component's **edits as a request**: an edit — an emission
 -- | outside a feed — leaves as case `l` carrying the row the component
 -- | releases, the row it was fed with the edit in it, and the component's
--- | answer to a feed is no occurrence — `w # edits @l` in an emitter
+-- | answer to a feed emits no case — `w # edits @l` in an emitter
 -- | block, handled by `action @l run`. It is how an edit with
 -- | consequences goes the way every request goes: its handler runs once,
 -- | on that edit, where a function mapped over the component's output
@@ -2455,7 +2455,7 @@ unanswering (PUI p) = PUI $ p <#> \reg prop -> do
   leg <- reg \o -> do
     answering <- Ref.read feeding
     if answering
-      then tr "unanswering: an answer to the feed is no occurrence" o $> pure unit
+      then tr "unanswering: an answer to the feed emits no case" o $> pure unit
       else prop o
   pure \i -> do
     Ref.write true feeding
@@ -2536,7 +2536,7 @@ ensureInstance hooks onEmit indexRef orderRef k = do
       pure e
 
 -- The shared keyed reconciler: one entry per key, holding the element
--- instance's feed leg and its carrier node. Both emission modes are wired through `onEmit` at build time.
+-- instance's feed leg and its host node. Both emission modes are wired through `onEmit` at build time.
 -- `Ord k` is an indexing requirement (the reconciler keeps a `Map` for
 -- O(log n) lookups); identity semantics remain equality — keys must be
 -- unique, and identity is never read back from what the host holds.

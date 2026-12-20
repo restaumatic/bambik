@@ -3,7 +3,7 @@
 -- | (`Tuple`/`Either`) with no row in sight. Its co-strength is
 -- | `Data.Profunctor.Coresolving`; the row layer on it is
 -- | `Data.Profunctor.Row.RecordToVariant`. A complement of the ecosystem's `Data.Profunctor`
--- | family, mentioning no `PUI`, row or carrier, liftable into
+-- | family, mentioning no `PUI` or row, liftable into
 -- | `purescript-profunctor` unchanged — hence the `extras/profunctor` package.
 module Data.Profunctor.Resolving
   ( class Resolving
@@ -42,7 +42,7 @@ import Data.Tuple (Tuple)
 -- | cannot fuse even in principle — input residuals compose as `c × d`,
 -- | output residuals as `c + d`, and no single channel carries both. So
 -- | this is a **single-application mixed strength**, not a Tambara module,
--- | and the class alone is property-light: a carrier without a
+-- | and the class alone is property-light: a `p` without a
 -- | `Coresolving` half admits degenerate instances (a `resolve` that
 -- | always takes `Left`). Its equational content is the seeded retraction
 -- | with its co-strength, `coresolve (resolve g >>> seeded (Right c0)) ≈ g`

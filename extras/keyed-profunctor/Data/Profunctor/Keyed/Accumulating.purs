@@ -30,9 +30,9 @@
 -- | `accumulated @l`, `accumulatedOf @l proj` and `accumulatedOn @l @c`,
 -- | each described at its definition.
 -- |
--- | ## The carrier
+-- | ## The instance
 -- |
--- | The instance is the carrier's: `PUI` holds a generic `Hosting m node
+-- | The instance is `PUI`'s: it holds a generic `Hosting m node
 -- | =>` instance, never detached or restacked, its output gathered as
 -- | `Acting` gathers, the keys enrolled in first-appearance order.
 module Data.Profunctor.Keyed.Accumulating
@@ -55,7 +55,7 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 
 -- | The class primitive: entities in one at a time, each beside its key,
--- | the keyed array of every key's latest output out. Carriers implement
+-- | the keyed array of every key's latest output out. Instances implement
 -- | this; the vocabulary form is `accumulated @l`.
 class Profunctor p <= Accumulating p where
   accumulating :: forall k a b. Ord k => p a b -> p (Tuple k a) (Array (Tuple k b))

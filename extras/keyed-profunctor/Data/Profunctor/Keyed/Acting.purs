@@ -5,7 +5,7 @@
 -- | `p a b -> p (F a) (F b)`, at `F = Array = μ x. 1 + a × x`. Its *type*
 -- | is the closure of `Strong` and `Choice` under `μ` (the profunctor
 -- | traversal, Jaskelioff–O'Connor), so it is not a fifth merge shape; the
--- | keyed, retaining semantics is carrier structure beyond that closure —
+-- | keyed, retaining semantics is structure of `p` beyond that closure —
 -- | a derived traversal would rebuild per feed where this reconciles
 -- | (the functorial action along partial injections of key sets).
 -- |
@@ -51,9 +51,9 @@
 -- | (`focusField`: the array is the base), `actedWithin` writes each row
 -- | back by its key (the array is a selection of the base).
 -- |
--- | ## The carrier
+-- | ## The instance
 -- |
--- | The instance is the carrier's: `PUI` holds the shared keyed reconciler
+-- | The instance is `PUI`'s: it holds the shared keyed reconciler
 -- | and a generic `Hosting m node =>` instance. The gather gate is the
 -- | record merges' gate with the labels supplied at runtime —
 -- | written out in `PUI`'s `actedWith` over the fed keys, rekeyed per
@@ -84,7 +84,7 @@ import Type.Proxy (Proxy(..))
 
 -- | The class primitive: lift a component over the keyed `Array`
 -- | container, every element riding beside its key. The element never sees
--- | the key, so it cannot forge it. Carriers implement this; the vocabulary
+-- | the key, so it cannot forge it. Instances implement this; the vocabulary
 -- | form is `acted @l`.
 class Profunctor p <= Acting p where
   acting :: forall k a b. Ord k => p a b -> p (Array (Tuple k a)) (Array (Tuple k b))

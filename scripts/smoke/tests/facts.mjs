@@ -2,7 +2,7 @@
 // `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`,
 // `timeZone`), on the real DOM (here-and-now, both twins): each line
 // follows its fact as the platform changes it, emulated through CDP, with
-// no `looped` to turn. And an occurrence that carries where the device was
+// no `looped` to turn. And an emitted case that carries where the device was
 // (`geolocating`, incident-report): the filed report keeps the place of
 // its click.
 import { byName } from '../../demos.mjs'

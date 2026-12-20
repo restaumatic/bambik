@@ -2,7 +2,7 @@
 -- | of the ecosystem's `Data.Profunctor.Cochoice`, stated **positionally**
 -- | (`Either`/`Tuple`). It has no row form (what an unfold carries is a
 -- | field of the row a loop re-feeds). Like its strength, a complement of the ecosystem's own, mentioning no
--- | `PUI`, row or carrier — hence the `extras/profunctor` package.
+-- | `PUI` or row — hence the `extras/profunctor` package.
 module Data.Profunctor.Coretaining
   ( class Coretaining
   , coretain
@@ -20,7 +20,7 @@ import Data.Tuple (Tuple)
 -- | control loops back while output flows every step (the dual corner to
 -- | `Coresolving`'s terminating fold in the trace quartet).
 -- |
--- | Retraction law — in **seeded** form, because on gated carriers the raw
+-- | Retraction law — in **seeded** form, because on a gated `p` the raw
 -- | composite `coretain (retain g)` is output-dead (`retain`'s gate waits on
 -- | a resume only emissions can trigger):
 -- | `coretain (seeded (Right c0) >>> retain g) ≈ g` — state must enter

@@ -1,4 +1,4 @@
--- | The browser carrier, and the root of everything web-specific: the `Web`
+-- | `PUI Web`, and the root of everything web-specific: the `Web`
 -- | monad (`StateT DOM Effect`) the algebra is instantiated at for the
 -- | browser, the DOM building blocks and FFI, and the **element-neutral
 -- | vocabulary** every vocabulary beneath this module is written with.
@@ -13,7 +13,7 @@
 -- |   channel-fed `attrWith`, `attrAt` and `clWhen`; `init` for per-element
 -- |   setup;
 -- | - **text leaves** — `text`, `textAt`, `staticText`;
--- | - **occurrence sources** — `onClickedXY @l`, `onHoveredXY @l`,
+-- | - **pointer emitters** — `onClickedXY @l`, `onHoveredXY @l`,
 -- |   `onContextMenuXY @l`;
 -- | - **panes** (re-exported from `PUI`) — `provided`, `inCase`,
 -- |   `providedAt`, `inCaseAt`, and `awaited`, content absent until its
@@ -23,7 +23,7 @@
 -- |   (`PUI.reading` at one fact): `geolocated`, `online`, `colorScheme`,
 -- |   `reducedMotion`, `pointer`, `viewport`, `language`, `timeZone`,
 -- |   `timestamped` (the wall clock) and `timed` (the time run since the
--- |   page opened, to measure with); and the occurrence that carries one
+-- |   page opened, to measure with); and the emitted case that carries one
 -- |   as it leaves (`PUI.stamping`): `geolocating`, `timestamping`,
 -- |   `timing`;
 -- | - **oculars that watch the DOM** — `separating`, a rule shown only
@@ -366,8 +366,8 @@ foreign import warnSink :: String -> Array String -> Effect Unit
 -- | `window.__bambikTrace = true`
 -- | (or `localStorage.setItem("bambik-trace", "true")`) turns the emission
 -- | trace on, and `window.__bambikNoWarn = true` silences the starvation
--- | watchdog. Called at the mount entries, so a carrier that never mounts —
--- | the `Effect` probe carrier the law tests run on — leaves both off.
+-- | watchdog. Called at the mount entries, so a `PUI m` that never mounts —
+-- | `PUI Effect`, which the law tests run on — leaves both off.
 adoptHostDiagnostics :: Effect Unit
 adoptHostDiagnostics = do
   setSink { trace: traceSink, warn: warnSink }
@@ -383,7 +383,7 @@ runDomInNode node builder = do
 runDomInScope :: forall a. Scope -> Node -> Web a -> Effect a
 runDomInScope sc node (Web domBuilder) = fst <$> runStateT domBuilder { sibling: node, parent: node, scope: sc, group: Nothing }
 
--- | The DOM carrier hosts collection children under the enclosing parent
+-- | `PUI Web` hosts collection children under the enclosing parent
 -- | (`PUI`'s container action): the freshly appended child is the instance's
 -- | node, detach removes it, restack re-appends in key order (`appendChild`
 -- | moves an existing node, so identity — focus, local state — travels with
@@ -641,8 +641,8 @@ textAt = text (Record.get (Proxy @l))
 
 -- | `text`'s status sibling, vocabulary-internal: a status face renders its
 -- | line — the case label verbatim, or a line of the payload — on
--- | every occurrence, adopted as its case by `atCase @l`; nothing shows
--- | before the first occurrence. Unlike the display it renders with, it
+-- | every case fed, adopted as its case by `atCase @l`; nothing shows
+-- | before the first. Unlike the display it renders with, it
 -- | **releases nothing**: the `]{` merge forwards every release as the
 -- | whole shared row, so the leaf's echo is swallowed here and the output
 -- | is typed at every row, as the silent component's is.
@@ -779,9 +779,9 @@ attrAt name = attrWith name (Record.get (Proxy @l))
 -- | Report *where* the user clicked, in the container's own coordinates —
 -- | inside an `<svg>` those are its drawing coordinates, so a click and the
 -- | shapes are in the same units whatever size the drawing is on screen.
--- | The canvas gesture, where the place clicked *is* the occurrence:
+-- | The canvas gesture, where the place clicked *is* the case emitted:
 -- | `svg >>> "viewBox" := "0 0 500 300" $ onClickedXY @"Canvas clicked"
--- | @"at" $ …`. An occurrence source: case `l` leaves carrying the row
+-- | @"at" $ …`. An emitter: case `l` leaves carrying the row
 -- | the container was fed, with the point under field `p`, as a stamped
 -- | button carries its time. The primary button only; a right click is
 -- | `onContextMenuXY`'s.
@@ -791,7 +791,7 @@ onClickedXY = pointedAt @l @p "pointerdown"
 -- | `onClickedXY`'s sibling for the pointer **moving** over the container:
 -- | every move leaves as case `l` with the point under the pointer, and so
 -- | does the point where it leaves — the hover gesture, what lies under the
--- | pointer *is* the occurrence (circle-drawer's nearest circle). Merged
+-- | pointer *is* the case emitted (circle-drawer's nearest circle). Merged
 -- | beside the other sources of one container, `onHoveredXY @"Canvas
 -- | hovered" @"at" identity` when it has no content of its own.
 onHoveredXY :: forall @l @p r rp a v. IsSymbol l => IsSymbol p => Cons p { x :: Number, y :: Number } r rp => Cons l { | rp } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
@@ -888,12 +888,12 @@ geolocated
   -> PUI Web { | r } { | r }
 geolocated = reading @l position positionChanges
 
--- | An emitter whose occurrence **carries where the device was** when it
+-- | An emitter whose case **carries where the device was** when it
 -- | left, `geolocated`'s cases, under field `l` of its payload — `button
 -- | @"File the report" # geolocating @"position"` (incident-report): a
--- | place the state keeps is a fact of the occurrence, never the device's
+-- | place the state keeps is a fact of the case, never the device's
 -- | live position. The platform is watched from registration, so the
--- | occurrence carries the last answer, `unknown` before the first.
+-- | case carries the last answer, `unknown` before the first.
 geolocating
   :: forall @l c a b v w i
    . IsSymbol l
@@ -1041,7 +1041,7 @@ timestamped period = reading @l localTime (everyMs period.ms)
 -- | what passed between them, whatever the wall clock was set to
 -- | meanwhile, and a moment of `{ ms: 0.0 }` in a seed is the moment the
 -- | page opened, so an application that runs from its start seeds one and
--- | needs no occurrence to stamp its start. `reading`'s laws.
+-- | needs no emitted case to stamp its start. `reading`'s laws.
 timed
   :: forall @l r t
    . IsSymbol l
@@ -1051,8 +1051,8 @@ timed
   -> PUI Web { | r } { | r }
 timed period = reading @l timeRun (everyMs period.ms)
 
--- | An emitter whose occurrence **carries the time it left at**: the wall
--- | clock is read as the occurrence leaves and joins its payload under field
+-- | An emitter whose case **carries the time it left at**: the wall
+-- | clock is read as the case leaves and joins its payload under field
 -- | `l` — `button @"Punch in" # timestamping @"time"`, handled by
 -- | `action @"Punch in" punchIn`, `punchIn :: Clocked -> Aff [ "Punched in" :: Shift ]`, `Clocked` the
 -- | shift with the time beside it. The handler stays a function of its
@@ -1071,7 +1071,7 @@ timestamping
   -> PUI Web i [ | w ]
 timestamping = stamping @l @c localTime unwatched
 
--- | An emitter whose occurrence **carries the time run** when it left:
+-- | An emitter whose case **carries the time run** when it left:
 -- | `timestamping` with `timed`'s clock — `button' @"Lap" { icon: "flag" }
 -- | # timing @"time"`, handled by `action @"Lap" recordLap` (stopwatch).
 timing

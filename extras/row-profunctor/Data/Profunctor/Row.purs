@@ -4,8 +4,7 @@
 -- | ## Shapes
 -- |
 -- | A `Record` (`{|a}`) holds **every field at once**. A `Variant`
--- | (`[|a]`) holds **one case at a time**; a value of one is an
--- | **occurrence**. Each combination of the
+-- | (`[|a]`) holds **one case at a time**. Each combination of the
 -- | two on a profunctor's two sides is a shape, named by its class — and
 -- | a module beside it holds its reading and its qualified-`do` block.
 -- |
@@ -84,7 +83,7 @@
 -- | one-case row holding the whole record, and beside it a component
 -- | answers its own cases and lets a row it is fed pass. That is not
 -- | `retain f`, whose pair of a release and the row last fed needs
--- | memory the merge does not have. A carrier gives `retain` its own
+-- | memory the merge does not have. An instance gives `retain` its own
 -- | body.
 -- |
 -- | ## Co-strengths
@@ -113,7 +112,7 @@
 -- |
 -- | ## The other words
 -- |
--- | `joined @l` is the record strength at `}[`: each occurrence of `l`
+-- | `joined @l` is the record strength at `}[`: each emitted case `l`
 -- | leaves as `{ event, model }`, its payload beside the row fed.
 -- | `untold @l` is the `]{` unit owning case `l`.
 -- |
@@ -135,7 +134,7 @@
 -- |
 -- | Read off the shapes alone, a record holding every field at once and a
 -- | variant one case at a time: two bind components, four bind merges. A **script** interleaves
--- | feeds (at a record input), occurrences (at a variant input) and
+-- | feeds (at a record input), cases (at a variant input) and
 -- | inner firings; a **step** is one feed's synchronous cascade. `≈` is
 -- | equal boundary emissions under every script, up to stutter on a
 -- | record channel; `⊑` is "emits a subsequence of".
@@ -176,7 +175,7 @@
 -- | part and their whole — related by `OwnedFieldsOut`, `OwnedCasesOut`
 -- | or `OwnedCasesIn`: the parts have no label in common
 -- | (`DisjointLabels`, which names the label), and the whole is their
--- | union. A side whose parts the carrier tells apart at run time has
+-- | union. A side whose parts an instance tells apart at run time has
 -- | one member, each part's labels as strings (`casesOwnedIn`,
 -- | `fieldsOwnedOut`): a variant input is routed by comparing a case's
 -- | tag with them, and a record output is put together from each
@@ -298,7 +297,7 @@ instance LabelAbsent l rest own other => LabelAbsentK GT l rest own other
 -- =====================================================================
 --
 -- Each relates three rows, the operands' parts and their whole: the
--- parts disjoint, the whole their union. The two the carrier acts on by
+-- parts disjoint, the whole their union. The two an instance acts on by
 -- label have one member, each part's labels, and what produces it is
 -- their instance's context and nothing else. A word typed at rows it
 -- cannot inspect (`supplied`, `acknowledged`, a block's `bind`) holds
@@ -348,8 +347,8 @@ instance
 
 -- | **Cases owned out**, a merge's variant output (the `}[` merge): every
 -- | case has exactly one operand emitting it, and the whole is exactly
--- | the cases its operands emit — so the merge lists the occurrences
--- | that can happen, a case written twice is the detector's error, and a
+-- | the cases its operands emit — so the merge lists the cases
+-- | that can be emitted, a case written twice is the detector's error, and a
 -- | consumer of a case nothing emits does not unify. No
 -- | runtime evidence: a variant carries its one tag, so an operand's
 -- | emission enters the whole as it is.
@@ -385,9 +384,9 @@ class (Profunctor p, Category p) <= RecordToRecord p where
 
 -- | The `}[` merge: input shared, cases owned. Every operand is fed
 -- | the whole row and emits its own cases, so the merged row is exactly
--- | the occurrences that can happen. With no `Category` above it the
+-- | the cases that can be emitted. With no `Category` above it the
 -- | class carries its **unit**, fed anything and emitting nothing, at the
--- | empty variant: an occurrence of no case never happens, and no function
+-- | empty variant: it has no case to emit, and no function
 -- | maps `{}` into `[]`, so it is no `identity`.
 class Profunctor p <= RecordToVariant p where
   recordToVariant
@@ -574,13 +573,13 @@ else instance
 -- | **Case `l` joined with the row its source was fed** (`}[`): the
 -- | lens whose getter is `identity` — the record merge with `identity`,
 -- | the fed row riding beside the source as a field — and whose setter
--- | distributes that row into the occurrence's case, so it leaves beside
+-- | distributes that row into the emitted case, so it leaves beside
 -- | the payload as one record, `{ event, model }`, under the same case
--- | (the field names are the API's; read them as *occurrence* and *row
+-- | (the field names are the API's; read them as *payload* and *row
 -- | fed*). The label **closes the source** to case `l`, and the joined
 -- | case leaves closed to it too, so the source stands in a `}[` merge as
 -- | the one operand emitting `l`; a source of several cases names them
--- | all, `joined @(l1 + l2)`. The degenerate case is an occurrence that
+-- | all, `joined @(l1 + l2)`. The degenerate one is a case that
 -- | carries nothing of its own, `{}`: dropping it and renaming the case is
 -- | a derivation, so it has no word here.
 joined

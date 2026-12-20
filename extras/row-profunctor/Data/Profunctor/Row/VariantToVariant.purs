@@ -1,7 +1,7 @@
 -- | `Variant → Variant` (`][`) row profunctors. Three structures meet
 -- | at this shape, each built on the one before:
 -- |
--- |   * **`Category`** — `identity`, passing every occurrence,
+-- |   * **`Category`** — `identity`, passing every case,
 -- |     and `>>>`. A superclass of the merge.
 -- |   * **The merge**, `VariantToVariant`: two components side by side,
 -- |     each owning its cases of the input, both answering in one shared
@@ -19,10 +19,10 @@
 -- | The strength at row granularity needs no word of its own, as at
 -- | `}{`: it is the merge written with `identity`, `variantToVariant block
 -- | identity`, the block handed its cases and every other case released
--- | unchanged (a case in both is a compile error); the carrier's
+-- | unchanged (a case in both is a compile error); `PUI`'s
 -- | `acknowledged` and `continued` are this form. The strength at one
--- | label is `focusCase`, the case prism at a carrier of the merge rather
--- | than of `Choice`, which `PUI` does not instantiate: a component of
+-- | label is `focusCase`, the case prism at a `p` with the merge rather
+-- | than with `Choice`, which `PUI` does not instantiate: a component of
 -- | one case's payload lifted to the whole row, as `focusField` lifts one
 -- | field's, and at the closed singleton `focusCase @l ≈ toCase @l <<<
 -- | atCase @l`. The class, the merge and the words are stated in
@@ -35,22 +35,22 @@
 -- | ## Laws at `][`
 -- |
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
--- | a component `w :: p [ | i ] [ | o ]` answers occurrences with
--- | occurrences; the merge is `m = variantToVariant w1 w2`, inputs owned
+-- | a component `w :: p [ | i ] [ | o ]` answers cases with
+-- | cases; the merge is `m = variantToVariant w1 w2`, inputs owned
 -- | (`OwnedCasesIn`: exactly one operand per case), outputs **one row**
 -- | every operand is typed at — the **copairing** `[f, g] : A + B -> C`
 -- | of the coproduct, as at `]{`; the shared row is one variable, as the
 -- | `}{` merge's inputs are.
 -- |
 -- |   1–2. **Repetition, Answer** — not owed. A variant input is
--- |      dispatched to one owner and `≈` counts every occurrence: a
+-- |      dispatched to one owner and `≈` counts every case fed: a
 -- |      component may forward once (`identity`), respond later (`PUI`'s
--- |      `action`) or never answer, and nothing coalesces two occurrences
+-- |      `action`) or never answer, and nothing coalesces two cases
 -- |      — no `Eq` is ever needed. Emitting inside a feed here is a
--- |      response to an occurrence, not the echo law 2 forbids at `}[`.
+-- |      response to a case fed, not the echo law 2 forbids at `}[`.
 -- |   3. **Symmetry and associativity** — up to `≈`.
--- |   4. **Projection** — `π_k` is the operand's own cases: an occurrence
--- |      of case `l` reaches the one operand owning `l` and no other
+-- |   4. **Projection** — `π_k` is the operand's own cases: a feed of
+-- |      case `l` reaches the one operand owning `l` and no other
 -- |      (`DisjointLabels` makes a duplicated case a compile error naming
 -- |      it), and nothing else reaches an operand. `exact` is the
 -- |      identity: a variant carries its one tag, so two operands may emit
@@ -67,13 +67,13 @@
 -- | test/Main.purs; 3, 4 and 6 run over every script to a bound in
 -- | test/Exhaustive.purs.
 -- |
--- | The shape keeps no pure word: a pure function of an occurrence is
--- | applied where the occurrence is consumed, on the component answering
+-- | The shape keeps no pure word: a pure function of a case is
+-- | applied where the case is consumed, on the component answering
 -- | it, and a closed-singleton case wrap is `w # atCase @l # toCase @l'`.
--- | Its primitive components are the carrier's: those that answer when
+-- | Its primitive components are an instance's: those that answer when
 -- | an `Aff` does, at once where it is `pure` (`PUI`'s `action`), and
--- | those that wait on the host before answering. Over the latter the
--- | carrier writes the strength at one case (`focusCase`), re-emitting
+-- | those that wait on the host before answering. Over the latter an
+-- | instance writes the strength at one case (`focusCase`), re-emitting
 -- | the case with the row its content released or consuming it, and the
 -- | merge beside `identity` (`acknowledged`, `continued`), the cases ending
 -- | there or going on as the exit names. Either way such a component

@@ -12,7 +12,7 @@
 -- |     instances only): `p a b -> p (Either a c) (Tuple b c)`, a Mealy
 -- |     step receiving one case at a time and remembering the rest. It is
 -- |     **not** the merge beside `identity`: its pair needs memory, and the
--- |     merge has none, so a carrier gives it a body of its own.
+-- |     merge has none, so an instance gives it a body of its own.
 -- |
 -- | The `]{` operands at a loop's end share their output — each releases
 -- | the whole row the loop is fed next — and the merge is their block.
@@ -21,8 +21,8 @@
 -- | the empty variant, never fed, at any row. Its residual operand,
 -- | `variantToRecordResidual`, is `identity` from the one-case row holding
 -- | the whole record. The shape's one word is `untold @l`, the unit
--- | owning case `l`, releasing the empty record, built from the carrier's
--- | own `identity`; releasing a case's payload is the carrier's
+-- | owning case `l`, releasing the empty record, built from the instance's
+-- | own `identity`; releasing a case's payload is `PUI`'s
 -- | (`concluding @l`), an optic over a component of this shape. The
 -- | class, the merge and `untold` are stated in `Data.Profunctor.Row`;
 -- | this module is the shape's reading and its block form,
@@ -47,9 +47,9 @@
 -- | merge, whose operands own fields, is the gated one.
 -- |
 -- |   1–2. **Repetition, Answer** — not owed. A variant input is
--- |      dispatched to one owner and `≈` counts every occurrence: an
--- |      operand may release on each or release nothing, and whether an
--- |      occurrence releases is the operand's; an operand owes the
+-- |      dispatched to one owner and `≈` counts every case fed: an
+-- |      operand may release on each or release nothing, and whether a
+-- |      case releases is the operand's; an operand owes the
 -- |      channel nothing. What is released is a `{ | r }` — whole by
 -- |      type, the operand's own — and where a release needs retained
 -- |      state (`accumulated`) it is withheld, not invented, before that
@@ -57,8 +57,8 @@
 -- |   3. **Symmetry and associativity** — up to `≈`. A loop's `]{`
 -- |      operands merge here one per case, each releasing the next row
 -- |      its case carries, an operand releasing nothing among them.
--- |   4. **Projection** — `π_k` is the operand's own cases: an occurrence
--- |      of case `l` reaches the one operand owning `l` and no other
+-- |   4. **Projection** — `π_k` is the operand's own cases: a feed of
+-- |      case `l` reaches the one operand owning `l` and no other
 -- |      (`DisjointLabels`), and nothing else reaches an operand. `exact`
 -- |      is the identity: every operand is typed at the whole shared row
 -- |      and releases it whole, so no sibling owns a field a stale runtime
@@ -66,7 +66,7 @@
 -- |      (the trim is for `}{`'s owned outputs alone).
 -- |   5. **Preservation** — vacuous at the input: nothing is owed. What
 -- |      the shape adds is that no torn row is reachable: dispatch feeds
--- |      one owner per occurrence and that owner releases a whole row, so
+-- |      one owner per case fed and that owner releases a whole row, so
 -- |      nothing is ever assembled from two operands.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `variantToRecord w1 w2 ⊑ variantToRecord w1' w2`.
@@ -76,8 +76,8 @@
 -- | suffices: the `][` instance's own body). With a loop's `]{` operands
 -- | one per case, each releasing the row the loop is fed next, the shared
 -- | output is the honest type and the copairing the honest mechanism.
--- | Releasing on every occurrence is the operand's choice (no row needs
--- | `Eq`), not a law; a merge silent on an occurrence has an operand that
+-- | Releasing on every case fed is the operand's choice (no row needs
+-- | `Eq`), not a law; a merge silent on a case fed has an operand that
 -- | chose not to release. Probes carry law and shape in test/Main.purs;
 -- | 3, 4 and 6 run over every script to a bound in test/Exhaustive.purs.
 -- |

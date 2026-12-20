@@ -6,23 +6,23 @@ because they belong in that library's family — beside `Strong`, `Choice`,
 `Costrong` and `Cochoice` — and follow its layout: **one class per module**,
 with duals split into separate files exactly as `Strong` and `Costrong` are.
 
-Nothing here mentions `PUI`, a row, or a carrier. Each class is stated
+Nothing here mentions `PUI` or a row. Each class is stated
 **positionally** (`Tuple`/`Either`) like the ecosystem's own, so the four
 strength classes could be lifted upstream unchanged. Their signatures,
 laws and intuitions are in the module headers under
 [`Data/Profunctor/`](Data/Profunctor/).
 
-The mixed shapes' background *crosses* carriers, which is not a Tambara
-action — hence the coinage, and hence `PUI m` instances but no `(->)`:
-`resolve` needs a merge passing both sides' occurrences (a function answers
-once), `retain` needs memory (state).
+The mixed shapes' background *crosses* the tensors (`Tuple` to `Either`, or
+back), which is not a Tambara action — hence the coinage, and hence `PUI m`
+instances but no `(->)`: `resolve` needs a merge passing both sides'
+emissions (a function answers once), `retain` needs memory (state).
 
 No optic is built over these classes, and none of them has a row form in
 [`extras/row-profunctor`](../row-profunctor/README.md): a component is typed
 at one row, and what a loop carries is a field of its row, so the row layer
 reaches only `Lens` and `Prism` at one label, written over its merges
 (`focusField`, `focusCase`). On `PUI` each mixed strength is its shape's merge beside
-`identity` at a one-label row; the classes' laws are tested on the `PUI` carrier
+`identity` at a one-label row; the classes' laws are tested on `PUI`
 in the repo's `test/Main.purs`.
 
 ## Building

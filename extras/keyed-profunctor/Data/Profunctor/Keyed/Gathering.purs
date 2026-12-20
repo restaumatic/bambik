@@ -8,20 +8,20 @@
 -- | wait on.
 -- |
 -- | The key is the square's (`Data.Profunctor.Keyed`, *The key*): field
--- | `l` of the element's row. The class primitive emits each occurrence
+-- | `l` of the element's row. The class primitive forwards each emission
 -- | beside its element's key; the label form drops it, the output being
--- | an occurrence and not the element's row, so there is no key field to
+-- | an emission and not the element's row, so there is no key field to
 -- | re-set.
 -- |
 -- | ## Laws
 -- |
--- |   * **empty** — fed `[]`, nothing: there is no occurrence to fabricate.
+-- |   * **empty** — fed `[]`, nothing: there is no emission to fabricate.
 -- |   * **singleton** — fed `[a]`, behaves as the element fed `a`.
 -- |   * **passage** — each element emission is forwarded at once, untagged
 -- |     and ungated; nothing is retained for the channel.
 -- |   * **arming** — a feed fires nothing where no element does: the
 -- |     class adds no answer of its own, and arming is the elements' own
--- |     protocol (a carrier's `}[` components arm; `PUI`'s `edits` makes a
+-- |     protocol (`PUI`'s `}[` components arm; its `edits` makes a
 -- |     `}{` component one by dropping its answers inside the feed). There
 -- |     is no identity law: `gathering identity` would echo every survivor on
 -- |     every feed, a repeated array included, which law 1 forbids at a
@@ -34,9 +34,9 @@
 -- | described at its definition; the MDC2/MDC3 vocabularies' `listOf` is
 -- | `gatheredOf` over picked rows.
 -- |
--- | ## The carrier
+-- | ## The instance
 -- |
--- | The instance is the carrier's: `PUI` holds a generic `Hosting m node
+-- | The instance is `PUI`'s: it holds a generic `Hosting m node
 -- | =>` instance over the keyed reconciler it shares with `Acting`, with
 -- | passage where `Acting` gates.
 module Data.Profunctor.Keyed.Gathering
@@ -59,7 +59,7 @@ import Record (get) as Record
 import Type.Proxy (Proxy(..))
 
 -- | The class primitive: the keyed array in, each element's emission out
--- | beside its element's key. Carriers implement this; the vocabulary form
+-- | beside its element's key. Instances implement this; the vocabulary form
 -- | is `gathered @l`.
 class Profunctor p <= Gathering p where
   gathering :: forall k a b. Ord k => p a b -> p (Array (Tuple k a)) (Tuple k b)

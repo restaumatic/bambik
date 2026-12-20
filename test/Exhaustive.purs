@@ -1,6 +1,6 @@
 -- | Bounded exhaustive checking of the merge laws — every script up to a
--- | stated length, with a fresh token per feed or firing — on the
--- | `PUI Effect` carrier, at the four merges and at the container action.
+-- | stated length, with a fresh token per feed or firing — on
+-- | `PUI Effect`, at the four merges and at the container action.
 -- | Why a bound and not a sample: what a merge keeps between feeds and
 -- | firings is finite (which owned labels, or fed keys, have spoken) and it
 -- | never inspects a payload, so two terms that differ at all differ on a
@@ -113,13 +113,13 @@ armedOp f = do
   e <- emitter
   pure { p: fromHandles (pure { toUser: \_ -> pure unit, fromUser: e.register }), fire: e.emit <<< f }
 
--- ][ citizen: forwards each occurrence through `g`, and can be fired.
+-- ][ citizen: forwards each case through `g`, and can be fired.
 forwardOp :: forall i o. (Variant i -> Variant o) -> (Int -> Variant o) -> Effect (Op (Variant i) (Variant o))
 forwardOp g f = do
   e <- emitter
   pure { p: fromHandles (pure { toUser: e.emit <<< g, fromUser: e.register }), fire: e.emit <<< f }
 
--- ]{ citizen: folds each occurrence through `g` into a whole row, and can
+-- ]{ citizen: folds each case through `g` into a whole row, and can
 -- be fired.
 foldOp :: forall i o. (Variant i -> { | o }) -> (Int -> { | o }) -> Effect (Op (Variant i) { | o })
 foldOp g f = do
@@ -479,7 +479,7 @@ actedRig :: (PUI Effect Item { v :: Int } -> PUI Effect Item { v :: Int }) -> Ef
 actedRig fromHandles = do
   el <- echoElem
   -- an item is typed at its whole row, key included, and the
-  -- carrier sets the key on each emission; this element emits `{ v }` only
+  -- `PUI` sets the key on each emission; this element emits `{ v }` only
   m' <- handles (acted @"k" (unsafeCoerce (fromHandles el.p) :: PUI Effect Item { k :: Int, v :: Int }) :: PUI Effect (Array Item) (Array { k :: Int, v :: Int }))
   outs <- Ref.new []
   m'.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs

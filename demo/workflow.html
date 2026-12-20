@@ -53,7 +53,7 @@
     <p>You know what the screen is before you know what the state is: a field
     for the pizza, a line showing what's in the oven, a button that places the
     order, a toast that tells the outcome. Write exactly that. The button, its
-    action and the snackbar are the occurrence path, one line closed by
+    action and the snackbar are the <code>stepped</code> line, one line closed by
     <code># stepped</code>. Three holes: the display's copy function, the
     action, the seed. The labels are not holes — <code>@"Pizza"</code> is the
     field, <code>@"Order"</code> the case the button emits and the action
@@ -328,7 +328,7 @@ order =
     <h2>5 · A slip, and where the compiler points</h2>
 
     <p>Now make the most common first slip: write the heading <em>after</em>
-    the button, inside the occurrence line, so the code order no longer matches
+    the button, inside the <code>stepped</code> line, so the code order no longer matches
     the screen. Code order is
     data order, so the display is now fed what the button emits.</p>
 
@@ -359,9 +359,9 @@ in value declaration order
   ⋯</pre>
 
     <p>It points at the action line, the line after the misplaced display:
-    the button turned the state into an occurrence, the display passed on
+    the button turned the state into a case, the display passed on
     what it was fed, and the action is the first line that wants the
-    occurrence back —
+    case back —
     <code>Variant</code> against <code>Record</code>. Read the two sides and
     look <em>upstream</em> for the stage that changed the shape; put the
     heading back above the button, where it is on the screen. writing.md

@@ -9,17 +9,17 @@ grammar and `Array = μ x. 1 + a × x` is one `μ` later, so the keyed square
 stands beside the row shapes rather than under them.
 
 Four classes, one per shape, each the strength's analogue over a key — each
-a minimal unary carrier primitive of the formula `p a b -> p (⊗ₖ a) (⊕ₖ b)`.
+a minimal unary class primitive of the formula `p a b -> p (⊗ₖ a) (⊕ₖ b)`.
 Their formula, the three forms per shape, the key discipline and the
 structural key order are in the module headers under
 [`Data/Profunctor/Keyed/`](Data/Profunctor/Keyed/). The laws are tested on
-the `PUI Effect` carrier in `test/Main.purs`; what needs no carrier (the
+`PUI Effect` in `test/Main.purs`; what needs no `PUI` (the
 halves of the label forms, the structural order) is tested in this package's
 own `test/`, run from `test/Main.purs` by `spago test`.
 
 ## What it stands on
 
-Nothing here mentions `PUI` or a carrier: the primitives are stated
+Nothing here mentions `PUI`: the primitives are stated
 over `Tuple` and `Array` alone, and the label forms are `dimap`s over them that
 read and write one field of a record. Its imports are:
 
@@ -32,7 +32,7 @@ read and write one field of a record. Its imports are:
   (the `Map` by which `actedWithin` writes rows back), and for the structural
   order `foreign`, `foreign-object`, `arrays`, `strings` and `unsafe-coerce`.
 
-The carrier instances stay behind, as the merge instances do: `PUI` holds
+The `PUI` instances stay behind, as the merge instances do: `PUI` holds
 `class Hosting`, the shared keyed reconciler and the four generic instances,
 `PUI.Web` the placement in its host.
 

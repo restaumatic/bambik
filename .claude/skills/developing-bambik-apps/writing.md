@@ -22,8 +22,7 @@ whichever twin matches your design system.
 ## Terms
 
 - **record** `{ … }` — holds every field at once. **variant** `[ … ]`
-  — holds one case at a time; a value of a variant is an
-  **occurrence**.
+  — holds one case at a time.
 - **label** — a field's or case's name, and in a view also the words
   put on screen: `button @"Count"` shows "Count".
 - **known**, **told**, **asked**, **done** — the four rows an app's
@@ -32,8 +31,8 @@ whichever twin matches your design system.
   | Row | What it is |
   | --- | --- |
   | `{ known }` | what the app holds: the **state**, the row the seed's signature states |
-  | `{ told }` | what a line of the view is fed: what is known, with what the view adds beside it — a derivation, the time, the element or the point an occurrence came from — and the state itself where nothing is added. On a screen, what is told is shown |
-  | `[ asked ]` | an occurrence: a case named by its emitter, carrying what that emitter was told |
+  | `{ told }` | what a line of the view is fed: what is known, with what the view adds beside it — a derivation, the time, the element or the point a case was emitted from — and the state itself where nothing is added. On a screen, what is told is shown |
+  | `[ asked ]` | a case named by its emitter, carrying what that emitter was told |
   | `[ done ]` | an outcome: a case named by a handler, carrying what is known next |
 
   The four names are positions, not types: one row type may stand at
@@ -57,7 +56,7 @@ whichever twin matches your design system.
   answers with what is known next under the case that says what was
   done, and a conclusion passes it on untouched. Every arrow carries
   business of its own: narration decides what is told (copy functions,
-  derivations, classifiers), interaction which occurrences exist and their
+  derivations, classifiers), interaction which cases can be emitted and their
   names, a conclusion how a case is told. An emitter and a conclusion
   take no function but copy.
 - **stage** — the component on one line of the pipeline: its output is
@@ -118,7 +117,7 @@ which. A block fed a record (`AllOf.do`, `AnyOf.do`) feeds every line
 the whole row, and each line gives a part of its own: a field, a case.
 A block fed a variant (`OneOf.do`, `EachOf.do`) feeds one line, the one
 owning the case, and what that line gives is the block's whole output.
-The same four names serve on an occurrence path and off it. A block of one
+The same four names serve on a `stepped` line and off it. A block of one
 operand is written as its line alone.
 
 - `AllOf.do` (`}{`) — **sources** and **derivations**, each
@@ -133,7 +132,7 @@ operand is written as its line alone.
   the window's size, the language: none is a field of the state. A line
   reads it beside the row (`( p $ text whereLine ) # geolocated
   @"position"`, `# timestamped @"time" clockPeriod`) and follows it, an
-  occurrence carries it (`# timestamping @"time"`, `# geolocating
+  emitted case carries it (`# timestamping @"time"`, `# geolocating
   @"position"`), so what the state keeps is the moment or place of
   something the user did; time measured is the same with `timed`
   and `timing`, never a count of beats folded into the state. A
@@ -150,18 +149,18 @@ operand is written as its line alone.
   for a case nothing emits and an emitted case with no handler are
   compile errors.
 - `OneOf.do` (`][`) — one leaf per case, in the order shown, all typed
-  at one row. On an occurrence path they are the handlers, one per case
+  at one row. On a `stepped` line they are the handlers, one per case
   asked, each owning that case and answering into the one row of cases
   done, which the conclusions after the block take. Every handler is an
   action, opened by its progress indicator: `indeterminateLinearProgress
   # action @l f`, `f` a function from what was asked to an `Aff` of what
   was done. One that need not wait answers with `pure`, within the step
   that asked; two handlers may answer with the same case. That block is
-  where the app decides what becomes known. Off an occurrence path they are a selector's
+  where the app decides what becomes known. Off a `stepped` line they are a selector's
   options (`select @"Flight type" $ OneOf.do` over `option @"one-way
   flight"`, `option @"return flight"`), or the modals one `#
   acknowledged` closes.
-- `EachOf.do` (`]{`) — on an occurrence path, one leaf per case done,
+- `EachOf.do` (`]{`) — on a `stepped` line, one leaf per case done,
   however many handlers answer with it, each owning its case and
   releasing what is known next, the whole state: `capture @l`, or the
   status that tells it. A conclusion decides nothing, so it takes no
@@ -176,7 +175,7 @@ acknowledged` drops a case, each with the user supplying what the field
 or the case's absence stands for. No line goes the other way: a view
 drops no field and admits no case. A block is where a new row is stated
 in terms of the old — sources produce fields, emitters produce
-occurrences, a handler turns one case into its outcomes, the conclusions
+cases, a handler turns one case into its outcomes, the conclusions
 return the state — so a change of page or view is a block, never a line
 that narrows. A block of sources, derivations or emitters yields only what
 its operands own; it is `# supplied`, `# derived` and `# stepped` that
@@ -270,35 +269,35 @@ index from the line you need to the word and a demo that writes it.
 | a button drawn but not pressable while the row says so | `iconButton' @"Dodano porcję" "add" { disabled: isLineSoldOut }` | diner |
 | a list of displays rendered from the row | `ul $ ( li $ text lapLine ) # actedOf @"number" lapRows` | stopwatch |
 | a list of editors over an array the state stores | `( … ) # actedAt @"id" @"Setlist"` | reorder |
-| a list whose elements emit, the occurrence carrying the list's row with the element under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # gatheredOf @"key" @"pressed" (const keyPad)`; over a stored array `# gatheredAt @"key" @"cells" @"cell"`; a pickable list `listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
+| a list whose elements emit, the case emitted carrying the list's row with the element under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # gatheredOf @"key" @"pressed" (const keyPad)`; over a stored array `# gatheredAt @"key" @"cells" @"cell"`; a pickable list `listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
 | a filter, a sort or a pick of a stored array, its rows edited in place | `( … iconToggle @"Favorite" … ) # actedWithin @"title" @"movies" visibleMovies`; the picked row's form, `( … ) # actedWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
 | a projection that reshapes its rows, its elements edited | `editsOf @l @k @p proj editor`, handled by `… # action @l f` | no demo; `PUI` |
 | one entity at a time, each shown by its key | `( listItem $ text flightLine ) # dispatchedOf @"code" arrival`; the array of them `# accumulatedOf @"team" goal` | departures; the array form has no demo |
 | a value the user gives through the platform, owning its field | `filePicked @"Photo"`, below a line `# supplied` | incident-report |
 | a line that shows a fact of the environment: no state field | `( h2 $ text whereLine ) # geolocated @"position"`; likewise `online`, `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`; `# timeZone @"zone" # timestamped @"time" clockPeriod`, the zone re-read on each beat | here-and-now, incident-report |
-| an occurrence that carries where the device was | `button @"File the report" # geolocating @"position"`, the place a field of the occurrence | incident-report |
+| an emitted case that carries where the device was | `button @"File the report" # geolocating @"position"`, the place a field of the case | incident-report |
 | a line that shows the time, or time passed: the time is not a state field | `( titleMedium $ text clockLine ) # timestamped @"time" clockPeriod`, `clockLine` typed at the line's row with `time` added; on a row of a list, the element's row | punch-clock, incident-report, here-and-now; diner |
-| an occurrence stamped with the time it happened | `button @"Punch in" # timestamping @"time"`, handled by `… # action @"Punch in" punchIn`, the time a field of what was asked; a beat stamped is `ticks @"Clock ticked" clockPeriod # timestamping @"time"` | punch-clock, incident-report, departures; diner |
+| an emitted case stamped with the time it was emitted | `button @"Punch in" # timestamping @"time"`, handled by `… # action @"Punch in" punchIn`, the time a field of what was asked; a beat stamped is `ticks @"Clock ticked" clockPeriod # timestamping @"time"` | punch-clock, incident-report, departures; diner |
 | content that waits for the user to confirm | `confirmed @"Refund a customer" $ …`, between the emitters and the handlers, its handler among the handlers; `confirmed' @l { cancel: "…" }` to caption its Cancel | cashbox, inbox; diner |
 | a message the user must close | `( modal @"Total missing" $ … ) # acknowledged`; several, one modal per case, `( OneOf.do { modal @"Station offline" $ …; modal @"Station under maintenance" $ … } ) # acknowledged` | order-form, incident-report, weather |
 | a notice, then the flow goes on | `( OneOf.do { modal @"Weather warning" $ …; modal @"Heat warning" $ … } ) # continued asForecast`, `asForecast :: [ "Heat warning" :: Report, "Weather warning" :: Report ] -> [ "Forecast fetched" :: Report ]`; one modal alone for one case | weather |
-| the occurrence path, one line of the body | `( Semigroupoid.do { button @"Count"; indeterminateLinearProgress # action @"Count" increment; capture @"Counted" } ) # stepped`; several emitters, handlers and conclusions are an `AnyOf.do`, a `OneOf.do` and an `EachOf.do` inside it, the dialogs between | counter; crud, cashbox |
-| an occurrence answered with what is known next | `… # action @"Add" addTodo`, `addTodo :: Todos -> Aff [ "Todo added" :: Todos ]`, handed what its button was told and answering `pure $ ."Todo added" $ …`, then `capture @"Todo added"` | todo-list, counter |
-| an occurrence that carries more than the state | `… # action @"Person picked" pick`, `pick :: Picked -> Aff Done`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
+| the `stepped` line, one line of the body | `( Semigroupoid.do { button @"Count"; indeterminateLinearProgress # action @"Count" increment; capture @"Counted" } ) # stepped`; several emitters, handlers and conclusions are an `AnyOf.do`, a `OneOf.do` and an `EachOf.do` inside it, the dialogs between | counter; crud, cashbox |
+| an emitted case answered with what is known next | `… # action @"Add" addTodo`, `addTodo :: Todos -> Aff [ "Todo added" :: Todos ]`, handed what its button was told and answering `pure $ ."Todo added" $ …`, then `capture @"Todo added"` | todo-list, counter |
+| an emitted case that carries more than the state | `… # action @"Person picked" pick`, `pick :: Picked -> Aff Done`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
 | several handlers answering with one case | `createPerson`, `updatePerson` and `deletePerson` each answer `."People changed"`, concluded once by `capture @"People changed"`; the row a block's handlers share is named once, `type Done = [ "Person selected" :: Catalogue, "People changed" :: Catalogue ]` | crud, shopping-cart, inbox |
-| an occurrence carrying where the pointer was | `onClickedXY @"Canvas clicked" @"at" $ …`, handled by `… # action @"Canvas clicked" clickCanvas`, `clickCanvas :: Pointed -> Aff Done` | circle-drawer |
+| an emitted case carrying where the pointer was | `onClickedXY @"Canvas clicked" @"at" $ …`, handled by `… # action @"Canvas clicked" clickCanvas`, `clickCanvas :: Pointed -> Aff Done` | circle-drawer |
 | a constant replacing the state whole | `… # action @"New game" startOver`, `startOver _ = pure $ ."Game restarted" openingPosition`, then `capture @"Game restarted"` | tic-tac-toe, quiz |
-| an occurrence line that exists in one case | `( … ) # stepped # inCaseAt @"watching" @"phase"` | ticker |
-| an emitter inside a list element of a list element | `( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem )` inside `# gatheredOf @"number" @"ticket" ticketsPage`, handled by `… # action @"Pozycja wydana" plateDish`: the occurrence carries the ticket, and in it the line | diner |
+| a `stepped` line that exists in one case | `( … ) # stepped # inCaseAt @"watching" @"phase"` | ticker |
+| an emitter inside a list element of a list element | `( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem )` inside `# gatheredOf @"number" @"ticket" ticketsPage`, handled by `… # action @"Pozycja wydana" plateDish`: the case emitted carries the ticket, and in it the line | diner |
 | a line that shows time measured: what has run since a moment the state keeps | `( displaySmall $ text elapsedLine ) # timed @"time" tickPeriod`, `time :: { ms :: Number }` the time run since the page opened, `{ ms: 0.0 }` in a seed that moment | stopwatch, timer |
-| an occurrence stamped with the time run, to measure from | `button' @"Lap" { icon: "flag" } # timing @"time"`, handled by `… # action @"Lap" recordLap` | stopwatch, timer |
-| an edit with consequences: the edit leaves as an occurrence | `( Semigroupoid.do { filledTextField @"Surname prefix" # edits @"Surname prefix edited"; indeterminateLinearProgress # action @"Surname prefix edited" filterChanged; capture @"Filter applied" } ) # stepped`; beside other emitters, in their block, and stamped like any occurrence (`sliderLive @"Duration" # edits @"Duration changed" # timing @"time"`) | crud, temperature-converter, auction; timer, circle-drawer |
-| a periodic occurrence | `ticks @"Clock ticked" tickPeriod` | ticker, order-dashboard |
+| an emitted case stamped with the time run, to measure from | `button' @"Lap" { icon: "flag" } # timing @"time"`, handled by `… # action @"Lap" recordLap` | stopwatch, timer |
+| an edit with consequences: the edit leaves as a case | `( Semigroupoid.do { filledTextField @"Surname prefix" # edits @"Surname prefix edited"; indeterminateLinearProgress # action @"Surname prefix edited" filterChanged; capture @"Filter applied" } ) # stepped`; beside other emitters, in their block, and stamped like any emitted case (`sliderLive @"Duration" # edits @"Duration changed" # timing @"time"`) | crud, temperature-converter, auction; timer, circle-drawer |
+| a case emitted periodically | `ticks @"Clock ticked" tickPeriod` | ticker, order-dashboard |
 | an effect beside other handlers | `indeterminateLinearProgress # action @"Place order" placeOrder` in the `OneOf.do` block, `snackbar @"Order placed"` in the `EachOf.do` block | espresso-bar, order-form |
 | an effect on the line after its button | `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, then `snackbar @"Card charged"` | payment, ticker |
 | an effect whose outcome needs no telling | `… # action @"Shuffle" shuffleSetlist`, then `capture @"Setlist reordered"` | reorder, password-generator |
 | an outcome told with a line of what is now known | `snackbar' @"Quote fetched" quoteLine`, `quoteLine` a copy function of the state | no demo; each vocabulary's header |
-| an effect that needs more than the state | its occurrence carries it: `listOf' @"Forecast requested" @"request" @"requested" … forecastRequests $ text cityLine`, then `… # action @"Forecast requested" fetchReport`, `fetchReport :: Requested -> Aff [ "Forecast fetched" :: Bulletin, … ]` | weather |
+| an effect that needs more than the state | its case carries it: `listOf' @"Forecast requested" @"request" @"requested" … forecastRequests $ text cityLine`, then `… # action @"Forecast requested" fetchReport`, `fetchReport :: Requested -> Aff [ "Forecast fetched" :: Bulletin, … ]` | weather |
 | an effect whose outcome is told | `… # action @"Receipt" printReceipt`, answering `."Receipt printed"`, then `snackbar @"Receipt printed"`; an action with two outcomes answers with either case of the row (`submitOrder` with `."Order submitted"` or `."Total missing"`) and each is told on its line (`( modal @"Total missing" $ … ) # acknowledged`, then `snackbar @"Order submitted"`) | order-form |
 | the load before `looped`: the feed asks, an action answers | `( Semigroupoid.do { feeds @"Form opened"; indeterminateLinearProgress # action @"Form opened" loadOrder; snackbar @"Order loaded" } )`, a stage above `looped`, `loadOrder :: {} -> Aff [ "Order loaded" :: Order ]` | order-form, diner |
 | nothing inside `looped` on screen until the load lands | `( … ) # looped # awaited` | diner |
@@ -314,16 +313,16 @@ Facts the table cannot hold:
 - Nothing is discarded: a chain whose output is not the state
   (departures' `dispatchedOf` stream) ends the block, and what feeds it
   is a source, not a loop.
-- An edit with consequences is an occurrence (`# edits @l`), and its handler
+- An edit with consequences is an emitted case (`# edits @l`), and its handler
   runs once, on that edit. No function runs on every change, so an
   invariant another handler can break is kept by that handler too:
   crud's `filterChanged` lets go of a pick the filter hides, and
   `updatePerson`, which can move the picked person out of the filter,
   ends with it.
-- An occurrence path without `# stepped` compiles: its conclusions
-  release rows. It answers no feed, so the lines below it and `looped`
-  stay blank until its first occurrence ([When it does not
-  propagate](#when-it-does-not-propagate)).
+- A line of emitters, handlers and conclusions without `# stepped`
+  compiles: its conclusions release rows. It answers no feed, so the
+  lines below it and `looped` stay blank until its first emitted case
+  ([When it does not propagate](#when-it-does-not-propagate)).
 - A handler's line names only the case it was asked (`action @l f`);
   what it answers with is in its `Aff`'s signature, the one row of
   cases every handler of its block shares. An `Aff` that throws
@@ -350,14 +349,14 @@ closed`:
 Semigroupoid.do
   headline4 $ text countLine                  -- }{ a display: shows the row and passes it on
   filledTextField @"Name"                     -- }{ an editor: edits its field and passes the row on
-  ( Semigroupoid.do                           -- the occurrence path, one line of the body
+  ( Semigroupoid.do                           -- the `stepped` line, one line of the body
     AnyOf.do                                  -- }[ every emitter and pane: what can be asked
       button @"Create"
       listOf' @"Person picked" …
       button @"Place order"
     OneOf.do                                  -- ][ the handlers, one per case asked: what becomes known
       indeterminateLinearProgress # action @"Create" createPerson       -- answers with `pure`, from what its button was told
-      indeterminateLinearProgress # action @"Person picked" pick        -- an occurrence carrying more than the state
+      indeterminateLinearProgress # action @"Person picked" pick        -- an emitted case carrying more than the state
       indeterminateLinearProgress # action @"Place order" placeOrder    -- answers when its effect is back
     EachOf.do                                 -- ]{ one leaf per case done, told or not
       capture @"People changed"
@@ -366,10 +365,10 @@ Semigroupoid.do
 # looped # with seed # closed
 ```
 
-- The occurrence path — emitters, dialogs, handlers, conclusions — is
+- The `stepped` line — emitters, dialogs, handlers, conclusions — is
   one line of the body,
   closed by `# stepped`; an app has **one `looped`**, and no form keeps a
-  `# looped` of its own. A body may hold several occurrence lines, each
+  `# looped` of its own. A body may hold several `stepped` lines, each
   where its buttons are, and displays or editors below them.
 - What is asked carries what its emitter was told, and its handler
   answers from it with what is known next, the whole state, under a
@@ -389,9 +388,9 @@ Semigroupoid.do
   nothing left to supply and nothing left to hear, as a program is an
   `Effect Unit`. It lets a **record** go — the state after `looped`, the
   row a flow with no `looped` ends in (`# with invitation # closed`, potluck) —
-  and takes nothing else, so an occurrence that would leave the app
-  unheard is a compile error at `closed`: handle and conclude it on an
-  occurrence path, or end it with `# acknowledged`. An app whose last line already ends every
+  and takes nothing else, so a case that would leave the app
+  unheard is a compile error at `closed`: handle and conclude it on a
+  `stepped` line, or end it with `# acknowledged`. An app whose last line already ends every
   case takes no `# closed` (flight-booker's `( modal @"Book" $ … ) #
   acknowledged`, incident-report).
 - **An application fed more than once is headed by a cue.** `body` feeds
@@ -404,7 +403,7 @@ Semigroupoid.do
   load runs again and lands on `looped` after it, replacing its state,
   and `# with seed` answers with the seed, so a seeded application
   starts over. A cue stands only at the head; inside `looped`, time and
-  occasions are occurrences (`ticks`) and facts (`timestamped`).
+  occasions are emitted cases (`ticks`) and facts (`timestamped`).
 - **A form is the exception to the loop.** When nothing in the logic
   writes into a field — no load, handler or normalizer touches it,
   and every editor exists unconditionally — the form needs no `looped` and
@@ -417,11 +416,11 @@ Semigroupoid.do
 | Shape | Demos |
 | --- | --- |
 | the smallest loop: display, button, handler, conclusion | counter |
-| a load before `looped`, a form, occurrences, actions, statuses | order-form (all four shapes) |
+| a load before `looped`, a form, emitters, actions, statuses | order-form (all four shapes) |
 | a loop plus fixed payloads | cashbox, inbox, tic-tac-toe, shopping-cart |
 | a fixed grid or canvas fed as data, updated in place | cells, circle-drawer, tic-tac-toe, calculator |
 | collections | todo-list, shopping-cart, reorder, potluck, venue, contacts, diner |
-| several occurrence lines, each where its buttons are | todo-list, contacts, diner, ticker |
+| several `stepped` lines, each where its buttons are | todo-list, contacts, diner, ticker |
 | panes over one classifier | quiz, tic-tac-toe, potluck |
 | effects and time | password-generator, stopwatch, timer, weather |
 | structure that varies with the data | markdown-previewer |
@@ -429,8 +428,8 @@ Semigroupoid.do
 | a `looped` fed from upstream, no seed of its own | order-form |
 | an action that retries until it succeeds | payment (`chargeFlaky`) |
 | a running maximum, a wizard's step, a counter: state fields | auction (`action @"Bid changed" raiseTop`), checkout (`stepper @"step"`), ticket-dispenser |
-| a reusable sub-form over a sub-record; an occurrence intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox |
-| a keyed occurrence stream | departures (`dispatchedOf`) |
+| a reusable sub-form over a sub-record; an emitted case intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox |
+| a keyed stream of emitted cases | departures (`dispatchedOf`) |
 | facts read again each time the window is focused | at-a-glance (`windowFocused`) |
 | a load run again on each return (`pageShown`), with no state; landing on `looped` | fresh-on-return; back-to-saved |
 | a load run each time an element scrolls into view | back-to-top (`sentinel div`) |
@@ -460,11 +459,11 @@ Semigroupoid.do
 
 ## Modals
 
-A dialog is a stage on the occurrence path between the emitters and the
+A dialog is a stage on the `stepped` line between the emitters and the
 handlers, naming the one case it intercepts; every other case passes
 through untouched, and a modal is never a state field. The three words
 are in the [Stages](#stages) table: `confirmed @l` re-emits its case
-with the content's row, handled like any occurrence, its Cancel consuming it;
+with the content's row, handled like any emitted case, its Cancel consuming it;
 `( modal @l $ … ) # acknowledged` ends the case there whichever way the
 dialog closes; `( modal @l $ … ) # continued exit` lets it go on as the
 case `exit` names, and nothing goes on if closed another way. Either
@@ -472,8 +471,8 @@ word may follow a `OneOf.do` block of modals, one per case,
 ending or continuing each (weather). The bare
 `dialog` ocular remains for a dialog built by hand: it opens when fed
 and closes when its content emits. A drawer feeds its navigation and
-its content the same row; the navigation's pick is handled on an
-occurrence line of its own (photo-gallery).
+its content the same row; the navigation's pick is handled on a
+`stepped` line of its own (photo-gallery).
 
 ## Collections
 
@@ -485,7 +484,7 @@ occurrence line of its own (photo-gallery).
   @"key" @"cells" @"cell"`, `actedAt @"id" @"Setlist"`, `listOfAt @l @k
   @"messages" @"message"`); a fixed catalogue is given through the
   projection argument (`# gatheredOf @"key" @"pressed" (const keyPad)`).
-- **An element's occurrence carries the element.** An emitting collection
+- **An element's emitted case carries the element.** An emitting collection
   takes one more label, the field its element goes under: what is
   asked is the row the collection was told with that element beside it
   (`@"pressed"`, `@"message"`), so a handler reads the element and
@@ -550,10 +549,10 @@ occurrence line of its own (photo-gallery).
   `ended` and nothing else; it stands after the emitters, on the line
   after its button or in the `OneOf.do` block beside the other
   handlers. No
-  word passes an occurrence around a stage.
+  word passes an emitted case around a stage.
 - A run needs no "busy" in the state. A clicked button is unavailable
-  for 300 ms, so the second click of an accidental double click is no
-  occurrence, and for as long as the action its click started is running, so
+  for 300 ms, so the second click of an accidental double click emits
+  no case, and for as long as the action its click started is running, so
   a second click cannot send it twice; the indicator shows for as long as any run is
   out. An action asked again while it runs lets both runs answer, and
   the last answer back wins: under a cue that returns faster than its
@@ -607,7 +606,7 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   shows it.
 - **The architecture reads off the pipeline**: a load, if any, before
   `looped`; inside it, lines in screen order — editors, displays, and each
-  occurrence line where its buttons are, its emitters (`}[`), then its dialogs
+  `stepped` line where its buttons are, its emitters (`}[`), then its dialogs
   and handlers (`][`), then its conclusions (`]{`); `looped` closing
   them. No registries, config objects or reflective assembly.
 - **A line leads with what is seen, via `$`, and trails with data
@@ -677,7 +676,7 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   never in the label. A `match` that only echoes its labels is the label
   restated; a map that does real work stays a named copy function. An
   affix the option shows is part of its copy (`radio @"15 min"`).
-- **Occurrences carry data, never UI copy** — a reason is a case of its own.
+- **Emitted cases carry data, never UI copy** — a reason is a case of its own.
 
 ### Business functions
 
@@ -736,7 +735,7 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   value the user must keep is a state field or what an `acknowledged`
   dialog shows; a reason is a sibling case.
 - **A handler carries no field it does not touch.** Group buttons into
-  occurrence lines by the fields their handlers touch (circle-drawer keeps
+  `stepped` lines by the fields their handlers touch (circle-drawer keeps
   undo and redo apart from the canvas click). An identity handler means
   what was asked never belonged in the state: show it with a display
   instead.
@@ -871,7 +870,7 @@ give you while writing:
   never produces a new or inconsistent value.
 - **A blank pane is a missing seed.** A merge that shows nothing is
   waiting for a field nobody has given a value; the watchdog names it
-  (below). An occurrence line is never the cause: closed by `# stepped` it
+  (below). A `stepped` line is never the cause: closed by `# stepped` it
   passes on every row it is fed.
 - **What is asked carries what its emitter was told.** A handler is
   handed that row and answers with what is known next, the whole state,
@@ -897,7 +896,7 @@ in the message, the one the line wants and the one it got, and look
 | the state's row against `()` | the whole app expression | the loop has no seed: the entry feeds only `{}` | close the loop with `# with seed` (counter) |
 | `Type of expression contains additional label pressed` | the handler, in the business module | what was asked holds a field the state does not, and the handler returned it | let it go: `known asked`, or build the state from the fields (calculator's `pressKey`) |
 | `Record` against `Variant`, the state's row against `Variant ()` | the whole app expression | the app is not ended: its last row still leaves it | end it with `# closed` (counter) |
-| `Variant` against `Record` | `closed`, or `stepped` | an occurrence leaves unconcluded: the last line emits, or a handler answers and nothing concludes its case | handle and conclude it on an occurrence path, `( … ) # stepped`, or end it with a message, `( modal @l $ … ) # acknowledged` (flight-booker) |
+| `Variant` against `Record` | `closed`, or `stepped` | an emitted case leaves unconcluded: the last line emits, or a handler answers and nothing concludes its case | handle and conclude it on a `stepped` line, `( … ) # stepped`, or end it with a message, `( modal @l $ … ) # acknowledged` (flight-booker) |
 | `( "Cout" :: … )` against `( "Count" :: … )`, the handler's spelling first; under three or more emitters the emitter's first | the handler on a path of lines; the first line of the handler block under one or two emitters; the first line of the emitter block under three or more | a case spelled one way on its emitter and another on its handler | spell the case the same on both |
 | `( "Counted" :: … )` against `( "Count" :: … )` | the conclusion on a path of lines | the conclusion follows the emitter: the handler is missing | add the handler between them (`indeterminateLinearProgress # action @"Count" increment`) |
 | `( "Reset" :: … )` against `( … )` | the first line of the emitter block | no handler takes the case | add its handler (ticker's `… # action @"Clock ticked" tick`), or remove the emitter |
@@ -922,10 +921,10 @@ The compiler proves the wiring, not that data reaches the screen. A
 blank pane or a stale readout almost always means a merge is waiting
 for a field that has no value. That field belongs to an editor, a
 source or the seed — never to a display — so the fix is always a seed
-or a missing source. The one other cause is an occurrence path left open:
-written without `# stepped` it compiles, answers no feed, and
-everything below it stays blank until its first occurrence; close it, `( … )
-# stepped`. Three aids find it in the browser:
+or a missing source. The one other cause is a line of emitters and
+handlers left open: written without `# stepped` it compiles, answers
+no feed, and everything below it stays blank until its first emitted
+case; close it, `( … ) # stepped`. Three aids find it in the browser:
 
 - **The starvation warning**, on by default. A merge still waiting after
   3 s prints one `console.warn` naming the missing fields and the fix,

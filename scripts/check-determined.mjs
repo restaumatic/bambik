@@ -17,7 +17,7 @@
 // fails on any error that is not a hole, on a signature that is not its
 // hint's instance or that quantifies (a name reported at two different rows
 // is the one case for a `forall`, and is not compared; a signature quantified
-// over its carrier alone — an app's rest, `forall m. Applicative m => PUI m
+// over `PUI`'s `m` alone — an app's rest, `forall m. Applicative m => PUI m
 // … -> PUI m {} …`, written once for every twin — is an instance of the hint
 // the view reports at `PUI Web`, and the probe decides it), and on an export no
 // view imports (2026-10-03: the view determines the module, so a name no view
@@ -94,12 +94,12 @@ for (const d of demos) {
 const exportsOf = src => src.match(/^module [\w.]+ \(([\s\S]*?)\) where/)?.[1].split(',').map(s => s.trim()).filter(n => /^[a-z_]/.test(n)) ?? []
 const synonymsOf = src => [...src.matchAll(/^type (\w+)/gm)].map(m => m[1])
 const usesSynonym = (src, sig) => synonymsOf(src).some(t => new RegExp(`\\b${t}\\b`).test(sig))
-// quantified over nothing but the carriers it runs `PUI` at
-const carrierGeneric = sig => {
+// quantified over nothing but the `m`s it runs `PUI` at
+const genericInM = sig => {
   const m = sig?.match(/^forall ([\w ]+?)\.\s/)
   if (!m) return false
-  const carriers = new Set([...sig.matchAll(/\bPUI (\w+)/g)].map(x => x[1]))
-  return m[1].trim().split(/\s+/).every(v => carriers.has(v))
+  const pmArgs = new Set([...sig.matchAll(/\bPUI (\w+)/g)].map(x => x[1]))
+  return m[1].trim().split(/\s+/).every(v => pmArgs.has(v))
 }
 
 const bin = n => `node_modules/.bin/${n}`
@@ -223,7 +223,7 @@ for (const d of holed) {
   const imports = src.match(/^import .*(?:\n[ \t]+.*)*$/gm) ?? []
   const lines = [`module Determined.Probe.${d.mod} where`, '', ...imports,
     `import ${d.module}`, `import ${d.module} as ProbeM`, 'import Data.Tuple as ProbeT', 'import Data.Unit as ProbeU',
-    // the carrier a view reports a rest at
+    // the `PUI` a view reports a rest at
     ...([...group0(r)].some(t => /\bWeb\b/.test(t)) ? ['import PUI (PUI)', 'import PUI.Web (Web)'] : []), '']
   let n = 0
   for (const group of r.groups) {
@@ -231,7 +231,7 @@ for (const d of holed) {
     // through a synonym: then the compiler decides, as for an open one
     const names = [...group.keys()].filter(name => hintsOf(d, name)?.size === 1
       && (unknownsOf(group.get(name)).length || usesSynonym(src, signatureOf(src, name) ?? '')
-        || carrierGeneric(signatureOf(src, name))))
+        || genericInM(signatureOf(src, name))))
     if (!names.length) continue
     const us = [...new Set(names.flatMap(name => unknownsOf(group.get(name))))]
     const quantified = us.length ? `forall ${us.join(' ')}. ` : ''
@@ -271,8 +271,8 @@ for (const d of holed) {
         const aliased = sig !== null && usesSynonym(src, sig)
         if (write && !open && !aliased) { if (writeSignature(d.viewModel, name, h)) r.written.push(name); continue }
         if (sig === null) r.problems.push(`${name}: no signature in ${d.viewModel}; the view reports ${h}${open ? ', its unknowns the business module\'s to fill' : ''}`)
-        else if (/\bforall\b/.test(sig) && !carrierGeneric(sig)) r.problems.push(`${name}: declared\n      ${sig}\n    quantified, but the view reports one type\n      ${h}`)
-        else if (!open && !aliased && !carrierGeneric(sig) && sig !== h) r.problems.push(`${name}: declared\n      ${sig}\n    but the view reports\n      ${h}`)
+        else if (/\bforall\b/.test(sig) && !genericInM(sig)) r.problems.push(`${name}: declared\n      ${sig}\n    quantified, but the view reports one type\n      ${h}`)
+        else if (!open && !aliased && !genericInM(sig) && sig !== h) r.problems.push(`${name}: declared\n      ${sig}\n    but the view reports\n      ${h}`)
       }
     }
   }

@@ -3,7 +3,7 @@
 -- | (`Either`/`Tuple`) with no row in sight. Its co-strength is
 -- | `Data.Profunctor.Coretaining`; its shape's row layer is
 -- | `Data.Profunctor.Row.VariantToRecord`. A complement of the ecosystem's `Data.Profunctor`
--- | family, mentioning no `PUI`, row or carrier, liftable into
+-- | family, mentioning no `PUI` or row, liftable into
 -- | `purescript-profunctor` unchanged — hence the `extras/profunctor` package.
 module Data.Profunctor.Retaining
   ( class Retaining
@@ -31,7 +31,7 @@ import Data.Tuple (Tuple)
 -- | (product output), so the step *always* produces an output and the next
 -- | state — a productive, stateful stream. It has no binary form among
 -- | the merges: the `]{` merge, `variantToRecord`, shares its output
--- | and remembers nothing, so a carrier gives `retain` a body of its
+-- | and remembers nothing, so an instance gives `retain` a body of its
 -- | own. No `(->)` instance: a
 -- | stateless function has no `c` to place in the product on a fresh `Left
 -- | a`, and no `b` on a `Right c` resume.

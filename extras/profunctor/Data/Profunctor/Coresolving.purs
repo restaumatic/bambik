@@ -2,7 +2,7 @@
 -- | of the ecosystem's `Data.Profunctor.Costrong`, stated **positionally**
 -- | (`Tuple`/`Either`). It has no row form (what a loop carries is a field
 -- | of the row it re-feeds). Like its strength, a
--- | complement of the ecosystem's own, mentioning no `PUI`, row or carrier — hence the
+-- | complement of the ecosystem's own, mentioning no `PUI` or row — hence the
 -- | `extras/profunctor` package.
 module Data.Profunctor.Coresolving
   ( class Coresolving
@@ -25,7 +25,7 @@ import Data.Tuple (Tuple)
 -- | that emits at exit, `Coresolving` = state that emits at exit,
 -- | `Coretaining` = control that emits each step).
 -- |
--- | Retraction law — in **seeded** form, because on gated carriers the raw
+-- | Retraction law — in **seeded** form, because on a gated `p` the raw
 -- | composite `coresolve (resolve g)` is input-dead (each gate waits on the
 -- | other; of the four traces only `Cochoice`'s `unleft (left g) = g` holds
 -- | raw):

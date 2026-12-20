@@ -1174,7 +1174,7 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 -- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
 -- | showing it as its title and showing its payload until the user
 -- | closes it with its "OK", which releases the case again; followed on
--- | an occurrence path by `# acknowledged`. Over `md-dialog`.
+-- | a `stepped` line by `# acknowledged`. Over `md-dialog`.
 modal
   :: forall @l r v b o
    . IsSymbol l

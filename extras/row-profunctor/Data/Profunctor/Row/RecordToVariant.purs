@@ -10,7 +10,7 @@
 -- |   * **The merge**, `RecordToVariant`: two components side by side over
 -- |     one shared input row, each emitting its own cases — the record
 -- |     copied, the cases owned. `RecordToVariant.do` (`bind`/`discard`)
--- |     is the merge: a block lists the occurrences that can happen.
+-- |     is the merge: a block lists the cases that can be emitted.
 -- |   * **The strength**, `Resolving` (`Data.Profunctor.Resolving`, `PUI`
 -- |     instances only): `p a b -> p (Tuple a c) (Either b c)`, one step
 -- |     of a loop answering with a decision. It is the merge of `f`
@@ -20,7 +20,7 @@
 -- |
 -- | No function maps `{}` into `[]`, so the merge's unit is no `identity` and
 -- | the class carries it, `recordToVariant f recordToVariantUnit ≈ f`;
--- | on `PUI` it is the carrier's silent component (below). The shape's
+-- | on `PUI` it is the silent component (below). The shape's
 -- | one word is `joined`, the record strength at this shape: the `}{`
 -- | merge of the component with `identity`, `recordToRecord f identity`,
 -- | the fed row riding beside the component into its case. The class,
@@ -42,19 +42,19 @@
 -- | it emits, injected into the merged row, which is exactly their
 -- | union, `OwnedCasesOut`: an operand owns the cases it emits), and the
 -- | laws below are read at `m = recordToVariant w1 w2`. It is the
--- | **pairing**, read at occurrences: a `}[` component's output is the
--- | occurrences of its cases over time, and a record of sources of
--- | occurrences is one stream of tagged occurrences, so the product of
+-- | **pairing**, read at emitted cases: a `}[` component's output is the
+-- | cases it emits over time, and a record of sources of
+-- | cases is one stream of tagged cases, so the product of
 -- | the operands' outputs is the variant of their cases. Both operands
 -- | are fed and both may emit, and a case has one operand emitting it: a
--- | block lists the occurrences that can happen, a case written twice is
+-- | block lists the cases that can be emitted, a case written twice is
 -- | a compile error naming it, and so is a `][` component after the
 -- | block answering a case nothing emits.
 -- |
 -- |   1–2. **Repetition, Answer** — nothing owed: a variant output has no
 -- |      current value, so the shapes say nothing of what a feed, new or
 -- |      repeated, provokes; `identity` echoes every feed. A `}[` component
--- |      a carrier supplies **arms** — fires nothing on a feed, every
+-- |      an instance supplies **arms** — fires nothing on a feed, every
 -- |      emission with a cause outside the channel (an input from the
 -- |      host, an `Aff` settling, quiescence) — which is what lets a loop
 -- |      re-feed it without firing it, and so a repeated feed changes
@@ -62,7 +62,7 @@
 -- |      the same row changes nothing); that is the component's own
 -- |      protocol, not the shape's. What an emission carries is the
 -- |      component's contract too: one replaying the row last fed is
--- |      `joined` over a source of occurrences.
+-- |      `joined` over a source of cases.
 -- |   3. **Symmetry and associativity** — up to `≈`.
 -- |   4. **Projection** — `π_k` is the whole row: every feed of `m`
 -- |      reaches each operand whole, arming it, and nothing else does.
@@ -93,14 +93,14 @@
 -- | under one case of a classifier and not under another (on `PUI`, `w #
 -- | provided @l f`) is, where absent, observationally silent. That is why
 -- | the type is variant-output only — silent at an inhabited *record*
--- | output would be a starved gate, which is why the carrier's record-side
+-- | output would be a starved gate, which is why `PUI`'s record-side
 -- | form answers every feed instead (`inCase`, with the fed row). But
 -- | absence is **not a copairing**: routing the input away from `w`
 -- | leaves `w`'s own emission channel connected, so `lcmap f' (left w >>>
 -- | right silent)` still emits when `w` fires in the "absent" case
--- | (checked on the probe carrier). Only removing the component silences
--- | it, and removal is the carrier's (`Hosting`), not the algebra's. So
--- | `provided` stays a carrier primitive, and the silent component is the
+-- | (checked on `PUI Effect`). Only removing the component silences
+-- | it, and removal is `PUI`'s (`Hosting`), not the algebra's. So
+-- | `provided` stays a `PUI` primitive, and the silent component is the
 -- | *value* of what it removes, not an operand it is built from.
 module Data.Profunctor.Row.RecordToVariant
   ( bind

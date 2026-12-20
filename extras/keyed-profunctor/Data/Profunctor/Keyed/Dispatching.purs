@@ -26,9 +26,9 @@
 -- | `dispatched @l`, `dispatchedOf @l proj` and `dispatchedOn @l @c`, each
 -- | described at its definition.
 -- |
--- | ## The carrier
+-- | ## The instance
 -- |
--- | The instance is the carrier's: `PUI` holds a generic `Hosting m node
+-- | The instance is `PUI`'s: it holds a generic `Hosting m node
 -- | =>` instance, one registration per key value, never detached or
 -- | restacked.
 module Data.Profunctor.Keyed.Dispatching
@@ -51,7 +51,7 @@ import Prim.Row (class Cons)
 
 -- | The class primitive: one instance per key value, the entity riding
 -- | beside its key and each emission leaving beside the key it was fed
--- | under. Carriers implement this; the vocabulary form is `dispatched @l`.
+-- | under. Instances implement this; the vocabulary form is `dispatched @l`.
 class Profunctor p <= Dispatching p where
   dispatching :: forall k a b. Ord k => p a b -> p (Tuple k a) (Tuple k b)
 

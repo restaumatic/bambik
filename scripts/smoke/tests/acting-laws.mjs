@@ -1,4 +1,4 @@
-// The container-action carrier laws (Data.Profunctor.Keyed.Acting header), on the
+// The container-action laws of `PUI Web` (Data.Profunctor.Keyed.Acting header), on the
 // reorder demo — the keyed-reconciliation showcase. The decisive assertion
 // is the retraction law: feeding a reordered array must REUSE the element
 // instance per surviving key, so DOM-node identity (and DOM-local state,
@@ -43,7 +43,7 @@ export const run = async ({ ev, assertEq, sleep }) => {
   assertEq(after.firstText, 'Track 2', 'reconcile: rotation applied')
 
   // the edits fold: rename a track through the in-row field — the element's
-  // output row excludes the id, the carrier re-attaches it, and the edit
+  // output row excludes the id, `PUI` re-attaches it, and the edit
   // lands in the state (visible after another rotation re-feeds the row).
   await ev(`(() => {
     const input = document.querySelector('ul li .mdc-text-field__input')
@@ -56,5 +56,5 @@ export const run = async ({ ev, assertEq, sleep }) => {
   await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.includes('Rotate')).click()`)
   await sleep(400)
   const renamed = await ev(`[...document.querySelectorAll('ul li .mdc-text-field__input')].map(i => i.value)`)
-  assertEq(renamed.includes('Track 2 (remastered)'), true, 'edits: the rename survived the fold and the re-feed — key re-attached by the carrier (' + JSON.stringify(renamed) + ')')
+  assertEq(renamed.includes('Track 2 (remastered)'), true, 'edits: the rename survived the fold and the re-feed — key re-attached by `PUI` (' + JSON.stringify(renamed) + ')')
 }

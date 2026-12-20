@@ -1127,7 +1127,7 @@ tabWith glyph = PUI do
 
 -- | The **indeterminate progress bar**: work is under way and there is no
 -- | telling how long — a request in flight, a file being processed. A
--- | **status**, not a display: it is fed the run's two occurrences,
+-- | **status**, not a display: it is fed the run's two cases,
 -- | `started` and `ended`, and shows between them — what `PUI.action`'s
 -- | slot dispatches (`indeterminateLinearProgress # action submit`). It
 -- | carries no label (it names no field and no case) and releases nothing,
@@ -1365,7 +1365,7 @@ dialog title content = PUI do
 -- | button that opened it replayed, the flow **withheld until the user
 -- | confirms** with the button the case **captions** verbatim, when the
 -- | case leaves again carrying the row the content last answered, handled
--- | in the handlers' block like any occurrence (`confirmed @"Refund a
+-- | in the handlers' block like any emitted case (`confirmed @"Refund a
 -- | customer" $ body1 $ text refundLine` among the dialogs, `action
 -- | @"Refund a customer" refundStandard` among the handlers, cashbox).
 -- | The dialog has no title of
@@ -1376,7 +1376,7 @@ dialog title content = PUI do
 -- | content needs no button of its own: a display releases the row it
 -- | shows, and editors inside amend the payload before it goes on. Not an
 -- | `Ocular`: the confirm replays the row last shown, and replay is lawful
--- | over records only, so a dialog is opened by an occurrence and shows a row.
+-- | over records only, so a dialog is opened by an emitted case and shows a row.
 -- | For a reading that changes nothing, `modal`.
 confirmed
   :: forall @l r b v
@@ -1404,7 +1404,7 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 -- | with the content's row; Escape and the scrim close it releasing
 -- | nothing. The "OK" decides nothing, so it is chrome and takes no
 -- | caption. It owns its case and is open on its output, so modals stand
--- | side by side in a `OneOf.do` block; on an occurrence path a
+-- | side by side in a `OneOf.do` block; on a `stepped` line a
 -- | modal or a block of them is followed by the word that says what
 -- | becomes of the cases — `# acknowledged`
 -- | (`PUI`) ends it there and lets every other case pass (`( modal @"About
