@@ -89,7 +89,7 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (Gesture(..), gestures, begun, eventLeaf, CollectionOcular, Ocular, NarrationOcular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
+import PUI (class Collected, Gesture(..), gestures, begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
 import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, removeAttribute, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
@@ -406,7 +406,7 @@ label = el "label"
 -- | the element itself, so nothing is stamped. A fieldset whose content is
 -- | one sub-record of the state is not chrome but the labelled group,
 -- | `group @l`.
-fieldset :: NarrationOcular (PUI Web)
+fieldset :: forall r s. PUI Web { | r } { | s } -> PUI Web { | r } { | s }
 fieldset = el "fieldset"
 
 -- | The caption of a `fieldset`, written as its first line.
@@ -467,12 +467,12 @@ a = el "a"
 
 -- | An unordered list of `li` items — a collection whose order carries no
 -- | meaning.
-ul :: CollectionOcular (PUI Web)
+ul :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
 ul = el "ul"
 
 -- | An ordered list of `li` items — a collection where the numbering is
 -- | part of the content (steps, a ranking).
-ol :: CollectionOcular (PUI Web)
+ol :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
 ol = el "ol"
 
 -- | One item of a `ul` or `ol`.
@@ -483,7 +483,7 @@ li = el "li"
 -- | `dt`/`dd` siblings — the one HTML list whose item is two elements
 -- | and nothing wrapping them (a keyed `actedOf` or `acted` over such an
 -- | item moves and detaches both nodes with the key; reorder-html).
-dl :: CollectionOcular (PUI Web)
+dl :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
 dl = el "dl"
 
 -- | A term of a `dl`.
@@ -507,7 +507,7 @@ thead :: Ocular (PUI Web)
 thead = el "thead"
 
 -- | The table's body — the rows of data.
-tbody :: CollectionOcular (PUI Web)
+tbody :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
 tbody = el "tbody"
 
 -- | One row of a table.

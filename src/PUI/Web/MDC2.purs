@@ -145,12 +145,13 @@ import Data.Traversable (for)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Variant (inj, match, prj) as Variant
+import Data.Variant (Variant)
 import Data.Variant.Case (caseText)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (CollectionOcular, Decoration, Registration, Gesture(..), InteractionOcular, Ocular, PUI(..), NarrationOcular, confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (class Collected, Decoration, Registration, Gesture(..), Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
@@ -1303,7 +1304,7 @@ card content =
 
 -- | The card's **action row**: the buttons belonging to the card, side by
 -- | side at their natural width instead of stretched down its column.
-cardActions :: InteractionOcular (PUI Web)
+cardActions :: forall r s. PUI Web { | r } (Variant s) -> PUI Web { | r } (Variant s)
 cardActions = div >>> cl "mdc-card__actions"
 
 -- | A **labelled group**: `group @l w` renders `w` on a `card` headed
@@ -1346,7 +1347,7 @@ group w = PUI do
 -- | and the decision both dismisses the dialog and travels on. So put only
 -- | deciding controls at the end of its content — something that reports
 -- | without the user deciding would dismiss the dialog as it opens.
-dialog :: String -> InteractionOcular (PUI Web)
+dialog :: forall r s. String -> PUI Web { | r } (Variant s) -> PUI Web { | r } (Variant s)
 dialog title content = PUI do
   titleId <- liftEffect uniqueId
   contentId <- liftEffect uniqueId
@@ -1531,7 +1532,7 @@ banner content =
 -- | A **menu**: a labelled button that opens a short list of `menuItem`
 -- | actions and closes again when one is picked. For actions; for choosing
 -- | a value the state keeps, use `select`.
-menu :: String -> InteractionOcular (PUI Web)
+menu :: forall r s. String -> PUI Web { | r } (Variant s) -> PUI Web { | r } (Variant s)
 menu anchorCaption content = div >>> cl "mdc-menu-surface--anchor" >>> "style" := "display: inline-block;" $ PUI do
   chrome $ el "button" >>> cl "mdc-button" >>> cl "mdc-button--outlined" >>> "aria-label" := anchorCaption $ Semigroupoid.do
     static (span >>> cl "mdc-button__ripple")
@@ -1547,13 +1548,13 @@ menu anchorCaption content = div >>> cl "mdc-menu-surface--anchor" >>> "style" :
 
 -- | The wrapping row a group of `filterChip`s sits in — chips are a set,
 -- | never a lone control.
-chipSet :: NarrationOcular (PUI Web)
+chipSet :: forall r s. PUI Web { | r } { | s } -> PUI Web { | r } { | s }
 chipSet content =
   div >>> cl "mdc-chip-set" >>> cl "mdc-chip-set--filter" >>> "role" := "grid" $ content
 
 -- | A **list**: rows of `listItem`s, with Material's row rhythm and keyboard
 -- | navigation. For a list built from data, and clickable, use `listOf`.
-list :: CollectionOcular (PUI Web)
+list :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
 list content = PUI do
   w <- un PUI (ul >>> cl "mdc-deprecated-list" $ content)
   node <- gets _.sibling
@@ -1676,14 +1677,14 @@ listOfAt' provided = listOf' @l @k @p provided (Record.get (Proxy @t))
 -- | assistive technology announces the table as (`dataTable "Cart"`); the
 -- | body is `dataRow`s of `dataCell`s, usually one row per element of a
 -- | collection.
-dataTable :: String -> PUI Web {} {} -> CollectionOcular (PUI Web)
+dataTable :: forall a b. Collected a => Collected b => String -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
 dataTable tableName = dataTable' tableName { fullWidth: false }
 
 -- | `dataTable` with options: `fullWidth: true` stretches the table across
 -- | the width its container gives it, its columns spread out, instead of
 -- | hugging its content (`dataTable' "Statystyki" { fullWidth: true }`,
 -- | diner). `fullWidth: false` is `dataTable`.
-dataTable' :: String -> { fullWidth :: Boolean } -> PUI Web {} {} -> CollectionOcular (PUI Web)
+dataTable' :: forall a b. Collected a => Collected b => String -> { fullWidth :: Boolean } -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
 dataTable' tableName { fullWidth } headerCells content =
   el "div" >>> cl "mdc-data-table" >>> (if fullWidth then "style" := "display: flex; width: 100%; align-self: stretch;" else identity) $
     el "div" >>> cl "mdc-data-table__table-container" $
@@ -1714,7 +1715,7 @@ dataCell content = td >>> cl "mdc-data-table__cell" $ content
 -- | An **image list**: pictures laid out in `columns` masonry columns, each
 -- | one an `imageListItem` — a gallery, where the pictures are the content
 -- | rather than an illustration of it.
-imageList :: Int -> CollectionOcular (PUI Web)
+imageList :: forall a b. Collected a => Collected b => Int -> PUI Web a b -> PUI Web a b
 imageList columns content =
   ul >>> cl "mdc-image-list" >>> cl "mdc-image-list--masonry" >>> "style" := ("column-count: " <> show columns <> "; column-gap: 16px; margin: 0;") $ content
 

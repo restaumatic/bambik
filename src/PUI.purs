@@ -54,12 +54,7 @@ module PUI
   ( Ocular
   , class RowShaped
   , Decoration
-  , NarrationOcular
-  , CollectionOcular
   , class Collected
-  , InteractionOcular
-  , TransactionOcular
-  , ConclusionOcular
   , PUI(..)
   , Registration
   , Feed
@@ -1864,8 +1859,9 @@ silent = PUI $ pure \_ -> pure mempty
 -- | `identity` under a map is such a `v` (a `]{` component that builds
 -- | nothing); at `}[` so is `identity` read at the shape, passing a changed
 -- | field as its case, and a source of `PUI`'s that builds nothing
--- | (`ticks`). An `Ocular` owes all four equations, a shape's ocular
--- | (below) the one at its shape. They hold for everything that merely
+-- | (`ticks`). An `Ocular` owes all four equations; a wrapper typed at
+-- | one shape only, a container with one role, owes the one at its shape.
+-- | They hold for everything that merely
 -- | wraps host nodes; a decoration that observes the flow — counts,
 -- | buffers, replays or withholds it — breaks them, since inside the merge
 -- | it sees what a gate withholds and outside what `v` emits, and needs a
@@ -1876,8 +1872,8 @@ type Ocular p = forall a b. RowShaped a => RowShaped b => p a b -> p a b
 
 -- | The two shapes of a row, a record and a variant, and
 -- | nothing else, so an ocular is shape-preserving over rows only. A
--- | keyed collection is wrapped by a `CollectionOcular`, its elements
--- | one by one by an `Ocular`.
+-- | keyed collection's container is typed over `Collected` instead, its
+-- | elements wrapped one by one by an `Ocular`.
 class RowShaped :: Type -> Constraint
 class RowShaped a
 
@@ -1885,31 +1881,10 @@ instance RowShaped (Record r)
 else instance RowShaped (Variant r)
 else instance Fail (Text "An ocular wraps a component typed at rows: a Record or a Variant on each side") => RowShaped a
 
--- | An ocular that serves **one shape**: a container whose content is all
--- | `}{`, all `}[`, all `][` or all `]{`. Each type is named by its
--- | shape's arrow (this module's header). Every `Ocular` is each of
--- | them; one of these wrapped around content of another shape is a
--- | type error, and it owes the admission law at its own shape only.
-type NarrationOcular :: (Type -> Type -> Type) -> Type
-type NarrationOcular p = forall r s. p { | r } { | s } -> p { | r } { | s }
-
-type InteractionOcular :: (Type -> Type -> Type) -> Type
-type InteractionOcular p = forall r s. p { | r } (Variant s) -> p { | r } (Variant s)
-
-type TransactionOcular :: (Type -> Type -> Type) -> Type
-type TransactionOcular p = forall r s. p (Variant r) (Variant s) -> p (Variant r) (Variant s)
-
-type ConclusionOcular :: (Type -> Type -> Type) -> Type
-type ConclusionOcular p = forall r s. p (Variant r) { | s } -> p (Variant r) { | s }
-
--- | A **collection's container** wraps rows like any ocular, and a keyed
--- | collection too: the array the collection words give (`w # acted
--- | @k`), its elements rows. The array is the rows closed under `μ`,
--- | not a fifth shape, so only the words that hold a collection take it.
-type CollectionOcular :: (Type -> Type -> Type) -> Type
-type CollectionOcular p = forall a b. Collected a => Collected b => p a b -> p a b
-
--- | A row, or an array of rows: what a `CollectionOcular` wraps.
+-- | A row, or an array of rows: what a container of a collection wraps
+-- | (the array the collection words give, `w # acted @k`, its elements
+-- | rows). The array is the rows closed under `μ`, not a fifth shape, so
+-- | only the words that hold a collection are typed over it.
 class Collected :: Type -> Constraint
 class Collected a
 
