@@ -2,63 +2,42 @@
 
 This is a research project exploring the idea of *profunctor user interfaces*: web UIs written in [PureScript](https://www.purescript.org/), built over a design system (Material Design 2 and 3, Shoelace, Fluent, Bootstrap, or plain HTML) where UI is a row profunctor.
 
-This file is a map, plus the library's normative rules (*Guardrails*). The map says where each topic is stated once; the *Guardrails* section is itself that one place for MUST / MUST NOT rules and admission gates. Working in this repo, verification, deploy and release follow — each stated once, here.
-
-## Where things are stated
-
-| Topic | Document |
-| --- | --- |
-| The idea | `README.md` (the entry); `Data.Profunctor.Row`'s header (the algebra in brief); the demos in the order of demo/index.html's *Start here* (the idea in practice). |
-| Archive | `doc/presentation-20min.md` — an older talk, kept for archival reasons; it predates the current `PUI` and the present vocabularies. |
-| Library rules (MUST / MUST NOT) and the admission gates for any new combinator, class, component or demo idiom | Below, under *Guardrails* (L1–L20). A change that breaks a rule is wrong even if it works. **L15** (the demos are the compatibility contract) and **L16** (the import tower) apply to every change. |
-| How application code is written, demos included: terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style | .claude/skills/developing-bambik-apps/writing.md. Read it before writing or reviewing a demo. Its deployed copies are demo/index.html's `#code-style` and `#tracing` notes, and demo/workflow.html, a replay of its *Writing order*; update them when writing.md changes. |
-| What each word does, its signature and its laws | the module headers (`npm run api-docs` renders them into `generated-docs/md/`) |
-| The algebra: shapes, merges, units, strengths, laws | `Data.Profunctor.Row`'s header; extras/*/README.md for each package |
-| `PUI`'s contract | its header, src/PUI.purs |
-| A design-system vocabulary: its basis, page setup, exclusives and gaps | its module header, src/PUI/Web/*.purs; interchangeability is guardrail L20 |
-| The forked compiler — what it adds and why | doc/variant-sugar.md (the reference for the three sugar forms and their desugarings) |
-| The pins and how an application consumes the library | .claude/skills/developing-bambik-apps/bootstrap.md (*Pins*, *Troubleshooting*) — the single source of truth for the fork and variant-library versions. |
-| Tracing and the starvation watchdog | .claude/skills/developing-bambik-apps/writing.md, *When it does not propagate* |
-| Each tool's usage | the header comment of its script (see *Verification*) |
-| The demo registry and naming conventions (one app per directory, twins, module names) | the header of scripts/demos.mjs |
-| Demo page chrome | the header of demo/page.js |
-| The reading order through the demos | demo/index.html, *Start here* |
-| 7GUIs | doc/7guis-comparison.md |
-| Diner and the benchmark | doc/benchmark-plan.md; `Diner.Service`'s header |
-| Upstreaming the coined strength classes (`Resolving`/`Coresolving`/`Retaining`/`Coretaining`) to `purescript/purescript-profunctor` | doc/profunctor-upstream-plan.md — the single-PR plan: governance, the case to make, code changes required, PR mechanics. |
-| Terms | the module header at each term's layer; the index is below, *Terms* |
-| History | the git log, and up to 2026-11-19 `git show 14be75ce:CHANGELOG.md`. Notes on removed features go only in commit messages. |
+This file maps the repository (*Source map*, *Reading order*, *Terms*) and carries the library's normative rules (*Guardrails*), the one place for MUST / MUST NOT rules and admission gates. Working in this repo, verification, deploy and release follow — each stated once, here.
 
 ## Source map
 
+Every module's header documents its words, their signatures and their laws; `npm run api-docs` renders them into `generated-docs/md/`.
+
 - **extras/row-profunctor/Data/Profunctor/Row.purs**: the algebra in brief — the four shapes, their merges, units and strengths, and the six laws; **Row/{RecordToRecord,RecordToVariant,VariantToVariant,VariantToRecord}.purs**: one shape each, its class, merge and unit.
 - **extras/keyed-profunctor/Data/Profunctor/Keyed.purs**: the keyed square's floor — the four shapes over a runtime key, for collections; **Keyed/{Acting,Gathering,Dispatching,Accumulating}.purs**: one shape each (`}{`, `}[`, `][`, `]{`); **Keyed/Structural.purs**: structural equality and order of plain values, so no business type need close `Eq`/`Ord`.
-- **extras/profunctor/Data/Profunctor/{Resolving,Retaining}.purs**: the coined strengths at `}[` and `]{`, stated positionally beside `Strong` and `Choice`; **{Coresolving,Coretaining}.purs**: their co-strengths.
+- **extras/profunctor/Data/Profunctor/{Resolving,Retaining}.purs**: the coined strengths at `}[` and `]{`, stated positionally beside `Strong` and `Choice`; **{Coresolving,Coretaining}.purs**: their co-strengths. doc/profunctor-upstream-plan.md plans upstreaming the four to `purescript/purescript-profunctor` in one PR.
 - **extras/variant/Data/Variant/Case.purs**: the case label of a variant value, read at runtime.
 - Each extras package but variant has a README.md.
-- **src/PUI.purs**: `PUI`, the loop `looped`, the host-neutral vocabulary, and the plumbing the vocabularies build on (its export list keeps them apart).
+- **src/PUI.purs**: `PUI`, the loop `looped`, the host-neutral vocabulary, and the plumbing the vocabularies build on (its export list keeps them apart); its header is `PUI`'s contract.
 - **src/PUI/Web.purs** (+ .js): `PUI Web` and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
-- **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies.
+- **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies; each header states its basis, page setup, exclusives and gaps (interchangeability is guardrail L20).
 - **test/**: Main.purs (the laws), Exhaustive.purs (bounded exhaustive check of the merges), Observing.purs (probe handles).
-- **demo/7guis/**, **demo/nguis/**: the demo suites. **demo/diner/**: Diner, the example of a larger application — where each 7GUIs and nGUIs demo is one small task.
+- **demo/7guis/**, **demo/nguis/**: the demo suites; doc/7guis-comparison.md measures 7GUIs against other frameworks. **demo/diner/**: Diner, the example of a larger application — where each 7GUIs and nGUIs demo is one small task. It is also the benchmark: doc/benchmark-plan.md and `Diner.Service`'s header.
 - **demo/laws/**: the leaf-law benches.
-- **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark.
+- **demo/index.html**: the demo index; its *Start here* is the reading order through the demos. **demo/page.js**: the demo page chrome, documented in its header.
+- **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark; each script's header is its manual (see *Verification*). The header of scripts/demos.mjs holds the registry and the naming conventions (one app per directory, twins, module names).
+- **.claude/skills/developing-bambik-apps/**: the authoring skill, shipped with each release. **writing.md**: how application code is written, demos included — terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style, and tracing and the starvation watchdog (*When it does not propagate*); read it before writing or reviewing a demo. Its deployed copies are demo/index.html's `#code-style` and `#tracing` notes, and demo/workflow.html, a replay of its *Writing order*; update them when writing.md changes. **bootstrap.md**: the pins and how an application consumes the library (*Pins*, *Troubleshooting*), the single source of truth for the fork and variant-library versions. **building.md**: dev mode, verification in a headless browser, bundling.
+- **doc/**: **variant-sugar.md**, the forked compiler — what it adds and why, the three sugar forms and their desugarings; **presentation-20min.md**, an older talk kept for the archive, which predates the current `PUI` and the present vocabularies.
 
 ## Reading order
 
 **For a new contributor reading the library front-to-back:**
 
-1. `README.md` — entry and pitch.
-2. `doc/variant-sugar.md`, then *Terms* below — the notation, and where each term the files that follow use is defined.
-3. `extras/row-profunctor/Data/Profunctor/Row.purs` header — the algebra in brief.
-4. `src/PUI.purs` header — `PUI`.
-5. `src/PUI/Web.purs` header — `PUI Web`.
+2. `doc/variant-sugar.md` — the variant notation, the compiler.
+3. code documentation
+4. `src/PUI.purs` — profunctor user interfaces
+5. `src/PUI/Web.purs` — `PUI Web`.
 6. One design-system vocabulary header (e.g. `src/PUI/Web/MDC3.purs`) — to see the shape.
 7. `extras/*/README.md`, in order: `row-profunctor` → `keyed-profunctor` → `profunctor`. The first two follow directly from step 3; `profunctor` holds the coined classes the Guardrails cite.
 8. `test/Main.purs` header + `test/Exhaustive.purs` header — together list the laws these two files check (`Main.purs` case by case; `Exhaustive.purs` the merge laws under a bound). The rest of both files is `PureScript` test code, executed by `spago test`, not read.
 9. Demos in the order of demo/index.html's *Start here* — the contract made executable.
-10. Return to this document, now for *Guardrails* (L1–L20), *Working in this repo*, *Verification*, *Deploying demos*, *Cutting a release* — the map, Source map and Reading order were already read when you arrived.
+10. Return to this document, now for *Guardrails* (L1–L20), *Working in this repo*, *Verification*, *Deploying demos*, *Cutting a release* — the Source map and Reading order were already read when you arrived.
 
 Script headers (listed under *Verification*) and `demo/page.js` are tool manuals: looked up when the tool is run, not read front-to-back. The snapshot documents under `doc/` (`7guis-comparison.md`, `benchmark-plan.md`, `presentation-20min.md`) are optional one-time reads on no critical path.
 
@@ -230,6 +209,7 @@ Any proposed change passes these in order:
 - Keep `spago build -w` running in the background and read its output after each edit. It covers the library, the tests and the demos. It exits when stdin closes, so never redirect from `/dev/null`.
 - Run only one watcher per `output/`. Parallel agents use `flock <lockfile> spago build` or git worktrees.
 - `npm run dev [name|app|set …]` serves the demos at `http://127.0.0.1:1234/`.
+- History is the git log, and up to 2026-11-19 `git show 14be75ce:CHANGELOG.md`. Notes on removed features go only in commit messages.
 
 ## Verification
 
