@@ -26,7 +26,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 | 7GUIs | doc/7guis-comparison.md |
 | Diner and the benchmark | doc/benchmark-plan.md; `Diner.Service`'s header |
 | Upstreaming the coined strength classes (`Resolving`/`Coresolving`/`Retaining`/`Coretaining`) to `purescript/purescript-profunctor` | doc/profunctor-upstream-plan.md — the single-PR plan: governance, the case to make, code changes required, PR mechanics. |
-| Terms | application: .claude/skills/developing-bambik-apps/writing.md, *Terms*; library: below, *Terms* |
+| Terms | the module header at each term's layer; the index is below, *Terms* |
 | History | the git log, and up to 2026-11-19 `git show 14be75ce:CHANGELOG.md`. Notes on removed features go only in commit messages. |
 
 ## Source map
@@ -45,7 +45,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 **For a new contributor reading the library front-to-back:**
 
 1. `README.md` — entry and pitch.
-2. `doc/variant-sugar.md`, then `.claude/skills/developing-bambik-apps/writing.md`'s *Terms* and *Terms* below — the notation and the terms the files that follow use without defining them.
+2. `doc/variant-sugar.md`, then *Terms* below — the notation, and where each term the files that follow use is defined.
 3. `extras/row-profunctor/Data/Profunctor/Row.purs` header — the algebra in brief.
 4. `src/PUI.purs` header — `PUI`.
 5. `src/PUI/Web.purs` header — `PUI Web`.
@@ -61,15 +61,14 @@ Script headers (listed under *Verification*) and `demo/page.js` are tool manuals
 
 ## Terms
 
-Application terms (record, variant, label, shape, the four rows, leaf as app writers meet it, merge, seed, pane, read function, transaction function, business module, design system, vocabulary) are in `.claude/skills/developing-bambik-apps/writing.md`, *Terms*. Terms known from PureScript or the profunctor ecosystem are not restated, nor are code names (`Registration`, `Feed`, `Emit`, `Step`, `Answer`, `looped`, `identity`, `Ocular`, `Decoration`, `cue`, `probe`, …): their doc comments define them. The library adds:
+Every term is defined once, in the header of the module at its layer (L3's table names the layers); this section only says where. Terms known from PureScript or the profunctor ecosystem are not restated, nor are code names (`Registration`, `Feed`, `Emit`, `Step`, `Answer`, `looped`, `identity`, `Ocular`, `Decoration`, `cue`, `probe`, …): their doc comments define them.
 
-- **diagonal** / **mixed** — the shapes `}{`, `][` / the shapes `}[`, `]{`.
-- **shared** / **owned** — a merge's two sides: a shared side is one row common to every operand; an owned side is split into disjoint parts, one per operand. The input decides which is which.
-- **residual operand** — `identity` at the label `rest`; a merge beside it is the shape's strength.
-- **gate** — holds a record output until every owned field has a value, then keeps the last values.
-- **leaf** — a component a vocabulary builds directly over its host, answering in one shape (`recordToRecordLeaf`, `variantToVariantLeaf`, `eventLeaf`). Each web vocabulary names its own kinds of leaf (L3's table).
-- **leaf protocol** — what leaves promise beyond the six laws. **Arming**: an interaction emits only on an input from its host or a settled `Aff`, never on a feed.
-- **`≈`** / **`⊑`** — equal emissions under every script (any interleaving of feeds and the operands' own emissions) / emits a subsequence of.
+| Terms | Defined in |
+| --- | --- |
+| record, variant, label, shape, diagonal/mixed, merge, operand, shared/owned, unit, residual operand, strength, script, step, `≈`/`⊑` | `Data.Profunctor.Row`'s header |
+| narration, interaction, transaction, conclusion (the arrows), state, seed, pane, leaf, leaf protocol, arming, gate | `PUI`'s header |
+| element, a label as the copy it draws, editor, display, status, design system, catalogue, vocabulary, twin | `PUI.Web`'s header |
+| known/told/asked/done, read function, transaction function, business module, tails | .claude/skills/developing-bambik-apps/writing.md, *Terms* |
 
 ## Guardrails
 

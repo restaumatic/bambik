@@ -21,58 +21,49 @@ whichever twin matches your design system.
 
 ## Terms
 
-- **record** `{ … }` — holds every field at once. **variant** `[ … ]`
-  — holds one case at a time.
-- **label** — a field's or case's name, and in a view also the words
-  put on screen: `button @"Count"` shows "Count".
+The library defines its words in its module headers, under
+`.spago/bambik/<tag>/` (or rendered by `npx spago docs --open`); they
+are not restated here:
+
+- record, variant, label, shape, merge, operand, shared and owned,
+  diagonal and mixed: `Data.Profunctor.Row`'s header
+  (`extras/row-profunctor/Data/Profunctor/Row.purs`);
+- the four arrows (narration, interaction, transaction, conclusion),
+  state, seed, pane, leaf, gate: `PUI`'s header (`src/PUI.purs`);
+- element, a label as the copy it draws, editor, display, status,
+  design system, catalogue, vocabulary, twin: `PUI.Web`'s header
+  (`src/PUI/Web.purs`);
+- every other word of the library: its own doc comment.
+
+What an application adds:
+
 - **known**, **told**, **asked**, **done** — the four rows an app's
   cycle passes through, in this order, and then the first again:
 
   | Row | What it is |
   | --- | --- |
-  | `{ known }` | what the app holds: the **state**, the row the seed's signature states |
+  | `{ known }` | what the app holds: the state, the row the seed's signature states |
   | `{ told }` | what a line of the view is fed: what is known, with what the view adds beside it — a derivation, the time, the element or the point a case was emitted from — and the state itself where nothing is added. On a screen, what is told is shown |
   | `[ asked ]` | a case named by its interaction, carrying what that interaction was told |
   | `[ done ]` | an outcome: a case named by a transaction, carrying what is known next |
 
   The four names are positions, not types: one row type may stand at
-  several of them.
-- **shape** — what a component takes in and gives out, record or variant
-  on each side, written with the two brackets between its rows, the
-  input's closing bracket and the output's opening one: `}[` takes a
-  record and gives a variant, as in `PUI Web { | r } [ | v ]`, and is
-  the step from `{ told }` to `[ asked ]`. There
-  are exactly four, every component has exactly one, and each is one
-  arrow of the cycle:
+  several of them. Each shape is the arrow between two of them:
 
-  | Shape | Arrow, as `PUI` names it | Kind | Example |
-  | --- | --- | --- | --- |
-  | `}{` | **narration**, known → told: what is known is told, and edits are carried back | **editor**, **display** | `filledTextField @"Email"`, `headline4 $ text countLine` |
-  | `}[` | **interaction**, told → asked: the user acts on what is told, and the act leaves under its name | | `button @"Count"` |
-  | `][` | **transaction**, asked → done: what was asked is answered with what was done, at once or after a wait | | `indeterminateLinearProgress # action @"Count" increment`, `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, `confirmed @"Delete message" $ …` |
-  | `]{` | **conclusion**, done → known: what was done becomes what is known, its case told by a status or not | a **status**, or `capture` | `snackbar @"Card charged"`, `capture @"Counted"` |
+  | Shape | Arrow | Example |
+  | --- | --- | --- |
+  | `}{` | narration, known → told: what is known is told, and edits are carried back | `filledTextField @"Email"`, `headline4 $ text countLine` |
+  | `}[` | interaction, told → asked: the user acts on what is told, and the act leaves under its name | `button @"Count"` |
+  | `][` | transaction, asked → done: what was asked is answered with what was done, at once or after a wait | `indeterminateLinearProgress # action @"Count" increment`, `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, `confirmed @"Delete message" $ …` |
+  | `]{` | conclusion, done → known: what was done becomes what is known, its case told by a status or not | `snackbar @"Card charged"`, `capture @"Counted"` |
 
-  A `}[`, `][` or `]{` component is called by its arrow: an
-  interaction, a transaction, a conclusion. What becomes known is
-  decided in the transactions alone: a transaction answers with what is
-  known next under the case that says what was done, and a conclusion
-  passes it on untouched. Every arrow carries business of its own:
-  narration decides what is told (read functions, derivations,
-  classifiers), interaction which cases can be emitted and their names,
-  a conclusion how a case is told. An interaction and a conclusion take
-  no function but copy.
-- **leaf** — a component the vocabulary builds directly, over one
-  element: an editor, display, interaction, transaction or status
-  (`filledTextField @"Email"`, `button @"Count"`,
-  `snackbar @"Card charged"`). Everything else in a view wraps, merges
-  or wires leaves.
-- **merge** — several components over one shared value, written as a
-  qualified `do` block ([The pipeline](#the-pipeline)).
-- **seed** — the state's value at start, given to `with` after
-  `looped` (`# looped # with freshCount`); its signature is the state's
-  row.
-- **pane** — a component that exists only while the state is in one
-  case (`# provided @"bookable" bookingState`).
+  What becomes known is decided in the transactions alone: a
+  transaction answers with what is known next under the case that says
+  what was done, and a conclusion passes it on untouched. Every arrow
+  carries business of its own: narration decides what is told (read
+  functions, derivations, classifiers), interaction which cases can be
+  emitted and their names, a conclusion how a case is told. An
+  interaction and a conclusion take no function but copy.
 - **read function** — a pure function in the business module from
   what a line is told to what it shows (`countLine`).
 - **transaction function** — the business function an `action` takes:
@@ -83,13 +74,6 @@ whichever twin matches your design system.
   determines its signatures up to their **tails**, the fields and cases
   of each row that only business functions reach
   ([Writing order](#writing-order)).
-- **design system** — a third-party look with its own **catalogue** of
-  components: Material Design 2 or 3, Shoelace, Fluent, Bootstrap.
-  Plain HTML is none.
-- **vocabulary** — the module a view takes its words from: one per
-  design system (`PUI.Web.MDC3`, …), naming the components of its
-  catalogue, or `PUI.Web.HTML` for plain HTML. A **twin** is the same
-  app's view under another vocabulary, over the same business module.
 
 ## The pipeline
 

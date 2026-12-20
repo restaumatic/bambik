@@ -3,6 +3,19 @@
 -- | browser, the DOM building blocks and FFI, and the **element-neutral
 -- | vocabulary** every vocabulary beneath this module is written with.
 -- |
+-- | **The web layer's words.** An **element** is a DOM node a component
+-- | builds. A leaf's label is also the copy it draws: `button @"Count"`
+-- | shows "Count". The kinds of leaf are the **editor** (a `}{` leaf the
+-- | person changes), the **display** (a `}{` leaf that only shows) and the
+-- | **status** (a `]{` leaf that tells its case); a `}[` or `][` leaf is
+-- | named by its arrow (`PUI`'s header). A **design system** is a
+-- | third-party look with its own **catalogue** of components (Material
+-- | Design 2 or 3, Shoelace, Fluent, Bootstrap; plain HTML is none); a
+-- | **vocabulary** is the module naming one catalogue's components
+-- | (`PUI.Web.MDC3`, …, or `PUI.Web.HTML`); a **twin** is the same
+-- | application's view under another vocabulary, over the same business
+-- | module.
+-- |
 -- | No *element* lives here — elements are the submodules' to name
 -- | (`PUI.Web.HTML`, `PUI.Web.SVG`, and one module per design system). What
 -- | lives here works on whatever element was built last, or on no element

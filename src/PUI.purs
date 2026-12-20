@@ -14,15 +14,23 @@
 -- | - **narration**, `}{`: the state passed on, with what a component
 -- |   adds beside it, and edits carried back;
 -- | - **interaction**, `}[`: emits a case only on an input from its host
--- |   or a settled `Aff`, never on a feed (arming);
+-- |   or a settled `Aff`, never on a feed (**arming**);
 -- | - **transaction**, `][`: answers a case with the case that says what
 -- |   was done, at once or after an `Aff` (`action`);
 -- | - **conclusion**, `]{`: a case's payload becomes the state `looped`
 -- |   re-feeds (`concluding`, `capture`).
 -- |
 -- | A `}[`, `][` or `]{` component is named by its arrow: an interaction,
--- | a transaction, a conclusion. Applications name the rows between the
--- | arrows (the skill's writing.md, *Terms*).
+-- | a transaction, a conclusion. What `looped` holds is the **state**; its
+-- | value at start, given to `with`, is the **seed**. A **pane** is a
+-- | component that exists only while the row is in one case (`provided`,
+-- | `inCase`). Applications name the rows between the arrows (the skill's
+-- | writing.md, *Terms*).
+-- |
+-- | **Leaves.** A **leaf** is a component a vocabulary builds directly over
+-- | its host, answering in one shape (`recordToRecordLeaf`,
+-- | `variantToVariantLeaf`, `eventLeaf`). What leaves promise beyond the
+-- | six laws is their **leaf protocol**, arming among it.
 -- |
 -- | **`PUI`'s contract.** A `PUI` value denotes, per instantiation, one
 -- | process reached in three phases: constructed in `m`, then registered
@@ -41,7 +49,9 @@
 -- | applications are written over this module is
 -- | the skill's `writing.md`.
 -- |
--- | **The gate is written out.** Every product-shaped output
+-- | **The gate is written out.** A **gate** holds a record output until
+-- | every owned field has a value, then keeps the last values. Every
+-- | product-shaped output
 -- | — the `}{` merge over its owned labels, the keyed collection's
 -- | gather over its element keys — keeps what each merge operand or element last said
 -- | and emits once all have spoken, once per feed. Each is written in

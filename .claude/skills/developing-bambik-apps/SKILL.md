@@ -55,7 +55,7 @@ order:
    system choice (ask the developer), the pinned toolchain, the scaffold
    files, the counter as starter.
 2. **[writing.md](writing.md)** — write the two modules. Its sections:
-   *Terms* (the only vocabulary this skill uses), *The pipeline*,
+   *Terms* (where each word this skill uses is defined), *The pipeline*,
    *Components*, *Lines* (the reference: from the line you need to the
    word and its demo), *App shape*, *Conditional visibility*,
    *Modals*, *Collections*, *View module and business module*, **Code style** (the

@@ -4,7 +4,8 @@
 -- | ## Shapes
 -- |
 -- | A `Record` (`{|a}`) holds **every field at once**. A `Variant`
--- | (`[|a]`) holds **one case at a time**. Each combination of the
+-- | (`[|a]`) holds **one case at a time**. A field's or a case's name is
+-- | its **label**. Each combination of the
 -- | two on a profunctor's two sides is a shape, named by its class — and
 -- | a module beside it holds its reading and its qualified-`do` block.
 -- |
@@ -25,8 +26,9 @@
 -- |
 -- | ## The merge
 -- |
--- | Each shape's class is one merge of two operands, with one side shared
--- | and one owned, decided by the input. A record is copied, so a record
+-- | Each shape's class is one **merge** of two **operands**, with one side
+-- | **shared** (one row common to every operand) and one **owned** (split
+-- | into disjoint parts, one per operand), decided by the input. A record is copied, so a record
 -- | input is shared: every operand is fed and every operand answers, each
 -- | giving a part of the output, and the output is owned. A case has one
 -- | operand answering it, so a variant input is owned: one operand is
