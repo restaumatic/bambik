@@ -1,27 +1,24 @@
 
 # Profunctor User Interfaces
 
-This is a research project exploring the idea of *profunctor user interfaces*: web UIs written in [PureScript](https://www.purescript.org/), built over any design system (Material Design 2 and 3, Shoelace, Fluent, Bootstrap, or plain HTML).
+This is a research project exploring the idea of *profunctor user interfaces*: web UIs written in [PureScript](https://www.purescript.org/), built over a design system (Material Design 2 and 3, Shoelace, Fluent, Bootstrap, or plain HTML).
 
 See it working: [the demos](http://erykciepiela.xyz/bambik/demo/).
 
 # Using the library
 
-Your app depends on bambik as a spago git package pinned to a release tag;
-spago fetches it when you build, so you don't clone the repository or copy its
-source. Each release ships the authoring skill,
-[`developing-bambik-apps`](/.claude/skills/developing-bambik-apps/SKILL.md).
+Start with the
+[`developing-bambik-apps`](/.claude/skills/developing-bambik-apps/SKILL.md)
+skill: it is the documentation for agents and humans alike. An agent loads it
+as a skill; a human reads SKILL.md and the documents it links to.
 
-To use the skill, download its archive from the release and unpack it into
-your app:
+Each release ships the skill as an archive. To give it to your agent, unpack
+it into your app:
 
 ```bash
 mkdir -p .claude/skills
 tar xzf developing-bambik-apps-*.tar.gz -C .claude/skills
 ```
-
-SKILL.md is also the developer documentation in its own right. If you don't
-use Claude, read it directly and follow the documents it links to.
 
 # Contributing to the library
 
