@@ -5,7 +5,8 @@
 -- |
 -- | A `Record` (`{|a}`) holds **every field at once**. A `Variant`
 -- | (`[|a]`) holds **one case at a time**. A field's or a case's name is
--- | its **label**. Each combination of the
+-- | its **label**. A **component** is a `p a b`, fed `a` and emitting
+-- | `b`. Each combination of the
 -- | two on a profunctor's two sides is a shape, named by its class — and
 -- | a module beside it holds its reading and its qualified-`do` block.
 -- |
@@ -20,8 +21,10 @@
 -- |
 -- | A shape is written with the two brackets between a component's rows,
 -- | its input's closing bracket and its output's opening one: `}[` is
--- | `RecordToVariant`, as in `p { | a } [ | b ]`. `*` marks a coined
--- | strength. `}{` and `][` are the **diagonals**; `}[` and `]{` are
+-- | `RecordToVariant`, as in `p { | a } [ | b ]`. A shape's **strength**
+-- | lifts a component beside a carried `c`, as `Strong`'s
+-- | `first :: p a b -> p (Tuple a c) (Tuple b c)` does; `*` marks a
+-- | coined one. `}{` and `][` are the **diagonals**; `}[` and `]{` are
 -- | **mixed**.
 -- |
 -- | ## The merge
@@ -47,7 +50,7 @@
 -- | ## The tensor law
 -- |
 -- | A merge fed a record has its shape's tensor type — the strength's
--- | type with a second component where the bystander stood — up to
+-- | type with a second component where the carried `c` stood — up to
 -- | copying the record; a merge fed a variant is the copairing.
 -- |
 -- | ```
@@ -64,7 +67,7 @@
 -- | output of a merge fed a variant is. At `}[` **time** decides which
 -- | operand answers. At `]{` nothing is remembered: the operand fed
 -- | emits the whole row, so the merge is not the tensor `b × d`, and
--- | the **memory** that would supply the fields not fed is no merge's.
+-- | the memory that would supply the fields not fed is no merge's.
 -- |
 -- | ## The unit
 -- |
@@ -84,16 +87,18 @@
 -- | `resolve f` in turn. At `]{` the residual is `identity` from the
 -- | one-case row holding the whole record, and beside it a component
 -- | answers its own cases and lets a row it is fed pass. That is not
--- | `retain f`, whose pair of an emission and the row last fed needs
--- | memory the merge does not have. An instance gives `retain` its own
--- | body.
+-- | `retain f`, whose pair of an emission and the carried `c` last fed
+-- | needs memory the merge does not have. An instance gives `retain`
+-- | its own body.
 -- |
 -- | ## Co-strengths
 -- |
--- | Every co-strength retracts its strength exactly, seeded where the
--- | loop is dead unprimed. Only `unleft (left g) ≈ g` holds raw. A loop
--- | through a record waits for every field, so the other three retract
--- | seeded: `coresolve (resolve g >>> seeded (Right c0)) ≈ g`.
+-- | Every co-strength retracts its strength exactly, given an initial
+-- | value where the loop is dead without a starting value. Only `unleft
+-- | (left g) ≈ g` holds raw. A loop through a record waits for every
+-- | field, so the other three retract over any `x` that passes what it
+-- | is fed and emits an initial `Right c0` before any input:
+-- | `coresolve (resolve g >>> x) ≈ g`.
 -- |
 -- | ## The single-label grid
 -- |
@@ -115,8 +120,8 @@
 -- | ## The other words
 -- |
 -- | `joined @l` is the record strength at `}[`: each emitted case `l`
--- | leaves as `{ event, model }`, its payload beside the row fed.
--- | `untold @l` is the `]{` unit owning case `l`.
+-- | leaves as `{ payload, fed }`, its payload beside the row fed.
+-- | `dropped @l` is the `]{` operand owning case `l` and emitting `{}`.
 -- |
 -- | ## What is deliberately not here
 -- |
@@ -127,19 +132,23 @@
 -- |
 -- | ## Definiteness
 -- |
--- | Along a diagonal, composition refines a row and a merge re-presents
--- | it. A record is more definite with more fields, a variant with fewer
--- | cases. A merge beside the residual operand raises definiteness; a
--- | bare merge states a new row in terms of the old.
+-- | A record is more definite with more fields, a variant with fewer
+-- | cases. Every diagonal word is in one of three cells: it **passes**
+-- | the row (emits the row it is fed), **refines** it (emits it more
+-- | definite: more fields, fewer cases) or **replaces** it (emits a new
+-- | row stated in terms of the old). Along a diagonal, composition
+-- | refines a row and a merge re-presents it: a merge beside the residual
+-- | operand refines; a bare merge replaces.
 -- |
 -- | ## The laws
 -- |
 -- | Read off the shapes alone, a record holding every field at once and a
--- | variant one case at a time: two bind components, four bind merges. A **script** interleaves
--- | feeds (at a record input), cases (at a variant input) and
--- | operands' own emissions; a **step** is one feed's synchronous cascade. `≈` is
--- | equal boundary emissions under every script, up to stutter on a
--- | record channel; `⊑` is "emits a subsequence of".
+-- | variant one case at a time: two constrain components, four constrain
+-- | merges. A **script** interleaves feeds (a row at a record input, a
+-- | case at a variant input) and operands' own emissions; a **step** is
+-- | one feed or one emission and everything it causes synchronously. `≈`
+-- | is equal emissions of the component under every script, up to
+-- | stutter at a record output; `⊑` is "emits a subsequence of".
 -- |
 -- |   1. **Repetition.** `feed x ; feed x ≈ feed x`.
 -- |   2. **Answer.** Every `feed x` is answered within its step by one
@@ -158,13 +167,12 @@
 -- | 3 symmetry,     the same at every shape
 -- |   associativity
 -- | 4 projection    whole row         whole row       own cases   own cases
--- | 5 preservation  of 1 and 2        of arming       vacuous     vacuous
+-- | 5 preservation  of 1 and 2        vacuous         vacuous     vacuous
 -- | 6 monotonicity  the same at every shape
 -- | ```
 -- |
--- | Arming, a `}[` component emitting only on a cause outside its input, is
--- | a component's own protocol, not a law. Each shape module reads the
--- | laws in full.
+-- | What a `}[` component emits on a feed is its own protocol (on `PUI`,
+-- | arming), not a law. Each shape module reads the laws in full.
 -- |
 -- | ## The constraint vocabulary
 -- |
@@ -330,7 +338,7 @@ instance
 -- | own fields, read by label (`fieldsOwnedOut`, each part's labels). A
 -- | record's type never guarantees that its runtime object carries only
 -- | the declared labels: a shared input is fed whole to every operand, so
--- | one that echoes its input emits every field of the whole while typed
+-- | one that passes its input on emits every field of the whole while typed
 -- | at its own part. Reading by label keeps a stale copy of a sibling's
 -- | field from shadowing the sibling's own.
 class OwnedFieldsOut :: Row Type -> Row Type -> Row Type -> Constraint
@@ -429,13 +437,13 @@ class Profunctor p <= VariantToRecord p where
 -- =====================================================================
 
 -- | The `}{` **unit**: `identity` into `{}` at any row, owning no field.
--- | `recordToRecord f recordToRecordUnit ≈ f`, a gate counting a
--- | contribution of zero fields as none.
+-- | `recordToRecord f recordToRecordUnit ≈ f` (on `PUI`, the record gate
+-- | counts a contribution of zero fields as none).
 recordToRecordUnit :: forall p r. Category p => Profunctor p => p { | r } {}
 recordToRecordUnit = lcmap (const {}) identity
 
 -- | The `}{` **residual operand**: `identity` at the one-field row
--- | `{ rest :: c }`, the echo. Beside it a component is its own `first`:
+-- | `{ rest :: c }`. Beside it a component is its own `first`:
 -- | whatever `f` leaves alone rides past as `rest`'s payload
 -- | (`focusField`).
 recordToRecordResidual :: forall p c. Category p => p { rest :: c } { rest :: c }
@@ -447,7 +455,7 @@ variantToVariantUnit :: forall p r. Category p => Profunctor p => p [] [ | r ]
 variantToVariantUnit = lcmap case_ identity
 
 -- | The `][` **residual operand**: `identity` at the one-case row
--- | `[ rest :: c ]`, the echo. Beside it a component is its own `left`:
+-- | `[ rest :: c ]`. Beside it a component is its own `left`:
 -- | the cases `f` leaves alone ride past as `rest`'s payload
 -- | (`focusCase`).
 variantToVariantResidual :: forall p c. Category p => p [ rest :: c ] [ rest :: c ]
@@ -461,8 +469,8 @@ variantToRecordResidual :: forall p o. Category p => Profunctor p => p [ rest ::
 variantToRecordResidual = lcmap (on (Proxy @"rest") identity case_) identity
 
 -- | The `}[` **residual operand**: `identity` across the one-label row,
--- | `{ rest :: c } → [ rest :: c ]`, the echo, each feed emitted as the
--- | case. Beside it a component is its own `resolve`.
+-- | `{ rest :: c } → [ rest :: c ]`, each feed emitted as the case.
+-- | Beside it a component is its own `resolve`.
 recordToVariantResidual :: forall p c. Category p => Profunctor p => p { rest :: c } [ rest :: c ]
 recordToVariantResidual = dimap _.rest (inj (Proxy @"rest")) identity
 
@@ -470,8 +478,8 @@ recordToVariantResidual = dimap _.rest (inj (Proxy @"rest")) identity
 -- One-sided words
 -- =====================================================================
 
--- | Adopt a bare-input component as the reader of input field `l`, the
--- | rest of the row open: the field is read from whatever record holds it
+-- | A bare-input component fed field `l` of the row, the rest of the
+-- | row open: the field is read from whatever record holds it
 -- | (`Cons l a b r`), as `toCase` injects into whatever variant does.
 atField :: forall @l p a b c r. IsSymbol l => Row.Cons l a b r => Profunctor p => p a c -> p { | r } c
 atField = lcmap (Record.get (Proxy @l))
@@ -486,7 +494,7 @@ toField
   -> p c { | r }
 toField = rmap (\a -> Record.insert (Proxy @l) a {})
 
--- | Adopt a bare-input component as the owner of input case `l`.
+-- | A bare-input component answering case `l` of the row.
 atCase :: forall @l p a b v. IsSymbol l => Row.Cons l a () v => Profunctor p => p a b -> p [ | v ] b
 atCase = lcmap (on (Proxy @l) identity case_)
 
@@ -502,7 +510,7 @@ toCase
 toCase = rmap (inj (Proxy @l))
 
 -- =====================================================================
--- Two-sided words: the strength at one label, the retention, the unit
+-- Two-sided words: the strengths at one label, `joined`, `dropped`
 -- =====================================================================
 
 -- | The strength at one label: a component over field `l`'s value lifted
@@ -542,12 +550,12 @@ focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <
   (dimap (match { focus: identity }) (inj (Proxy @l)) w)
   (rmap (match { rest: identity }) variantToVariantResidual)
 
--- | **The cases a source is joined at**, one label or several: a source
--- | of two cases names both, `joined @(l1 + l2)`, since only
--- | every label at once says the source has these cases and no others —
--- | two `joined`s would leave the source's rest open to the merge's other
--- | cases. A variant is a sum and `+` lists its summands, in any order and
--- | to any length.
+-- | **The cases `joined` joins**, one label or several: an operand
+-- | emitting two cases names both, `joined @(l1 + l2)`, since only every
+-- | label at once says the operand has these cases and no others — two
+-- | `joined`s would leave the operand's other cases open to the merge's.
+-- | A variant is a sum and `+` lists its summands, in any order and to
+-- | any length.
 data Or :: forall k. Symbol -> k -> Type
 data Or l ls
 
@@ -572,16 +580,15 @@ else instance
   JoinedCases l r v v1
 
 
--- | **Case `l` joined with the row its source was fed** (`}[`): the
--- | lens whose getter is `identity` — the record merge with `identity`,
--- | the fed row riding beside the source as a field — and whose setter
--- | distributes that row into the emitted case, so it leaves beside
--- | the payload as one record, `{ event, model }`, under the same case
--- | (the field names are the API's; read them as *payload* and *row
--- | fed*). The label **closes the source** to case `l`, and the joined
--- | case leaves closed to it too, so the source stands in a `}[` merge as
--- | the one operand emitting `l`; a source of several cases names them
--- | all, `joined @(l1 + l2)`. The degenerate one is a case that
+-- | **Case `l` joined with the row fed** (`}[`): the record merge of the
+-- | component `joined` wraps with `identity`, the fed row riding beside
+-- | the component as a field, that row then put into the emitted case,
+-- | so it leaves beside the payload as one record, `{ payload, fed }`,
+-- | under the same case. The label **closes the component** to case
+-- | `l`, and the joined case leaves closed to it too, so the component
+-- | stands in a `}[` merge as the one operand emitting `l`; a component
+-- | of several cases names them all, `joined @(l1 + l2)`. The degenerate
+-- | one is a case that
 -- | carries nothing of its own, `{}`: dropping it and renaming the case is
 -- | a derivation, so it has no word here.
 joined
@@ -598,7 +605,7 @@ joined source = rmap (\o -> withFed o.fed o.emitted) $ recordToRecord
   withFed r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { payload: rep.value, fed: r } })
 
--- | Case `l`, **untold**: the `]{` unit owning case `l`, emitting the
--- | empty record whatever the case carries. `lcmap (const {}) identity`.
+-- | Case `l`, **dropped**: the `]{` operand owning case `l` and emitting
+-- | `{}` whatever the case carries. `lcmap (const {}) identity`.
 dropped :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
 dropped = lcmap (const {}) identity

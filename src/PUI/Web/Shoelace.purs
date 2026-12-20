@@ -127,7 +127,7 @@ textArea provided = let config = convertOptionsWithDefaults OptCaption { label: 
 
 -- | The **star rating** (`<sl-rating>`) — Shoelace's exclusive, the star
 -- | *editor* Material lacks: a judgement given by picking a point on a
--- | scale. The field is `{ current, max }`, one business datum, so how
+-- | scale. The field is `{ current, max }`, one value, so how
 -- | many stars there are comes from the data and may differ between
 -- | contexts. The label is drawn above the stars.
 rating :: forall @l r b. IsSymbol l => Cons l { current :: Number, max :: Int } b r => PUI Web { | r } { | r }
@@ -148,12 +148,12 @@ rating = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $
 
 -- | The **live slider** (`<sl-range>`): a quantity chosen by feel. The
 -- | field is the bounded quantity `{ current, min, max, step }`, one
--- | business datum, so the limits come from the data and may change while
+-- | value, so the limits come from the data and may change while
 -- | the app runs; `step` is `.discrete n` or `.continuous {}`. It reports
 -- | on **every change**, following the drag — hence the name; the
 -- | catalogue has no commit-only slider — so what it drives should be
 -- | cheap to redo or `debounced`. The current number shows in the
--- | control's own tooltip while dragging.
+-- | editor's own tooltip while dragging.
 sliderLive :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
 sliderLive = fieldLeaf @l $ rangeLeaf (reflectSymbol (Proxy @l)) ""
 
@@ -263,7 +263,7 @@ option = PUI do
 
 -- | The **progress bar** (`<sl-progress-bar>`): a fraction 0–1 of how
 -- | far along something is — as much a gauge as a progress indicator.
--- | Takes a read function and no label (guardrails L17):
+-- | Takes a function of the row and no label (guardrails L17):
 -- | `progressBar progressFraction`.
 progressBar
   :: forall r
@@ -394,9 +394,9 @@ group w = PUI do
     (div >>> "slot" := "header" >>> "id" := headingId $ staticText (reflectSymbol (Proxy @l)))
       >>> (div >>> "style" := cardBodyStyle $ focusField @l w)
 
--- statics (chrome with a face, `identity` at any row)
+-- statics (lines that edit nothing, `identity` at any row)
 
--- the divider's face, a `{}`-static
+-- the divider's element, a `{}`-static
 dividerExact :: PUI Web {} {}
 dividerExact = staticHTML "<sl-divider style=\"width: 100%;\"></sl-divider>"
 

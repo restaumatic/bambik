@@ -1,16 +1,16 @@
--- | The HTML vocabulary — one name per HTML element, plus HTML's native
--- | controls.
+-- | The HTML vocabulary — one name per HTML element, plus a leaf over each
+-- | of HTML's native form controls.
 -- |
 -- | **Elements** (`div`, `p`, `ul`, `li`, `a`, `table`, `h1`–`h6`, ...) wrap
 -- | content; `fieldset` with its `legend` is the platform's own grouping
--- | surface, and `group @l` is the labelled group over it. **Native controls** are the places a plain-HTML screen takes a
+-- | surface, and `group @l` is the labelled group over it. **The leaves over native form controls** are the places a plain-HTML screen takes a
 -- | value: `input` and `textArea` edit a string, `select`/`rangeInput` a
 -- | choice and a bounded quantity, `progress` shows a fraction, `output`
 -- | tells a case, `button` reports a click. `hr` is fixed decoration,
 -- | and `body` mounts the finished screen.
 -- |
 -- | Everything that names no element — the decorations, the text leaves,
--- | the pointer interactions, the panes, the platform sources and the
+-- | the pointer interactions, the panes, the facts of the host and the
 -- | structure builders — lives in the parent module, `PUI.Web`, shared
 -- | with SVG and the design systems.
 module PUI.Web.HTML
@@ -98,7 +98,7 @@ import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnosti
 -- | "email", ...), label-indexed at the `String` field it edits: shows the
 -- | string it is given, reports every keystroke, and stamps its label as
 -- | the host `name` (`input @"Celsius" "text"`, temperature-converter). The
--- | floor has no caption chrome of its own, so a caption is a sibling
+-- | floor has no caption of its own, so a caption is a sibling
 -- | `label $ staticText`. Typing is never interrupted: while the field has
 -- | focus, values arriving from elsewhere are not written into it, and it
 -- | picks the state up again the moment it loses focus.
@@ -159,7 +159,7 @@ textArea = fieldLeaf @l $ PUI do
     }
 
 -- | One choice out of a fixed list — the native `<select>` of `option`
--- | leaves merged `OneOf.do`, with no chrome and no label of its
+-- | leaves merged `OneOf.do`, with no decoration and no label of its
 -- | own. The field holds the option itself; the siblings `selectUnpicked
 -- | @l @c` (a choice owed) and `selectOptional @l @c @n` (a choice that may
 -- | be left unmade) hold a variant. Every one is an editor: every feed is
@@ -218,9 +218,9 @@ blankEmits options = PUI do
       when (value == "") $ void $ prop (inj (Proxy @n) {})
     pure leg
 
--- | The native range slider (`<input type="range">`), with no chrome and no
+-- | The native range slider (`<input type="range">`), with no decoration and no
 -- | readout of its own, reporting while the user drags. The range is part
--- | of the quantity: `{ current, min, max, step }` is one business datum,
+-- | of the quantity: `{ current, min, max, step }` is one value,
 -- | so limits come from the data and can change while the app runs; `step`
 -- | is `.discrete n` or `.continuous {}`.
 rangeInput :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
@@ -240,9 +240,9 @@ rangeInput = fieldLeaf @l $ "type" := "range" $ PUI do
 
 -- | The native `<progress>` gauge, `value` running 0 to 1. As much a gauge
 -- | as a progress indicator — a quota, a share, a fraction elapsed —
--- | `progress progressFraction`: the value is a **read
--- | function** like every display's, since a fraction is derived (a ratio
--- | of source fields), not state.
+-- | `progress progressFraction`: the value is a **function of the
+-- | row** like every display's, since a fraction is derived (a ratio
+-- | of fields), not a state field.
 progress
   :: forall r
    . ({ | r } -> Number) -> PUI Web { | r } { | r }
@@ -278,7 +278,7 @@ outputFace :: forall a r. (a -> String) -> PUI Web a { | r }
 outputFace line = el "output" $ statusText line
 
 -- TODO disable button after click?
--- | The **witness rung** — see `PUI.Web.MDC2.confirmed`: `focusCase @l`
+-- | The **confirming `][` leaf** — see `PUI.Web.MDC2.confirmed`: `focusCase @l`
 -- | over the modal, the `][` component of case `l`, its confirm button
 -- | captioned by the case and re-emitting it with the row its content
 -- | answered, a cancel consuming it, every other case passing. Over the native `<dialog>`, opened with `showModal`.
@@ -383,7 +383,7 @@ article :: Ocular (PUI Web)
 article = el "article"
 
 -- | The introductory band of a page or a section: title, subtitle, the
--- | controls that belong to what follows.
+-- | leaves that belong to what follows.
 header :: Ocular (PUI Web)
 header = el "header"
 
@@ -396,15 +396,15 @@ footer = el "footer"
 section :: Ocular (PUI Web)
 section = el "section"
 
--- | The caption that belongs to a control. Wrapping the control makes the
--- | words part of its hit area, so clicking the text works the control.
+-- | The caption that belongs to a form control. Wrapping the form control makes the
+-- | words part of its hit area, so clicking the text works the form control.
 label :: Ocular (PUI Web)
 label = el "label"
 
--- | A set of related controls named by its `legend` — the platform's own
+-- | A set of related form controls named by its `legend` — the platform's own
 -- | grouping surface: the group role and the accessible name come from
 -- | the element itself, so nothing is stamped. A fieldset whose content is
--- | one sub-record of the state is not chrome but the labelled group,
+-- | one sub-record of the state is not a static but the labelled group,
 -- | `group @l`.
 fieldset :: forall r s. PUI Web { | r } { | s } -> PUI Web { | r } { | s }
 fieldset = el "fieldset"

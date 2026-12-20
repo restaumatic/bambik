@@ -1,4 +1,4 @@
-// A touch press whose click never reaches its control (MDC3's `body`), on
+// A touch press whose click never reaches its element (MDC3's `body`), on
 // the real DOM (diner): `md-ripple` would hold the press for good — the
 // tab drawn pressed, deaf to every later touch — and the page releases it
 // half a second after the finger lifts; the tab answers the next tap.
@@ -21,7 +21,7 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   }
 
-  // the click of the next tap is lost on its way, as one that lands on another control is lost to this one
+  // the click of the next tap is lost on its way, as one that lands on another element is lost to this one
   await ev(`window.addEventListener('click', e => e.stopImmediatePropagation(), { capture: true, once: true })`)
   await tap('Kuchnia')
   await sleep(200)

@@ -6,7 +6,7 @@ version `0.15.16-variant.9` — which adds first-class syntactic sugar for
 **Variants**, the exact dual of the record sugar (`{ … }`, `_.label`) that stock
 PureScript already gives products.
 
-Variants are how bambik types emitted cases and output channels (sum types:
+Variants are how bambik types a component's cases, emitted or fed (sum types:
 one case at a time), so they appear everywhere; the fork
 makes writing them as ergonomic as records. Everything below is purely
 **syntactic** — it desugars to the same `Prim.Variant.Variant` type and the same

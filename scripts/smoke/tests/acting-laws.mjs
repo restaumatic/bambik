@@ -1,14 +1,14 @@
-// The container-action laws of `PUI Web` (Data.Profunctor.Keyed.Acting header), on the
+// The `acted` laws of `PUI Web` (Data.Profunctor.Keyed.Acting header), on the
 // reorder demo — the keyed-reconciliation showcase. The decisive assertion
-// is the retraction law: feeding a reordered array must REUSE the element
-// instance per surviving key, so DOM-node identity (and DOM-local state,
+// is the retraction law: feeding a reordered array must REUSE the item's DOM
+// element per surviving key, so DOM-node identity (and DOM-local state,
 // here a bare checkbox tick) follows the track, not the position.
 import { byName } from '../../demos.mjs'
 export const demos = ['reorder-mdc2']
 export const url = `/${byName('reorder-mdc2').page}`
 
 // The row shows its track title in the rename field (an MDC filledTextField
-// fed through the channel), so the title reads from the field's input value.
+// fed through its row), so the title reads from the field's input value.
 export const run = async ({ ev, assertEq, sleep }) => {
   assertEq(await ev(`document.querySelectorAll('ul li').length`), 4, 'build: one element per array entry')
   assertEq(await ev(`document.querySelector('ul li .mdc-text-field__input').value`), 'Track 1', 'build: order preserved')
@@ -42,7 +42,7 @@ export const run = async ({ ev, assertEq, sleep }) => {
   assertEq(after.checked, true, 'retraction law: DOM-local state (checkbox tick) followed the track')
   assertEq(after.firstText, 'Track 2', 'reconcile: rotation applied')
 
-  // the edits fold: rename a track through the in-row field — the element's
+  // the edits gather: rename a track through the in-row field — the item's
   // output row excludes the id, `PUI` re-attaches it, and the edit
   // lands in the state (visible after another rotation re-feeds the row).
   await ev(`(() => {
@@ -56,5 +56,5 @@ export const run = async ({ ev, assertEq, sleep }) => {
   await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.includes('Rotate')).click()`)
   await sleep(400)
   const renamed = await ev(`[...document.querySelectorAll('ul li .mdc-text-field__input')].map(i => i.value)`)
-  assertEq(renamed.includes('Track 2 (remastered)'), true, 'edits: the rename survived the fold and the re-feed — key re-attached by `PUI` (' + JSON.stringify(renamed) + ')')
+  assertEq(renamed.includes('Track 2 (remastered)'), true, 'edits: the rename survived the gather and the re-feed — key re-attached by `PUI` (' + JSON.stringify(renamed) + ')')
 }

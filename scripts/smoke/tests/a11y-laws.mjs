@@ -1,4 +1,4 @@
-// The stamp invariant as a runtime law, checked by axe-core: every citizen a
+// The stamp invariant as a runtime law, checked by axe-core: every leaf a
 // vocabulary renders carries its accessible name — labelled form controls,
 // captioned buttons, named selects, and no dangling aria reference (the
 // group's `aria-labelledby` must point at its real heading). The audit runs
@@ -22,7 +22,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const axeSource = readFileSync(path.join(here, '../../../node_modules/axe-core/axe.min.js'), 'utf8')
 
 // label-content-name-mismatch (WCAG 2.5.3) guards the verbatim-caption
-// stamps: wherever a face carries aria-label beside visible text, the
+// stamps: wherever an element carries aria-label beside visible text, the
 // visible words must be contained in the accessible name
 const rules = ['label', 'button-name', 'select-name', 'input-button-name', 'aria-valid-attr', 'aria-valid-attr-value', 'label-content-name-mismatch']
 
@@ -41,7 +41,7 @@ export const run = async ({ ev, assertEq, sleep, page }) => {
   const violations = await ev(`axe.run(document.querySelector('#demo-column'),
       { runOnly: { type: 'rule', values: ${JSON.stringify(rules)} } })
     .then(r => r.violations.map(v => v.id + ' — ' + v.nodes.map(n => n.target.join(' ')).join(', ')))`)
-  assertEq(violations, [], `[${page}] every rendered citizen carries its accessible name (axe: ${rules.join(', ')})`)
+  assertEq(violations, [], `[${page}] every rendered leaf carries its accessible name (axe: ${rules.join(', ')})`)
   if (grouped.includes(page)) await groupCheck({ ev, assertEq, page })
 }
 

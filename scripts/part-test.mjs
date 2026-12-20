@@ -21,7 +21,7 @@
 // `seed` names an initial state: a value of the app's `<App>.Fixtures`
 // (diner's Fixtures.purs) or of its business module — prepared data,
 // compiled. Each (part, seed) is mounted as an app of its own, `body $ part
-// # looped # with seed # closed`, compiled into .part/ (gitignored) against a copy
+// # looped # with <seed> # closed`, compiled into .part/ (gitignored) against a copy
 // of output/, and every test runs on a fresh page.
 //
 // The view's own tests, `test/View.test.mjs` beside `View.purs`, run the
@@ -29,13 +29,13 @@
 // on — so they name no seed (`npm run part -- diner View`).
 //
 // What a test is handed:
-//   click(label, scope?)        a real mouse click on the visible control whose
+//   click(label, scope?)        a real mouse click on the visible element whose
 //                               accessible name or text is `label`; with a
 //                               scope, the one inside the smallest element
 //                               whose text contains `scope` (a card, a row)
 //   fill(field, text, scope?)   type into the field named `field` (its label)
 //   pick(field, option)         open the select named `field`, click `option`
-//   disabled(label, scope?)     whether that control, or the control it is
+//   disabled(label, scope?)     whether that element, or the element it is
 //                               part of, is disabled
 //   text()                      the page's visible text
 //   ev(js)                      the value of a page expression
@@ -48,7 +48,7 @@
 // A test may set the time its page opens at, `time: '12:20'` — the wall
 // clock reads that time as the page loads and runs on from there, for a
 // part whose lines read the time (`timestamped`) against a seed's moments.
-// A test fails on a failed assertion, a control it cannot find, an
+// A test fails on a failed assertion, an element it cannot find, an
 // exception, or a console warning or error (the starvation watchdog's
 // included). The run exits 1 when any test fails.
 import { spawnSync } from 'node:child_process'
@@ -164,7 +164,7 @@ const profile = mkdtempSync(path.join(tmpdir(), 'bambik-part-'))
 const { proc, cdpBase } = await launchChrome(profile)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
-// the visible control named `label` (or the field named `field`), innermost
+// the visible element named `label` (or the field named `field`), innermost
 // first, inside the smallest element whose text contains `scope`
 const locate = (label, scope, field) => `(() => {
   const label = ${JSON.stringify(label)}, scope = ${JSON.stringify(scope ?? null)}, field = ${!!field}

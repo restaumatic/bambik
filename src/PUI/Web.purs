@@ -1,7 +1,7 @@
 -- | `PUI Web`, and the root of everything web-specific: the `Web`
 -- | monad (`StateT DOM Effect`) the algebra is instantiated at for the
--- | browser, the DOM building blocks and FFI, and the **element-neutral
--- | vocabulary** every vocabulary beneath this module is written with.
+-- | browser, the DOM builder and FFI, and the **element-neutral
+-- | words** every vocabulary beneath this module is written with.
 -- |
 -- | **The web layer's words.** An **element** is a DOM node a component
 -- | builds. A leaf's label is also the copy it draws: `button @"Count"`
@@ -19,11 +19,11 @@
 -- | No *element* lives here — elements are the submodules' to name
 -- | (`PUI.Web.HTML`, `PUI.Web.SVG`, and one module per design system). What
 -- | lives here works on whatever element was built last, or on no element
--- | at all. Two floors share the module (guardrails L16): the **vocabulary**
+-- | at all. Two floors share the module (guardrails L16): the **words**
 -- | an application imports —
 -- |
 -- | - **decorations** — `attr`/`:=` and `attrDyn`/`:=>`, `cl`, and the
--- |   channel-fed `attrWith`, `attrAt` and `clWhen`; `init` for per-element
+-- |   row-fed `attrWith`, `attrAt` and `clWhen`; `init` for per-element
 -- |   setup;
 -- | - **text leaves** — `text`, `textAt`, `staticText`;
 -- | - **pointer interactions** — `onClickedXY @l`, `onHoveredXY @l`,
@@ -39,15 +39,19 @@
 -- |   page opened, to measure with); and the emitted case that carries one
 -- |   as it leaves (`PUI.stamping`): `geolocating`, `timestamping`,
 -- |   `timing`;
--- | - **oculars that watch the DOM** — `separating`, a rule shown only
+-- | - **decorations that watch the DOM** — `separating`, a rule shown only
 -- |   between things, and `revealing`, a scroller that shows what it was
 -- |   last given;
+-- | - **cues**, `[] → {}`, each starting what follows at one occasion of
+-- |   the page — `pageReady`, `pageShown`, `windowFocused`, `sentinel`;
+-- | - `captioned`, a run's slot under a line saying what is under way;
 -- | - **structure from data** — `dynamic`, `each`, and `el` for a computed
 -- |   tag —
 -- |
 -- | and the **internals** only the vocabularies reach: the DOM builder and
--- | FFI (`element`, `Node`, `runDomInNode`, …), `staticHTML` (kept off the
--- | public vocabulary, L10), `statusText`, and the leaf building blocks
+-- | FFI (`element`, `Node`, `runDomInNode`, `onFilePicked`, …), `staticHTML`
+-- | (kept off the words an application imports, L10), `statusText`, and the
+-- | leaf parts
 -- | over `PUI`'s host-neutral leaf protocols — `fieldLeaf`, `chrome`,
 -- | `listenNode`/`listenNodeDeferred`/`listenCapture`, `ensureStyle`,
 -- | `autoDismiss`, the selector-group helpers (`grouping`, `member`,
@@ -193,7 +197,7 @@ derive newtype instance MonadEffect Web
 derive newtype instance MonadState DOM Web
 
 -- | The scope of the subtree being built is in the builder's state: a pane
--- | opens a child for its content, a collection one per element.
+-- | opens a child for its content, a collection one per item.
 instance Scoped Web where
   scope = gets _.scope
 
@@ -392,20 +396,20 @@ runDomInNode node builder = do
   root <- newScope Nothing Active
   runDomInScope root node builder
 
--- a build under a given scope — a collection's element, a `dynamic` rebuild
+-- a build under a given scope — a collection's item, a `dynamic` rebuild
 runDomInScope :: forall a. Scope -> Node -> Web a -> Effect a
 runDomInScope sc node (Web domBuilder) = fst <$> runStateT domBuilder { sibling: node, parent: node, scope: sc, group: Nothing }
 
 -- | `PUI Web` hosts collection children under the enclosing parent
--- | (`PUI`'s container action): the freshly appended child is the instance's
+-- | (`PUI`'s container action): the freshly appended child is the item's
 -- | node, detach removes it, restack re-appends in key order (`appendChild`
 -- | moves an existing node, so identity — focus, local state — travels with
--- | it). Each element is built in a scope of its own under the collection's,
--- | cancelled when the element leaves. An element is a run of siblings, and
+-- | it). Each item is built in a scope of its own under the collection's,
+-- | cancelled when the item leaves. An item is a run of siblings, and
 -- | the run is read when it is moved or removed, from its first node to its
 -- | last: a pane standing among them attaches its content after the build,
 -- | between two placeholders of the run, and that content leaves and moves
--- | with the element.
+-- | with the item.
 instance Hosting Web (Array Node) where
   hosting (PUI w) = do
     parent <- gets _.parent
@@ -413,7 +417,7 @@ instance Hosting Web (Array Node) where
     pure
       { instantiate: do
           child <- newScope (Just outer) Active
-          -- an element is the run of nodes its builder appended — one for a
+          -- an item is the run of nodes its builder appended — one for a
           -- wrapped item, several for a bare group of siblings, none for `blank`
           before <- childCount parent
           register <- runDomInScope child parent w
@@ -424,12 +428,12 @@ instance Hosting Web (Array Node) where
       }
   attachable = attachableWeb
 
--- | Fixed decoration given as a raw markup string — for chrome a design
+-- | A static given as a raw markup string — for what a design
 -- | system only documents as markup. Like `staticText` it never changes and
 -- | carries no data; unlike it, the string is inserted as markup, so it must
 -- | be written in the source and never assembled from state or user text:
 -- | a runtime string — a caption, a title, a URL — is a `staticText` or an
--- | attribute (`:=`) on an element built with `el`. Internal chrome
+-- | attribute (`:=`) on an element built with `el`. Internal
 -- | plumbing (guardrails L10): the design-system modules reach it,
 -- | application code does not.
 staticHTML :: forall r. String -> PUI Web { | r } { | r }
@@ -453,9 +457,9 @@ slotCounter = unsafePerformEffect $ Ref.new 0
 -- | element answers which `@l` in the code it is (`text` carries no label
 -- | to stamp; under host diagnostics it plants a bare `text` comment
 -- | marker). Its second half is the **accessible name**, the caption
--- | verbatim: browsers compute names from rendered text, so every face
+-- | verbatim: browsers compute names from rendered text, so every element
 -- | whose styling transforms its caption (MD2's stylesheet uppercases
--- | buttons, tabs, segments and the menu anchor) and every face the
+-- | buttons, tabs, segments and the menu anchor) and every element the
 -- | platform cannot name by itself (MD3's checkbox and switch, whose
 -- | wrapping `<label>` never reaches the input in their shadow root) stamps
 -- | `aria-label` with the caption. The smoke harness enforces both halves:
@@ -500,7 +504,7 @@ instance ConvertOption OptSelected sym a a where
 fieldLeaf :: forall @l a b r. IsSymbol l => Cons l a b r => PUI Web a a -> PUI Web { | r } { | r }
 fieldLeaf leaf = focusField @l $ "name" := reflectSymbol (Proxy @l) $ leaf
 
--- | Build a component inside a leaf's builder as **chrome**: placed where
+-- | Build a component inside a leaf's builder, **unwired**: placed where
 -- | the builder stands and never fed or listened to — a caption, a ripple,
 -- | a static's markup beside the element the leaf wires. The one way a
 -- | vocabulary places a component it does not wire: built, and never
@@ -565,7 +569,7 @@ clearedByRepress beforeClick (PUI options) = PUI do
           void $ prop (inj (Proxy @n) {})
     reg prop
 
--- The element-neutral vocabulary (see the module header).
+-- The element-neutral words (see the module header).
 
 -- | A **separator**: a static rule shown only *between* things. The rule
 -- | is built before the content, and an observer on their parent keeps it
@@ -574,9 +578,9 @@ clearedByRepress beforeClick (PUI options) = PUI do
 -- | leaf on either side hides it, a feed that fills them shows it again.
 -- | "Something" is decided on the DOM, not the data: a non-blank text node,
 -- | a replaced or custom element, or an element containing one; comments,
--- | hidden nodes and other rules count for nothing. So the separator is an
--- | ocular — `forall a b`, it reads no row and touches no channel, it only
--- | watches the UI it decorates — and is written leading like every
+-- | hidden nodes and other rules count for nothing. So the separator is a
+-- | decoration — `forall a b`, it reads no row and touches neither input
+-- | nor output, it only watches the UI it decorates — and is written leading like every
 -- | static: `divider $ slider @"Attendees" # inCaseAt @"chosen" @"Room"`
 -- | (meeting-booker: no rule above an absent slider). Every vocabulary's
 -- | `divider`, and HTML's `hr`, is `separating` over its own rule.
@@ -601,8 +605,8 @@ separating rule (PUI w) = PUI do
 -- | changed, with as much around it as fits (a row for a cell) — `( orderRow # gatheredOf @"dish" tableLines ) # scrolling #
 -- | revealing` (diner: a dish added from the menu is seen on the order,
 -- | wherever the order was scrolled to). Decided on the DOM, not the data,
--- | like `separating`: it is an ocular, reads no row and touches no
--- | channel. A text written again as it was moves nothing, and so does
+-- | like `separating`: it is a decoration, reads no row and touches neither
+-- | input nor output. A text written again as it was moves nothing, and so does
 -- | whatever is already in view.
 revealing :: forall a b. PUI Web a b -> PUI Web a b
 revealing (PUI w) = PUI do
@@ -637,9 +641,9 @@ captioned caption (PUI slot) = PUI do
 -- | Show a string that changes — a readout, a total, a sentence, a name in
 -- | a list row (`text countLine`, counter); wording that doesn't change is
 -- | `staticText`. **Copy is a function, not a field** (guardrails L17): the
--- | argument is a named read function of the business module, typed at
+-- | argument is a named function of the row, typed at
 -- | the row its line is fed, so `text` takes no label — its content *is*
--- | the copy, and a caption is surrounding chrome. A field shown as stored
+-- | the copy, and a caption is surrounding static copy. A field shown as stored
 -- | is `textAt @"title"`. Like every display it changes no data: the row it
 -- | shows is the row it emits, so it is a line of a `Semigroupoid.do`
 -- | block in its place on the screen.
@@ -648,11 +652,11 @@ text = textLeaf
 
 -- | `text` of one field shown as it is stored: the field is named by its
 -- | label, never picked by a function (`textAt @"title"`). A line that
--- | formats, joins or derives is a read function, `text`.
+-- | formats, joins or derives takes a function of the row, `text`.
 textAt :: forall @l b r. IsSymbol l => Cons l String b r => PUI Web { | r } { | r }
 textAt = text (Record.get (Proxy @l))
 
--- | `text`'s status sibling, vocabulary-internal: a status face renders its
+-- | `text`'s status sibling, vocabulary-internal: a status's drawn part renders its
 -- | line — the case label verbatim, or a line of the payload — on
 -- | every case fed, adopted as its case by `atCase @l`; nothing shows
 -- | before the first. Unlike the display it renders with, it
@@ -691,7 +695,7 @@ textLeaf f = PUI do
 -- | names no field and no case: `h3 $ staticText "Hours"`. Rendered at
 -- | build, `identity` at any row; a static inside a pane is still a static
 -- | (`staticText "Error" # inCaseAt @"faulty" @"condition"`, calculator).
--- | Which copy is static and which a constant in a read function is
+-- | Which copy is static and which a constant in a function of the row is
 -- | writing.md's *Fixed copy is static or constant*.
 staticText :: forall r. String -> PUI Web { | r } { | r }
 staticText content = built do
@@ -735,7 +739,7 @@ init nodeInitializer pre post (PUI w) = PUI do
 
 -- | An attribute that marks the "nothing to show yet" state. The function
 -- | learns whether the element has been given a value yet, and its answer
--- | sets the attribute or removes it — this is how a control stays disabled
+-- | sets the attribute or removes it — this is how an editor stays disabled
 -- | until its data arrives. Written infix as `:=>`. For an attribute
 -- | computed from the data itself, use `attrWith`.
 attrDyn :: String -> (Maybe {} -> Maybe String) -> Decoration (PUI Web)
@@ -775,7 +779,7 @@ clWhen pred name (PUI w) = PUI do
 -- | This is what keeps a drawing or a large grid from being rebuilt: the
 -- | element is created once and restyled in place as values arrive, so
 -- | selection, focus and scrolling survive every update. Pair it with
--- | `actedOf` for a collection whose elements are never torn down.
+-- | `actedOf` for a collection whose items are never torn down.
 attrWith :: forall r a. String -> ({ | r } -> String) -> PUI Web { | r } a -> PUI Web { | r } a
 attrWith name valueOf (PUI w) = PUI do
   reg <- w
@@ -827,7 +831,7 @@ pointedAt eventType (PUI content) = PUI do
       prop (inj (Proxy @l) (unsafeSet (reflectSymbol (Proxy @p)) { x, y } r :: { | rp }))
     pure \r -> Ref.write (Just r) shownRef *> leg r
 
--- | Build a UI component per element from a function — for a list whose elements
+-- | Build a UI component per item from a function — for a list whose items
 -- | differ in *shape*, not just in value: the blocks of a rendered markdown
 -- | document, where one is a heading and the next a list
 -- | (`el ("h" <> show level)`).
@@ -869,7 +873,7 @@ dynamic build = PUI do
 -- | Lay out a list that is given up front and never changes — the courses
 -- | on a menu, a row of preset swatches: `ul $ each courses renderCourse`.
 -- | Like every static it is built once, at registration, on screen before
--- | any feed, and is `identity` at its row: the elements are fed nothing, and
+-- | any feed, and is `identity` at its row: the items are fed nothing, and
 -- | the row passes.
 each :: forall a r. Array a -> (a -> PUI Web {} {}) -> PUI Web { | r } { | r }
 each items build = built do
@@ -1068,8 +1072,8 @@ timed period = reading @l timeRun (everyMs period.ms)
 -- | clock is read as the case leaves and joins its payload under field
 -- | `l` — `button @"Punch in" # timestamping @"time"`, handled by
 -- | `action @"Punch in" punchIn`, `punchIn :: Clocked -> Aff [ "Punched in" :: Shift ]`, `Clocked` the
--- | shift with the time beside it. The transaction function still takes its
--- | payload alone; no timer runs. Takes an interaction closed to one case, whose
+-- | shift with the time beside it. The function given to `action` still
+-- | takes its payload alone; no timer runs. Takes an interaction closed to one case, whose
 -- | payload is a record without field `l`.
 timestamping
   :: forall @l c a b v w i
@@ -1149,10 +1153,10 @@ foreign import pageShownWatch :: Effect Unit -> Effect (Effect Unit)
 foreign import windowFocusWatch :: Effect Unit -> Effect (Effect Unit)
 foreign import sentinelWatch :: Node -> Effect Unit -> Effect (Effect Unit)
 
--- Entry point
+-- Any element by name
 
--- | Any element by name — for a tag this vocabulary has no name for, and
--- | for a tag computed at runtime (`el ("h" <> show level)`). The named
--- | oculars above are all `el` at a fixed tag.
+-- | Any element by name — for a tag no vocabulary names, and
+-- | for a tag computed at runtime (`el ("h" <> show level)`).
+
 el :: String -> Decoration (PUI Web)
 el tagName (PUI w) = PUI (element tagName w)

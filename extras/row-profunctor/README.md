@@ -9,13 +9,13 @@ names instead because they belong in those existing upstream families.
 
 The algebra here is general, not specific to its first client, and a
 candidate for extraction into its own standalone package with bambik as
-that client. Nothing in this package mentions `PUI` — verified
+that client. Nothing in this package imports `PUI` — verified
 by `grep`: no module here imports `PUI`, `PUI.Web` or `Effect`.
 
 The algebra — the four merge classes, their units and residual operands,
 the strengths at one label (`focusField`, `focusCase`), the halves
-(`atField`/`toField`/`atCase`/`toCase`), and the retentions (`joined`,
-`untold`) — is stated in [`Data.Profunctor.Row`](Data/Profunctor/Row.purs)'s
+(`atField`/`toField`/`atCase`/`toCase`), the `}[` record strength
+`joined` and the `]{` operand `dropped` — is stated in [`Data.Profunctor.Row`](Data/Profunctor/Row.purs)'s
 header. Its laws are tested on `PUI Effect` in `test/Main.purs`
 case by case and in `test/Exhaustive.purs` under a bound.
 

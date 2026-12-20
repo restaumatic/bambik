@@ -1,22 +1,18 @@
 # extras/record — a record's known fields
 
 **No profunctor lives here.** This package holds one function over plain
-records, for the business modules of applications: a transaction is fed
-the row its interaction was fed — the state, and whatever was added beside
-it on the way — and answers with the state.
+records: the fields of a narrower row out of a record that has them and
+more.
 
 ## What it defines
 
 `Data.Record.Known.known :: { | p } -> { | o }` returns the fields of `o`
 out of a record that has them and more. Which fields is decided by the
-result type, so a transaction writes no list of them:
+result type, so a call writes no list of them:
 
 ```purescript
-type Tally = { | TallyRow () }
-type Pressed = { | TallyRow ( pressed :: Key ) }
-
-pressKey :: Pressed -> Aff [ "Key pressed" :: Tally ]
-pressKey asked@{ pressed: { key } } = pure $ ."Key pressed" $ press key (known asked)
+narrowed :: { a :: Int, b :: String, c :: Boolean } -> { a :: Int, c :: Boolean }
+narrowed = known
 ```
 
 `Known o p` holds when every field of `o` is a field of `p` at the same

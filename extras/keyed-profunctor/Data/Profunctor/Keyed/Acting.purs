@@ -1,6 +1,6 @@
 -- | The **container action**: the `}{` member of the keyed square,
 -- | `Strong`'s analogue over a runtime key — the array fed whole, each
--- | element fed its own row, the array of every element's latest output
+-- | item fed its own row, the array of every item's latest output
 -- | emitted whole. It lifts a component over a container of its focus,
 -- | `p a b -> p (F a) (F b)`, at `F = Array = μ x. 1 + a × x`. Its *type*
 -- | is the closure of `Strong` and `Choice` under `μ` (the profunctor
@@ -10,43 +10,42 @@
 -- | (the functorial action along partial injections of key sets).
 -- |
 -- | The key is the square's (`Data.Profunctor.Keyed`, *The key*): field
--- | `l` of the element's row, the element typed at its whole row on both
+-- | `l` of the item's row, the item typed at its whole row on both
 -- | sides, the key re-set on every emission from the fed row.
 -- |
 -- | ## Laws
 -- |
--- | The `Array b` output side is a product, so, like the record merges'
--- | output, it gates.
+-- | The `Array b` output side is a product, so it gates as a record
+-- | output does (on `PUI`, the record gate, `PUI`'s header).
 -- |
 -- |   * **empty** — fed `[]`, emits `[]` (the inhabited nullary of the `μ`;
 -- |     no starvation). No emission *before* the first feed: `[]` is not the
--- |     only `Array b`, so announcing it at registration would fabricate
+-- |     only `Array b`, so emitting it before any feed would fabricate
 -- |     a value (contrast `{}`, the only value there is, which
--- |     `identity @{}` may echo freely — it says nothing).
--- |   * **singleton** — fed `[a]`, behaves as the element fed `a` and emits
--- |     `[b]` per element emission `b` (yanking at the container).
--- |   * **gather gate** — `Array b` is withheld until *every* element has
--- |     emitted at least once; thereafter any element emission re-emits the
--- |     whole array from retained last outputs. A feed is one step: a
--- |     reconcile whose elements echo gathers once, whole.
+-- |     `identity @{}` may emit freely — it says nothing).
+-- |   * **singleton** — fed `[a]`, behaves as the item fed `a` and emits
+-- |     `[b]` per item emission `b` (yanking at the container).
+-- |   * **gather gate** — the array is gated over the keys fed, emitted
+-- |     whole from every item's last output. A feed is one step: a
+-- |     reconcile whose items answer their feed emits once, whole.
 -- |   * **identity follows key** — re-feeding a surviving key reuses its
--- |     instance; permuting keys reorders without rebuilding.
--- |   * **identity** — `acted @l identity ≈ identity` at `Array` (elements
+-- |     item; permuting keys reorders without rebuilding.
+-- |   * **identity** — `acted @l identity ≈ identity` at `Array` (items
 -- |     are `identity`, so every fed array gathers whole immediately).
 -- |     Composition is deliberately **not** preserved:
 -- |     `acted @l (p >>> q) ≠ acted @l p >>> acted @l q` in general —
--- |     the right side gathers twice and re-feeds every `q`-element per
--- |     `p`-element emission — so lift a whole sequence of components, not
+-- |     the right side gathers twice and re-feeds every `q`-item per
+-- |     `p`-item emission — so lift a whole sequence of components, not
 -- |     each component in it.
 -- |
 -- | ## Forms
 -- |
 -- | `acted @l`, `actedOf @l proj`, `actedAt @l @t`, and this member's own
 -- | `actedWithin @l @t select` (each described at its definition). The
--- | three that read the fed value are **one lens over `acted`** — the
+-- | three that read the fed value are **one form over `acted`** — the
 -- | `}{` merge of `acted` with `identity` carrying the fed value — set
--- | apart by their setter, the three ways a derived array is written
--- | back to its base: `actedOf` writes nothing back (`const`: the array
+-- | apart by how they write back, the three ways a derived array is
+-- | written back to its base: `actedOf` writes nothing back (`const`: the array
 -- | is derived and has no base), `actedAt` writes the array back whole
 -- | (`focusField`: the array is the base), `actedWithin` writes each row
 -- | back by its key (the array is a selection of the base).
@@ -54,11 +53,10 @@
 -- | ## The instance
 -- |
 -- | The instance is `PUI`'s: it holds the shared keyed reconciler
--- | and a generic `Hosting m node =>` instance. The gather gate is the
--- | record merges' gate with the labels supplied at runtime —
--- | written out in `PUI`'s `actedWith` over the fed keys, rekeyed per
--- | feed, the empty law its emission when no key is fed; its laws over every
--- | script to a bound are test/Exhaustive.purs.
+-- | and a generic `Hosting m node =>` instance. The gather gate is
+-- | `PUI`'s record gate over the fed keys, written out in `PUI`'s
+-- | `actedWith`; its laws over every script to a bound are
+-- | test/Exhaustive.purs.
 module Data.Profunctor.Keyed.Acting
   ( class Acting
   , acting
@@ -83,60 +81,59 @@ import Record (get, modify) as Record
 import Type.Proxy (Proxy(..))
 
 -- | The class primitive: lift a component over the keyed `Array`
--- | container, every element riding beside its key. The element never sees
--- | the key, so it cannot forge it. Instances implement this; the vocabulary
+-- | container, every item riding beside its key. The item never sees
+-- | the key, so it cannot forge it. Instances implement this; the label
 -- | form is `acted @l`.
 class Profunctor p <= Acting p where
   acting :: forall k a b. Ord k => p a b -> p (Array (Tuple k a)) (Array (Tuple k b))
 
--- | The container action keyed by the element's identity field `l`, the
--- | element typed at its whole row on both sides and the key re-set from
+-- | The container action keyed by the item's identity field `l`, the
+-- | item typed at its whole row on both sides and the key re-set from
 -- | the input on every emission. Written trailing: `row # acted @"id"`.
 acted :: forall @l r r1 p k b1 b2. Acting p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p (Array { | r }) (Array { | r1 })
 acted w = withStructuralOrd @k (dimap (map (keyed @l)) (map (keyRestored @l)) (acting w))
 
--- | `acted` over a projection of the fed value: the lens whose getter is
--- | the projection and whose setter keeps the value fed, so the elements'
--- | gathered emissions stay inside and the fed value passes on once the
--- | gate emits (`w # actedOf @"id" rowsOf`). A projected array is
+-- | `acted` over a projection of the fed value: the record merge beside
+-- | `identity` carrying the fed value, so the items' gathered emissions
+-- | stay inside and the fed value passes on once the array is emitted
+-- | (`w # actedOf @"id" rowsOf`). A projected array is
 -- | derived, with nothing to write back to; an array the fed row holds
 -- | is `actedAt`.
 actedOf :: forall @l r r1 p k b1 b2 a. Acting p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
 actedOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (acted @l w))
 
 -- | `acted` over an array the fed row holds: keyed by field `l` of each
--- | element, the array field `t` of the fed row, both named by label
+-- | item, the array field `t` of the fed row, both named by label
 -- | (`w # actedAt @"id" @"Setlist"`), the rest of the row carried —
--- | `focusField @t` over the bare form. The MDC vocabularies'
--- | `group @t` is this lift too.
+-- | `focusField @t` over the bare form.
 actedAt :: forall @l @t p k b1 b2 b3 r1 r2 r3 r. Acting p => RecordToRecord p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons l k b2 r2 => Cons t (Array { | r1 }) b3 r3 => Cons t (Array { | r2 }) b3 r => p { | r1 } { | r2 } -> p { | r3 } { | r }
 actedAt w = focusField @t (acted @l w)
 
 
 -- | `acted` over a **selection** of an array the fed row holds: the rows
--- | `select` picks from field `t` of the fed row are the elements, keyed
+-- | `select` picks from field `t` of the fed row are the items, keyed
 -- | by their field `l`, and every emission is written back **where its key
 -- | is stored** — the rows of `t` carrying the emitted keys replaced, the
--- | others and the rest of the fed row kept: the lens whose getter is the
--- | selection and whose setter lands rows by key, over the bare form. An
--- | element's emission therefore reaches the stored array through a
+-- | others and the rest of the fed row kept: the selection read, rows
+-- | landed by key, over the bare form. An
+-- | item's emission therefore reaches the stored array through a
 -- | filter, a sort or a pick (`w # actedWithin @"title" @"movies"
 -- | visibleMovies`, `w # actedWithin @"id" @"contacts" pickedContact`).
 -- |
 -- | `select` chooses and orders rows **of `t`**; it cannot reshape one
--- | (the element is typed at the stored row) and must not invent one: a
+-- | (the item is typed at the stored row) and must not invent one: an
 -- | emitted row whose key `t` does not hold has no place to land and is
 -- | not written. Laws:
 -- |
 -- |   * **identity** — `actedWithin @l @t select identity ≈ identity`: rows
--- |     written back unchanged are the row fed (the lens's GetPut).
--- |   * **landing** — an element's emission replaces, in `t`, the row of
+-- |     written back unchanged are the row fed (GetPut).
+-- |   * **landing** — an item's emission replaces, in `t`, the row of
 -- |     its key and nothing else; its key is the fed one, unforgeable.
 -- |   * **agreement** — `actedWithin @l @t (get t) ≈ actedAt @l @t` over
--- |     one element row: the whole array selected is the array stored.
+-- |     one item row: the whole array selected is the array stored.
 -- |
 -- | PutGet is the selection's to keep: an emission that takes its row out
--- | of `select` lands, and the next feed drops the element — the row has
+-- | of `select` lands, and the next feed drops the item — the row has
 -- | left the selection, as a row whose flag is cleared leaves a filter
 -- | on that flag.
 actedWithin

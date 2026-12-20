@@ -1,7 +1,7 @@
 -- | The **Fluent UI** vocabulary (https://fluent2.microsoft.design), over
 -- | Microsoft's `@fluentui/web-components` v3: the same names and
 -- | signatures as the Material modules wherever both catalogues have the
--- | concept (guardrails L20). Fluent's own entries are `ratingDisplay`, a
+-- | concept (guardrails L20). Fluent's exclusives are `ratingDisplay`, a
 -- | rating shown but not edited — the catalogue has no star *editor*, and
 -- | this vocabulary invents none — and `messageBar`.
 -- |
@@ -76,7 +76,7 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 -- property/event wiring, and the leaf protocols are the shared ones
 -- (focus-guarded text field, per-feed display echo, selection editors
 -- answering every feed with their row). Fluent associates labels through
--- `<fluent-field>`, so the labelled editors carry that wrapper as chrome.
+-- `<fluent-field>`, so the labelled editors carry that wrapper as decoration.
 -- FAST binds a component a beat after insertion and its update queue is
 -- rAF-driven (starved in frameless headless sessions), so the dropdown
 -- and the radio group defer their writes on a timer poll (`whenBoundDo`
@@ -134,7 +134,7 @@ textInputLeaf lbl hint = el "fluent-field" >>> "label-position" := "above" $ PUI
       }
 
 -- | The **switch** (`<fluent-switch>`): a Boolean setting that takes
--- | effect the moment it is flipped. Its label sits after the control, in
+-- | effect the moment it is flipped. Its label sits after the switch, in
 -- | Fluent's manner.
 toggleSwitch :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Web { | r } { | r }
 toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ fieldWith "after" config.label $ PUI do
@@ -150,12 +150,12 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 
 -- | The **slider** (`<fluent-slider>`): a quantity chosen by feel. The
 -- | field is the bounded quantity `{ current, min, max, step }`, one
--- | business datum, so the limits come from the data and may change while
+-- | value, so the limits come from the data and may change while
 -- | the app runs; `step` is `.discrete n` or `.continuous {}`. It reports
 -- | on **every change**, following the drag — Fluent has no commit-only
 -- | slider — so what it drives should be cheap to redo or `debounced`.
 -- | The current number is shown at the end of the label line, since the
--- | control has no readout of its own.
+-- | editor has no readout of its own.
 slider :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
 slider = fieldLeaf @l $ sliderLeaf (reflectSymbol (Proxy @l)) ""
 
@@ -317,7 +317,7 @@ radio = PUI do
 
 -- | The **progress bar** (`<fluent-progress-bar>`): a fraction 0–1 of how
 -- | far along something is — as much a gauge as a progress indicator.
--- | Takes a read function and no label (guardrails L17):
+-- | Takes a function of the row and no label (guardrails L17):
 -- | `progressBar progressFraction`.
 progressBar
   :: forall r
@@ -330,7 +330,7 @@ progressBar f = PUI do
   pure $ recordToRecordLeaf { show: \r -> setNumberProp "value" node (f r), held: pure false, reports: \_ -> pure unit, read: pure }
 
 -- | A **read-only star rating** (`<fluent-rating-display>`): a score
--- | shown, not edited, from a read function. Fluent's catalogue has the
+-- | shown, not edited, from a function of the row. Fluent's catalogue has the
 -- | display and not the editor, so there is deliberately no star *editor*
 -- | here (Shoelace's `rating` is the one).
 ratingDisplay
@@ -487,9 +487,9 @@ cardCss = """
 .fluent-card { background: var(--colorNeutralBackground1, #fff); color: var(--colorNeutralForeground1, #242424); font-family: var(--fontFamilyBase, 'Segoe UI', sans-serif); border-radius: var(--borderRadiusXLarge, 8px); box-shadow: var(--shadow4, 0 2px 4px rgba(0,0,0,.14)); padding: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 """
 
--- statics (chrome with a face, `identity` at any row)
+-- statics (lines that edit nothing, `identity` at any row)
 
--- the divider's face, a `{}`-static
+-- the divider's element, a `{}`-static
 dividerExact :: PUI Web {} {}
 dividerExact = staticHTML "<fluent-divider style=\"width: 100%;\"></fluent-divider>"
 

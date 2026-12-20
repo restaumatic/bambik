@@ -88,7 +88,7 @@ in review:
   as strictness/statelessness arguments like issue #46's.
 - [ ] **State the laws equationally.** The retraction laws
   (`coresolve (resolve g) = g`, `coretain (retain g) = g`) plus naturality
-  of the state channel `c`, written as class-doc bullets exactly as
+  of the carried `c`, written as class-doc bullets exactly as
   `Data.Profunctor`'s own Identity/Composition laws are. "≅ up to time,
   once primed" is `PUI` talk and cannot appear. Issue #2 is the cautionary
   tale: unsettled laws are what kept `Loop` out.

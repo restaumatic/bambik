@@ -95,7 +95,7 @@ assertEqual msg expected actual =
 -- The diagonal strengths at `Tuple`/`Either`, which `PUI` has no instance
 -- for, kept for the co-strengths' retraction laws, which are stated at
 -- them: each is its merge with `identity` as the residual operand, the
--- component boxed into one field (case) and the bystander into another.
+-- component boxed into one field (case) and the carried `c` into another.
 firstBeside :: forall a b c. PUI Effect a b -> PUI Effect (Tuple a c) (Tuple b c)
 firstBeside f = dimap (\(Tuple a c) -> { focus: a, rest: c }) (\r -> Tuple r.focus r.rest) $ recordToRecord
   (dimap _.focus { focus: _ } f)
@@ -915,13 +915,13 @@ main = do
     m.fromUser \_ -> pure unit
     Ref.read ins >>= assertEqual "compose: registration announcement reaches downstream" [ { n: 5 } ]
 
-  -- identity: `identity`, the echo — whatever comes in goes straight back out.
+  -- identity: whatever comes in goes straight back out.
   do
     outs <- Ref.new ([] :: Array Int)
     m <- handles (identity :: PUI Effect Int Int)
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 3
-    Ref.read outs >>= assertEqual "identity: `identity`, the echo" [ 3 ]
+    Ref.read outs >>= assertEqual "identity: what is fed goes back out" [ 3 ]
 
   -- == Category laws on `PUI`: `identity` is a two-sided unit of ==
   -- == `>>>` and `>>>` associates. Each law is an equality of the observed ==
@@ -1851,7 +1851,7 @@ main = do
   -- == confused with: replay, nothing at registration), and projection's ==
   -- == input half at }{ against `looped`. ==
 
-  -- Repetition at }{, on `identity`, the echo merged with an owner that sits
+  -- Repetition at }{, on `identity` merged with an owner that sits
   -- its feeds out: the merge is that owner's `first`, so a feed it does
   -- not answer emits nothing, and feeding the same row twice is one
   -- feed — boundary stream and retained state alike.

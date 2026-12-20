@@ -1,28 +1,28 @@
 -- | The **accumulating collection**: the `]{` member of the keyed square,
--- | `Retaining`'s analogue over a runtime key — entities fed one at a time,
+-- | `Retaining`'s analogue over a runtime key — items fed one at a time,
 -- | the array of every key's latest output emitted whole. A keyed Mealy
--- | machine: an unknown key appends a slot, a known key re-feeds its
--- | element, and each element's emission writes its slot. The output is a
--- | product over the keys seen so far, so, like `Acting`'s, it gates.
+-- | machine: an unknown key appends an item, a known key re-feeds its
+-- | item, and each item's emission replaces its place in the array. The
+-- | output is a product over the keys seen so far, so it gates as
+-- | `Acting`'s does.
 -- |
 -- | The key is the square's (`Data.Profunctor.Keyed`, *The key*): field
--- | `l` of the entity's row, re-set on every emission from the fed row, so
--- | a slot is its entity's.
+-- | `l` of the item's row, re-set on every emission from the fed row, so
+-- | each place in the array is its item's.
 -- |
 -- | ## Laws
 -- |
--- |   * **nothing at registration** — no emission before the first entity,
+-- |   * **nothing before a feed** — no emission before the first item,
 -- |     so never `[]`.
 -- |   * **singleton** — fed one key only, `accumulating p` ≈ `p` beside its
--- |     key, each emission wrapped in a one-element array.
--- |   * **order** — slots in first-appearance order; a known key's element
--- |     emission replaces its slot in place.
--- |   * **gather gate** — the array is withheld until *every* key's element
--- |     has emitted at least once; thereafter every entity and every element
--- |     emission emits the whole array from retained last outputs. A feed
--- |     is one step, so over elements that answer their feed (`}{`
--- |     components, by the `}{` laws) the array is emitted once per entity,
--- |     whole.
+-- |     key, each emission wrapped in a one-item array.
+-- |   * **order** — items in first-appearance order; a known key's item's
+-- |     emission replaces its place in the array.
+-- |   * **gather gate** — the array is gated over the keys seen, as
+-- |     `Acting`'s is, emitted whole from every item's last output. A feed
+-- |     is one step, so over items that answer their feed (`}{`
+-- |     components, by the `}{` laws) the array is emitted once per item
+-- |     fed, whole.
 -- |   * **no forgetting** — absence of a key is no signal; removal and
 -- |     ordering stay upstream, in an array a `][` component builds.
 -- |
@@ -55,23 +55,23 @@ import Data.Variant (case_, on)
 import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 
--- | The class primitive: entities in one at a time, each beside its key,
+-- | The class primitive: items in one at a time, each beside its key,
 -- | the keyed array of every key's latest output out. Instances implement
--- | this; the vocabulary form is `accumulated @l`.
+-- | this; the label form is `accumulated @l`.
 class Profunctor p <= Accumulating p where
   accumulating :: forall k a b. Ord k => p a b -> p (Tuple k a) (Array (Tuple k b))
 
--- | The accumulating collection keyed by the entity's identity field `l`,
+-- | The accumulating collection keyed by the item's identity field `l`,
 -- | the key re-set from the input on every emission.
 accumulated :: forall @l r r1 p k b1 b2. Accumulating p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p { | r } (Array { | r1 })
 accumulated w = withStructuralOrd @k (dimap (keyed @l) (map (keyRestored @l)) (accumulating w))
 
--- | `accumulated` over a projection of the fed value to one entity
+-- | `accumulated` over a projection of the fed value to one item
 -- | (`w # accumulatedOf @"team" goal`).
 accumulatedOf :: forall @l r r1 p k b1 b2 a. Accumulating p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a (Array { | r1 })
 accumulatedOf f w = lcmap f (accumulated @l w)
 
--- | `accumulated` for an entity arriving as case `c` of a variant: the
+-- | `accumulated` for an item arriving as case `c` of a variant: the
 -- | `]{` operand owning that case, closed to it like every `]{` operand
 -- | of a merge.
 accumulatedOn :: forall @l @c r r1 p k b1 b2 v. Accumulating p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => p { | r } { | r1 } -> p [ | v ] (Array { | r1 })

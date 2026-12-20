@@ -5,15 +5,14 @@
 -- | in its own `extras/variant` package, liftable into `purescript-variant`
 -- | unchanged.
 -- |
--- | Law (label-is-copy):
+-- | Law (**reflection**):
 -- |
 -- |   caseText (inj @l a) = reflectSymbol (Proxy @l)
 -- |
--- | Where a case label *is* the string wanted (the web vocabularies take a
--- | label as its own copy, guardrail L3), a `match` whose branches merely
--- | restate their labels — verbatim or re-cased — is this function in
--- | disguise: write the label as the exact string needed and read it back
--- | with `caseText`.
+-- | Where a case label *is* the string wanted, a `match` whose branches
+-- | merely restate their labels — verbatim or re-cased — is this function
+-- | in disguise: write the label as the exact string needed and read it
+-- | back with `caseText`.
 module Data.Variant.Case
   ( caseText
   )

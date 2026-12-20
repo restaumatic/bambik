@@ -10,9 +10,10 @@
 -- |     `VariantToRecord.do` (`bind`/`discard`) is the merge.
 -- |   * **The strength**, `Retaining` (`Data.Profunctor.Retaining`, `PUI`
 -- |     instances only): `p a b -> p (Either a c) (Tuple b c)`, a Mealy
--- |     step receiving one case at a time and remembering the rest. It is
--- |     **not** the merge beside `identity`: its pair needs memory, and the
--- |     merge has none, so an instance gives it a body of its own.
+-- |     machine receiving one case at a time and keeping the carried
+-- |     `c`. It is **not** the merge beside `identity`: its pair needs
+-- |     the carried `c` kept, and the merge remembers nothing, so an
+-- |     instance gives it a body of its own.
 -- |
 -- | The `]{` operands at a loop's end share their output — each emits
 -- | the whole row the loop is fed next — and they form one merge.
@@ -20,16 +21,16 @@
 -- | no `Category` above it; where `p` is one it is `identity` entered from
 -- | the empty variant, never fed, at any row. Its residual operand,
 -- | `variantToRecordResidual`, is `identity` from the one-case row holding
--- | the whole record. The shape's one word is `untold @l`, the unit
--- | owning case `l`, emitting the empty record, built from the instance's
+-- | the whole record. The shape's one word is `dropped @l`, the `]{`
+-- | operand owning case `l` and emitting `{}`, built from the instance's
 -- | own `identity`; emitting a case's payload is `PUI`'s
 -- | (`concluding @l`), an optic over a component of this shape. The
--- | class, the merge and `untold` are stated in `Data.Profunctor.Row`;
--- | this module is the shape's reading and its block form,
+-- | class, the merge and `dropped` are stated in `Data.Profunctor.Row`;
+-- | this module is the shape's reading and its `do` form,
 -- | `VariantToRecord.do`, which an application writes `EachOf.do`: one
 -- | operand is fed and each, in its turn, gives the whole row. The
--- | strength `Retaining` and the co-strength `Coretaining` mention no row
--- | and live outside; a row form of either is deliberately absent
+-- | strength `Retaining` and the co-strength `Coretaining` are stated
+-- | positionally and live outside; a row form of either is deliberately absent
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 -- |
 -- | ## Laws at `]{`
@@ -50,20 +51,20 @@
 -- |      dispatched to one owner and `≈` counts every case fed: an
 -- |      operand may emit on each or emit nothing, and whether it
 -- |      emits on a case is the operand's; an operand owes the
--- |      channel nothing. What is emitted is a `{ | r }` — whole by
--- |      type, the operand's own — and where an emission needs retained
--- |      state (`accumulated`) it is withheld, not invented, before that
--- |      state exists.
+-- |      merge nothing. What is emitted is a `{ | r }` — whole by
+-- |      type, the operand's own — and where an emission needs a value
+-- |      kept from earlier cases (`accumulated`) it is withheld, not
+-- |      invented, until that value exists.
 -- |   3. **Symmetry and associativity** — up to `≈`. A loop's `]{`
 -- |      operands merge here one per case, each emitting the next row
 -- |      its case carries, an operand emitting nothing among them.
 -- |   4. **Projection** — `π_k` is the operand's own cases: a feed of
 -- |      case `l` reaches the one operand owning `l` and no other
--- |      (`DisjointLabels`), and nothing else reaches an operand. `exact`
--- |      is the identity: every operand is typed at the whole shared row
+-- |      (`DisjointLabels`), and nothing else reaches an operand. No
+-- |      trim: every operand is typed at the whole shared row
 -- |      and emits it whole, so no sibling owns a field a stale runtime
 -- |      copy could shadow, and the merge forwards each emission untouched
--- |      (the trim is for `}{`'s owned outputs alone).
+-- |      (the trim, `fieldsOwnedOut`, is for `}{`'s owned outputs alone).
 -- |   5. **Preservation** — vacuous at the input: nothing is owed. What
 -- |      the shape adds is that no torn row is reachable: dispatch feeds
 -- |      one owner per case fed and that owner emits a whole row, so
@@ -71,9 +72,9 @@
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `variantToRecord w1 w2 ⊑ variantToRecord w1' w2`.
 -- |
--- | On `PUI`: dispatch in, passage out — each operand's emission exits as
--- | it occurs, nothing retained, no gate, no step (`Applicative m`
--- | suffices: the `][` instance's own body). With a loop's `]{` operands
+-- | On `PUI`: dispatch in, each operand's emission passed on at once —
+-- | no gate, nothing held across steps (`Applicative m` suffices: the
+-- | `][` instance's own body). With a loop's `]{` operands
 -- | one per case, each emitting the row the loop is fed next, the shared
 -- | output is the honest type and the copairing the honest mechanism.
 -- | Emitting on every case fed is the operand's choice (no row needs

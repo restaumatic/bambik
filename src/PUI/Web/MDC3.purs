@@ -1,5 +1,5 @@
 -- | The **Material Design 3** vocabulary (https://m3.material.io), built on
--- | Google's own `@material/web` components — the twin of `PUI.Web.MDC2`:
+-- | Google's own `@material/web` components — the counterpart of `PUI.Web.MDC2`:
 -- | where a concept survived from Material 2 it keeps the same name and
 -- | signature, so a screen changes design system by changing this one
 -- | import. Where Material 3 renamed things this follows the catalogue (the
@@ -188,12 +188,12 @@ import Type.Proxy (Proxy(..))
 -- Built on the `@material/web` custom elements (`<md-filled-button>`,
 -- `<md-checkbox>`, …): importing the FFI module registers the tags, so a
 -- component leaf is `element "md-..."` plus property/event wiring — no
--- foundation classes, no hand-fused ripple or label chrome. The sorts,
+-- foundation classes, no hand-fused ripple or label. The sorts,
 -- shapes and naming follow `PUI.Web.MDC2`'s implementation notes
 -- (guardrails L3, L20); `divider` is the `<md-divider>`. The entries
 -- `@material/web` does not implement (segmented button, snackbar, card,
 -- top app bar, navigation drawer, data table, image list, tooltip) are
--- hand-rolled as minimal chrome over the `--md-sys-*` design tokens, each
+-- hand-rolled as minimal markup over the `--md-sys-*` design tokens, each
 -- injecting its stylesheet once via `ensureStyle`, so a page that themes
 -- the tokens themes them too.
 --
@@ -210,7 +210,7 @@ import Type.Proxy (Proxy(..))
 -- | It reports on click, carrying the data it was showing, under the name
 -- | the app gives the action: `button @"Book the flight"`, the case label
 -- | verbatim as its caption, so the case *is* the copy. `button'`
--- | takes the face's options.
+-- | takes the button's options.
 button
   :: forall @l r v
    . IsSymbol l
@@ -218,7 +218,7 @@ button
   => PUI Web { | r } [ | v ]
 button = buttonOf @l "md-filled-button" {}
 
--- | `button` with options for its face: `icon: "add"` puts a Material
+-- | `button` with options for how it is drawn: `icon: "add"` puts a Material
 -- | Symbols glyph before the label (`button' @"Place order" { icon:
 -- | "local_cafe" }`), `label:` overrides the caption with copy the case
 -- | cannot be, and `disabled:` takes a predicate on the row — while it
@@ -292,7 +292,7 @@ buttonOf tag provided = disabledWhen config.disabled $ eventLeaf @l $ el tag $ S
 
 
 -- The `disabled` attribute of the element just built, set while `holds`
--- is true of the row fed: a disabled control reports no click.
+-- is true of the row fed: a disabled leaf reports no click.
 disabledWhen :: forall r a. ({ | r } -> Boolean) -> PUI Web { | r } a -> PUI Web { | r } a
 disabledWhen holds (PUI w) = PUI do
   reg <- w
@@ -322,7 +322,7 @@ fab glyph = eventLeaf @l $
     Just label' -> "label" := label'
     Nothing -> identity
 
--- | A **Material icon** as chrome: `icon "check_circle"` draws the named
+-- | A **Material icon** as a static: `icon "check_circle"` draws the named
 -- | glyph inline, spaced from the copy after it, and reads and changes
 -- | nothing — decoration a pane can show by case (`icon "check_circle" #
 -- | inCaseAt @"plated" @"state"`, diner's kitchen). Hidden from assistive
@@ -428,11 +428,11 @@ debouncedTextField :: forall @l r b. IsSymbol l => Cons l String b r => { ms :: 
 debouncedTextField settleTime = let config = { floatingLabel: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (textFieldLeaf "md-filled-text-field" (Just settleTime.ms) config.floatingLabel "")
 
 -- the raw MD3 text field — scalar, so private; the custom element carries
--- its own label/ripple chrome, so the leaf is property/event wiring only.
+-- its own label and ripple, so the leaf is property/event wiring only.
 -- Focus-guarded like `Web.input`: feeds never clobber the field
 -- being typed in (the element delegates focus, so the host is the
--- activeElement), but still echo so the channel stays live. Debouncing
--- sits at the DOM boundary (`Web.onInputDebounced`), before the value
+-- activeElement), but still echo so the row keeps flowing. Debouncing
+-- sits at the DOM listener (`Web.onInputDebounced`), before the value
 -- enters the component, so the field stays loop-safe.
 textFieldLeaf :: String -> Maybe Number -> String -> String -> PUI Web String String
 textFieldLeaf tag mDebounce floatingLabel hint = PUI do
@@ -600,7 +600,7 @@ switchLeaf lbl =
 -- | than the exact number — a volume, a tip, a budget.
 -- |
 -- | The range is part of the quantity: `{ current, min, max, step }` is one
--- | business datum, so the limits come from the data and may change while
+-- | value, so the limits come from the data and may change while
 -- | the app runs, and a range nobody supplied is a compile error. `step` is
 -- | `.discrete n` or `.continuous {}`.
 -- |
@@ -667,8 +667,8 @@ bareSliderLeaf live label measure = PUI do
 
 -- | The **range slider**: an interval chosen by feel between two thumbs — a
 -- | price band, a time window, the hours a shop is open. Like `slider`'s
--- | quantity the interval is one business datum, `{ start, end, min, max,
--- | step }`, its bounds from the data; `start ≤ end` is the datum's
+-- | quantity the interval is one value, `{ start, end, min, max,
+-- | step }`, its bounds from the data; `start ≤ end` is the value's
 -- | invariant, which the thumbs cannot cross. Reports on **release**, once
 -- | per adjustment, like `slider`; `rangeSliderLive` follows the drag.
 -- | (HTML's `rangeInput` is the native single-thumb input, a quantity.)
@@ -797,7 +797,7 @@ blankEmits options = PUI do
     pure leg
 
 -- | The Material **segmented button**: two to five options joined in one
--- | control, all visible, one selected — a filter row, a view switch, a
+-- | editor, all visible, one selected — a filter row, a view switch, a
 -- | size. Compact where a radio group would be airy and a dropdown would
 -- | hide the alternatives. Its options are `segment` leaves.
 -- | One segment of a `segmentedButton`, captioned by its case. Pressing
@@ -961,7 +961,7 @@ indeterminateLinearProgress = PUI do
 -- | The **determinate progress bar**: how far along something is, `value`
 -- | running 0 to 1. As much a gauge as a progress indicator — a quiz's
 -- | position, a budget's use, a quota — written as `linearProgress
--- | progressFraction`: the value is a **read function** like every
+-- | progressFraction`: the value is a **function of the row** like every
 -- | display's (guardrails L17).
 linearProgress
   :: forall r
@@ -1044,12 +1044,12 @@ bodyMedium w = p w # cl "md-typescale-body-medium"
 bodySmall :: Ocular (PUI Web)
 bodySmall w = p w # cl "md-typescale-body-small"
 
--- | **Label** type: the words on and around controls — a button's text, a
+-- | **Label** type: the words on and around leaves — a button's text, a
 -- | field's caption. Not for running text.
 labelLarge :: Ocular (PUI Web)
 labelLarge w = span w # cl "md-typescale-label-large"
 
--- | **Label** type, one step down — a compact caption beside a control.
+-- | **Label** type, one step down — a compact caption beside an editor.
 labelMedium :: Ocular (PUI Web)
 labelMedium w = span w # cl "md-typescale-label-medium"
 
@@ -1140,7 +1140,7 @@ group w = PUI do
 -- | content reports a decision. That *is* the exchange: show the dialog
 -- | only for the case that calls for it, put the deciding buttons inside,
 -- | and the decision both dismisses the dialog and travels on. So put only
--- | deciding controls at the end of its content — something that reports
+-- | deciding leaves at the end of its content — something that reports
 -- | without the user deciding would dismiss the dialog as it opens.
 dialog :: forall r s. String -> PUI Web { | r } (Variant s) -> PUI Web { | r } (Variant s)
 dialog title content =
@@ -1148,7 +1148,7 @@ dialog title content =
     chrome (div >>> "slot" := "headline" $ staticText title)
     un PUI (div >>> "slot" := "content" $ content)
 
--- | The witness rung — see `PUI.Web.MDC2.confirmed`: `focusCase @l` over
+-- | The confirming `][` leaf — see `PUI.Web.MDC2.confirmed`: `focusCase @l` over
 -- | the modal, the `][` component of case `l`, its confirm button captioned
 -- | by the case and re-emitting it with the row its content answered, a
 -- | cancel consuming it, every other case passing.
@@ -1271,7 +1271,7 @@ menu anchorCaption content =
     pure w
 
 -- | The wrapping row a group of `filterChip`s sits in — chips are a set,
--- | never a lone control.
+-- | never a lone editor.
 chipSet :: forall r s. PUI Web { | r } { | s } -> PUI Web { | r } { | s }
 chipSet = el "md-chip-set"
 
@@ -1281,16 +1281,16 @@ chipSet = el "md-chip-set"
 list :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
 list = el "md-list"
 
--- | One **list row**, taking any content — so a label beside a control sits
+-- | One **list row**, taking any content — so a label beside an editor sits
 -- | side by side on one line.
 listItem :: Ocular (PUI Web)
 listItem = el "md-list-item"
 
--- | A **list built from data**: one row per element of the collection the
+-- | A **list built from data**: one row per item of the collection the
 -- | projection names, each row drawn by the given UI component. Rows matching
 -- | `selected` take Material's selected styling — `listOf` selects
 -- | nothing — and clicking a row reports *that row*: case `l` carrying the
--- | row the list was fed, with the picked element under field `p`
+-- | row the list was fed, with the picked item under field `p`
 -- | (`listOf @"Person picked" @"key" @"person" …`, `[ "Person picked" ::
 -- | { person :: Entry | Catalogue } ]`), so the list is both how a
 -- | collection is shown and how the user picks from it.
@@ -1299,7 +1299,7 @@ listItem = el "md-list-item"
 -- | than computed, and must be unique: matched keys are updated in place
 -- | and a row's node moves with its key, so the list refreshes under the
 -- | user without flicker. The row each item is drawn from is the
--- | projection's signature, in the business module.
+-- | projection's signature.
 listOf
   :: forall @l @k @p r i ip b2 o key v
    . IsSymbol l
@@ -1344,7 +1344,7 @@ listOf' provided f item = withStructuralOrd @key $ PUI do
 -- | keypad's key, a palette's swatch — showing the given display and
 -- | reporting, as case `l`, the row it was fed (`tile @"Key entered" $
 -- | textAt @"key"`, calculator; `tile @"Cell claimed"`, tic-tac-toe), its
--- | face styled outside like any leaf (`attrWith "style" keyFace $ tile
+-- | element styled outside like any leaf's (`attrWith "style" keyFace $ tile
 -- | …`). A button whose caption is its content: replay of the row last
 -- | shown, `}[` by shape as by behaviour — over a real `<button>`, so
 -- | it has its role, its tab stop and Enter/Space without ARIA, and its
@@ -1385,7 +1385,7 @@ tileCss :: String
 tileCss = ".md3-tile { display: block; width: 100%; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; box-sizing: border-box; }"
 
 -- | `listOf` over an array the state stores: the rows are field `t` of the
--- | fed row, named by its label after the key, the picked element's field
+-- | fed row, named by its label after the key, the picked item's field
 -- | last (`listOfAt @"Message opened" @"id" @"messages" @"message" item`).
 -- | Rows derived from the row are a projection, `listOf`.
 listOfAt
@@ -1431,7 +1431,7 @@ md-list-item.md3-list-item--selected { background: var(--md-sys-color-secondary-
 -- | sits in is what says what it means. Its header slot holds the fixed
 -- | headings, one `columnHeader "…"` each, and its first argument is what
 -- | assistive technology announces the table as (`dataTable "Cart"`); the
--- | body is `dataRow`s of `dataCell`s, usually one row per element of a
+-- | body is `dataRow`s of `dataCell`s, usually one row per item of a
 -- | collection.
 dataTable :: forall a b. Collected a => Collected b => String -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
 dataTable tableName = dataTable' tableName { fullWidth: false }
@@ -1565,12 +1565,12 @@ drawerCss = """
 .md3-drawer__subtitle { margin: 0; color: var(--md-sys-color-on-surface-variant, #49454f); }
 """
 
--- | Attach a **tooltip** to a control: the short explanation that appears
+-- | Attach a **tooltip** to a leaf: the short explanation that appears
 -- | on hover or keyboard focus. For clarification only — never for
 -- | information the user needs to complete the task, which belongs on the
--- | screen. The tip is static: its text is fixed when the control is
--- | built, never read from data. Wrap a single control, and write it
--- | trailing so the control still reads first:
+-- | screen. The tip is static: its text is fixed when the leaf is
+-- | built, never read from data. Wrap a single leaf, and write it
+-- | trailing so the leaf still reads first:
 -- | `checkbox @"Loyalty member" @"member" @"guest" # tooltip "Members get 10% off"`.
 tooltip :: String -> Ocular (PUI Web)
 tooltip tipText content =
@@ -1592,7 +1592,7 @@ tooltipCss = """
 .md3-tooltip-anchor:hover .md3-tooltip, .md3-tooltip-anchor:has(:focus-visible) .md3-tooltip { visibility: visible; opacity: 1; }
 """
 
--- announcing statics (`{}`-output chrome with a face, at any row)
+-- statics (lines that edit nothing, `identity` at any row)
 
 -- | A **divider**: the hairline rule between list rows or card sections,
 -- | for separating groups that belong to the same surface. Fixed
@@ -1613,8 +1613,8 @@ imageListItem config = PUI do
     span >>> cl "md3-image-list__label" >>> cl "md-typescale-title-small" $ staticText config.alt
 
 
--- | One picture in an `imageList`, **fed through the channel**: like any
--- | display it takes its read function, the row in and the picture's
+-- | One picture in an `imageList`, **fed through the row**: like any
+-- | display it takes a function of the row, the row in and the picture's
 -- | `{ src, alt }` out, so a gallery is `actedOf` over the pictures
 -- | (`imagePane developedShot # actedOf @"shot" albumShots`), each item
 -- | built once and updated in place. `imageListItem` is its static

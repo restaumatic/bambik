@@ -11,23 +11,23 @@
 -- |     cases, every other case passed by. Here it is the merge with `identity` as its
 -- |     residual operand, `identity` owning every case `f` does not:
 -- |     `variantToVariant f identity ≈ left f` under the codiagonal (both
--- |     sides leave as the one row), and with no other case `≈ f`:
--- |     `identity` is the merge's unit, named at the empty input
--- |     `variantToVariantUnit` (and at one case,
--- |     `variantToVariantResidual`).
+-- |     sides leave as the one row). `identity` at zero labels is the
+-- |     merge's unit (`variantToVariantUnit`: with no other case,
+-- |     `≈ f`), and at one label its residual operand
+-- |     (`variantToVariantResidual`).
 -- |
 -- | The strength at row granularity needs no word of its own, as at
--- | `}{`: it is the merge written with `identity`, `variantToVariant block
--- | identity`, `block` handed its cases and every other case emitted
+-- | `}{`: it is the merge written with `identity`, `variantToVariant f
+-- | identity`, `f` handed its cases and every other case emitted
 -- | unchanged (a case in both is a compile error); `PUI`'s
 -- | `acknowledged` and `continued` are this form. The strength at one
--- | label is `focusCase`, the case prism at a `p` with the merge rather
+-- | label is `focusCase`, written at a `p` with the merge rather
 -- | than with `Choice`, which `PUI` does not instantiate: a component of
 -- | one case's payload lifted to the whole row, as `focusField` lifts one
 -- | field's, and at the closed singleton `focusCase @l ≈ toCase @l <<<
 -- | atCase @l`. The class, the merge and the words are stated in
 -- | `Data.Profunctor.Row`; this module is the shape's reading and its
--- | block form, `VariantToVariant.do`, which an application writes
+-- | `do` form, `VariantToVariant.do`, which an application writes
 -- | `OneOf.do`: one operand is fed, the one owning the case, and it
 -- | answers. The co-strength `Cochoice` holds raw here and needs no row
 -- | form.
@@ -47,21 +47,22 @@
 -- |      component may forward once (`identity`), respond later (`PUI`'s
 -- |      `action`) or never answer, and nothing coalesces two cases
 -- |      — no `Eq` is ever needed. Emitting inside a feed here is a
--- |      response to a case fed, not the echo law 2 forbids at `}[`.
+-- |      response to a case fed; at `}[` the same emission would break
+-- |      a component's own protocol (on `PUI`, arming), not a law.
 -- |   3. **Symmetry and associativity** — up to `≈`.
 -- |   4. **Projection** — `π_k` is the operand's own cases: a feed of
 -- |      case `l` reaches the one operand owning `l` and no other
 -- |      (`DisjointLabels` makes a duplicated case a compile error naming
--- |      it), and nothing else reaches an operand. `exact` is the
--- |      identity: a variant carries its one tag, so two operands may emit
--- |      the same case, forwarded unmarked.
+-- |      it), and nothing else reaches an operand. No trim: a variant
+-- |      carries its one tag, so two operands may emit the same case,
+-- |      forwarded unmarked.
 -- |   5. **Preservation** — vacuous: nothing is owed at a variant input.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `variantToVariant w1 w2 ⊑ variantToVariant w1' w2`.
 -- |
--- | On `PUI`: dispatch in, passage out — no broadcast, no gate, no state
--- | (`Applicative m` suffices; the one merge with neither feed
--- | obligation). `Cochoice`'s retraction holds raw here — `unleft (left
+-- | On `PUI`: dispatch in, each emission passed on at once — no
+-- | broadcast, no gate, nothing retained (`Applicative m` suffices; the
+-- | one merge with neither feed obligation). `Cochoice`'s retraction holds raw here — `unleft (left
 -- | g) = g` — the one shape where it does, which is why a loop at this
 -- | shape would need no class of its own. Probes carry law and shape in
 -- | test/Main.purs; 3, 4 and 6 run over every script to a bound in

@@ -42,8 +42,8 @@ if (hits.length) {
   process.exit(1);
 }
 
-// Copy is a function, not a field (doc/research-copy-is-a-function.md): a
-// display's copy is a named logic function read at the leaf, so the old
+// Copy is a function, not a field (CLAUDE.md L17; writing.md, *Types and
+// values*): a display's copy is a named read function read at the leaf, so the old
 // view-side read adopters `projection`/`projected` must not appear anywhere in
 // demo code.
 const bannedRe = /\b(projection|projected)\b/;
@@ -97,8 +97,8 @@ if (accessors.length) {
   for (const a of accessors) console.error("  " + a);
   process.exit(1);
 }
-// No silent information loss (guardrails L13): an `actedOf` element and a
-// `clicked` face emit into nothing — the list passes the fed row on, the
+// No silent information loss (guardrails L13): an `actedOf` item and a
+// `clicked` element emit into nothing — the list passes the fed row on, the
 // click reports a field — so an editor inside either loses its edits. The
 // type cannot say so (a display and an editor are both `{ | r } → { | r }`),
 // so the view is checked: an editor word must not appear in the balanced
@@ -145,7 +145,7 @@ for (const file of walk("demo")) {
   for (const m of src.matchAll(/\bclicked @"[^"]+" @"[^"]+"\s*\$?\s*/g)) {
     const el = balancedAfter(src, m.index + m[0].length);
     const e = el.match(editorRe);
-    if (e) lost.push(`${file}:${src.slice(0, m.index).split("\n").length}: ${e[0]} inside a clicked face`);
+    if (e) lost.push(`${file}:${src.slice(0, m.index).split("\n").length}: ${e[0]} inside a clicked element`);
   }
 }
 if (lost.length) {
@@ -154,8 +154,8 @@ if (lost.length) {
   process.exit(1);
 }
 // The view restates no row (guardrails L3): a row the business module's
-// signatures state — the state's, a classifier's cases, a projection's
-// element row, a payload — is read from them, never declared on a view line.
+// signatures state — the state's, a case function's cases, a projection's
+// item row, a payload — is read from them, never declared on a view line.
 // A view's type arguments are labels, and nothing else: an action's outcomes
 // are its function's signature, closed by what tells them. A list of labels
 // is labels still (`joined @("Order submitted" + "Total missing")`).

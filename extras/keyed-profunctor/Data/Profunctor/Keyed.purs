@@ -12,7 +12,7 @@
 -- |     p a b -> p (⊗ₖ a) (⊕ₖ b)
 -- |
 -- | The `×`-power over the keys is the keyed array, `Array (Tuple k a)`:
--- | every key's value at once. The `+`-power is one keyed entity,
+-- | every key's value at once. The `+`-power is one keyed item,
 -- | `Tuple k a`: one key's value at a time. So the four members are one
 -- | formula read at four tensor pairs, each a minimal **unary** class
 -- | primitive:
@@ -27,12 +27,11 @@
 -- | What a side's tensor decides is the same at every member. A `×` input
 -- | is the whole key set, so it is **reconciled**: survivors re-fed in
 -- | place, entrants built, leavers removed. A `+` input is one key, so an
--- | unknown key builds an instance, a known key re-feeds it, and absence is
+-- | unknown key builds an item, a known key re-feeds it, and absence is
 -- | no signal — nothing is ever removed. A `×` output is a product over
--- | the keys, so it **gates**: withheld until every key's element has
--- | spoken, whole thereafter (the record merges' gate with the labels
--- | supplied at runtime). A `+` output is one element's emission,
--- | **passed** as it comes.
+-- | the keys, so it **gates** as a record output does, over keys
+-- | supplied at runtime (on `PUI`, the record gate, `PUI`'s header). A
+-- | `+` output is one item's emission, **passed** as it comes.
 -- |
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
 -- | beside the row shapes, not under them: its own package,
@@ -47,30 +46,31 @@
 -- | k` is an instance's Map-indexing requirement — identity semantics
 -- | remain equality — supplied structurally by the label forms
 -- | (`Data.Profunctor.Keyed.Structural`), so no instance is demanded of the
--- | key's type. Keys must be unique; a key may be a value the element
--- | itself uses, but identity is never read back from what an element
+-- | key's type. Keys must be unique; a key may be a value the item
+-- | itself uses, but identity is never read back from what an item
 -- | produces.
 -- |
--- | In the class primitives the key rides **beside** the element, in a
--- | `Tuple`, out of the element's reach. The label forms are `dimap`s over
+-- | In the class primitives the key rides **beside** the item, in a
+-- | `Tuple`, out of the item's reach. The label forms are `dimap`s over
 -- | the primitives with the two functions this module holds: `keyed @l`
 -- | pairs a row with its field `l` on the way in, `keyRestored @l` writes
 -- | the key back over field `l` of an emission on the way out — whatever
--- | the element emitted there is replaced. Law: `keyRestored @l (keyed @l
+-- | the item emitted there is replaced. Law: `keyRestored @l (keyed @l
 -- | r) = r`.
 -- |
 -- | ## The forms
 -- |
 -- | Three per member, so the twelve words read alike: the **bare** word
--- | over the element typed at its whole row (`acted @l`, `dispatched @l`,
+-- | over the item typed at its whole row (`acted @l`, `dispatched @l`,
 -- | `gathered @l`, `accumulated @l`); `…Of @l proj` over a projection of
 -- | the fed value — `lcmap proj` over the bare form, except `actedOf`,
--- | whose array has nowhere to be written back, which is a lens (getter
--- | `proj`, setter `const`) and so passes the fed value on where `dispatchedOf`
--- | emits the entity and `accumulatedOf` the array; and the **stored**
+-- | whose array has nowhere to be written back, which is the record merge
+-- | beside `identity` carrying the fed value and so passes the fed value
+-- | on where `dispatchedOf` emits the item and `accumulatedOf` the array;
+-- | and the **stored**
 -- | form, `…At @l @t` over an array the fed row holds at field `t` for a
 -- | `×` input (`actedAt`, `gatheredAt`), `…On @l @c` over the case `c` an
--- | entity arrives in for a `+` input (`dispatchedOn`, `accumulatedOn`).
+-- | item arrives in for a `+` input (`dispatchedOn`, `accumulatedOn`).
 -- | `Acting` alone has a fourth, since only an array output can be written
 -- | back: `actedWithin @l @t select`, each emission landed where its key is
 -- | stored.
@@ -81,7 +81,7 @@
 -- | the diagonal merge beside `identity`, so those forms ask for the merge
 -- | class (`actedAt` is `focusField`, `dispatchedOn` `focusCase`,
 -- | `actedOf` and `actedWithin` the record
--- | merge with the fed value as its residual operand); every other one is
+-- | merge beside `identity` carrying the fed value); every other one is
 -- | a plain `lcmap`, and no keyed module asks for `Strong` or `Choice`.
 module Data.Profunctor.Keyed
   ( keyed
@@ -100,6 +100,6 @@ keyed :: forall @l k b r. IsSymbol l => Cons l k b r => { | r } -> Tuple k { | r
 keyed r = Tuple (Record.get (Proxy @l) r) r
 
 -- | The key written back over field `l` of an emission: the output half
--- | of the label forms whose output is the element's row.
+-- | of the label forms whose output is the item's row.
 keyRestored :: forall @l k b r. IsSymbol l => Cons l k b r => Tuple k { | r } -> { | r }
 keyRestored (Tuple k out) = Record.set (Proxy @l) k out

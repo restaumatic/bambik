@@ -15,12 +15,12 @@
 // name (`counter`) in every view. Any further module of the app is named
 // the same way, the file its module minus the app prefix (order-dashboard's
 // `ControlsMDC3.purs` is `OrderDashboard.ControlsMDC3`). A plain-HTML app
-// is one `html` variant (hello-world, restaurant-menu). A law bench is a
+// is one `html` design-system build (hello-world, restaurant-menu). A law bench is a
 // plain [module, fn] pair in a directory of its own.
 //
 // An application (`apps`) is no demo: its own directory beside the suites
 // (`demo/diner/`), one design system, named by its family alone (`diner`).
-// Its entry names the variant, the view's suffix and the page's language
+// Its entry names the design-system build (`variant`), the view's suffix and the page's language
 // (diner's `{ variant: 'mdc3', view: 'View', lang: 'pl' }` is `Diner.View`
 // in `View.purs`), and its index.html is a build product (`appPage`,
 // gitignored): the bare page loading bundle.js, the design system's links

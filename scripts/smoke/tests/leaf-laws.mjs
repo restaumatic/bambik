@@ -12,7 +12,7 @@
 // keys and mouse clicks through CDP, a pick for selects — and must store a changed
 // row that keeps the rest of its fields; every status must show the case
 // label of the case it was fed, its whole copy.
-// Optional selectors are then cleared by their face's own gesture and must
+// Optional selectors are then cleared by their element's own gesture and must
 // store the none case (the bench's first sample) exactly once.
 // Variant-input shapes (]{, ][) owe nothing; their entries are checked
 // to register and accept a feed, and the ][ dialogs for the modal
@@ -30,7 +30,7 @@ export const demos = vocabularies // the laws set's registry names
 export const pages = vocabularies.map((v) => ({ url: `/demo/laws/${v}/`, label: v }))
 
 // A leaf that answers late is not answering "within its step": wait long
-// enough for any timer- or rAF-deferred echo to land after the feed returns.
+// enough for any timer- or rAF-deferred answer to land after the feed returns.
 const settle = 250
 
 const clickable = [

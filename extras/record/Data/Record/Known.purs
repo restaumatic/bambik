@@ -1,11 +1,8 @@
--- | A record's **known** fields, its fields at a narrower row: a
--- | transaction is fed the row its interaction was fed — the state, and
--- | whatever was added beside it on the way (a picked array element, a
--- | position) — and answers with the next state, so its last step is to
--- | let the added fields go. `known` is that step, typed
--- | by its result: `pressKey asked@{ pressed: { key } } = pure $ ."Key
--- | pressed" $ press key (known asked)`, `pressKey :: Pressed -> Aff [
--- | "Key pressed" :: Tally ]` (calculator).
+-- | A record's **known** fields, its fields at a narrower row: the
+-- | fields of `o` out of a record `{ | p }` that has them and more, the
+-- | others let go. Which fields is decided by the result type alone:
+-- | at `{ a :: Int, b :: String, c :: Boolean } -> { a :: Int, c :: Boolean }`,
+-- | `known` keeps `a` and `c`.
 module Data.Record.Known
   ( class Known
   , class KnownFields

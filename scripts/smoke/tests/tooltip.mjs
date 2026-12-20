@@ -1,6 +1,6 @@
 // A tooltip is transient: it shows while the pointer rests on its anchor (or
 // the anchor has keyboard focus) and goes away when the pointer leaves — also
-// after a click, which leaves focus on the control. MD3's hand-rolled tooltip
+// after a click, which leaves focus on the anchor. MD3's hand-rolled tooltip
 // once stayed up after a click because it showed on `:focus-within`; the
 // MDC2 twin runs the same walk over the MDCTooltip foundation.
 import { a11y } from '../a11y.mjs'

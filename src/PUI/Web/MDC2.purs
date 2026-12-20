@@ -1,5 +1,5 @@
 -- | The **Material Design 2** vocabulary (https://m2.material.io) — the
--- | catalogue as far as MDC Web implements it, and the twin of
+-- | catalogue as far as MDC Web implements it, and the counterpart of
 -- | `PUI.Web.MDC3`: where a concept survived into Material 3 it keeps the
 -- | same name and the same signature there, so a screen changes design
 -- | system by changing this one import.
@@ -174,17 +174,18 @@ import Type.Proxy (Proxy(..))
 -- (`card`, `dialog`, `menu`, the type scale, the elevations, …) keep
 -- whatever shape they decorate, and `divider`/`imageListItem` are statics.
 -- Statuses are `[ started, ended ] → { | r }` (the progress slots) or
--- `]{` components with a face (`snackbar`).
+-- `]{` leaves with an element of their own (`snackbar`).
 --
 -- Internally the live leaf of a compound is `focusField @l`-lifted, so
 -- every editor is a whole-row citizen `p { l | b } { l | b }` whose
--- emissions re-attach the background the lens retains; its chrome is
--- hand-fused in the `Web` monad, and all-chrome groups (button content,
--- progress bars) are `Semigroupoid.do` blocks of statics. Code order =
+-- emissions re-attach the other fields `focusField @l` retains; what it
+-- draws beside its wired element is hand-fused in the `Web` monad, and
+-- groups that edit nothing (button content, progress bars) are
+-- `Semigroupoid.do` blocks of statics. Code order =
 -- DOM order throughout.
 --
 -- **The `dimap` round-trip contract for editors.** An editor bracketed by
--- `dimap f g` behaves as an iso lens: `f` maps the row fed into the editor's
+-- `dimap f g` must round-trip: `f` maps the row fed into the editor's
 -- canonical value, `g` maps edits back. If `g >>> f` is not the identity
 -- on the values the user actually enters, the field visibly *normalizes*
 -- input on each echo — the focus guard suppresses this only for the field
@@ -201,7 +202,7 @@ import Type.Proxy (Proxy(..))
 -- | It reports on click, carrying the data it was showing, under the name
 -- | the app gives the action: `button @"Book the flight"`, the case label
 -- | verbatim as its caption, so the case *is* the copy. `button'`
--- | takes the face's options.
+-- | takes the button's options.
 button
   :: forall @l r v
    . IsSymbol l
@@ -209,7 +210,7 @@ button
   => PUI Web { | r } [ | v ]
 button = buttonOf @l (Just "mdc-button--raised") {}
 
--- | `button` with options for its face: `icon: "add"` puts a Material
+-- | `button` with options for how it is drawn: `icon: "add"` puts a Material
 -- | Icons glyph before the label (`button' @"Place order" { icon:
 -- | "local_cafe" }`), `label:` overrides the caption with copy the case
 -- | cannot be, and `disabled:` takes a predicate on the row — while it
@@ -274,7 +275,7 @@ buttonOf mModifier provided = disabledWhen config.disabled $ eventLeaf @l $
 
 
 -- The `disabled` attribute of the element just built, set while `holds`
--- is true of the row fed: a disabled control reports no click.
+-- is true of the row fed: a disabled leaf reports no click.
 disabledWhen :: forall r a. ({ | r } -> Boolean) -> PUI Web { | r } a -> PUI Web { | r } a
 disabledWhen holds (PUI w) = PUI do
   reg <- w
@@ -296,8 +297,8 @@ fab
   => String
   -> PUI Web { | r } [ | v ]
 fab glyph = eventLeaf @l $
-  -- the announced name is the CASE label even for the glyph-only face —
-  -- the business action's word, never the icon ligature
+  -- the announced name is the CASE label even for the glyph-only button —
+  -- the action's word, never the icon ligature
   el "button" >>> cl "mdc-fab" >>> extended >>> "aria-label" := fromMaybe (reflectSymbol (Proxy @l)) config.label >>> init (newComponent material.ripple."MDCRipple") mempty mempty $ Semigroupoid.do
     static (div >>> cl "mdc-fab__ripple")
     static (span >>> cl "mdc-fab__focus-ring")
@@ -311,7 +312,7 @@ fab glyph = eventLeaf @l $
     Just _ -> cl "mdc-fab--extended"
     Nothing -> identity
 
--- | A **Material icon** as chrome: `icon "check_circle"` draws the named
+-- | A **Material icon** as a static: `icon "check_circle"` draws the named
 -- | glyph inline, spaced from the copy after it, and reads and changes
 -- | nothing — decoration a pane can show by case (`icon "check_circle" #
 -- | inCaseAt @"plated" @"state"`, diner's kitchen). Hidden from assistive
@@ -430,8 +431,8 @@ debouncedTextField settleTime = let config = { floatingLabel: reflectSymbol (Pro
 -- variant plus an `MDCTextField` foundation, values written through the
 -- foundation's `value` property so the label float and line ripple stay
 -- foundation-managed. Focus-guarded like `Web.input`: feeds never
--- clobber the field being typed in, but still echo so the channel stays
--- live. Debouncing sits at the DOM boundary (`Web.onInputDebounced`),
+-- clobber the field being typed in, but still echo so the row keeps
+-- flowing. Debouncing sits at the DOM listener (`Web.onInputDebounced`),
 -- before the value enters the component, so the field stays loop-safe.
 textFieldLeaf :: String -> Maybe Number -> String -> String -> PUI Web String String
 textFieldLeaf variant mDebounce floatingLabel hint = PUI do
@@ -679,7 +680,7 @@ switchLeaf lbl = el "div" >>> "style" := "display: flex; align-items: center; ga
 -- | than the exact number — a volume, a tip, a budget.
 -- |
 -- | The range is part of the quantity: `{ current, min, max, step }` is one
--- | business datum, so the limits come from the data and may change while
+-- | value, so the limits come from the data and may change while
 -- | the app runs, and a range nobody supplied is a compile error. `step` is
 -- | `.discrete n` or `.continuous {}`.
 -- |
@@ -759,8 +760,8 @@ sliderLeaf live label = PUI do
 
 -- | The **range slider**: an interval chosen by feel between two thumbs — a
 -- | price band, a time window, the hours a shop is open. Like `slider`'s
--- | quantity the interval is one business datum, `{ start, end, min, max,
--- | step }`, its bounds from the data; `start ≤ end` is the datum's
+-- | quantity the interval is one value, `{ start, end, min, max,
+-- | step }`, its bounds from the data; `start ≤ end` is the value's
 -- | invariant, which the thumbs cannot cross. Reports on **release**, once
 -- | per adjustment, like `slider`; `rangeSliderLive` follows the drag.
 -- | (HTML's `rangeInput` is the native single-thumb input, a quantity.)
@@ -941,7 +942,7 @@ option = PUI do
   tag = reflectSymbol (Proxy @c)
 
 -- | The Material **segmented button**: two to five options joined in one
--- | control, all visible, one selected — a filter row, a view switch, a
+-- | editor, all visible, one selected — a filter row, a view switch, a
 -- | size. Compact where a radio group would be airy and a dropdown would
 -- | hide the alternatives. Same selection contract as `select`; its
 -- | options are `segment` leaves.
@@ -1149,7 +1150,7 @@ indeterminateLinearProgress = PUI do
 -- | The **determinate progress bar**: how far along something is, `value`
 -- | running 0 to 1. As much a gauge as a progress indicator — a quiz's
 -- | position, a budget's use, a quota — written as `linearProgress
--- | progressFraction`: the value is a **read function** like every
+-- | progressFraction`: the value is a **function of the row** like every
 -- | display's (guardrails L17).
 linearProgress
   :: forall r
@@ -1262,7 +1263,7 @@ body1 w = p w # cl "mdc-typography--body1"
 body2 :: Ocular (PUI Web)
 body2 w = p w # cl "mdc-typography--body2"
 
--- | The smallest type: an annotation beside a control, a timestamp, a
+-- | The smallest type: an annotation beside an editor, a timestamp, a
 -- | footnote — read only if looked for.
 caption :: Ocular (PUI Web)
 caption w = span w # cl "mdc-typography--caption"
@@ -1319,13 +1320,13 @@ cardActions = div >>> cl "mdc-card__actions"
 -- | group @l w = card (heading >>> focusField @l w)      -- + the a11y stamp
 -- | ```
 -- |
--- | well-defined because chrome commutes with the strengths (`Ocular`'s
+-- | well-defined because an ocular commutes with the strengths (`Ocular`'s
 -- | admission law): `card w # focusField @l = card (w # focusField @l)`.
 -- | The focus is any type `focusField @l` accepts — an editor ensemble
 -- | (order-form's `group @"Fulfillment"` with its case panes), a
 -- | collection's array (reorder's `group @"Setlist"` over `acted`). A card
--- | grouping no field stays the blind `card` (guardrails L3, the
--- | leaf-fusion criterion).
+-- | grouping no field stays the blind `card` (guardrails L3: the blind
+-- | `card` only for surfaces that edit nothing).
 group
   :: forall @l f f' b s t
    . IsSymbol l
@@ -1345,7 +1346,7 @@ group w = PUI do
 -- | content reports a decision. That *is* the exchange: show the dialog
 -- | only for the case that calls for it, put the deciding buttons inside,
 -- | and the decision both dismisses the dialog and travels on. So put only
--- | deciding controls at the end of its content — something that reports
+-- | deciding leaves at the end of its content — something that reports
 -- | without the user deciding would dismiss the dialog as it opens.
 dialog :: forall r s. String -> PUI Web { | r } (Variant s) -> PUI Web { | r } (Variant s)
 dialog title content = PUI do
@@ -1361,18 +1362,18 @@ dialog title content = PUI do
     pure result
 
 -- | `dialog` with a **confirm button** built in — `focusCase @l` over a
--- | modal, the `][` dual of the lens editor: opened by case `l`, its
+-- | modal, the `][` dual of an editor under `focusField @l`: opened by case `l`, its
 -- | content (a display or editors over the payload) shown the row the
 -- | button that opened it replayed, the flow **withheld until the user
 -- | confirms** with the button the case **captions** verbatim, when the
 -- | case leaves again carrying the row the content last answered, handled
 -- | in the transactions' merge like any emitted case (`confirmed @"Refund a
 -- | customer" $ body1 $ text refundLine` among the dialogs, `action
--- | @"Refund a customer" refundStandard` among the transactions, cashbox).
+-- | @"Refund a customer" refundStandard` among the actions, cashbox).
 -- | The dialog has no title of
 -- | its own; the content states what is at stake. Cancel (or Escape, or
 -- | the scrim) consumes the case, so a declined decision reaches no
--- | transaction; its caption is chrome, "Cancel", unless `confirmed'`
+-- | transaction; its caption is fixed copy, "Cancel", unless `confirmed'`
 -- | gives the copy the screen speaks. Every other case passes through
 -- | untouched. The
 -- | content needs no button of its own: a display emits the row it
@@ -1404,7 +1405,7 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 -- | shows as its title, its content shown the payload for as long as the
 -- | user wants it, closed by its "OK", which emits the case again
 -- | with the content's row; Escape and the scrim close it emitting
--- | nothing. The "OK" decides nothing, so it is chrome and takes no
+-- | nothing. The "OK" decides nothing, so it is fixed copy and takes no
 -- | caption. It owns its case and is open on its output, so modals stand
 -- | side by side in a `OneOf.do` block; on a `stepped` line a
 -- | modal or a merge of them is followed by the word that says what
@@ -1547,7 +1548,7 @@ menu anchorCaption content = div >>> cl "mdc-menu-surface--anchor" >>> "style" :
   pure w
 
 -- | The wrapping row a group of `filterChip`s sits in — chips are a set,
--- | never a lone control.
+-- | never a lone editor.
 chipSet :: forall r s. PUI Web { | r } { | s } -> PUI Web { | r } { | s }
 chipSet content =
   div >>> cl "mdc-chip-set" >>> cl "mdc-chip-set--filter" >>> "role" := "grid" $ content
@@ -1563,7 +1564,7 @@ list content = PUI do
   pure w
 
 -- | One **list row**. Material's single-line row is 48 px tall and clips
--- | what does not fit — right for text, wrong for a row with a control in
+-- | what does not fit — right for text, wrong for a row with an editor in
 -- | it. This row keeps 48 px as its floor but lets the content set the
 -- | height and lays it out as one centred line, so a label beside a
 -- | segmented button sits side by side unclipped, while a plain text row
@@ -1573,11 +1574,11 @@ listItem content = li >>> cl "mdc-deprecated-list-item" >>> "style" := "height: 
   chrome (static (span >>> cl "mdc-deprecated-list-item__ripple"))
   un PUI (span >>> cl "mdc-deprecated-list-item__text" >>> "style" := "display: flex; align-items: center; gap: 16px; width: 100%; white-space: normal; overflow: visible;" $ content)
 
--- | A **list built from data**: one row per element of the collection the
+-- | A **list built from data**: one row per item of the collection the
 -- | projection names, each row drawn by the given UI component. Rows matching
 -- | `selected` take Material's selected styling — `listOf` selects
 -- | nothing — and clicking a row reports *that row*: case `l` carrying the
--- | row the list was fed, with the picked element under field `p`
+-- | row the list was fed, with the picked item under field `p`
 -- | (`listOf @"Person picked" @"key" @"person" …`, `[ "Person picked" ::
 -- | { person :: Entry | Catalogue } ]`), so the list is both how a
 -- | collection is shown and how the user picks from it.
@@ -1586,7 +1587,7 @@ listItem content = li >>> cl "mdc-deprecated-list-item" >>> "style" := "height: 
 -- | than computed, and must be unique: matched keys are updated in place
 -- | and a row's node moves with its key, so the list refreshes under the
 -- | user without flicker. The row each item is drawn from is the
--- | projection's signature, in the business module.
+-- | projection's signature.
 listOf
   :: forall @l @k @p r i ip b2 o key v
    . IsSymbol l
@@ -1634,7 +1635,7 @@ listOf' provided f item = withStructuralOrd @key $ PUI do
   config = convertOptionsWithDefaults OptSelected { selected: const false } provided
 
 -- | `listOf` over an array the state stores: the rows are field `t` of the
--- | fed row, named by its label after the key, the picked element's field
+-- | fed row, named by its label after the key, the picked item's field
 -- | last (`listOfAt @"Message opened" @"id" @"messages" @"message" item`).
 -- | Rows derived from the row are a projection, `listOf`.
 listOfAt
@@ -1675,7 +1676,7 @@ listOfAt' provided = listOf' @l @k @p provided (Record.get (Proxy @t))
 -- | sits in is what says what it means. Its header slot holds the fixed
 -- | headings, one `columnHeader "…"` each, and its first argument is what
 -- | assistive technology announces the table as (`dataTable "Cart"`); the
--- | body is `dataRow`s of `dataCell`s, usually one row per element of a
+-- | body is `dataRow`s of `dataCell`s, usually one row per item of a
 -- | collection.
 dataTable :: forall a b. Collected a => Collected b => String -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
 dataTable tableName = dataTable' tableName { fullWidth: false }
@@ -1759,12 +1760,12 @@ drawer config nav content = el "div" >>> "style" := "display: flex;" $ PUI do
     contentLeg <- content' \_ -> pure (pure unit)
     pure \r -> (<>) <$> navLeg r <*> contentLeg r
 
--- | Attach a **tooltip** to a control: the short explanation that appears
+-- | Attach a **tooltip** to a leaf: the short explanation that appears
 -- | on hover or keyboard focus. For clarification only — never for
 -- | information the user needs to complete the task, which belongs on the
--- | screen. The tip is static: its text is fixed when the control is
--- | built, never read from data. Wrap a single control, and write it
--- | trailing so the control still reads first:
+-- | screen. The tip is static: its text is fixed when the leaf is
+-- | built, never read from data. Wrap a single leaf, and write it
+-- | trailing so the leaf still reads first:
 -- | `checkbox @"Loyalty member" @"member" @"guest" # tooltip "Members get 10% off"`.
 tooltip :: String -> Ocular (PUI Web)
 tooltip tipText content = PUI do
@@ -1775,7 +1776,7 @@ tooltip tipText content = PUI do
   _ <- liftEffect $ newComponent material.tooltip."MDCTooltip" tipNode
   pure w
 
--- announcing statics (`{}`-output chrome with a face, at any row)
+-- statics (lines that edit nothing, `identity` at any row)
 
 -- | A **divider**: the hairline rule between list rows or card sections,
 -- | for separating groups that belong to the same surface. Fixed
@@ -1794,8 +1795,8 @@ imageListItem config = li >>> cl "mdc-image-list__item" >>> "style" := "margin-b
   div >>> cl "mdc-image-list__supporting" $ span >>> cl "mdc-image-list__label" $ staticText config.alt
 
 
--- | One picture in an `imageList`, **fed through the channel**: like any
--- | display it takes its read function, the row in and the picture's
+-- | One picture in an `imageList`, **fed through the row**: like any
+-- | display it takes a function of the row, the row in and the picture's
 -- | `{ src, alt }` out, so a gallery is `actedOf` over the pictures
 -- | (`imagePane developedShot # actedOf @"shot" albumShots`), each item
 -- | built once and updated in place. `imageListItem` is its static

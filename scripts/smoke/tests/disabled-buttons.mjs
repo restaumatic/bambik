@@ -1,8 +1,8 @@
 // `iconButton'`'s `disabled` predicate (MDC3, on diner; `button'`'s and
 // MDC2's keep their law-bench rows) and diner's own tile, dimmed by the
-// same kind of predicate: while it holds for the row last fed, the control
+// same kind of predicate: while it holds for the row last fed, the leaf
 // is drawn disabled and a real click reports nothing; once the row changes
-// so it no longer holds, the control reports again.
+// so it no longer holds, the leaf reports again.
 // Walks diner's menu at the table the service opens on: ordering the last
 // portions of a dish dims its tile and disables the + of its order row, a
 // click on the tile adds nothing, taking one portion back enables the +

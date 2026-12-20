@@ -1,6 +1,6 @@
 # Bambik
 
-A prototype PureScript library implementing **Profunctor User Interfaces**. A UI component is a profunctor, so the lens that focuses a field is the value that mounts that field's editor into the form. There is no virtual DOM, no global store and no message plumbing.
+A prototype PureScript library implementing **Profunctor User Interfaces**. A UI component is a profunctor, so `focusField @l`, which focuses a field, is the value that mounts that field's editor into the form. There is no virtual DOM, no global store and no message plumbing.
 
 This file is a map, plus the library's normative rules (*Guardrails*). The map says where each topic is stated once; the *Guardrails* section is itself that one place for MUST / MUST NOT rules and admission gates. Working in this repo, verification, deploy and release follow — each stated once, here.
 
@@ -11,7 +11,7 @@ This file is a map, plus the library's normative rules (*Guardrails*). The map s
 | The idea | `README.md` (the entry); `Data.Profunctor.Row`'s header (the algebra in brief); the demos in the order of demo/index.html's *Start here* (the idea in practice). |
 | Archive | `doc/presentation-20min.md` — an older talk, kept for archival reasons; it predates the current `PUI` and the present vocabularies. |
 | Library rules (MUST / MUST NOT) and the admission gates for any new combinator, class, component or demo idiom | Below, under *Guardrails* (L1–L20). A change that breaks a rule is wrong even if it works. **L15** (the demos are the compatibility contract) and **L16** (the import tower) apply to every change. |
-| How application code is written, demos included: terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style | .claude/skills/developing-bambik-apps/writing.md. Read it before writing or reviewing a demo. Its deployed copies are the `#code-style`/`#tracing` notes in demo/index.html and demo/workflow.html; update them when writing.md changes. |
+| How application code is written, demos included: terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style | .claude/skills/developing-bambik-apps/writing.md. Read it before writing or reviewing a demo. Its deployed copies are demo/index.html's `#code-style` and `#tracing` notes, and demo/workflow.html, a replay of its *Writing order*; update them when writing.md changes. |
 | What each word does, its signature and its laws | the module headers (`npm run api-docs` renders them into `generated-docs/md/`) |
 | The algebra: shapes, merges, units, strengths, laws | `Data.Profunctor.Row`'s header; extras/*/README.md for each package |
 | `PUI`'s contract | its header, src/PUI.purs |
@@ -65,10 +65,10 @@ Every term is defined once, in the header of the module at its layer (L3's table
 
 | Terms | Defined in |
 | --- | --- |
-| record, variant, label, shape, diagonal/mixed, merge, operand, shared/owned, unit, residual operand, strength, script, step, `≈`/`⊑` | `Data.Profunctor.Row`'s header |
+| record, variant, label, shape, diagonal/mixed, component, merge, operand, shared/owned, unit, residual operand, strength, pass/refine/replace, script, step, `≈`/`⊑` | `Data.Profunctor.Row`'s header |
 | narration, interaction, transaction, conclusion (the arrows), state, seed, pane, leaf, leaf protocol, arming, gate | `PUI`'s header |
 | element, a label as the copy it draws, editor, display, status, design system, catalogue, vocabulary, twin | `PUI.Web`'s header |
-| known/told/asked/done, read function, transaction function, business module, tails | .claude/skills/developing-bambik-apps/writing.md, *Terms* |
+| known/told/asked/done and their plain words (the row a line is fed, emitted case, outcome), read function, transaction function, case function, business module, tails | .claude/skills/developing-bambik-apps/writing.md, *Terms* |
 
 ## Guardrails
 
@@ -89,17 +89,17 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
 ### L3. The compass is closed: four shapes, and only four.
 - Rows come in two shapes, record `{ … }` and variant `[ … ]`, giving four component shapes: `}{`, `}[`, `][`, `]{`. No fifth.
-- Every exported component MUST end in one of the four row forms, each side a record or a variant. The sort of each shape and its words sit in `Data.Profunctor.Row`'s header and this doc's history; update both when the table shifts.
-- **An ocular is typed at rows** (`Ocular p = p a b -> p a b` for every record or variant `a`, `b` — `RowShaped`); ocular admission law: `ocular (merge w v) = merge (ocular w) v`. A wrapper at any type is a `Decoration`, never exported. `Ocular` is the one ocular type: a container restricted to one shape, or a collection's container (rows or arrays of rows, `Collected`), states that in its own signature, never through a named sub-type.
+- Every exported component MUST end in one of the four row forms, each side a record or a variant. The sort of each shape and its words sit in `Data.Profunctor.Row`'s header; update it when the table shifts.
+- **An ocular is typed at rows** (`Ocular`, `RowShaped`); ocular admission law: `ocular (merge w v) = merge (ocular w) v`. A wrapper at any type is a `Decoration`, exported as such and never as an ocular: an element's attributes and classes (`cl`, `attr`, `attrDyn`, `init`, `el`, …), and `separating` and `revealing`. `Ocular` is the one ocular type: a container restricted to one shape, or a collection's container (rows or arrays of rows, `Collected`), states that in its own signature, never through a named sub-type.
 - In `PUI` the four shapes are the four arrows of the cycle `looped` closes — narration, interaction, transaction, conclusion (`PUI`'s header); the application names the rows between them known/told/asked/done (writing.md, *Terms*). Docs MUST use these words.
-- **Docs speak their layer's words.** A record holds every field at once; a variant holds one case at a time. What `looped` holds is **the state**; the module beside a view is its **business module**. Prose MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, `PUI`) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the row words known/told/asked/done are the application's). A code name is no vocabulary word: its doc comment defines it, and no glossary restates it.
+- **Docs speak their layer's words**, each defined where *Terms* says: prose says the state and the business module, and MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, `PUI`) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the row words known/told/asked/done are the application's). A code name is no vocabulary word: its doc comment defines it, and no glossary restates it.
 
   | Layer | Its words (each layer also uses those below it) |
   | --- | --- |
-  | Algebra (`extras/`) | record, variant, shape, merge, operand, owned/shared, unit, residual operand, strength, gate |
-  | `PUI` | component, run, seed, state, narration/interaction/transaction/conclusion, leaf, leaf protocol, arming |
-  | Web vocabularies | element, the kinds of leaf (editor, display, status), DOM event |
-  | Application (writing.md, *Terms*) | known/told/asked/done, business module, read function, transaction function |
+  | Algebra (`extras/`) | record, variant, label, shape, diagonal/mixed, component, merge, operand, shared/owned, unit, residual operand, strength, pass/refine/replace, script, step, `≈`/`⊑` |
+  | `PUI` | narration/interaction/transaction/conclusion, state, seed, pane, leaf, leaf protocol, arming, gate |
+  | Web vocabularies | element, a label as the copy it draws, the kinds of leaf (editor, display, status), design system, catalogue, vocabulary, twin |
+  | Application (writing.md, *Terms*) | known/told/asked/done and their plain words, read function, transaction function, case function, business module, tails |
 - **Diagonals are monotone in definiteness:** a line passes the row or makes it more definite; it MUST NOT lower definiteness. A merge is the other operation. Every diagonal word is in one of three cells per shape — pass, refine, replace — and a new one MUST name its cell.
 - Every component is one shape; rows MUST speak the **label** (the leaf's own type argument). No canonical label (`value`/`clicked`/`event`) in application code. A leaf reading structured data takes a read function; it MUST NOT force the app to name rows by the leaf's private names. No rename adopter (*rejected:* `asField`/`asCase`).
 - **Conditions are cases.** No published word may need the app to store a `Maybe`, or a `Boolean` no Boolean editor edits. `Boolean` enters a row only through `checkbox`, `toggleSwitch`, `iconToggle`. *Rejected:* `optioned`.
@@ -111,7 +111,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - One form: every merge takes two operands. **Owned** sides relate three rows by that side's class (`OwnedCasesIn`, `OwnedFieldsOut`, `OwnedCasesOut`); **shared** sides are one repeated row variable.
 - **One side shared, one owned, decided by the input:** record input shared / output owned; variant input owned / output shared (see the four-cell table in `Data.Profunctor.Row`).
 - **A `do` block is its shape's merge**, with nothing added: `AllOf.do` = `recordToRecord`, `AnyOf.do` = `recordToVariant`, `OneOf.do` = `variantToVariant`, `EachOf.do` = `variantToRecord`. A `do` block MUST NOT be a second primitive.
-- **Tensor law** (stated in `Data.Profunctor.Row`, *The tensor law*): a record-fed merge has its strength's type with the bystander in second place (the tensor); a variant-fed merge is the copairing. A new merge MUST be stated in one of those forms and name the side it shares and the free map that pays for it.
+- **Tensor law** (stated in `Data.Profunctor.Row`, *The tensor law*): a record-fed merge has its strength's type with the carried `c` in second place (the tensor); a variant-fed merge is the copairing. A new merge MUST be stated in one of those forms and name the side it shares and the free map that pays for it.
 - **Strength and merge:** on diagonals the merge has `Category` for superclass and `identity` is the merge's residual operand. `PUI` instantiates neither `Strong` nor `Choice`; strengths are written over the merge. **Checkable form:** `grep -rEn "^import Data\.Profunctor\.(Strong|Choice)\b" src/ demo/ extras/*/Data/Profunctor/` is empty; `profunctor-lenses` is in no dependency list.
 - Merge emissions MUST be runtime-exact: trimmed to their declared row before the gates combine them.
 
@@ -127,17 +127,17 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
 ### L7. A start is a typing discipline, supplied by terms.
 - Every vocabulary's `body` demands `PUI Web {} []`, feeds `{}` once after registration, and listens with `case_`. The one exit is `closed`; an app left open fails at `body`.
-- `looped` MUST be primed by a term the caller supplies (`# looped # with seed`, or `feeds @l` above it). An unprimed `looped` is a compile error at `body` naming the fields.
+- `looped` MUST be primed by a term the caller supplies (`# looped # with <seed>`, or `feeds @l` above it). An unprimed `looped` is a compile error at `body` naming the fields.
 - Cues (`PUI Web [] {}`) are never fed; the host MUST NOT feed a mounted component. `body app = mounted (begun >>> app)`. A seed is no `announce`.
-- At most **one `looped`** per app. Interactions, dialogs, transactions and conclusions MUST be written as one line, `( … ) # stepped`, in that order. No `looped` inside another; `feeds @l` stands above `looped`, never inside.
-- **What becomes known is decided in `][` alone:** `}[` and `]{` leaves MUST NOT take a function that decides what becomes known. **Every transaction is an action.** An edit with consequences is `edits @l`, never a function mapped over an editor's line. An interaction MUST NOT be primed.
+- At most **one `looped`** per app. Interactions, transactions (dialogs, then actions) and conclusions MUST be written as one line, `( … ) # stepped`, in that order. No `looped` inside another; `feeds @l` stands above `looped`, never inside.
+- **What becomes known is decided in `][` alone:** `}[` and `]{` leaves MUST NOT take a function that decides what becomes known. **Every transaction on the `stepped` line is an action or a dialog.** An edit with consequences is `edits @l`, never a function mapped over an editor's line. An interaction MUST NOT be primed.
 
 ### L8. Values on the wire are plain business values.
 - No metadata, transiency flags, dirty bits or wrapper types on emissions. Temporal semantics MUST be derived from time (quiescence, registration moment). *Rejected:* the `New` continuity-Boolean wrapper.
 
 ### L9. Identity is data; reconciliation is naturality.
-- Collection identity MUST be materialized as a field `@l` of the element row, never a DOM annotation, render index or anything read back from what an element shows.
-- Identity is unforgeable where `PUI` owns it: in `acted` the element is typed at its whole row, key included, and `PUI` re-sets the key on every emission.
+- Collection identity MUST be materialized as a field `@l` of the item row, never a DOM annotation, render index or anything read back from what an element shows.
+- Identity is unforgeable where `PUI` owns it: in `acted` the item is typed at its whole row, key included, and `PUI` re-sets the key on every emission.
 
 ### L10. Direct wiring. No virtual DOM, ever.
 - No diffing trees, no re-rendering to reconcile, no runtime reconstruction of a correspondence the program wrote down. A feed updates exactly what the wiring reaches; code order is DOM order.
@@ -153,9 +153,9 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
 ### L13. Laws before API; failures have names.
 - A combinator without laws in its module header is not vocabulary. The six shape laws sit in `Data.Profunctor.Row` (*The laws*); value-level laws run in `spago test`, laws only `PUI Web` can show in the smoke harness.
-- A law of the algebra MUST be read off the row shapes; what a vocabulary's leaves promise beyond that is **leaf protocol**, checked as such (leaf-law bench, test/Exhaustive.purs).
+- A law of the algebra MUST be read off the row shapes; what a vocabulary's leaves promise beyond that is leaf protocol, checked as such (leaf-law bench, test/Exhaustive.purs).
 - Wrong programs MUST fail with names: compile errors where types can carry the judgment, named runtime watchdogs where they cannot.
-- **No silent information loss.** A combinator MUST NOT discard emissions unless they have nowhere to go. `npm run check-view-model` rejects editor words inside `actedOf` elements. No counit; `closed` is the one exit.
+- **No silent information loss.** A combinator MUST NOT discard emissions unless they have nowhere to go. `npm run check-view-model` rejects editor words inside `actedOf` items. No counit; `closed` is the one exit.
 
 ### L14. The library stays small by rule, not by accident.
 - **Demo-reachability:** every export is reached by a demo or a law test; what nothing reaches gets pruned.
@@ -177,7 +177,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 ### L16. The import tower.
 Three floors, each greppable:
 - **Algebra layer** (`PUI`, `Data.Profunctor.Row.*`, `Data.Profunctor.Keyed.*`, coined classes) — the only importer of `Data.Profunctor` and its `.Costrong`/`.Cochoice` siblings; never `.Strong`/`.Choice`.
-- **Vocabulary layer** (`PUI.Web.*`, packaged controls) — builds from `PUI` plus the row vocabulary, never imports the ecosystem algebra. **Checkable form:** `grep "import Data.Profunctor (" src/PUI/Web/ demo/` is empty.
+- **Vocabulary layer** (`PUI.Web.*`, packaged components) — builds from `PUI` plus the row vocabulary, never imports the ecosystem algebra. **Checkable form:** `grep "import Data.Profunctor (" src/PUI/Web/ demo/` is empty.
 - **Application layer** — vocabulary only, no `Data.Profunctor`, no `PUI` internals.
 
 **Mechanism-argument doctrine:** a projection is an argument of the mechanism that consumes it, never a loose `lcmap`/`rmap`. A shape none fits is a missing-vocabulary signal, never a reason to import one floor down.
@@ -189,7 +189,7 @@ Three floors, each greppable:
 - A status tells its case (`snackbar @"Card charged"`). Its primed sibling tells a line of what is known (`snackbar' @l line`) — copy is the one function a `]{` leaf may take.
 
 ### L18. A view determines its business module's interface up to the tails.
-- **A business function is typed at its line's row — no `Union`.** Read functions, transaction functions, classifiers, normalizers, actions' `Aff` all take the row the line is fed. An open-row footprint narrowed by hand from a hint was tried and withdrawn.
+- **A business function is typed at its line's row — no `Union`.** Read functions, transaction functions, case functions, normalizers, actions' `Aff` all take the row the line is fed. An open-row footprint narrowed by hand from a hint was tried and withdrawn.
 - **No `Eq`/`Ord` a business type must close.** Options and keys compared structurally via `Data.Profunctor.Keyed.Structural` through `Foreign`. An exported signature MUST NOT carry a constraint only a concrete row can discharge. *Rejected:* `listOf` once passed `Union r () r` to every caller.
 - **Splits at labels the view names.** `looped` re-feeds the whole row; a sub-record is focused by the field that holds it.
 - **A field is named, never picked.** A line reading one stored field MUST name it by label in the reading word's own slot; `npm run check-view-model` rejects `_.l`. Every function-taking reader has a label sibling (`textAt @l`, `providedAt @c @l`, …).
@@ -197,7 +197,7 @@ Three floors, each greppable:
 - **Checkable form:** `npm run check-determined` compiles every demo's view with typed holes and checks each exported signature is its hint's instance. No runtime hole (removed with its sweep).
 
 ### L19. What is drawn leads; what is wired trails.
-- Every view line is `uiElement # plumbing` (writing.md, *Formatting*). The API is shaped by the line.
+- Every view line is what it draws, leading, then a `#` chain of words that draw nothing (writing.md, *Formatting*: `$` leads, `#` trails). The API is shaped by the line.
 - A word that **draws nothing** (pane, collection, `stepped`, `looped`, `with`, `edits`, `action`, `joined`, `introduced`, `supplied`, `continued`, `acknowledged`) takes the component it wraps as the last argument and is written trailing. It MUST NOT be published in a form that can only lead.
 - A word that **draws** (ocular, framing component, `body`) leads with `$`. A decoration rides its element and never leads. Exception: `static (…)`.
 - When a behaviour cannot be written trailing, the fix is in the leaves. *Rejected:* `prefixed`/`suffixed`.
@@ -217,7 +217,7 @@ Any proposed change passes these in order:
 4. **Honesty audit** — no dishonest instance, no unjustified default, no wire metadata, no renaming of ecosystem concepts.
 5. **Reachability** — a demo or law test reaches it; exactly one nominal type (`Expr`) survives in demos.
 6. **Green stack** — L15's four commands pass; no demo edited except where the demo is the subject.
-7. **Sync** — library rules here; application rules only in `.claude/skills/developing-bambik-apps/writing.md`. Deployed restatements are exactly two: the demo pages' code-style note and `demo/workflow.html`.
+7. **Sync** — library rules here; application rules only in `.claude/skills/developing-bambik-apps/writing.md`. Deployed restatements are exactly two: demo/index.html's `#code-style` and `#tracing` notes, and demo/workflow.html, a replay of writing.md's *Writing order*.
 
 ## Working in this repo
 

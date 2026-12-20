@@ -19,7 +19,7 @@ own `test/`, run from `test/Main.purs` by `spago test`.
 
 ## What it stands on
 
-Nothing here mentions `PUI`: the primitives are stated
+Nothing here imports `PUI`: the primitives are stated
 over `Tuple` and `Array` alone, and the label forms are `dimap`s over them that
 read and write one field of a record. Its imports are:
 

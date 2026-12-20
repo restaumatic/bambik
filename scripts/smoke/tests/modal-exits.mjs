@@ -1,7 +1,7 @@
 // What becomes of a modal's case, on the real DOM: under `acknowledged`
 // (flight-booker) the case ends with the dialog; under `continued`
 // (weather) the dialog's "OK" lets the case go on as the one its exit
-// names — the storm warning, once read, is folded as the forecast — and a
+// names — the storm warning, once read, is concluded as the forecast — and a
 // dialog closed any other way lets nothing go on. Both words also stand
 // over a merge of modals (weather: two warnings continued, two station
 // notices acknowledged).
@@ -55,14 +55,14 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
   assertEq(await ev(city('Lisbon')), true, `[${page}] Lisbon is listed`)
   await sleep(1300)
   assertEq(await ev(openTitled), [], `[${page}] a plain forecast opens no modal`)
-  assertEq(await has('in Lisbon'), true, `[${page}] a plain forecast is folded as it arrives`)
+  assertEq(await has('in Lisbon'), true, `[${page}] a plain forecast is concluded as it arrives`)
   assertEq(await has('2 reports served'), true, `[${page}] and counted`)
 
   assertEq(await ev(city('Singapore')), true, `[${page}] Singapore is listed`)
   await sleep(1300)
   assertEq(await ev(openTitled), ['Weather warning'], `[${page}] continued: the warning opens the modal it titles`)
   assertEq(await has('Thunderstorm over Singapore'), true, `[${page}] continued: the modal shows the warning's payload`)
-  assertEq(await has('in Lisbon'), true, `[${page}] continued: nothing is folded while the modal is open`)
+  assertEq(await has('in Lisbon'), true, `[${page}] continued: nothing is concluded while the modal is open`)
   await session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
   await sleep(500)
@@ -76,7 +76,7 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
   await sleep(500)
   assertEq(await ev(openTitled), [], `[${page}] continued: the OK closes it`)
   assertEq(await has('Thunderstorm in Singapore'), true, `[${page}] continued: the warning goes on as the forecast its exit names`)
-  assertEq(await has('3 reports served'), true, `[${page}] continued: and is folded once`)
+  assertEq(await has('3 reports served'), true, `[${page}] continued: and is concluded once`)
 
   // the same two words over a merge of modals: `continued` over the storm
   // and the heat warning, one exit for either; `acknowledged` over the two
@@ -98,6 +98,6 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
     assertEq(await ev(ok), true, `[${page}] acknowledged over a merge: the modal has its OK`)
     await sleep(500)
     assertEq(await ev(openTitled), [], `[${page}] acknowledged over a merge: the OK closes it`)
-    assertEq(await has('Clear sky in Cairo') && await has('4 reports served'), true, `[${page}] acknowledged over a merge: the case ends there, nothing folded`)
+    assertEq(await has('Clear sky in Cairo') && await has('4 reports served'), true, `[${page}] acknowledged over a merge: the case ends there, nothing concluded`)
   }
 }

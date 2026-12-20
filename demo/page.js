@@ -10,7 +10,7 @@
 
 const labels = { mdc2: "MDC2", mdc3: "MDC3", shoelace: "Shoelace", fluent: "Fluent", bootstrap: "Bootstrap", html: "HTML" }
 
-// The implementations a page carries, in the order it lists them; the query
+// The twins a page carries, in the order it lists them; the query
 // names the one shown (`inbox/?mdc3`), the first when it names none.
 const variantTemplates = [...document.querySelectorAll("template[data-variant]")]
 const chosenTemplate = variantTemplates.find(t => t.dataset.variant === location.search.slice(1)) || variantTemplates[0]
@@ -19,7 +19,7 @@ const currentVariant = chosenTemplate && chosenTemplate.dataset.variant
 
 const bundleFile = chosenTemplate ? "bundle-" + currentVariant + ".js" : "bundle.js"
 
-// Install the chosen implementation: its stylesheets into the head, its
+// Install the chosen twin: its stylesheets into the head, its
 // sources onto the body, its own notes kept and the others' dropped. Its
 // bundle loads once the stylesheets have: a catalogue measures itself when it
 // initializes (an MDC2 outlined field sizes its notch to its label), so it

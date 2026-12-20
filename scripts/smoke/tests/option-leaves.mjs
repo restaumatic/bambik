@@ -14,7 +14,7 @@ export const pages = [
   { url: `/${byName('checkout-mdc2').page}`, label: 'stepper-mdc2' },
 ]
 
-// each face's selectors: what shows picked, and the element to click for a
+// each vocabulary's selectors: what shows picked, and the element to click for a
 // case of each group
 const faces = {
   mdc3: {

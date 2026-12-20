@@ -2,7 +2,7 @@
 // (punch-clock): a line that reads the time follows the wall clock on its
 // own, a beat reaches no line that does not read it — the name field, fed
 // on every turn of `looped`, is fed by none — and a click's emitted case carries
-// the time it left at into its fold.
+// the time it left at into its transaction.
 import { byName } from '../../demos.mjs'
 
 export const demos = ['punch-clock-mdc3']
@@ -41,7 +41,7 @@ export const run = async ({ ev, session, assertEq, sleep, page }) => {
   await sleep(300)
   const fedByPunch = await ev(`window.__fed`)
   assertEq(fedByPunch > 0, true, `[${page}] a punch turns \`looped\` (the probe sees a feed)`)
-  assertEq(/^Anna · in at \d\d:\d\d:\d\d · just now$/.test(await ev(punchLine)), true, `[${page}] the click's emitted case carried its time into the fold`)
+  assertEq(/^Anna · in at \d\d:\d\d:\d\d · just now$/.test(await ev(punchLine)), true, `[${page}] the click's emitted case carried its time into its transaction`)
   assertEq((await ev(punchLine)).slice(13, 21) <= (await ev(clockLine)).slice(6), true, `[${page}] a time not after the clock's`)
   await sleep(6200)
   assertEq(/^Anna · in at \d\d:\d\d:\d\d · \d+ s ago$/.test(await ev(punchLine)), true, `[${page}] the list reads the time too: the punch ages`)

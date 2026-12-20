@@ -1,6 +1,6 @@
 -- | The **Bootstrap** vocabulary (https://getbootstrap.com) — the CSS-only
 -- | member of the family: Bootstrap ships a stylesheet, not components, so
--- | every control here is a native element (`<input>`, `<select>`,
+-- | every leaf here is a native element (`<input>`, `<select>`,
 -- | `<button>`) wearing the documented classes, with no custom elements,
 -- | no foundation instances and no FFI beyond the toast's dismissal timer
 -- | (`autoDismiss`, the one behaviour Bootstrap's own JS plugin would
@@ -114,12 +114,12 @@ inputLeaf lbl hint = el "div" >>> "style" := "width: 100%;" $ PUI do
 
 -- | The **live slider** (`.form-range`): a quantity chosen by feel. The
 -- | field is the bounded quantity `{ current, min, max, step }`, one
--- | business datum, so the limits come from the data and may change while
+-- | value, so the limits come from the data and may change while
 -- | the app runs; `step` is `.discrete n` or `.continuous {}`. It reports
 -- | on **every drag step** — the native range input has no commit-only
 -- | behaviour, hence the name — so what it drives should be cheap to redo
 -- | or `debounced`. The current number is shown at the end of the label
--- | line, since the control has no readout of its own.
+-- | line, since the editor has no readout of its own.
 sliderLive :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
 sliderLive = fieldLeaf @l $ rangeLeaf (reflectSymbol (Proxy @l)) ""
 
@@ -232,7 +232,7 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 
 -- | The **progress bar** (`.progress` over `.progress-bar`): a fraction
 -- | 0–1 of how far along something is — as much a gauge as a progress
--- | indicator. Takes a read function and no label (guardrails L17):
+-- | indicator. Takes a function of the row and no label (guardrails L17):
 -- | `progress progressFraction`.
 progress
   :: forall r

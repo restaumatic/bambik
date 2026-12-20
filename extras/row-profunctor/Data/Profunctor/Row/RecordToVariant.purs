@@ -4,7 +4,7 @@
 -- | carries its unit, `recordToVariantUnit`, fed anything and emitting
 -- | nothing. `identity` crosses from record to variant only at one label,
 -- | where both are their payload: the residual operand
--- | `recordToVariantResidual`, echoing each feed as the case. Two
+-- | `recordToVariantResidual`, emitting each feed as the case. Two
 -- | structures meet here:
 -- |
 -- |   * **The merge**, `RecordToVariant`: two components side by side over
@@ -12,7 +12,7 @@
 -- |     copied, the cases owned. `RecordToVariant.do` (`bind`/`discard`)
 -- |     is the merge, which lists the cases that can be emitted.
 -- |   * **The strength**, `Resolving` (`Data.Profunctor.Resolving`, `PUI`
--- |     instances only): `p a b -> p (Tuple a c) (Either b c)`, one step
+-- |     instances only): `p a b -> p (Tuple a c) (Either b c)`, one round
 -- |     of a loop answering with a decision. It is the merge of `f`
 -- |     beside **`identity` at a one-label row**, the residual operand, as
 -- |     `identity` is the diagonals': every fed `c` loops and an
@@ -25,11 +25,11 @@
 -- | merge of the component with `identity`, `recordToRecord f identity`,
 -- | the fed row riding beside the component into its case. The class,
 -- | the merge and `joined` are stated in `Data.Profunctor.Row`; this
--- | module is the shape's reading and its block form,
+-- | module is the shape's reading and its `do` form,
 -- | `RecordToVariant.do`, which an application writes `AnyOf.do`: every
 -- | operand is fed and any one may answer, with its case. The strength
--- | `Resolving` and the co-strength `Coresolving` mention no row and live
--- | outside; a row form of either is deliberately absent
+-- | `Resolving` and the co-strength `Coresolving` are stated
+-- | positionally and live outside; a row form of either is deliberately absent
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 -- |
 -- | ## Laws at `}[`
@@ -43,8 +43,8 @@
 -- | union, `OwnedCasesOut`: an operand owns the cases it emits), and the
 -- | laws below are read at `m = recordToVariant w1 w2`. It is the
 -- | **pairing**, read at emitted cases: a `}[` component's output is the
--- | cases it emits over time, and a record of sources of
--- | cases is one stream of tagged cases, so the product of
+-- | cases it emits over time, and a record of operands emitting cases
+-- | is one stream of tagged cases, so the product of
 -- | the operands' outputs is the variant of their cases. Both operands
 -- | are fed and both may emit, and a case has one operand emitting it: a
 -- | merge lists the cases that can be emitted, a case written twice is
@@ -53,50 +53,45 @@
 -- |
 -- |   1–2. **Repetition, Answer** — nothing owed: a variant output has no
 -- |      current value, so the shapes say nothing of what a feed, new or
--- |      repeated, provokes; `identity` echoes every feed. A `}[` component
--- |      an instance supplies **arms** — emits nothing on a feed, every
--- |      emission with a cause outside the channel (an input from the
--- |      host, an `Aff` settling, quiescence) — which is what lets a loop
--- |      re-feed it without making it emit, and so a repeated feed changes
--- |      nothing either (a feed writes the replay slot; a second write of
--- |      the same row changes nothing); that is the component's own
--- |      protocol, not the shape's. What an emission carries is the
--- |      component's contract too: one replaying the row last fed is
--- |      `joined` over a source of cases.
+-- |      repeated, provokes; `identity` emits every feed. What a `}[`
+-- |      component emits on a feed is its own protocol (on `PUI`,
+-- |      arming: nothing, which lets a loop re-feed it without making it
+-- |      emit), not the shape's. What an emission carries is the
+-- |      component's contract too: one carrying the row last fed is
+-- |      `joined` over an operand emitting cases.
 -- |   3. **Symmetry and associativity** — up to `≈`.
 -- |   4. **Projection** — `π_k` is the whole row: every feed of `m`
--- |      reaches each operand whole, arming it, and nothing else does.
--- |      `exact` is the identity: a variant carries its one tag, so an
--- |      operand's case enters the merged row as it is, unmarked, and no
--- |      two operands emit the same case.
--- |   5. **Preservation** — vacuous for the laws; the arming protocol is
--- |      kept: a feed reaches both operands whole, so operands answering
--- |      no feed make a passage answering none, and a repeated feed is
--- |      repeated to each and changes neither.
+-- |      reaches each operand whole, and nothing else does. No trim: a
+-- |      variant carries its one tag, so an operand's case enters the
+-- |      merged row as it is, unmarked, and no two operands emit the
+-- |      same case.
+-- |   5. **Preservation** — vacuous: laws 1–2 owe nothing here. A
+-- |      component's own protocol (on `PUI`, arming) is kept: a feed
+-- |      reaches both operands whole, so operands answering no feed make
+-- |      a merge answering none, and a repeated feed is repeated to each
+-- |      and changes neither.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `recordToVariant w1 w2 ⊑ recordToVariant w1' w2`.
 -- |
--- | On `PUI`: broadcast in, passage out — each emission exits as it
--- | occurs, nothing retained, no state (`Applicative m` suffices). Law 2
--- | is why
+-- | On `PUI`: broadcast in, each emission passed on at once — nothing
+-- | retained (`Applicative m` suffices). Law 2 is why
 -- | this shape has no starvation: a silent `}[` component is lawful, and
 -- | an absent one is the silent component (below). Probes carry law and
--- | shape in test/Main.purs (`answer }[` over `joined` of a probe source
--- | emitting on demand, `clickSource`: the derivation `PUI.replayed` is and
--- | every vocabulary's `}[` primitive uses; the vocabularies' own are
--- | driven on the leaf-law bench);
--- | 3–6, with arming and repetition kept over `joined` components, run
--- | over every script to a bound in test/Exhaustive.purs.
+-- | shape in test/Main.purs (`answer }[` over `joined` of a probe
+-- | emitting cases on demand, `clickSource`); 3–6, with arming and
+-- | repetition kept over `joined` components, run over every script to a
+-- | bound in test/Exhaustive.purs.
 -- |
 -- | The unit — fed anything, emitting nothing, on `PUI` the silent
 -- | component — is what an **absent `}[` component is**: one present
--- | under one case of a classifier and not under another (on `PUI`, `w #
--- | provided @l f`) is, where absent, observationally silent. That is why
+-- | while the function `provided` takes returns one case and not while
+-- | it returns another (on `PUI`, `w # provided @l f`) is, where
+-- | absent, observationally silent. That is why
 -- | the type is variant-output only — silent at an inhabited *record*
 -- | output would be a starved gate, which is why `PUI`'s record-side
 -- | form answers every feed instead (`inCase`, with the fed row). But
 -- | absence is **not a copairing**: routing the input away from `w`
--- | leaves `w`'s own emission channel connected, so `lcmap f' (left w >>>
+-- | leaves `w`'s own emissions connected, so `lcmap f' (left w >>>
 -- | right silent)` still emits when `w` emits in the "absent" case
 -- | (checked on `PUI Effect`). Only removing the component silences
 -- | it, and removal is `PUI`'s (`Hosting`), not the algebra's. So

@@ -165,7 +165,7 @@ export function listenNodeDeferred(node) {
 }
 
 // ensureStyle :: String -> String -> Effect Unit — inject a stylesheet once
-// under its id, for the chrome a vocabulary hand-rolls
+// under its id, for the styling a vocabulary hand-rolls
 export function ensureStyle(id) {
   return function (css) {
     return function () {

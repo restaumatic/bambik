@@ -166,7 +166,7 @@ export function destroyComponent(component) {
 
 // configureMdcSlider :: Node -> min -> max -> step -> discrete -> current -> Effect Unit
 // MDCSlider reads its bounds from the DOM at construction only, so a bounds
-// change rewrites the input attributes (and the discrete chrome) before a
+// change rewrites the input attributes (and the discrete markers) before a
 // fresh foundation is constructed over the same markup.
 export function configureMdcSlider(node) {
   return function (min) {
