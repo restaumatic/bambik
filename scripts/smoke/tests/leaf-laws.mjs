@@ -266,7 +266,7 @@ export const run = async ({ ev, session, assertEq, sleep, page, log }) => {
         assertEq(r.decided.emitted, [fed], `${at} Modal: the confirm re-emits the fed case with the row shown`)
       }
       if (name === 'acknowledged' || name === 'modal') assertEq(r.decided.cancelled, null, `${at} Modal: the dismiss is its only button`)
-      if (name === 'modal') assertEq(r.decided.emitted, [fed], `${at} Modal: the dismiss releases the fed case with the row shown`)
+      if (name === 'modal') assertEq(r.decided.emitted, [fed], `${at} Modal: the dismiss emits the fed case with the row shown`)
       if (name === 'acknowledged') assertEq(r.decided.emitted, [], `${at} Modal: the dismiss emits nothing, the case consumed`)
     }
   }

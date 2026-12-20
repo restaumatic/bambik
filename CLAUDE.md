@@ -67,7 +67,6 @@ Application terms (record, variant, label, shape, the four rows and arrows, stag
 - **shared** / **owned** — a merge's two sides: a shared side is one row common to every operand; an owned side is split into disjoint parts, one per operand. The input decides which is which.
 - **residual operand** — `identity` at the label `rest`; a merge beside it is the shape's strength.
 - **gate** — holds a record output until every owned field has a value, then keeps the last values.
-- **release** — a record output's emission of a whole row, once its gate opens.
 - **leaf** — a component a vocabulary builds directly over its host, answering in one shape (`recordToRecordLeaf`, `variantToVariantLeaf`, `eventLeaf`). Each web vocabulary names its own kinds of leaf (L3's table).
 - **leaf protocol** — what leaves promise beyond the six laws. **Arming**: an emitter fires on an input from its host or a settled `Aff`, never on a feed.
 - **`≈`** / **`⊑`** — equal emissions under every script (any interleaving of feeds and firings) / emits a subsequence of.
@@ -98,7 +97,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
   | Layer | Its words (each layer also uses those below it) |
   | --- | --- |
-  | Algebra (`extras/`) | record, variant, shape, merge, operand, owned/shared, unit, residual operand, strength, release, gate |
+  | Algebra (`extras/`) | record, variant, shape, merge, operand, owned/shared, unit, residual operand, strength, gate |
   | `PUI` | component, run, seed, point, state, emitter (`}[`), handler (`][`), leaf, leaf protocol, arming |
   | Web vocabularies | element, the kinds of leaf (editor, display, status), DOM event |
   | Application (writing.md, *Terms*) | known/told/asked/done, narration/interaction/transaction/conclusion, stage (the component on a line), business module, copy function |
@@ -124,7 +123,7 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 
 ### L6. Record gates.
 - A gate MUST withhold until every field has a producer that has spoken, and retain last-known values thereafter. **Zero-field operands are pre-satisfied and inert**, so `identity`, a silent display and an announcing one are one operand.
-- A step MUST release when every participant answered in it, or when it restated the participants, and otherwise release nothing and keep what it learnt. One gating rule, written where it runs — no second statement.
+- A step MUST emit when every participant answered in it, or when it restated the participants, and otherwise emit nothing and keep what it learnt. One gating rule, written where it runs — no second statement.
 - A gate MUST NOT be papered over with invented data. *Rejected:* type-derived seeds (`Initial`/`Default`), auto-announcing leaves, `Maybe initial` slots in wiring. Any proposal whose effect is "gates open at registration" is wrong by construction.
 
 ### L7. Pointedness is a typing discipline, supplied by terms.

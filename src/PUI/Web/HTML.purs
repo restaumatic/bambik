@@ -256,8 +256,8 @@ progress f = PUI do
 -- | element for the result of a user action: the floor's status, showing
 -- | the latest case's label and keeping it on the page (plain
 -- | HTML has nothing that dismisses itself). A `]{` leaf: it answers its
--- | case, releasing the payload untouched (`output @"Card charged"`, the
--- | case carrying the row released next); a status tells its case
+-- | case, emitting the payload untouched (`output @"Card charged"`, the
+-- | case carrying the row emitted next); a status tells its case
 -- | (guardrails L17). `output'` tells a line of that row.
 output
   :: forall @l a v
@@ -304,7 +304,7 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 
 -- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
 -- | showing it as its title and showing its payload until the user
--- | closes it with its "OK", which releases the case again; followed on
+-- | closes it with its "OK", which emits the case again; followed on
 -- | a `stepped` line by `# acknowledged`. Over the native `<dialog>`.
 modal
   :: forall @l r v b o
@@ -319,7 +319,7 @@ modal = modalOver @l modalFace
 -- over the native `<dialog>`, opened modal, an optional heading, the
 -- content stage, an optional cancel button and the deciding button, named
 -- by the heading or else by the decision; Escape closes the element by
--- itself, releasing nothing
+-- itself, emitting nothing
 modalFace
   :: forall r
    . { title :: Maybe String, decide :: String, cancel :: Maybe String }

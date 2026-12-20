@@ -19,7 +19,7 @@
 -- | The strength at row granularity needs no word of its own: it is the
 -- | merge written with `identity`, `recordToRecord block identity`, the
 -- | fields the block computes from the row put beside it (a feed of `r`
--- | the block answers with `d` releases `Record.union d r`; a field the
+-- | the block answers with `d` emits `Record.union d r`; a field the
 -- | row already has is a compile error); `PUI`'s `introduced`,
 -- | `supplied` and `derived` are this form. The strength at one label is
 -- | `focusField`, the field lens at a `p` with the merge rather than with
@@ -37,8 +37,8 @@
 -- | A `}{` row holds every field at once, and the row a loop re-feeds is
 -- | one: on `PUI`, the row `looped` re-enters whole and the seed's
 -- | signature states. Every component typed at this shape is fed that row
--- | and releases a row — `identity`, `focusField @l` over a component of one
--- | field, a component releasing the row it was fed, and a source owning
+-- | and emits a row — `identity`, `focusField @l` over a component of one
+-- | field, a component emitting the row it was fed, and a source owning
 -- | the field it supplies. A correction of the row by a function of it
 -- | (a value clamped to a bound, a selection dropped once a filter
 -- | excludes it) is no component of this shape: the change that calls
@@ -80,7 +80,7 @@
 -- | **record input** (Data.Profunctor.Row, "The laws", 1 and 2): a record
 -- | input is shared, one feed reaching every operand of a merge, so the
 -- | boundary can be owed at most one thing back. A component `w :: p { |
--- | i } { | o }` refines the row, or at `i = o` passes it, releasing the
+-- | i } { | o }` refines the row, or at `i = o` passes it, emitting the
 -- | row it was fed.
 -- |
 -- |   1. **Repetition** — `feed x ; feed x ≈ feed x`. Feeding the same
@@ -97,9 +97,9 @@
 -- |      it — by `>>>`, by 5, by the `}{` words — refining the liveness
 -- |      half at most in time (the gather gate). A route through a
 -- |      variant, a path of cases, is `}{` by type and answers no
--- |      feed: it releases on cases, owing only that each release is
+-- |      feed: it emits on cases, owing only that each emission is
 -- |      a whole row. That component is every loop's body and is lawful as
--- |      such; it is only no answering operand, so what must release at
+-- |      such; it is only no answering operand, so what must emit at
 -- |      registration stands before it, never after.
 -- |
 -- | The type cannot carry either law; they are the protocol an instance's
@@ -122,29 +122,29 @@
 -- |      labels it owns and at no other, whatever its runtime object
 -- |      carries beyond them.
 -- |   5. **Preservation** — if `w1` and `w2` obey 1 and 2, `m` does: one
--- |      release per feed, the union of both answers, so a feed changing
+-- |      emission per feed, the union of both answers, so a feed changing
 -- |      several fields never emits a torn row; a one-sided emission
 -- |      between feeds is completed from the sibling's last
 -- |      contribution. The no-torn clause holds of every operand; a
--- |      feed is released when both answered it, and one an operand sat
--- |      out releases nothing — what it learnt is kept for the next
--- |      release. Read at `identity`, which always answers, the release is
--- |      the other operand's to give: the strength above.
+-- |      feed emits when both answered it, and one an operand sat
+-- |      out emits nothing — what it learnt is kept for the next
+-- |      emission. Read at `identity`, which always answers, the emission
+-- |      is the other operand's to give: the strength above.
 -- |   6. **Monotonicity** — `w1 ⊑ w1'` implies
 -- |      `recordToRecord w1 w2 ⊑ recordToRecord w1' w2`.
 -- |
 -- | On `PUI`: broadcast in one step, gate out (written out in the
 -- | instance) — the participants are the owned field labels, each
--- | retaining its last value; the merge releases once every owned field
+-- | retaining its last value; the merge emits once every owned field
 -- | has a value, withholds and drops before. An operand owning no field
 -- | enrols nothing, so it is born satisfied and never starves its
 -- | sibling. A merge silent after its first feed has an operand that did
 -- | not answer — a primitive component breaking 2, or an operand
--- | releasing on cases (a route through a variant) owning fields,
+-- | emitting on cases (a route through a variant) owning fields,
 -- | which answers on its case and which the watchdog cannot tell
 -- | from a breach; one silent before any feed is unprimed (`with`,
 -- | `seeded`, or a source, pointed by construction — the merge's common
--- | use, sources each owning its field and released together at
+-- | use, sources each owning its field and emitted together at
 -- | registration). Probes carry law and shape in test/Main.purs; 3–6,
 -- | with 5's two clauses, run over every script to a bound in
 -- | test/Exhaustive.purs.

@@ -253,7 +253,7 @@ progress f = PUI do
 -- | The **toast** (`.toast` fixed at the bottom, dismissed after a few
 -- | seconds by the hand-wired `autoDismiss` timer): a brief message that
 -- | never interrupts. A status, it tells its case — the case label is its
--- | whole copy — and releases its payload (`toast @"Application
+-- | whole copy — and emits its payload (`toast @"Application
 -- | received"`; `toast' @l line` tells a line of that payload; see
 -- | `PUI.Web.MDC2.snackbar`).
 toast

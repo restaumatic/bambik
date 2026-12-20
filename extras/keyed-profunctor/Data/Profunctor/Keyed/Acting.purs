@@ -1,7 +1,7 @@
 -- | The **container action**: the `}{` member of the keyed square,
 -- | `Strong`'s analogue over a runtime key — the array fed whole, each
 -- | element fed its own row, the array of every element's latest output
--- | released whole. It lifts a component over a container of its focus,
+-- | emitted whole. It lifts a component over a container of its focus,
 -- | `p a b -> p (F a) (F b)`, at `F = Array = μ x. 1 + a × x`. Its *type*
 -- | is the closure of `Strong` and `Choice` under `μ` (the profunctor
 -- | traversal, Jaskelioff–O'Connor), so it is not a fifth merge shape; the
@@ -57,7 +57,7 @@
 -- | and a generic `Hosting m node =>` instance. The gather gate is the
 -- | record merges' gate with the labels supplied at runtime —
 -- | written out in `PUI`'s `actedWith` over the fed keys, rekeyed per
--- | feed, the empty law its zero-participant release; its laws over every
+-- | feed, the empty law its zero-participant emission; its laws over every
 -- | script to a bound are test/Exhaustive.purs.
 module Data.Profunctor.Keyed.Acting
   ( class Acting
@@ -97,8 +97,8 @@ acted w = withStructuralOrd @k (dimap (map (keyed @l)) (map (keyRestored @l)) (a
 
 -- | `acted` over a projection of the fed value: the lens whose getter is
 -- | the projection and whose setter keeps the value fed, so the elements'
--- | gathered releases stay inside and the fed value passes on once the
--- | gate releases (`w # actedOf @"id" rowsOf`). A projected array is
+-- | gathered emissions stay inside and the fed value passes on once the
+-- | gate emits (`w # actedOf @"id" rowsOf`). A projected array is
 -- | derived, with nothing to write back to; an array the fed row holds
 -- | is `actedAt`.
 actedOf :: forall @l r r1 p k b1 b2 a. Acting p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
@@ -115,27 +115,27 @@ actedAt w = focusField @t (acted @l w)
 
 -- | `acted` over a **selection** of an array the fed row holds: the rows
 -- | `select` picks from field `t` of the fed row are the elements, keyed
--- | by their field `l`, and every release is written back **where its key
--- | is stored** — the rows of `t` carrying the released keys replaced, the
+-- | by their field `l`, and every emission is written back **where its key
+-- | is stored** — the rows of `t` carrying the emitted keys replaced, the
 -- | others and the rest of the fed row kept: the lens whose getter is the
 -- | selection and whose setter lands rows by key, over the bare form. An
--- | element's release therefore reaches the stored array through a
+-- | element's emission therefore reaches the stored array through a
 -- | filter, a sort or a pick (`w # actedWithin @"title" @"movies"
 -- | visibleMovies`, `w # actedWithin @"id" @"contacts" pickedContact`).
 -- |
 -- | `select` chooses and orders rows **of `t`**; it cannot reshape one
 -- | (the element is typed at the stored row) and must not invent one: a
--- | released row whose key `t` does not hold has no place to land and is
+-- | emitted row whose key `t` does not hold has no place to land and is
 -- | not written. Laws:
 -- |
 -- |   * **identity** — `actedWithin @l @t select identity ≈ identity`: rows
 -- |     written back unchanged are the row fed (the lens's GetPut).
--- |   * **landing** — an element's release replaces, in `t`, the row of
+-- |   * **landing** — an element's emission replaces, in `t`, the row of
 -- |     its key and nothing else; its key is the fed one, unforgeable.
 -- |   * **agreement** — `actedWithin @l @t (get t) ≈ actedAt @l @t` over
 -- |     one element row: the whole array selected is the array stored.
 -- |
--- | PutGet is the selection's to keep: a release that takes its row out
+-- | PutGet is the selection's to keep: an emission that takes its row out
 -- | of `select` lands, and the next feed drops the element — the row has
 -- | left the selection, as a row whose flag is cleared leaves a filter
 -- | on that flag.
@@ -162,7 +162,7 @@ actedWithin select w = beside identity landed (lcmap select (acted @l w))
 
 -- The fed value beside a component reading it, as a record row so the
 -- merge can carry it: the component owns `focus`, `identity` owns `fed`,
--- and the release puts the two back together.
+-- and the merge's emission puts the two back together.
 beside :: forall p s r b t. RecordToRecord p => (s -> { | r }) -> ({ | r } -> b -> t) -> p { | r } b -> p s t
 beside box put w = dimap box (\o -> put o.fed o.focus) $ recordToRecord
   (rmap { focus: _ } w)

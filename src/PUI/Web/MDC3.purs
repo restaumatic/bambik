@@ -1173,7 +1173,7 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 
 -- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
 -- | showing it as its title and showing its payload until the user
--- | closes it with its "OK", which releases the case again; followed on
+-- | closes it with its "OK", which emits the case again; followed on
 -- | a `stepped` line by `# acknowledged`. Over `md-dialog`.
 modal
   :: forall @l r v b o
@@ -1187,7 +1187,7 @@ modal = modalOver @l modalFace
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over `md-dialog`, an optional headline, the content, an optional
 -- cancel button and the deciding button, named by the headline or else
--- by the decision; Escape closes the element by itself, releasing nothing
+-- by the decision; Escape closes the element by itself, emitting nothing
 modalFace
   :: forall r
    . { title :: Maybe String, decide :: String, cancel :: Maybe String }
@@ -1220,7 +1220,7 @@ modalFace { title, decide, cancel } content = PUI do
 -- | happened and needs no reply ("Order placed"). It never interrupts — for
 -- | something the user must acknowledge, use a `dialog`.
 -- |
--- | A status that **tells its case** and releases its payload — see
+-- | A status that **tells its case** and emits its payload — see
 -- | `PUI.Web.MDC2.snackbar` (`snackbar @"Card charged"`; `snackbar' @l
 -- | line` tells a line of that payload). Hand-rolled over the
 -- | tokens, since `@material/web` has no snackbar: it dismisses itself

@@ -61,7 +61,7 @@
 -- | free map `b + b → b`, at a variant or a record `b` alike, is why the
 -- | output of a merge fed a variant is. At `}[` **time** decides which
 -- | operand answers. At `]{` nothing is remembered: the operand fed
--- | releases the whole row, so the merge is not the tensor `b × d`, and
+-- | emits the whole row, so the merge is not the tensor `b × d`, and
 -- | the **memory** that would supply the fields not fed is no merge's.
 -- |
 -- | ## The unit
@@ -82,7 +82,7 @@
 -- | `resolve f` in turn. At `]{` the residual is `identity` from the
 -- | one-case row holding the whole record, and beside it a component
 -- | answers its own cases and lets a row it is fed pass. That is not
--- | `retain f`, whose pair of a release and the row last fed needs
+-- | `retain f`, whose pair of an emission and the row last fed needs
 -- | memory the merge does not have. An instance gives `retain` its own
 -- | body.
 -- |
@@ -407,10 +407,10 @@ class (Profunctor p, Category p) <= VariantToVariant p where
     -> p [ | i ] [ | o ]
 
 -- | The `]{` merge: the copairing into a record, cases owned, output
--- | shared. One operand is fed at a time, and the row it releases is the
+-- | shared. One operand is fed at a time, and the row it emits is the
 -- | merge's whole row, so nothing is remembered and nothing is withheld.
 -- | With no `Category` above it the class carries its **unit**, owning
--- | no case: never fed, releasing nothing, at any row. Where `p` is a
+-- | no case: never fed, emitting nothing, at any row. Where `p` is a
 -- | `Category` it is `identity` entered from the empty variant, `lcmap
 -- | case_ identity`.
 class Profunctor p <= VariantToRecord p where
@@ -453,7 +453,7 @@ variantToVariantResidual = identity
 
 -- | The `]{` **residual operand**: `identity` from the one-case row
 -- | holding the whole record, `[ rest :: { | o } ] → { | o }`, the case
--- | released as it is. Beside it a component answers its own cases and
+-- | emitted as it is. Beside it a component answers its own cases and
 -- | lets the row of every other case pass.
 variantToRecordResidual :: forall p o. Category p => Profunctor p => p [ rest :: { | o } ] { | o }
 variantToRecordResidual = lcmap (on (Proxy @"rest") identity case_) identity
@@ -507,7 +507,7 @@ toCase = rmap (inj (Proxy @l))
 -- | to the whole row, every other field carried past it — the merge of
 -- | the component, reading `l` and owning a field of its own, with
 -- | `identity` owning the fed row, the two re-joined by setting `l`. Its
--- | release is the merge's: a feed is answered when the component answers
+-- | emission is the merge's: a feed is answered when the component answers
 -- | it, and an emission between feeds leaves with the row last fed. Law:
 -- | at the closed singleton `focusField @l ≈ toField @l <<< atField @l`.
 focusField
@@ -596,7 +596,7 @@ joined source = rmap (\o -> withModel o.model o.event) $ recordToRecord
   withModel r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { event: rep.value, model: r } })
 
--- | Case `l`, **untold**: the `]{` unit owning case `l`, releasing the
+-- | Case `l`, **untold**: the `]{` unit owning case `l`, emitting the
 -- | empty record whatever the case carries. `lcmap (const {}) identity`.
 untold :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
 untold = lcmap (const {}) identity

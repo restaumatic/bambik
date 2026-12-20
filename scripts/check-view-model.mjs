@@ -98,7 +98,7 @@ if (accessors.length) {
   process.exit(1);
 }
 // No silent information loss (guardrails L13): an `actedOf` element and a
-// `clicked` face release into nothing — the list passes the fed row on, the
+// `clicked` face emit into nothing — the list passes the fed row on, the
 // click reports a field — so an editor inside either loses its edits. The
 // type cannot say so (a display and an editor are both `{ | r } → { | r }`),
 // so the view is checked: an editor word must not appear in the balanced

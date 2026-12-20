@@ -18,7 +18,7 @@
 -- |
 -- | The strength at row granularity needs no word of its own, as at
 -- | `}{`: it is the merge written with `identity`, `variantToVariant block
--- | identity`, the block handed its cases and every other case released
+-- | identity`, the block handed its cases and every other case emitted
 -- | unchanged (a case in both is a compile error); `PUI`'s
 -- | `acknowledged` and `continued` are this form. The strength at one
 -- | label is `focusCase`, the case prism at a `p` with the merge rather
@@ -74,7 +74,7 @@
 -- | an `Aff` does, at once where it is `pure` (`PUI`'s `action`), and
 -- | those that wait on the host before answering. Over the latter an
 -- | instance writes the strength at one case (`focusCase`), re-emitting
--- | the case with the row its content released or consuming it, and the
+-- | the case with the row its content emitted or consuming it, and the
 -- | merge beside `identity` (`acknowledged`, `continued`), the cases ending
 -- | there or going on as the exit names. Either way such a component
 -- | names only its own cases, and the block beside it stays typed at

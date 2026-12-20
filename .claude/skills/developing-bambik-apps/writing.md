@@ -137,7 +137,7 @@ operand is written as its line alone.
   something the user did; time measured is the same with `timed`
   and `timing`, never a count of beats folded into the state. A
   source reads nothing, so it is typed at `{}` and a block of sources
-  opens the flow; below a line that releases a field it is a compile
+  opens the flow; below a line that emits a field it is a compile
   error, and there a source is followed by `# supplied`, which inserts
   its field into the row (incident-report). The rule: **merge what
   writes without reading, sequence everything else** — editors and
@@ -162,7 +162,7 @@ operand is written as its line alone.
   acknowledged` closes.
 - `EachOf.do` (`]{`) — on a `stepped` line, one leaf per case done,
   however many handlers answer with it, each owning its case and
-  releasing what is known next, the whole state: `capture @l`, or the
+  emitting what is known next, the whole state: `capture @l`, or the
   status that tells it. A conclusion decides nothing, so it takes no
   function but copy. At an application's head, a block of cues, each
   feeding the application again ([App shape](#app-shape)).
@@ -304,7 +304,7 @@ index from the line you need to the word and a demo that writes it.
 
 Facts the table cannot hold:
 
-- A pane's content, a list's element and `confirmed`'s content release
+- A pane's content, a list's element and `confirmed`'s content emit
   the row they are fed. An editor inside a pane edits the state; an
   editor inside a list of displays (`actedOf`) or inside a `tile` is a
   mistake the compiler cannot see — its edits go nowhere. An editor over
@@ -320,7 +320,7 @@ Facts the table cannot hold:
   `updatePerson`, which can move the picked person out of the filter,
   ends with it.
 - A line of emitters, handlers and conclusions without `# stepped`
-  compiles: its conclusions release rows. It answers no feed, so the
+  compiles: its conclusions emit rows. It answers no feed, so the
   lines below it and `looped` stay blank until its first emitted case
   ([When it does not propagate](#when-it-does-not-propagate)).
 - A handler's line names only the case it was asked (`action @l f`);
@@ -859,7 +859,7 @@ give you while writing:
   value and never a sibling's emission, so a misbehaving line is found
   by reading that line. Lines influence each other only through a loop
   you wrote (`looped`).
-- **A change arrives whole.** A change to several fields is released
+- **A change arrives whole.** A change to several fields is emitted
   once, never as a half-updated row. Business functions read consistent
   state.
 - **Telling asks nothing.** Feeding a button, a list or a selector the

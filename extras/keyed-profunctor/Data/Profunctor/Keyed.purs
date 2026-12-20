@@ -67,12 +67,12 @@
 -- | the fed value — `lcmap proj` over the bare form, except `actedOf`,
 -- | whose array has nowhere to be written back, which is a lens (getter
 -- | `proj`, setter `const`) and so passes the fed value on where `dispatchedOf`
--- | releases the entity and `accumulatedOf` the array; and the **stored**
+-- | emits the entity and `accumulatedOf` the array; and the **stored**
 -- | form, `…At @l @t` over an array the fed row holds at field `t` for a
 -- | `×` input (`actedAt`, `gatheredAt`), `…On @l @c` over the case `c` an
 -- | entity arrives in for a `+` input (`dispatchedOn`, `accumulatedOn`).
 -- | `Acting` alone has a fourth, since only an array output can be written
--- | back: `actedWithin @l @t select`, each release landed where its key is
+-- | back: `actedWithin @l @t select`, each emission landed where its key is
 -- | stored.
 -- |
 -- | Each member's module carries its class, its laws and its forms; the

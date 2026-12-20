@@ -1,4 +1,4 @@
-// A source below a line that has released a field (`supplied`), on the real
+// A source below a line that has emitted a field (`supplied`), on the real
 // DOM (incident-report): the photo capture stands under the description
 // editor, its field joins the row the lines above built, a file the user
 // picks lands on the row last fed — the description kept — and an edit

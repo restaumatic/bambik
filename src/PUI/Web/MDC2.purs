@@ -1130,7 +1130,7 @@ tabWith glyph = PUI do
 -- | **status**, not a display: it is fed the run's two cases,
 -- | `started` and `ended`, and shows between them — what `PUI.action`'s
 -- | slot dispatches (`indeterminateLinearProgress # action submit`). It
--- | carries no label (it names no field and no case) and releases nothing,
+-- | carries no label (it names no field and no case) and emits nothing,
 -- | so its output is `{}`, the row `action` takes its slot at:
 -- | a line after it that reads a field is a type error. Between runs it
 -- | keeps its place, out of sight and still: every handler has one, and
@@ -1373,7 +1373,7 @@ dialog title content = PUI do
 -- | the scrim) consumes the case, so a declined decision reaches no handler;
 -- | its caption is chrome, "Cancel", unless `confirmed'` gives the copy
 -- | the screen speaks. Every other case passes through untouched. The
--- | content needs no button of its own: a display releases the row it
+-- | content needs no button of its own: a display emits the row it
 -- | shows, and editors inside amend the payload before it goes on. Not an
 -- | `Ocular`: the confirm replays the row last shown, and replay is lawful
 -- | over records only, so a dialog is opened by an emitted case and shows a row.
@@ -1400,8 +1400,8 @@ confirmed' { cancel } = confirmedOver' @l cancel modalFace
 
 -- | The **modal**: the leaf owning case `l` — opened by it, which it
 -- | shows as its title, its content shown the payload for as long as the
--- | user wants it, closed by its "OK", which releases the case again
--- | with the content's row; Escape and the scrim close it releasing
+-- | user wants it, closed by its "OK", which emits the case again
+-- | with the content's row; Escape and the scrim close it emitting
 -- | nothing. The "OK" decides nothing, so it is chrome and takes no
 -- | caption. It owns its case and is open on its output, so modals stand
 -- | side by side in a `OneOf.do` block; on a `stepped` line a
@@ -1423,7 +1423,7 @@ modal = modalOver @l modalFace
 -- over the MDCDialog foundation's markup, an optional title, the content
 -- stage, an optional cancel button and the deciding button, named by the
 -- title or else by the decision; Escape and the scrim close the
--- foundation by itself, releasing nothing
+-- foundation by itself, emitting nothing
 modalFace
   :: forall r
    . { title :: Maybe String, decide :: String, cancel :: Maybe String }
@@ -1478,8 +1478,8 @@ modalFace { title, decide, cancel } content = PUI do
 -- | A status **tells its case** (guardrails L17): its caption is the case
 -- | label verbatim (`snackbar @"Card charged"`); mutually exclusive
 -- | outcomes are sibling snackbars, one per case. A `]{` leaf, it
--- | **releases** its case's payload untouched and decides nothing: the
--- | payload is the whole row released next, computed by the handler that
+-- | **emits** its case's payload untouched and decides nothing: the
+-- | payload is the whole row emitted next, computed by the handler that
 -- | named the case. The only function a status takes is copy: `snackbar'
 -- | @l line` tells `line` of that row instead of the label (`snackbar'
 -- | @"Quote fetched" quoteLine`).

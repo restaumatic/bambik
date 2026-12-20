@@ -1,6 +1,6 @@
 -- | Value-level tests of the laws on `PUI Effect`,
 -- | without a DOM. The complement to `test/Exhaustive.purs`: that file
--- | runs the merge laws (passage, release, repetition, projection's input
+-- | runs the merge laws (passage, emission, repetition, projection's input
 -- | half, the answer-per-feed law) against every script up to a bound;
 -- | this file states and checks the laws case by case, and the leaf and
 -- | class laws the exhaustive check cannot reach. Each `do` block above
@@ -11,7 +11,7 @@
 -- |
 -- | - **Pure-layer suites delegated**: `KeyedTest`, `StructuralTest`,
 -- |   `CaseTest` under `extras/*`.
--- | - **The four merges at a case each** (passage and release): `}{`
+-- | - **The four merges at a case each** (passage and emission): `}{`
 -- |   beside `identity` = `first` under the diagonal; `][` beside `identity`
 -- |   = `left` under the codiagonal; `]{` as the copairing (latest
 -- |   contribution wins); `OneOf.do` as a handler block each owning the
@@ -22,10 +22,10 @@
 -- |   indicator started and ended within the asking step when the `Aff`
 -- |   is pure.
 -- | - **`stepped`** — emitters, handlers and conclusions as one line:
--- |   every fed row answered once, the case released carries the row it
+-- |   every fed row answered once, the case emitted carries the row it
 -- |   was computed from (last-writer-wins when a fresher feed came between).
 -- | - **`looped`** — one `looped`: an edit above the path re-enters it,
--- |   `looped` releases each state once.
+-- |   `looped` emits each state once.
 -- | - **The coined classes' retraction laws**, each seeded: `Resolving`
 -- |   / `Coresolving`, `Retaining` / `Coretaining`, `Costrong` /
 -- |   `Cochoice`. Why seeded: the raw composites are dead on their
@@ -298,7 +298,7 @@ transactionPlacements o = placements o
     fire v (inj (Proxy @"t") true)
     fire w (inj (Proxy @"s") "b")
 
--- ]{: both operands release the one shared row, each release passed
+-- ]{: both operands emit the one shared row, each emission passed
 -- as it is.
 conclusionPlacements :: Ocularity -> Effect Placements
 conclusionPlacements o = placements o
@@ -321,7 +321,7 @@ main = do
   CaseTest.run
 
   -- }{ merge, `identity` the residual operand (`first` under the
-  -- diagonal): a feed of `r` the block answers with `d` releases
+  -- diagonal): a feed of `r` the block answers with `d` emits
   -- `Record.union d r`.
   do
     outs <- Ref.new ([] :: Array { x :: Int, n :: Int })
@@ -332,7 +332,7 @@ main = do
 
   -- ][ merge, `identity` the residual operand (`left` under the
   -- codiagonal): a case of the block's handed to it, every other case
-  -- released unchanged — the }{ probe's mirror.
+  -- emitted unchanged — the }{ probe's mirror.
   do
     let
       settledBy :: [ ok :: Int, warn :: Int ] -> [ err :: String, note :: String ]
@@ -348,7 +348,7 @@ main = do
 
   -- action @l f then capture @l': one case handled, then concluded. The
   -- handler's payload is the row its emitter replayed and it answers with
-  -- the case its `Aff` names; the conclusion releases that payload
+  -- the case its `Aff` names; the conclusion emits that payload
   -- untouched — the closed singleton unwrapped, an iso with toCase @l
   -- identity both ways. An `Aff` that is `pure` answers within the step
   -- that asked, its indicator started and ended in it.
@@ -358,7 +358,7 @@ main = do
     m <- handles ((action @"Count" (\r -> pure (."Counted" r { count = r.count + 1 })) (lifecycle slotLog) >>> capture @"Counted") :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3 })
-    Ref.read outs >>= assertEqual "action/pure: what the handler answers is released within the step that asked" [ { count: 4 } ]
+    Ref.read outs >>= assertEqual "action/pure: what the handler answers is emitted within the step that asked" [ { count: 4 } ]
     Ref.read slotLog >>= assertEqual "action/pure: the indicator started and ended within that step" [ "started", "ended" ]
   -- the payload may hold more than the row fed: what the view added is read
   -- and let go
@@ -368,7 +368,7 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3, by: 10 })
     Ref.read outs >>= assertEqual "action: a field the view added is read and let go" [ { count: 13 } ]
-  -- the status is fed the case, and the payload is released untouched
+  -- the status is fed the case, and the payload is emitted untouched
   do
     ins <- Ref.new ([] :: Array [ "Count" :: { count :: Int } ])
     outs <- Ref.new ([] :: Array { count :: Int })
@@ -376,7 +376,7 @@ main = do
     m <- handles (concluding @"Count" (probeIO ins propRef) :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3 })
-    Ref.read outs >>= assertEqual "concluding: the payload is the released row" [ { count: 3 } ]
+    Ref.read outs >>= assertEqual "concluding: the payload is the emitted row" [ { count: 3 } ]
     Ref.read ins >>= assertEqual "concluding: the status is fed the case" [ ."Count" { count: 3 } ]
   do
     outs <- Ref.new ([] :: Array { count :: Int })
@@ -396,7 +396,7 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 5 })
     Ref.read outs >>= assertEqual "capture/retraction" [ ."Count" { count: 5 } ]
-  -- two paths of one loop merge at ]{: each releases the whole row, the
+  -- two paths of one loop merge at ]{: each emits the whole row, the
   -- latest contribution winning (the copairing of the coproduct)
   do
     outs <- Ref.new ([] :: Array { n :: Int })
@@ -406,7 +406,7 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."A" { n: 5 })
     m.toUser (."B" { n: 5 })
-    Ref.read outs >>= assertEqual "]{ merge: each path releases the whole row" [ { n: 6 }, { n: 10 } ]
+    Ref.read outs >>= assertEqual "]{ merge: each path emits the whole row" [ { n: 6 }, { n: 10 } ]
   -- OneOf.do: handlers side by side, each owning the case it was
   -- asked, all answering into the one shared row — two may answer with
   -- the same case
@@ -425,9 +425,9 @@ main = do
 
   -- stepped: emitters, handlers and conclusions as one line of the body,
   -- rows in and rows out. The line passes every row it is fed, once
-  -- (passage), and releases what its path releases (release). The path's
+  -- (passage), and emits what its path emits (emission). The path's
   -- emitted case carries the row it was computed from, so a case computed
-  -- from an earlier row releases that row's result: the last writer wins,
+  -- from an earlier row emits that row's result: the last writer wins,
   -- and what was fed meanwhile is overwritten.
   do
     propRef <- Ref.new Nothing
@@ -439,14 +439,14 @@ main = do
     Ref.read outs >>= assertEqual "stepped/passage: a feed is answered with the row fed, once" [ { count: 3 } ]
     Ref.read ins >>= assertEqual "stepped: the path is fed the row" [ { count: 3 } ]
     fire propRef (."Count" { count: 3 })
-    Ref.read outs >>= assertEqual "stepped/release: the path's row is released" [ { count: 3 }, { count: 4 } ]
+    Ref.read outs >>= assertEqual "stepped/emission: the path's row is emitted" [ { count: 3 }, { count: 4 } ]
     m.toUser { count: 10 }
     fire propRef (."Count" { count: 3 })
-    Ref.read outs >>= assertEqual "stepped/release: a case computed from an earlier row overwrites the row fed since"
+    Ref.read outs >>= assertEqual "stepped/emission: a case computed from an earlier row overwrites the row fed since"
       [ { count: 3 }, { count: 4 }, { count: 10 }, { count: 4 } ]
   -- one `looped`: an edit above a `stepped` line travels down the body as
   -- a row, the path passes it, and it re-enters at `looped` — so the
-  -- case emitted next carries the edited row, and `looped` releases
+  -- case emitted next carries the edited row, and `looped` emits
   -- each state once.
   do
     editRef <- Ref.new Nothing
@@ -489,7 +489,7 @@ main = do
   -- }{ zero-participant answer: when *no* operand owns a field the merge's
   -- row is the empty one, always known, so a feed is answered by it exactly
   -- once — whether both operands echo, one does, or neither (Answer,
-  -- preserved) — and nothing is released at registration, where there is
+  -- preserved) — and nothing is emitted at registration, where there is
   -- no feed.
   do
     let
@@ -522,7 +522,7 @@ main = do
     m.toUser (.y unit)
     Ref.read outs >>= assertEqual "zero-participant ]{: a dispatched case is owed nothing" []
 
-  -- ]{ copairing: each operand releases the whole shared row, forwarded
+  -- ]{ copairing: each operand emits the whole shared row, forwarded
   -- as it comes — no gate, nothing retained
   do
     p1Prop <- Ref.new Nothing
@@ -534,7 +534,7 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire p2Prop { a: 0, b: "fresh" }
     fire p1Prop { a: 4, b: "fresh" }
-    Ref.read outs >>= assertEqual "]{ copairing: releases forwarded whole, in order" [ { a: 0, b: "fresh" }, { a: 4, b: "fresh" } ]
+    Ref.read outs >>= assertEqual "]{ copairing: emissions forwarded whole, in order" [ { a: 0, b: "fresh" }, { a: 4, b: "fresh" } ]
 
   -- a case neither operand owns reaches neither
   do
@@ -733,8 +733,8 @@ main = do
     Ref.read ins >>= assertEqual "with: and so is every feed after it" [ { n: 1 }, { n: 1 } ]
 
   -- closed (with's mirror, the exit into []): the chain is fed as it is
-  -- without the word, and nothing it releases — answering a feed, under
-  -- a seed, or fired by hand — is emitted
+  -- without the word, and whatever it emits — answering a feed, under
+  -- a seed, or fired by hand — nothing is emitted
   do
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
@@ -745,7 +745,7 @@ main = do
     Ref.read ins >>= assertEqual "closed/transparency: the seed reaches the chain on the feed" [ { n: 1 } ]
     fire gProp { n: 2 }
     Ref.read ins >>= assertEqual "closed/transparency: the chain is fed nothing the word adds" [ { n: 1 } ]
-    Ref.read heard >>= assertEqual "closed/silence: nothing the chain releases is emitted" 0
+    Ref.read heard >>= assertEqual "closed/silence: whatever the chain emits, nothing is emitted" 0
   do
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
@@ -1006,7 +1006,7 @@ main = do
   -- a `{}`-output operand beside `identity`: unconditional pass-through — no
   -- echo needed from it (its zero-field side is pre-satisfied), and any {}
   -- it does emit is no contribution: nothing re-fires. (A display is no
-  -- longer built this way — it is a stage releasing the row it shows — but
+  -- longer built this way — it is a stage emitting the row it shows — but
   -- a vocabulary's chrome beside an owned field is.)
   do
     gProp <- Ref.new Nothing
@@ -1145,10 +1145,10 @@ main = do
 
   -- actedOf (the list of displays) is `first` around `acted` with the
   -- gathered output dropped: the elements are fed their rows, their
-  -- releases stay inside, and the list releases the row it was fed once
+  -- emissions stay inside, and the list emits the row it was fed once
   -- the elements answered — once per feed over displays, which answer
   -- every feed, the empty array included; an element emitting outside a
-  -- feed re-releases the fed row (the record merge's retained `identity`), a repetition.
+  -- feed re-emits the fed row (the record merge's retained `identity`), a repetition.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
@@ -1160,12 +1160,12 @@ main = do
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
     Ref.read builds >>= assertEqual "actedOf: one element per key" 2
     fireElem roster 0 { k: "a", v: 99 }
-    Ref.read outs >>= assertEqual "actedOf: an element's release stays inside; the fed row is repeated"
+    Ref.read outs >>= assertEqual "actedOf: an element's emission stays inside; the fed row is repeated"
       [ { rows: [] }, { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }, { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] } ]
 
   -- actedWithin (the updatable selection) is the same lens over `acted`
   -- with the setter that lands rows by key: the elements are the rows
-  -- `select` picks from the stored array, and a release replaces, in the
+  -- `select` picks from the stored array, and an emission replaces, in the
   -- stored array, the row of its key and nothing else. Identity: rows
   -- written back unchanged are the row fed. The key is the fed one, unforgeable.
   do
@@ -1182,7 +1182,7 @@ main = do
     for_ (handles !! 1) \h -> Ref.read h.ins >>= assertEqual "actedWithin: an element is fed its stored row" [ { k: "c", v: 3 } ]
     Ref.read outs >>= assertEqual "actedWithin/identity: rows written back unchanged are the row fed, once" [ fed ]
     fireElem roster 1 { k: "forged", v: 31 }
-    Ref.read outs >>= \os -> assertEqual "actedWithin/landing: a release replaces the row of its key and nothing else"
+    Ref.read outs >>= \os -> assertEqual "actedWithin/landing: an emission replaces the row of its key and nothing else"
       (Just { note: "n", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 }, { k: "c", v: 31 } ] }) (last os)
     m.toUser { note: "n", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 }, { k: "c", v: 4 } ] }
     Ref.read builds >>= assertEqual "actedWithin: a row that left the selection is no rebuild of the survivors" 2
@@ -1236,7 +1236,7 @@ main = do
     Ref.read outs >>= assertEqual "dispatchedOf: emissions leave under the key they were fed, unforgeable" [ { k: "b", txt: "hello" } ]
 
   -- accumulatedOf (]{): the keyed Mealy — grows per new key, updates per
-  -- known key, releases the whole array once per entity over elements that
+  -- known key, emits the whole array once per entity over elements that
   -- answer their feed (the }{ law); element emissions fold back into their
   -- slot; order is first appearance.
   do
@@ -1277,10 +1277,10 @@ main = do
     fireElem roster 0 { k: "a", txt: "one" }
     Ref.read outs >>= assertEqual "accumulatedOf: withheld while one key is unheard" []
     fireElem roster 1 { k: "forged", txt: "two" }
-    Ref.read outs >>= assertEqual "accumulatedOf: released whole once every key has spoken, key re-set"
+    Ref.read outs >>= assertEqual "accumulatedOf: emitted whole once every key has spoken, key re-set"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
     m.toUser { k: "a", v: 3 }
-    Ref.read outs >>= assertEqual "accumulatedOf: a known key re-fed re-releases from retained slots"
+    Ref.read outs >>= assertEqual "accumulatedOf: a known key re-fed re-emits from retained slots"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ], [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
 
   -- == The seeded retraction laws: the                                  ==
@@ -1365,8 +1365,8 @@ main = do
 
   -- Retaining pairs an emission with the state last resumed: each half
   -- is withheld until the other has been heard from, the first emission
-  -- remembered; a resume after an emission releases it with the new
-  -- state, and an emission releases with the state last resumed.
+  -- remembered; a resume after an emission emits it with the new
+  -- state, and each emission leaves with the state last resumed.
   do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
@@ -1377,16 +1377,16 @@ main = do
     fire gProp "early"
     Ref.read outs >>= assertEqual "retain: an emission before any state is withheld" []
     m.toUser (Right true)
-    Ref.read outs >>= assertEqual "retain: the first resume releases the remembered emission" [ Tuple "early" true ]
+    Ref.read outs >>= assertEqual "retain: the first resume emits what was held" [ Tuple "early" true ]
     fire gProp "b"
-    Ref.read outs >>= assertEqual "retain: an emission releases with the state last resumed" [ Tuple "early" true, Tuple "b" true ]
+    Ref.read outs >>= assertEqual "retain: each emission leaves with the state last resumed" [ Tuple "early" true, Tuple "b" true ]
     m.toUser (Right false)
-    Ref.read outs >>= assertEqual "retain: a resume releases the last emission with the new state" [ Tuple "early" true, Tuple "b" true, Tuple "b" false ]
+    Ref.read outs >>= assertEqual "retain: a resume emits the last emission with the new state" [ Tuple "early" true, Tuple "b" true, Tuple "b" false ]
     Ref.read ins >>= assertEqual "retain: only a fresh input reaches the component" [ 1 ]
 
   -- The ]{ merge itself (`variantToRecord`): cases owned in, the row
   -- shared out. A case fed reaches the one operand owning its case,
-  -- and each release is the whole row, passed as it is: nothing is
+  -- and each emission is the whole row, passed as it is: nothing is
   -- withheld and nothing is remembered.
   do
     insA <- Ref.new ([] :: Array Int)
@@ -1400,11 +1400,11 @@ main = do
     m.toUser (inj (Proxy @"b") "one")
     Ref.read insA >>= assertEqual "variantToRecord/dispatch: the first operand is fed its case only" [ 1 ]
     Ref.read insB >>= assertEqual "variantToRecord/dispatch: the second operand is fed its case only" [ "one" ]
-    Ref.read outs >>= assertEqual "variantToRecord: a feed releases nothing" []
+    Ref.read outs >>= assertEqual "variantToRecord: a feed emits nothing" []
     fire propA { x: 10, y: "a" }
-    Ref.read outs >>= assertEqual "variantToRecord: a release leaves at once, whole" [ { x: 10, y: "a" } ]
+    Ref.read outs >>= assertEqual "variantToRecord: an emission leaves at once, whole" [ { x: 10, y: "a" } ]
     fire propB { x: 0, y: "p" }
-    Ref.read outs >>= assertEqual "variantToRecord: the other operand's release replaces the row" [ { x: 10, y: "a" }, { x: 0, y: "p" } ]
+    Ref.read outs >>= assertEqual "variantToRecord: the other operand's emission replaces the row" [ { x: 10, y: "a" }, { x: 0, y: "p" } ]
 
   -- Why seeded, the ]{ raw half: coretain (retain g) passes feeds but
   -- retain's gate withholds every emission — the resume only emissions could
@@ -1600,13 +1600,13 @@ main = do
     m.toUser { x: 2 }
     Ref.read ins >>= assertEqual "introduced: init, then the edit kept, then the changed init"
       [ { n: 10, x: 1 }, { n: 77, x: 1 }, { n: 20, x: 2 } ]
-    Ref.read outs >>= assertEqual "introduced: the editor's releases leave as they come"
+    Ref.read outs >>= assertEqual "introduced: the editor's emissions leave as they come"
       [ { n: 10, x: 1 }, { n: 77, x: 1 }, { n: 77, x: 1 }, { n: 20, x: 2 } ]
 
   -- == acknowledged: introduced's mirror — the leaf it follows beside     ==
   -- == `identity`, its case read off that leaf's closed row, then the     ==
   -- == exit into [], the silent component: the case shown and consumed,   ==
-  -- == whatever the leaf releases, every other case passing. The exit     ==
+  -- == whatever the leaf emits, every other case passing. The exit        ==
   -- == that names a case is init's mirror: the case leaves as that one.   ==
   do
     shown <- Ref.new ([] :: Array { n :: Int })
@@ -1627,7 +1627,7 @@ main = do
     Ref.read exits >>= assertEqual "exit, init's mirror: the case leaves as the case its exit names" [ .passed 1, .passed 2 ]
 
   -- == continued: introduced's exact mirror — the leaf it follows, then   ==
-  -- == the exit, beside `identity`: what the leaf releases leaves as the    ==
+  -- == the exit, beside `identity`: what the leaf emits leaves as the     ==
   -- == case the exit names, every other case passing.                     ==
   do
     shown <- Ref.new ([] :: Array { n :: Int })
@@ -1639,7 +1639,7 @@ main = do
     fire propRef { n: 5 }
     m.toUser (.passed 2)
     Ref.read shown >>= assertEqual "continued: its case is shown to the leaf" [ { n: 1 } ]
-    Ref.read outs >>= assertEqual "continued: each release leaves as the case its exit names, every other case passes" [ .passed 10, .passed 50, .passed 2 ]
+    Ref.read outs >>= assertEqual "continued: each emission leaves as the case its exit names, every other case passes" [ .passed 10, .passed 50, .passed 2 ]
 
   -- == supplied: acknowledged's exact mirror — a stage out of {} beside   ==
   -- == `identity`: every feed answered with the row fed plus the source's   ==
@@ -1719,13 +1719,13 @@ main = do
   -- == Observation levels: the same                                       ==
   -- == interchange that fails at inner surfaces holds at the boundary on ==
   -- == the nose for protocol-respecting operands — a feed is one step, so ==
-  -- == each broadcast releases once. ==
+  -- == each broadcast emits once. ==
 
   -- Boundary interchange with echo-total operands: the boundary streams are
   -- equal on the nose. Before the stepped broadcast each side stuttered —
   -- the free side emitted the torn { c: 20, d: 101 } between h's and k's
-  -- echoes, the merged-first side once more per middle-gate release; one
-  -- release per feed removes both.
+  -- echoes, the merged-first side once more per middle-gate emission; one
+  -- emission per feed removes both.
   do
     let
       run grouping = do
@@ -1755,9 +1755,9 @@ main = do
     assertEqual "boundary interchange: the common stream — one emission per feed, every field fresh"
       [ { c: 10, d: 101 }, { c: 20, d: 102 }, { c: 70, d: 102 }, { c: 99, d: 102 } ] free
 
-  -- == One feed, one release (the stepped broadcast): a feed that changes ==
+  -- == One feed, one emission (the stepped broadcast): a feed that changes ==
   -- == several fields emits once, every field fresh — never the torn row ==
-  -- == the per-operand release emitted between the two echoes. ==
+  -- == the per-operand row emitted between the two echoes. ==
 
   do
     aIns <- Ref.new ([] :: Array { s :: Int })
@@ -1768,15 +1768,15 @@ main = do
     m <- handles (recordToRecord (echoProbe (\r -> { a: r.s }) aIns aProp) (echoProbe (\r -> { b: r.s + 100 }) bIns bProp))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { s: 1 } *> m.toUser { s: 2 }
-    Ref.read outs >>= assertEqual "one feed, one release: each broadcast releases once, both fields fresh (no torn { a: 2, b: 101 })"
+    Ref.read outs >>= assertEqual "one feed, one emission: each broadcast emits once, both fields fresh (no torn { a: 2, b: 101 })"
       [ { a: 1, b: 101 }, { a: 2, b: 102 } ]
-    -- a user emission arrives outside any step and releases at once
+    -- a user emission arrives outside any step and leaves at once
     fire aProp { a: 7 }
-    Ref.read outs >>= assertEqual "one feed, one release: a user emission releases at once"
+    Ref.read outs >>= assertEqual "one feed, one emission: a user emission leaves at once"
       [ { a: 1, b: 101 }, { a: 2, b: 102 }, { a: 7, b: 102 } ]
 
-  -- nested: ((a ⊗ b) ⊗ c) fed once releases once — the inner step's single
-  -- release lands in the outer step and leaves with it.
+  -- nested: ((a ⊗ b) ⊗ c) fed once emits once — the inner step's single
+  -- emission lands in the outer step and leaves with it.
   do
     aIns <- Ref.new ([] :: Array { s :: Int })
     aProp <- Ref.new Nothing
@@ -1788,7 +1788,7 @@ main = do
     m <- handles (recordToRecord (recordToRecord (echoProbe (\r -> { a: r.s }) aIns aProp) (echoProbe (\r -> { b: r.s + 100 }) bIns bProp)) (echoProbe (\r -> { c: r.s + 1000 }) cIns cProp))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { s: 1 }
-    Ref.read outs >>= assertEqual "one feed, one release: nested merges release once" [ { a: 1, b: 101, c: 1001 } ]
+    Ref.read outs >>= assertEqual "one feed, one emission: nested merges emit once" [ { a: 1, b: 101, c: 1001 } ]
 
   -- == Enrichment: composition and the merges are monotone in `⊑`, which is ==
   -- == what makes the refinement order a 2-cell and not just a remark. ==
@@ -1853,7 +1853,7 @@ main = do
 
   -- Repetition at }{, on `identity`, the echo merged with an owner that sits
   -- its feeds out: the merge is that owner's `first`, so a feed it does
-  -- not answer releases nothing, and feeding the same row twice is one
+  -- not answer emits nothing, and feeding the same row twice is one
   -- feed — boundary stream and retained state alike.
   do
     let
@@ -1913,7 +1913,7 @@ main = do
     Ref.read outs2 >>= assertEqual "repetition ][: the merge coalesces nothing either" [ .x 1, .x 1, .y "e" ]
 
   -- No component law at ]{, on the merge of two echo folds and a status
-  -- beside one: nothing at registration, every case fed released whole
+  -- beside one: nothing at registration, every case fed emitted whole
   -- at once (the copairing keeps no gate), stepped again on a repeated
   -- case, and a status owes the channel nothing.
   do
@@ -1928,11 +1928,11 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     Ref.read outs >>= assertEqual "emission ]{: nothing at registration" []
     m.toUser (.x 1)
-    Ref.read outs >>= assertEqual "answer ]{: a case fed releases the whole row at once" [ { a: 1 } ]
+    Ref.read outs >>= assertEqual "answer ]{: a case fed emits the whole row at once" [ { a: 1 } ]
     m.toUser (.y "ss")
     Ref.read outs >>= assertEqual "answer ]{: the other owner, another whole row" [ { a: 1 }, { a: 2 } ]
     m.toUser (.x 1)
-    Ref.read outs >>= assertEqual "repetition ]{: twice is two — the conclusion releases again (release on every case fed, the permitted choice)" [ { a: 1 }, { a: 2 }, { a: 1 } ]
+    Ref.read outs >>= assertEqual "repetition ]{: twice is two — the conclusion emits again (emitting on every case fed, the permitted choice)" [ { a: 1 }, { a: 2 }, { a: 1 } ]
     Ref.read aIns >>= assertEqual "repetition ]{: the owner was stepped twice" [ .x 1, .x 1 ]
     sProp <- Ref.new Nothing
     outsS <- Ref.new ([] :: Array { a :: Int })
@@ -1941,7 +1941,7 @@ main = do
       (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
     mS.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsS
     mS.toUser (.z unit) *> mS.toUser (.y "s")
-    Ref.read outsS >>= assertEqual "answer ]{: a status beside the conclusion owes nothing — the conclusion releases without it" [ { a: 1 } ]
+    Ref.read outsS >>= assertEqual "answer ]{: a status beside the conclusion owes nothing — the conclusion emits without it" [ { a: 1 } ]
 
   -- Projection's input half at }{, on owners that answer no feed: an
   -- operand is fed only the merge's feeds; a sibling's emission never
@@ -2042,7 +2042,7 @@ main = do
     assertEqual "announce naturality: rmap f (announce a) = announce (f a)" r l
     assertEqual "announce naturality: the point fires once" [ "42" ] l
 
-  -- == What one-feed-one-release is reachable FROM. The torn row          ==
+  -- == What one-feed-one-emission is reachable FROM. The torn row        ==
   -- == needs operands owning DISJOINT rows: sources, never editors. ==
 
   do
@@ -2057,7 +2057,7 @@ main = do
     m <- handles disjointOperands
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { s: 5 }
-    Ref.read outs >>= assertEqual "disjoint operands are the merge's reachable shape, and release once" [ { a: 5, b: 105 } ]
+    Ref.read outs >>= assertEqual "disjoint operands are the merge's reachable shape, and emit once" [ { a: 5, b: 105 } ]
 
   -- == Scope: a subtree that is out is silent — the pane law for the ==
   -- == emitters that originate their cases themselves (`ticks`, `action`). ==
@@ -2307,8 +2307,8 @@ main = do
       delay (Milliseconds 80.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion/keyed: and let go when it is over" [ true, false ]
 
-  -- the answer crosses the gate: a step that releases answers with what the
-  -- released row left running, a step that withholds answers complete, and
+  -- the answer crosses the gate: a step that emits answers with what the
+  -- emitted row left running, a step that withholds answers complete, and
   -- a contribution held inside a feed leaves its answer to the feed
   do
     laterA <- Ref.new Nothing
@@ -2329,14 +2329,14 @@ main = do
     (Ref.read laterA >>= foldMap (_ $ { a: 1 }) >>= complete) >>= assertEqual "completion/gate: a contribution the gate withholds leaves nothing running" true
     fedOver <- Ref.new false
     leg { a: 1, b: 2 } >>= \fed -> launchAff_ (fed *> liftEffect (Ref.write true fedOver))
-    Ref.read fedOver >>= assertEqual "completion/gate: a feed answers with what the row it released left running" false
+    Ref.read fedOver >>= assertEqual "completion/gate: a feed answers with what the row it emitted left running" false
     Ref.read held >>= assertEqual "completion/gate: a contribution held inside the feed leaves its answer to the feed" [ true ]
-    (Ref.read laterA >>= foldMap (_ $ { a: 5 }) >>= complete) >>= assertEqual "completion/gate: a contribution that releases answers with what its row left running" false
+    (Ref.read laterA >>= foldMap (_ $ { a: 5 }) >>= complete) >>= assertEqual "completion/gate: a contribution that emits answers with what its row left running" false
     launchAff_ do
       delay (Milliseconds 80.0)
       liftEffect $ Ref.read fedOver >>= assertEqual "completion/gate: and the answer is over when the run is" true
 
-  -- the same gate under a collection: the gathered vector's release
+  -- the same gate under a collection: the gathered vector's emission
   do
     laterRow <- Ref.new Nothing
     let
@@ -2354,7 +2354,7 @@ main = do
     (Ref.read laterRow >>= foldMap (_ $ { k: "a", v: 2 }) >>= complete) >>= assertEqual "completion/acted: and so does an element's edit" false
 
   -- a dialog's answer is the whole of the dialog: over when it has been
-  -- decided, cancelled or dismissed and what its release started is over
+  -- decided, cancelled or dismissed and what its emission started is over
   do
     let
       dialog = do
@@ -2378,7 +2378,7 @@ main = do
     decided <- dialog
     decided.over >>= assertEqual "completion/dialog: an open dialog is not over" false
     _ <- decided.decide
-    decided.over >>= assertEqual "completion/dialog: decided, it is not over while what its release started runs" false
+    decided.over >>= assertEqual "completion/dialog: decided, it is not over while what its emission started runs" false
     cancelled <- dialog
     cancelled.cancel
     cancelled.over >>= assertEqual "completion/dialog: cancelled, it is over" true
@@ -2387,7 +2387,7 @@ main = do
     dismissed.over >>= assertEqual "completion/dialog: dismissed by the platform, it is over" true
     launchAff_ do
       delay (Milliseconds 60.0)
-      liftEffect $ decided.over >>= assertEqual "completion/dialog: decided, it is over when what its release started is" true
+      liftEffect $ decided.over >>= assertEqual "completion/dialog: decided, it is over when what its emission started is" true
 
   -- a leaf answers its feed with what its echo left running
   do

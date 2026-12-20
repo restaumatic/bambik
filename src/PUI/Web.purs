@@ -628,7 +628,7 @@ captioned caption (PUI slot) = PUI do
 -- | the row its line is fed, so `text` takes no label — its content *is*
 -- | the copy, and a caption is surrounding chrome. A field shown as stored
 -- | is `textAt @"title"`. Like every display it changes no data: the row it
--- | shows is the row it releases, so it is a line of a `Semigroupoid.do`
+-- | shows is the row it emits, so it is a line of a `Semigroupoid.do`
 -- | block in its place on the screen.
 text :: forall r. ({ | r } -> String) -> PUI Web { | r } { | r }
 text = textLeaf
@@ -643,7 +643,7 @@ textAt = text (Record.get (Proxy @l))
 -- | line — the case label verbatim, or a line of the payload — on
 -- | every case fed, adopted as its case by `atCase @l`; nothing shows
 -- | before the first. Unlike the display it renders with, it
--- | **releases nothing**: the `]{` merge forwards every release as the
+-- | **emits nothing**: the `]{` merge forwards every emission as the
 -- | whole shared row, so the leaf's echo is swallowed here and the output
 -- | is typed at every row, as the silent component's is.
 statusText :: forall a r. (a -> String) -> PUI Web a { | r }

@@ -344,7 +344,7 @@ ratingDisplay f = PUI do
 -- | The **message bar** (`<fluent-message-bar intent="success">`, fixed
 -- | at the bottom): a brief message that dismisses itself after a few
 -- | seconds and never interrupts. A status, it tells its case — the case
--- | label is its whole copy — and releases its payload (`messageBar
+-- | label is its whole copy — and emits its payload (`messageBar
 -- | @"Room booked"`; `messageBar' @l line` tells a line of that payload;
 -- | see `PUI.Web.MDC2.snackbar`).
 messageBar
@@ -416,7 +416,7 @@ modal = modalOver @l modalFace
 -- contract: title, content and action slots), an optional title, an
 -- optional cancel button and the deciding button in the action slot,
 -- named by the title or else by the decision; Escape closes the element
--- by itself, releasing nothing
+-- by itself, emitting nothing
 modalFace
   :: forall r
    . { title :: Maybe String, decide :: String, cancel :: Maybe String }

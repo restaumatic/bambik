@@ -18,7 +18,7 @@
 -- | the script's alphabet and length to enumerate, and the relation the
 -- | two output streams must stand in at every prefix. Beside the paired
 -- | laws, three single-rig checks: repetition (deleting a repeated feed
--- | changes nothing up to stutter), answer (one release per feed, untorn
+-- | changes nothing up to stutter), answer (one emission per feed, untorn
 -- | — `[]` for the empty array) and projection's input half at every shape
 -- | (each operand is fed exactly its projection of the boundary feeds) —
 -- | the laws of Data.Profunctor.Row ("The laws") the merge must preserve
@@ -258,9 +258,9 @@ fromMaybeEmpty dflt = case _ of
 
 -- Preservation of the answer law at `}{` and at the collection: with
 -- operands (elements) answering every feed, every feed of the term is
--- answered by exactly one release — which is at least one, and none torn.
+-- answered by exactly one emission — which is at least one, and none torn.
 -- Answer at `}{`: every feed is answered within its step by exactly one
--- release.
+-- emission.
 checkAnswer :: String -> Array Event -> Int -> Effect Rig -> Effect Int
 checkAnswer = checkAnsweredBy 1
 
@@ -355,7 +355,7 @@ rrThree merge = do
   rig recordFeed (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
 
 -- ]{
--- every operand releases the one shared row — the copairing's codomain
+-- every operand emits the one shared row — the copairing's codomain
 vrA :: Effect (Op (Variant (x :: Int)) { v :: Int })
 vrA = foldOp (match { x: \n -> { v: n } }) \n -> { v: n }
 
@@ -646,12 +646,12 @@ run = do
   let count n = Ref.modify_ (_ + n) total
   for_ laws \law -> checkLaw law >>= count
   checkRepetition "}{ repetition (feed-idempotence of the merge)" rrAlphabet two (rrTwo recordToRecord) >>= count
-  checkAnswer "}{ answer (one untorn release per feed)" rrAlphabet two (rrTwo recordToRecord) >>= count
+  checkAnswer "}{ answer (one untorn emission per feed)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkArming "}[ arming (no feed answered within its step)" evAlphabet two (rvTwo recordToVariant) >>= count
   checkArming "}[ arming over joined emitters" evAlphabet two rjTwo >>= count
   checkRepetition "}[ repetition (leaf protocol kept by the merge, over joined emitters)" rrAlphabet two rjTwo >>= count
   checkRepetition "acted repetition (feed-idempotence of the collection)" [ Feed, FeedAgain, FeedOnly1, Fire1, Fire2 ] two (actedRig identity) >>= count
-  checkAnswer "acted answer (one untorn release per feed, [] included)" gatherAlphabet two (actedRig identity) >>= count
+  checkAnswer "acted answer (one untorn emission per feed, [] included)" gatherAlphabet two (actedRig identity) >>= count
   for_ projections \law -> checkProjection law >>= count
   n <- Ref.read total
   log ("Exhaustive: " <> show (Array.length laws + 7 + Array.length projections) <> " laws over " <> show n <> " scripts, no distinguishing script found")

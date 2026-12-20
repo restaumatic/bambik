@@ -1,6 +1,6 @@
 -- | The **accumulating collection**: the `]{` member of the keyed square,
 -- | `Retaining`'s analogue over a runtime key — entities fed one at a time,
--- | the array of every key's latest output released whole. A keyed Mealy
+-- | the array of every key's latest output emitted whole. A keyed Mealy
 -- | machine: an unknown key appends a slot, a known key re-feeds its
 -- | element, and each element's emission writes its slot. The output is a
 -- | product over the keys seen so far, so, like `Acting`'s, it gates.
@@ -14,14 +14,15 @@
 -- |   * **nothing at registration** — no emission before the first entity,
 -- |     so never `[]`.
 -- |   * **singleton** — fed one key only, `accumulating p` ≈ `p` beside its
--- |     key, each release wrapped in a one-element array.
+-- |     key, each emission wrapped in a one-element array.
 -- |   * **order** — slots in first-appearance order; a known key's element
 -- |     emission replaces its slot in place.
 -- |   * **gather gate** — the array is withheld until *every* key's element
 -- |     has emitted at least once; thereafter every entity and every element
--- |     emission releases the whole array from retained last outputs. A feed
+-- |     emission emits the whole array from retained last outputs. A feed
 -- |     is one step, so over elements that answer their feed (`}{`
--- |     components, by the `}{` laws) each entity releases once, whole.
+-- |     components, by the `}{` laws) the array is emitted once per entity,
+-- |     whole.
 -- |   * **no forgetting** — absence of a key is no signal; removal and
 -- |     ordering stay upstream, in an array a `][` component builds.
 -- |

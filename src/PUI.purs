@@ -31,9 +31,9 @@
 -- | **The gate is written out.** Every product-shaped output
 -- | — the `}{` merge over its owned labels, the keyed collection's
 -- | gather over its element keys — keeps what each participant last said
--- | and releases once all have spoken, once per feed. Each is written in
+-- | and emits once all have spoken, once per feed. Each is written in
 -- | place on the core type: the values held, the depth of the feed under
--- | way and whether a release is due, in refs allocated at registration.
+-- | way and whether an emission is due, in refs allocated at registration.
 -- | What is kept is finite and no payload is inspected, which is what
 -- | lets the merge laws be checked over every script to a bound rather
 -- | than sampled (test/Exhaustive.purs).
@@ -249,7 +249,7 @@ newtype PUI m i o = PUI (m (Registration i o))
 -- | nothing, `read` `pure`). `show` writes each fed value to the host
 -- | unless `held` says a change is under way there (the hold guard — a
 -- | feed never overwrites a change in progress); every feed is **echoed**
--- | whether written or not, so the lifted component releases the row and
+-- | whether written or not, so the lifted component emits the row and
 -- | an enclosing gate opens; `reports` registers what the host signals
 -- | when the value changed, and `read` reads that value off the host
 -- | given the row last fed (so it can put the host's value back into the
@@ -287,16 +287,16 @@ recordToRecordLeaf leaf prop = do
 -- | feeds the payload to its `content` — the `}{` component it holds
 -- | while open — and answers **nothing**: a `][` leaf may wait, and this
 -- | one waits for the host. When `reports` fires — the host's decision —
--- | it `close`s and releases the row the content last answered, once; a
--- | decision before any feed has nothing to release and is dropped, as is
+-- | it `close`s and emits the row the content last answered, once; a
+-- | decision before any feed has nothing to emit and is dropped, as is
 -- | a second one before the next feed. When `cancels` fires — the host's
--- | cancel — it `close`s and releases nothing, forgetting the row;
--- | `dismissed` fires when the host closes it by itself, releasing
+-- | cancel — it `close`s and emits nothing, forgetting the row;
+-- | `dismissed` fires when the host closes it by itself, emitting
 -- | nothing. Under `modalOver` it has no cancel, and `acknowledged` drops
--- | its release (beside `identity`, the case consumed); under
+-- | its emission (beside `identity`, the case consumed); under
 -- | `confirmedOver` it re-emits it (`focusCase @l`). The feed's **answer**
 -- | is the whole span the leaf is open: over when it has been decided,
--- | cancelled or dismissed and what its release started has finished, so
+-- | cancelled or dismissed and what its emission started has finished, so
 -- | the emitter that opened it is withheld until then. `reports` takes
 -- | the decision with its answer, for a deciding source that is withheld
 -- | like any emitter.
@@ -539,9 +539,9 @@ introduced init editor = recordToRecord field identity >>> keepingEdits @l edito
   field = derivation @l init
 
 -- | Fields **supplied**: the source it follows is fed nothing and what
--- | it releases is put beside the row — `{ | b } → { | s + b }`, every
+-- | it emits is put beside the row — `{ | b } → { | s + b }`, every
 -- | other field passing untouched. It is how a source stands **after** a
--- | component that has released a field, where the bare source, typed
+-- | component that has emitted a field, where the bare source, typed
 -- | `{} → { l :: a }`, is a compile error: the row is kept and the
 -- | source's value joins it (`source @l now watch # supplied`). Every feed
 -- | is answered with the row fed and the source's last value, and each
@@ -563,7 +563,7 @@ supplied leaf = recordToRecord (lcmap (const {}) leaf) identity
 
 -- | A component that **keeps its edited value of field `l`** across feeds
 -- | that bring nothing new for it: a feed whose `l` equals the last fed
--- | `l` reaches it with the value it last released instead, and a feed
+-- | `l` reaches it with the value it last emitted instead, and a feed
 -- | whose `l` changed with the new one. Laws: **first feed** — passed as
 -- | fed; **kept** — after an edit to `x`, a feed repeating the old `l`
 -- | reaches the component with `l = x`; **replaced** — a feed with a new
@@ -818,7 +818,7 @@ with a w = lcmap (const a) w
 -- | — handle the cases and turn them back into the row (`# stepped`) or
 -- | end them (`# acknowledged`). A
 -- | chain already at `[]` is closed and takes no word. Laws: **silence**
--- | — whatever the chain releases, at registration or after, nothing is
+-- | — whatever the chain emits, at registration or after, nothing is
 -- | emitted; **transparency** — the chain is registered and fed exactly
 -- | as it is without the word.
 closed :: forall m a r. Applicative m => PUI m a { | r } -> PUI m a (Variant ())
@@ -914,7 +914,7 @@ looped (PUI p) = PUI $ p <#> \reg prop -> do
 
 -- The four row merges, one instance per shape, in the order of the grid in
 -- Data.Profunctor.Row ("The laws"): }{, }[, ][, ]{. The two with a
--- record output keep what their operands last released; the other two
+-- record output keep what their operands last emitted; the other two
 -- are routing.
 
 instance Applicative m => RecordToRecord (PUI m) where
@@ -942,7 +942,7 @@ instance Applicative m => VariantToVariant (PUI m) where
   variantToVariant = copairing
 
 -- the `][` merge's own body at a record output: a case reaches the one
--- operand owning it, and the row that operand releases leaves as it is.
+-- operand owning it, and the row that operand emits leaves as it is.
 instance Applicative m => VariantToRecord (PUI m) where
   variantToRecordUnit = lcmap case_ identity
   variantToRecord = copairing
@@ -960,7 +960,7 @@ pairing (PUI q1) (PUI q2) = PUI ado
   reg2 <- q2
   in \prop -> do
     -- what each owned label last held, how deep the feed under way is
-    -- nested, and which sides answered it: a feed releases at its end
+    -- nested, and which sides answered it: a feed emits at its end
     -- when every side owning a field did, so beside `identity` a
     -- component is its own `first`. A side owning no
     -- field has no label here: its only possible emission is the
@@ -981,7 +981,7 @@ pairing (PUI q1) (PUI q2) = PUI ado
           Just fields -> guard1.fed *> guard2.fed *> prop (assembledRow fields)
           Nothing -> mergeWithheld labels1 labels2 guard1 guard2 (Array.filter (not <<< (_ `Map.member` known)) labels) $> pure unit
       -- an operand's emission: inside a feed it waits for the feed's
-      -- end, between feeds it releases at once, retain-last
+      -- end, between feeds it emits at once, retain-last
       contributed answeredRef fields
         | Array.null fields = pure (pure unit)
         | otherwise = do
@@ -990,9 +990,9 @@ pairing (PUI q1) (PUI q2) = PUI ado
             if depth > 0 then Ref.write true answeredRef $> pure unit else release
     leg1 <- reg1 (contributed answered1Ref <<< fieldsOf labels1)
     leg2 <- reg2 (contributed answered2Ref <<< fieldsOf labels2)
-    -- broadcast in, one release out per feed its sides answered — the
-    -- shape's projection and preservation laws. A feed provoked by a release only feeds:
-    -- the outermost feed releases
+    -- broadcast in, one emission out per feed its sides answered — the
+    -- shape's projection and preservation laws. A feed provoked by an emission only feeds:
+    -- the outermost feed emits
     pure \new -> do
       Ref.modify_ (_ + 1) depthRef
       fed <- (<>) <$> leg1 new <*> leg2 new
@@ -1041,7 +1041,7 @@ emitted :: forall o1 o. [ | o1 ] -> [ | o ]
 emitted = unsafeCoerce
 
 -- | A field's value held by the record merge: stored under its label and
--- | re-attached at release, never inspected.
+-- | re-attached when the row is emitted, never inspected.
 data Field
 
 assembledRow :: forall r. Array (Tuple String Field) -> { | r }
@@ -1089,10 +1089,10 @@ instance Applicative m => Resolving (PUI m) where
     resolved = on (Proxy @"done") Left (on (Proxy @"rest") Right case_)
 
 -- | The Mealy step: a `Left a` is fed to `f`, a `Right c` replaces the
--- | state, and each emission `b` of `f` and each new state releases
+-- | state, and each emission `b` of `f` and each new state emits
 -- | `Tuple b c` with the other half last held — withheld until both
 -- | have been heard from (a `Tuple` with a missing half would be a
--- | fabrication). A resume provoked by the release itself is only kept,
+-- | fabrication). A resume provoked by the emission itself is only kept,
 -- | which is what makes the seeded retraction exact. It is **not** the
 -- | `]{` merge beside `identity`: that merge shares its output and
 -- | remembers nothing, so the memory a `Tuple b c` needs is this
@@ -1383,9 +1383,9 @@ ticks interval = PUI do
 -- | be a turn of `looped`; they are read beside the state (`reading`). A source
 -- | owns one field, `l`, and reads nothing, so its input is `{}`: it
 -- | stands at the head of a pipeline, and one placed after a component
--- | that releases any field is a type error (there it is `# supplied`).
+-- | that emits any field is a type error (there it is `# supplied`).
 -- | It is **pointed**: it announces its first value at registration
--- | (`now`), so a merge of sources is a row the gate releases at once and
+-- | (`now`), so a merge of sources is a row the gate emits at once and
 -- | keeps current. Every feed is answered with the last value held
 -- | (Answer at `}{`), and each change the host reports is an emission
 -- | outside any feed — a `}{` component whose edits are the host's. A
@@ -1420,7 +1420,7 @@ source now watch = PUI do
 -- | A field **derived** from the row: the `}{` producer that reads the
 -- | row and owns one field, `f` of what it is fed, answering every feed —
 -- | the operand of a block of derivations (`AllOf.do`), each
--- | computed once per feed and released together, the row re-presented
+-- | computed once per feed and emitted together, the row re-presented
 -- | in the terms its readers need. It is what a source is with the row
 -- | read instead of `{}` fed: the second operand kind of the `}{`
 -- | replace cell (guardrails L3). It is never a string made for the
@@ -1443,7 +1443,7 @@ derivation f = toField @l (lcmap f identity)
 -- | derived labels deleted out — refinement at `}{` as re-presentation
 -- | under the diagonal. Laws: **computed at the feed** — every feed
 -- | reaches the components inside with the block's fields as they are
--- | then, in one row; **the row leaves** — what they release, a feed
+-- | then, in one row; **the row leaves** — what they emit, a feed
 -- | answered or an edit, leaves without them. Components that all read
 -- | one expensive derivation read it once (`w # derived (derivation @l
 -- | f)`).
@@ -1495,7 +1495,7 @@ begun = lcmap case_ (announce {})
 -- | with `now` read again, quietly while the scope is suspended;
 -- | **nothing leaves on a change**
 -- | — what it passes on while a change re-feeds it is not passed on;
--- | **the row leaves** — what it does release, an edit, leaves without
+-- | **the row leaves** — what it does emit, an edit, leaves without
 -- | field `l`. The field must be one the row does not have: a fact
 -- | written over a state field would be dropped with it on the way out.
 -- | `follow` is started at registration and ended with the scope.
@@ -1663,7 +1663,7 @@ doubleClickQuantum = Milliseconds 300.0
 -- | container's first host node unless it is already inside, so content a
 -- | pane attaches is ready at once. Nothing leaves inside a feed. Placed
 -- | after a `}{` component in its container, it is the commit of what
--- | that component released: `w >>> replayed @l identity departures` (a
+-- | that component emitted: `w >>> replayed @l identity departures` (a
 -- | vocabulary builds its in-place leaf so). Plumbing.
 departures :: forall m a. Interacting m => PUI m a [ occurred :: {} ]
 departures = PUI do
@@ -1685,7 +1685,7 @@ eventLeaf chrome = replayed @l identity (occurrencesOn Click (lcmap (const {}) c
 -- | A `]{` leaf over a vocabulary's `face`: the `face` handed a function
 -- | giving case `l`'s label, adopted at case `l` — every vocabulary's
 -- | `]{` leaves owning one case are this over their own `face`. The
--- | `face` is fed the case and what is released is its payload,
+-- | `face` is fed the case and what is emitted is its payload,
 -- | untouched: the case carries the next state, computed by the handler
 -- | that emitted it. Plumbing.
 statusOver
@@ -1713,7 +1713,7 @@ statusOver' face line = face line # atCase @l # concluding @l
 -- | What a vocabulary builds its waiting `][` leaves over:
 -- | `variantToVariantLeaf` over a host part of the vocabulary's own, with
 -- | an optional `title`, the `decide` label, an optional `cancel` label
--- | and the content component, releasing the content's row once on the
+-- | and the content component, emitting the content's row once on the
 -- | decision and
 -- | nothing on a cancel.
 type Modal m r
@@ -1753,9 +1753,9 @@ confirmedOver' cancel modal content = focusCase @l $ modal
 
 -- | The **waiting `][` leaf** over a vocabulary's `Modal`, owning case
 -- | `l` — opened by it, its `title` the case label, its content fed the
--- | payload until the host decides, closed by its "OK", which releases
+-- | payload until the host decides, closed by its "OK", which emits
 -- | the case again with the content's row; a dismissal by the host
--- | releases nothing. The "OK" decides nothing, so, like `confirmedOver`'s
+-- | emits nothing. The "OK" decides nothing, so, like `confirmedOver`'s
 -- | default cancel, it is fixed and takes no label. Every vocabulary's
 -- | waiting `][` leaf is this over its own `Modal` (the contract is
 -- | stated in `PUI.Web.MDC2`). Plumbing.
@@ -1790,7 +1790,7 @@ acknowledged
 acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
 
 -- | A case **continued**: the component it follows is handed its cases,
--- | and what it releases leaves as the case `exit` names among the cases
+-- | and what it emits leaves as the case `exit` names among the cases
 -- | that go on — `[ | s + b ] → [ | b ]`, every other case passing
 -- | untouched. Written after a waiting `][` leaf (`modalOver`), the
 -- | pipeline goes on, once the host has closed it, as it would have
@@ -1799,7 +1799,7 @@ acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
 -- | component answering the case `exit` gives). `exit` is a function of the
 -- | component's cases, typed at exactly the cases the components after it
 -- | handle (`exit :: [ a :: x, b :: x ] -> [ c :: x ]`). Closing such a
--- | leaf any other way than its "OK" releases nothing, so nothing goes
+-- | leaf any other way than its "OK" emits nothing, so nothing goes
 -- | on. It takes no label, like `acknowledged`: the component it follows
 -- | is closed on its input (the square, at `introduced`). It is the
 -- | component with `exit` after it, merged with `identity`.
@@ -2017,7 +2017,7 @@ feeds = toCase @l identity
 
 -- | Emitters, handlers and conclusions as **one component of `looped`'s
 -- | body** (`}{` over `}[ … ]{`): fed a row it passes the row on, like
--- | every other component there, and an emitted case releases the next
+-- | every other component there, and an emitted case emits the next
 -- | state — the row its handler answered with, passed on by the `]{`
 -- | component owning its case (`( Semigroupoid.do AnyOf.do …; OneOf.do
 -- | …; EachOf.do … ) # stepped`). It is what one `looped` per pipeline asks of such a
@@ -2031,7 +2031,7 @@ feeds = toCase @l identity
 -- | answers replaces whatever the state became meanwhile.
 -- |
 -- | Laws: **passage** — a feed is answered with the row fed, once
--- | (`stepped silent ≈ identity`); **release** — what the path releases
+-- | (`stepped silent ≈ identity`); **emission** — what the path emits
 -- | outside a feed leaves as it is.
 stepped :: forall m r. Applicative m => PUI m { | r } { | r } -> PUI m { | r } { | r }
 stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"event") identity case_)) $ recordToVariant
@@ -2056,16 +2056,16 @@ capture = concluding @l (untold @l)
 
 -- | The `]{` answer behind every `]{` leaf — plumbing: a `{}`-output
 -- | component owning case `l` (`status`), and the case's payload
--- | released untouched, in one leaf. The vocabularies build their `]{`
+-- | emitted untouched, in one leaf. The vocabularies build their `]{`
 -- | leaves with it through `statusOver`, and `capture @l` is it over
 -- | `untold @l`, which builds nothing. `status` is fed the
--- | **case**; what is released is its payload.
+-- | **case**; what is emitted is its payload.
 -- |
 -- | **Derived**: `identity` and `status` under the `}{` merge, fed the
 -- | payload and the case in one two-field record (`event`, the
 -- | case; `model`, the payload) — `status` contributes no field and
 -- | is inert to the gate, `identity` answers every feed with the payload,
--- | released once per feed.
+-- | emitted once per feed.
 concluding
   :: forall @l m a v
    . Applicative m
@@ -2299,12 +2299,12 @@ instance Hosting m node => Accumulating (PUI m) where
 -- | The **pane**: a `}{` component at the whole row — a leaf, or a
 -- | pipeline of them — that *exists* only while the classifier yields
 -- | case `l`: attached and fed the whole row on that case, detached on
--- | any other, the fed row released always, so the pane passes its row on
+-- | any other, the fed row emitted always, so the pane passes its row on
 -- | (`w # inCaseAt @c @l`). A field that exists only in one case is
 -- | therefore not a payload to fold back into the row by hand but a
 -- | whole-row component whose existence is gated, its `focusField @l`
--- | lift re-attaching the rest of the row. One release per feed either
--- | way: attached, the content's own echo is the release; detached,
+-- | lift re-attaching the rest of the row. One emission per feed either
+-- | way: attached, the content's own echo is the emission; detached,
 -- | `identity` speaks for the absent content. What an edit does to the rest of
 -- | the row is that edit's handler's to say, the component under
 -- | `edits @l`. The classifier is a function typed at the component's
@@ -2320,7 +2320,7 @@ inCase f (PUI content) = PUI do
     editor <- reg prop
     pure \row -> case prj (Proxy @l) (f row) of
       -- `identity` speaks only for the absent content: attached, the
-      -- content's own echo is the release (one feed, one release)
+      -- content's own echo is the emission (one feed, one emission)
       Nothing -> ensureDetached *> prop row
       -- attach before feeding, as `provided` does
       Just _ -> ensureAttached *> editor row
@@ -2391,7 +2391,7 @@ providedAt = provided @c (Record.get (Proxy @l))
 -- | projection that only selects rows of a stored array has one, and is
 -- | edited in place (`actedWithin`), and a stored array's `}{` elements
 -- | are `acted`. **Derived**: `gatheredOf @k proj` over the element under
--- | `unanswering`, its release injected as case `l`; closed to that case,
+-- | `unanswering`, its emission injected as case `l`; closed to that case,
 -- | like every emitter. `unanswering`'s precondition is its own: the
 -- | element answers **within its feed**, so an element under `debounced`
 -- | is outside it.
@@ -2414,7 +2414,7 @@ editsOf f editor = nesting @p (Keyed.gatheredOf @k f (edits @"edited" editor)) #
 
 -- | A `}{` component's **edits as a request**: an edit — an emission
 -- | outside a feed — leaves as case `l` carrying the row the component
--- | releases, the row it was fed with the edit in it, and the component's
+-- | emits, the row it was fed with the edit in it, and the component's
 -- | answer to a feed emits no case — `w # edits @l` in an emitter
 -- | block, handled by `action @l run`. It is how an edit with
 -- | consequences goes the way every request goes: its handler runs once,
@@ -2477,9 +2477,9 @@ dispatchedWith hooks prop = do
 -- The accumulate mode: the keyed vector over the keys seen so far, in
 -- first-appearance order, each element's last emission kept. A feed is
 -- one step: it enrols its key if new, feeds the one instance, and
--- releases the whole vector at its end once every key's element has
+-- emits the whole vector at its end once every key's element has
 -- spoken; between feeds an element's emission takes its slot and the
--- whole is released again, retain-last. The key is enrolled before its
+-- whole is emitted again, retain-last. The key is enrolled before its
 -- instance is built, so an element speaking at registration finds its
 -- slot.
 accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Tuple k a) (Array (Tuple k b))
@@ -2606,13 +2606,13 @@ actingGuarded busyRef act = do
 -- element's last emission kept under its key. A feed is one step: the
 -- fed key sequence becomes the vector's — survivors keep their slot,
 -- entrants have none yet, leavers are forgotten — then the reconcile, and
--- one release at the step's end gathers the whole vector once every
--- element has spoken: `[]` releases `[]`, survivors re-release from kept
+-- one emission at the step's end gathers the whole vector once every
+-- element has spoken: `[]` emits `[]`, survivors re-emit from kept
 -- slots without waiting, and an echo provoked *during* the reconcile (an
 -- element answering its feed, per the record-echo protocol) lands but
 -- cannot gather a half-updated vector (the identity law, over every script in
 -- test/Exhaustive.purs). Between feeds an element's emission takes its
--- slot and the whole is released again, retain-last. The keys are set
+-- slot and the whole is emitted again, retain-last. The keys are set
 -- before the reconcile so that an entrant's echo finds its slot.
 actedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Array (Tuple k a)) (Array (Tuple k b))
 actedWith hooks prop = do

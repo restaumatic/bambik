@@ -278,7 +278,7 @@ progressBar f = PUI do
 -- | The **toast** (`<sl-alert>`, fixed at the bottom, dismissing itself
 -- | through its own `duration`): a brief message that never interrupts.
 -- | A status, it tells its case — the case label is its whole copy — and
--- | releases its payload (`toast @"Review submitted"`; `toast' @l line`
+-- | emits its payload (`toast @"Review submitted"`; `toast' @l line`
 -- | tells a line of that payload; see `PUI.Web.MDC2.snackbar`).
 toast
   :: forall @l a v
@@ -341,7 +341,7 @@ modal = modalOver @l modalFace
 -- over `<sl-dialog>`, its title the `label` (its header hidden when there
 -- is none, the label naming it still), the content, an optional
 -- cancel button and the deciding button in the footer; Escape and the
--- overlay close the element by itself, releasing nothing
+-- overlay close the element by itself, emitting nothing
 modalFace
   :: forall r
    . { title :: Maybe String, decide :: String, cancel :: Maybe String }
