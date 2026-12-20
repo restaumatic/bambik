@@ -153,7 +153,7 @@ if (lost.length) {
   for (const l of lost) console.error("  " + l);
   process.exit(1);
 }
-// The view restates no row (guardrails L3): a row the business module's
+// The view restates no row (guardrails L21): a row the business module's
 // signatures state — the state's, a case function's cases, a projection's
 // item row, a payload — is read from them, never declared on a view line.
 // A view's type arguments are labels, and nothing else: an action's outcomes
