@@ -2,11 +2,9 @@
 
 This is a research project exploring the idea of *profunctor user interfaces*: web UIs written in [PureScript](https://www.purescript.org/), built over a design system (Material Design 2 and 3, Shoelace, Fluent, Bootstrap, or plain HTML) where UI is a row profunctor.
 
-This file maps the repository (*Source map*, *Reading order*, *Terms*) and carries the library's normative rules (*Guardrails*), the one place for MUST / MUST NOT rules and admission gates. Working in this repo, verification, deploy and release follow — each stated once, here.
-
 ## Source map
 
-Every module's header documents its words, their signatures and their laws; `npm run api-docs` renders them into `generated-docs/md/`.
+Each module documents itself in its header: its words, their signatures and their laws.
 
 - **extras/row-profunctor/Data/Profunctor/Row.purs**: the algebra in brief — the four shapes, their merges, units and strengths, and the six laws; **Row/{RecordToRecord,RecordToVariant,VariantToVariant,VariantToRecord}.purs**: one shape each, its class, merge and unit.
 - **extras/keyed-profunctor/Data/Profunctor/Keyed.purs**: the keyed square's floor — the four shapes over a runtime key, for collections; **Keyed/{Acting,Gathering,Dispatching,Accumulating}.purs**: one shape each (`}{`, `}[`, `][`, `]{`); **Keyed/Structural.purs**: structural equality and order of plain values, so no business type need close `Eq`/`Ord`.
@@ -16,43 +14,14 @@ Every module's header documents its words, their signatures and their laws; `npm
 - **src/PUI.purs**: `PUI`, the loop `looped`, the host-neutral vocabulary, and the plumbing the vocabularies build on (its export list keeps them apart); its header is `PUI`'s contract.
 - **src/PUI/Web.purs** (+ .js): `PUI Web` and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
-- **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies; each header states its basis, page setup, exclusives and gaps (interchangeability is guardrail L20).
-- **test/**: Main.purs (the laws), Exhaustive.purs (bounded exhaustive check of the merges), Observing.purs (probe handles).
+- **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies. They share names and signatures (guardrail L20), so one shows the shape of all; each header states its basis, page setup, exclusives and gaps.
+- **test/**: Main.purs (the laws, case by case), Exhaustive.purs (the merge laws, checked exhaustively under a bound), Observing.purs (probe handles). The two headers list the laws checked; the rest is test code, run by `spago test`, not read.
 - **demo/7guis/**, **demo/nguis/**: the demo suites; doc/7guis-comparison.md measures 7GUIs against other frameworks. **demo/diner/**: Diner, the example of a larger application — where each 7GUIs and nGUIs demo is one small task. It is also the benchmark: doc/benchmark-plan.md and `Diner.Service`'s header.
 - **demo/laws/**: the leaf-law benches.
 - **demo/index.html**: the demo index; its *Start here* is the reading order through the demos. **demo/page.js**: the demo page chrome, documented in its header.
 - **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark; each script's header is its manual (see *Verification*). The header of scripts/demos.mjs holds the registry and the naming conventions (one app per directory, twins, module names).
 - **.claude/skills/developing-bambik-apps/**: the authoring skill, shipped with each release. **writing.md**: how application code is written, demos included — terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style, and tracing and the starvation watchdog (*When it does not propagate*); read it before writing or reviewing a demo. Its deployed copies are demo/index.html's `#code-style` and `#tracing` notes, and demo/workflow.html, a replay of its *Writing order*; update them when writing.md changes. **bootstrap.md**: the pins and how an application consumes the library (*Pins*, *Troubleshooting*), the single source of truth for the fork and variant-library versions. **building.md**: dev mode, verification in a headless browser, bundling.
-- **doc/**: **variant-sugar.md**, the forked compiler — what it adds and why, the three sugar forms and their desugarings; **presentation-20min.md**, an older talk kept for the archive, which predates the current `PUI` and the present vocabularies.
-
-## Reading order
-
-**For a new contributor reading the library front-to-back:**
-
-2. `doc/variant-sugar.md` — the variant notation, the compiler.
-3. code documentation
-4. `src/PUI.purs` — profunctor user interfaces
-5. `src/PUI/Web.purs` — `PUI Web`.
-6. One design-system vocabulary header (e.g. `src/PUI/Web/MDC3.purs`) — to see the shape.
-7. `extras/*/README.md`, in order: `row-profunctor` → `keyed-profunctor` → `profunctor`. The first two follow directly from step 3; `profunctor` holds the coined classes the Guardrails cite.
-8. `test/Main.purs` header + `test/Exhaustive.purs` header — together list the laws these two files check (`Main.purs` case by case; `Exhaustive.purs` the merge laws under a bound). The rest of both files is `PureScript` test code, executed by `spago test`, not read.
-9. Demos in the order of demo/index.html's *Start here* — the contract made executable.
-10. Return to this document, now for *Guardrails* (L1–L20), *Working in this repo*, *Verification*, *Deploying demos*, *Cutting a release* — the Source map and Reading order were already read when you arrived.
-
-Script headers (listed under *Verification*) and `demo/page.js` are tool manuals: looked up when the tool is run, not read front-to-back. The snapshot documents under `doc/` (`7guis-comparison.md`, `benchmark-plan.md`, `presentation-20min.md`) are optional one-time reads on no critical path.
-
-**For an agent changing a file:** this document is auto-loaded and carries the *Guardrails*. Then read the module header being edited (PUI / Web / vocabulary / Row / extras) and the demos reaching the surface (the **L15** contract). Fetch `doc/variant-sugar.md` or a tool-script header only if the change calls for it.
-
-## Terms
-
-Every term is defined once, in the header of the module at its layer (L3's table names the layers); this section only says where. Terms known from PureScript or the profunctor ecosystem are not restated, nor are code names (`Registration`, `Feed`, `Emit`, `Step`, `Answer`, `looped`, `identity`, `Ocular`, `Decoration`, `cue`, `probe`, …): their doc comments define them.
-
-| Terms | Defined in |
-| --- | --- |
-| record, variant, label, shape, diagonal/mixed, component, merge, operand, shared/owned, unit, residual operand, strength, pass/refine/replace, script, step, `≈`/`⊑` | `Data.Profunctor.Row`'s header |
-| narration, interaction, transaction, conclusion (the arrows), state, seed, pane, leaf, leaf protocol, arming, gate | `PUI`'s header |
-| element, a label as the copy it draws, editor, display, status, design system, catalogue, vocabulary, twin | `PUI.Web`'s header |
-| known/told/asked/done and their plain words (the row a line is fed, emitted case, outcome), read function, transaction function, case function, business module, tails | .claude/skills/developing-bambik-apps/writing.md, *Terms* |
+- **doc/**: **variant-sugar.md**, the forked compiler — what it adds and why, the three sugar forms and their desugarings; read it first, since the rest of the repo is written in its notation. The other files are optional: **presentation-20min.md** is an older talk kept for the archive, which predates the current `PUI` and the present vocabularies.
 
 ## Guardrails
 
@@ -76,14 +45,14 @@ Normative. Every MUST / MUST NOT is strict: a change that violates one is wrong 
 - Every exported component MUST end in one of the four row forms, each side a record or a variant. The sort of each shape and its words sit in `Data.Profunctor.Row`'s header; update it when the table shifts.
 - **An ocular is typed at rows** (`Ocular`, `RowShaped`); ocular admission law: `ocular (merge w v) = merge (ocular w) v`. A wrapper at any type is a `Decoration`, exported as such and never as an ocular: an element's attributes and classes (`cl`, `attr`, `attrDyn`, `init`, `el`, …), and `separating` and `revealing`. `Ocular` is the one ocular type: a container restricted to one shape, or a collection's container (rows or arrays of rows, `Collected`), states that in its own signature, never through a named sub-type.
 - In `PUI` the four shapes are the four arrows of the cycle `looped` closes — narration, interaction, transaction, conclusion (`PUI`'s header); the application names the rows between them known/told/asked/done (writing.md, *Terms*). Docs MUST use these words.
-- **Docs speak their layer's words**, each defined where *Terms* says: prose says the state and the business module, and MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, `PUI`) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the row words known/told/asked/done are the application's). A code name is no vocabulary word: its doc comment defines it, and no glossary restates it.
+- **Docs speak their layer's words**, each defined once, in the header the table below names for its layer; words known from PureScript or the profunctor ecosystem are not restated: prose says the state and the business module, and MUST NOT say *model*, *view model* or *event* (a DOM event stays a DOM event); identifiers keep their names. Below the web vocabularies (algebra, `PUI`) prose MUST NOT use visual words (view, screen, render, display) or cite leaves, and no layer explains its own words with a higher layer's (the row words known/told/asked/done are the application's). A code name is no vocabulary word: its doc comment defines it, and no glossary restates it.
 
-  | Layer | Its words (each layer also uses those below it) |
+  | Layer (where its words are defined) | Its words (each layer also uses those below it) |
   | --- | --- |
-  | Algebra (`extras/`) | record, variant, label, shape, diagonal/mixed, component, merge, operand, shared/owned, unit, residual operand, strength, pass/refine/replace, script, step, `≈`/`⊑` |
-  | `PUI` | narration/interaction/transaction/conclusion, state, seed, pane, leaf, leaf protocol, arming, gate |
-  | Web vocabularies | element, a label as the copy it draws, the kinds of leaf (editor, display, status), design system, catalogue, vocabulary, twin |
-  | Application (writing.md, *Terms*) | known/told/asked/done and their plain words, read function, transaction function, case function, business module, tails |
+  | Algebra (`Data.Profunctor.Row`'s header) | record, variant, label, shape, diagonal/mixed, component, merge, operand, shared/owned, unit, residual operand, strength, pass/refine/replace, script, step, `≈`/`⊑` |
+  | `PUI` (its header) | narration/interaction/transaction/conclusion, state, seed, pane, leaf, leaf protocol, arming, gate |
+  | Web vocabularies (`PUI.Web`'s header) | element, a label as the copy it draws, the kinds of leaf (editor, display, status), design system, catalogue, vocabulary, twin |
+  | Application (writing.md, *Terms*) | known/told/asked/done and their plain words (the row a line is fed, emitted case, outcome), read function, transaction function, case function, business module, tails |
 - **Diagonals are monotone in definiteness:** a line passes the row or makes it more definite; it MUST NOT lower definiteness. A merge is the other operation. Every diagonal word is in one of three cells per shape — pass, refine, replace — and a new one MUST name its cell.
 - Every component is one shape; rows MUST speak the **label** (the leaf's own type argument). No canonical label (`value`/`clicked`/`event`) in application code. A leaf reading structured data takes a read function; it MUST NOT force the app to name rows by the leaf's private names. No rename adopter (*rejected:* `asField`/`asCase`).
 - **Conditions are cases.** No published word may need the app to store a `Maybe`, or a `Boolean` no Boolean editor edits. `Boolean` enters a row only through `checkbox`, `toggleSwitch`, `iconToggle`. *Rejected:* `optioned`.
@@ -205,6 +174,7 @@ Any proposed change passes these in order:
 
 ## Working in this repo
 
+- Before changing a file, read its module header and the demos that reach the surface it changes (the **L15** contract). Fetch doc/variant-sugar.md or a script's header only if the change calls for it.
 - Setup: `npm install`, `export PATH=$PWD/node_modules/.bin:$PATH`, `spago build`. `purs --version` must report `0.15.16 [development build ...]`.
 - Keep `spago build -w` running in the background and read its output after each edit. It covers the library, the tests and the demos. It exits when stdin closes, so never redirect from `/dev/null`.
 - Run only one watcher per `output/`. Parallel agents use `flock <lockfile> spago build` or git worktrees.
