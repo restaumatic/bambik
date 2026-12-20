@@ -25,11 +25,14 @@ The library defines its words in its module headers, under
 `.spago/bambik/<tag>/` (or rendered by `npx spago docs --open`); they
 are not restated here:
 
-- record, variant, label, shape, merge, operand, shared and owned,
-  diagonal and mixed: `Data.Profunctor.Row`'s header
+- record, variant, label, component, shape, diagonal and mixed,
+  strength, merge, operand, shared and owned, unit, residual operand,
+  passes / refines / replaces, script, step, `≈` and `⊑`:
+  `Data.Profunctor.Row`'s header
   (`extras/row-profunctor/Data/Profunctor/Row.purs`);
 - the four arrows (narration, interaction, transaction, conclusion),
-  state, seed, pane, leaf: `PUI`'s header (`src/PUI.purs`);
+  state, seed, pane, leaf, leaf protocol, arming, gate: `PUI`'s header
+  (`src/PUI.purs`);
 - element, a label as the copy it draws, editor, display, status,
   design system, catalogue, vocabulary, twin: `PUI.Web`'s header
   (`src/PUI/Web.purs`);
