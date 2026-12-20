@@ -68,8 +68,8 @@ Application terms (record, variant, label, shape, the four rows and arrows, leaf
 - **residual operand** — `identity` at the label `rest`; a merge beside it is the shape's strength.
 - **gate** — holds a record output until every owned field has a value, then keeps the last values.
 - **leaf** — a component a vocabulary builds directly over its host, answering in one shape (`recordToRecordLeaf`, `variantToVariantLeaf`, `eventLeaf`). Each web vocabulary names its own kinds of leaf (L3's table).
-- **leaf protocol** — what leaves promise beyond the six laws. **Arming**: an emitter fires on an input from its host or a settled `Aff`, never on a feed.
-- **`≈`** / **`⊑`** — equal emissions under every script (any interleaving of feeds and firings) / emits a subsequence of.
+- **leaf protocol** — what leaves promise beyond the six laws. **Arming**: an emitter emits only on an input from its host or a settled `Aff`, never on a feed.
+- **`≈`** / **`⊑`** — equal emissions under every script (any interleaving of feeds and the operands' own emissions) / emits a subsequence of.
 
 ## Guardrails
 

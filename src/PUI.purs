@@ -384,7 +384,7 @@ optionLeaf leaf prop = do
     emit
 
 -- | Register with the input leg in scope of the continuation: a feedback
--- | re-entering the component from its own emission. A re-entry fired
+-- | re-entering the component from its own emission. A re-entry emitted
 -- | during registration is held and delivered once the leg exists.
 registeredSelf :: forall i o. Registration i o -> (Feed i -> Emit o) -> Effect (Feed i)
 registeredSelf reg continuation = do
@@ -723,7 +723,7 @@ instance Functor m => Coretaining (PUI m) where
     pure \a -> leg $ Left a
 
 instance Apply m => Semigroupoid (PUI m) where
-  -- downstream registers first: emissions fired during upstream's
+  -- downstream registers first: emissions made during upstream's
   -- registration (announcements, seeds) must find downstream's wiring
   -- already listening — and its input leg is what upstream registers with
   compose (PUI p2) (PUI p1) = PUI ado
@@ -883,7 +883,7 @@ looped :: forall r m. Functor m => PUI m { | r } { | r } -> PUI m { | r } { | r 
 looped (PUI p) = PUI $ p <#> \reg prop -> do
     busyRef <- Ref.new false
     -- `Just pending` while the body is being wired: downstream registers
-    -- first (`compose`), so an emission fired during registration — a
+    -- first (`compose`), so an emission made during registration — a
     -- seed, announced from the loop's last component — has no input
     -- leg to re-enter yet. It is held and re-fed once the body is wired.
     wiringRef <- Ref.new (Just [])
@@ -966,7 +966,7 @@ pairing (PUI q1) (PUI q2) = PUI ado
     -- component is its own `first`. A side owning no
     -- field has no label here: its only possible emission is the
     -- informationless {}, so it never starves its sibling and neither
-    -- opens the merge nor re-fires it — `identity @{}`, a silent `{}`-output
+    -- opens the merge nor makes it emit again — `identity @{}`, a silent `{}`-output
     -- component and an announcing one are indistinguishable as operands
     knownRef <- Ref.new Map.empty
     depthRef <- Ref.new 0
@@ -1585,7 +1585,7 @@ replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") 
 -- | being built (`departures`). Each method is read at build time and
 -- | hands back the registration, so the place it speaks of is fixed where
 -- | the source is written. `Web` answers from its host; the `Effect`
--- | probe has no gestures and never fires.
+-- | probe has no gestures and never emits on its own.
 class MonadEffect m <= Interacting m where
   -- | The host node built last: register an action run on each `gesture`
   -- | on it, and mark it unavailable or available again (`withhold`).
@@ -2349,8 +2349,8 @@ inCaseAt = inCase @c (Record.get (Proxy @l))
 -- | the classifier yields case `l`, detached on every other case (`e #
 -- | provided @l f`). The content is an emitter (`}[`), and that is what
 -- | makes the pane lawful: a variant output is owed nothing, and a
--- | vocabulary's emitter arms, firing nothing on a feed, so a detached one
--- | firing nothing is the same answer — an emitter removed by `provided`
+-- | vocabulary's emitter arms, emitting nothing on a feed, so a detached one
+-- | emitting nothing is the same answer — an emitter removed by `provided`
 -- | *is* silent. For a gesture source that is the host's doing (a parked
 -- | node gets no gestures); for a `ticks` or an `action` inside, whose
 -- | emissions have no cause on the channel, it is the pane's **scope**:

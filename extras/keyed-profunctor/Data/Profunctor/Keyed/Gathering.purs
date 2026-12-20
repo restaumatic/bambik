@@ -19,7 +19,7 @@
 -- |   * **singleton** — fed `[a]`, behaves as the element fed `a`.
 -- |   * **passage** — each element emission is forwarded at once, untagged
 -- |     and ungated; nothing is retained for the channel.
--- |   * **arming** — a feed fires nothing where no element does: the
+-- |   * **arming** — a feed emits nothing where no element does: the
 -- |     class adds no answer of its own, and arming is the elements' own
 -- |     protocol (`PUI`'s `}[` components arm; its `edits` makes a
 -- |     `}{` component one by dropping its answers inside the feed). There

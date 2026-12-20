@@ -1,14 +1,14 @@
 -- | Bounded exhaustive checking of the merge laws — every script up to a
--- | stated length, with a fresh token per feed or firing — on
+-- | stated length, with a fresh token per feed or `fire` — on
 -- | `PUI Effect`, at the four merges and at the container action.
 -- | Why a bound and not a sample: what a merge keeps between feeds and
--- | firings is finite (which owned labels, or fed keys, have spoken) and it
+-- | `fire`s is finite (which owned labels, or fed keys, have spoken) and it
 -- | never inspects a payload, so two terms that differ at all differ on a
--- | short script, and a fresh token per feed or firing is the most
+-- | short script, and a fresh token per feed or `fire` is the most
 -- | distinguishing environment there is. The lengths are set from the
 -- | plain two- and three-operand merges (below, at `two` and `three`).
 -- |
--- | A **script** is a sequence of feeds and firings at the boundary of a
+-- | A **script** is a sequence of feeds and `fire`s at the boundary of a
 -- | term: `Feed` (a fresh token fed), `FeedAgain` (the last feed
 -- | repeated, token and shape), `FireK` (operand or element K emits a
 -- | fresh token), and for the collection the two other feed shapes —

@@ -54,10 +54,10 @@
 -- |   1–2. **Repetition, Answer** — nothing owed: a variant output has no
 -- |      current value, so the shapes say nothing of what a feed, new or
 -- |      repeated, provokes; `identity` echoes every feed. A `}[` component
--- |      an instance supplies **arms** — fires nothing on a feed, every
+-- |      an instance supplies **arms** — emits nothing on a feed, every
 -- |      emission with a cause outside the channel (an input from the
 -- |      host, an `Aff` settling, quiescence) — which is what lets a loop
--- |      re-feed it without firing it, and so a repeated feed changes
+-- |      re-feed it without making it emit, and so a repeated feed changes
 -- |      nothing either (a feed writes the replay slot; a second write of
 -- |      the same row changes nothing); that is the component's own
 -- |      protocol, not the shape's. What an emission carries is the
@@ -82,9 +82,9 @@
 -- | this shape has no starvation: a silent `}[` component is lawful, and
 -- | an absent one is the silent component (below). Probes carry law and
 -- | shape in test/Main.purs (`answer }[` over `joined` of a probe source
--- | firing on demand, `clickSource`: the derivation `PUI.replayed` is and
+-- | emitting on demand, `clickSource`: the derivation `PUI.replayed` is and
 -- | every vocabulary's `}[` primitive uses; the vocabularies' own are
--- | fired on the leaf-law bench);
+-- | driven on the leaf-law bench);
 -- | 3–6, with arming and repetition kept over `joined` components, run
 -- | over every script to a bound in test/Exhaustive.purs.
 -- |
@@ -97,7 +97,7 @@
 -- | form answers every feed instead (`inCase`, with the fed row). But
 -- | absence is **not a copairing**: routing the input away from `w`
 -- | leaves `w`'s own emission channel connected, so `lcmap f' (left w >>>
--- | right silent)` still emits when `w` fires in the "absent" case
+-- | right silent)` still emits when `w` emits in the "absent" case
 -- | (checked on `PUI Effect`). Only removing the component silences
 -- | it, and removal is `PUI`'s (`Hosting`), not the algebra's. So
 -- | `provided` stays a `PUI` primitive, and the silent component is the

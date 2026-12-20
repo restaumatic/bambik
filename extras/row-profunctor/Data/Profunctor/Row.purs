@@ -135,7 +135,7 @@
 -- | Read off the shapes alone, a record holding every field at once and a
 -- | variant one case at a time: two bind components, four bind merges. A **script** interleaves
 -- | feeds (at a record input), cases (at a variant input) and
--- | inner firings; a **step** is one feed's synchronous cascade. `≈` is
+-- | operands' own emissions; a **step** is one feed's synchronous cascade. `≈` is
 -- | equal boundary emissions under every script, up to stutter on a
 -- | record channel; `⊑` is "emits a subsequence of".
 -- |
@@ -160,7 +160,7 @@
 -- | 6 monotonicity  the same at every shape
 -- | ```
 -- |
--- | Arming, a `}[` component firing only on a cause outside its input, is
+-- | Arming, a `}[` component emitting only on a cause outside its input, is
 -- | a component's own protocol, not a law. Each shape module reads the
 -- | laws in full.
 -- |
