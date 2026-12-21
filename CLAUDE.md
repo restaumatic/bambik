@@ -2,7 +2,7 @@
 
 This is a research project exploring the idea of *profunctor user interfaces*: web UIs written in [PureScript](https://www.purescript.org/), built over a design system (Material Design 2 and 3, Shoelace, Fluent, Bootstrap, or plain HTML) where UI is a row profunctor.
 
-## Source map
+## Repository Structure
 
 Each module documents itself in its header: its words, their signatures and their laws.
 
@@ -19,12 +19,13 @@ Each module documents itself in its header: its words, their signatures and thei
 - **demo/7guis/**, **demo/nguis/**: the demo suites; doc/7guis-comparison.md measures 7GUIs against other frameworks. **demo/diner/**: Diner, the example of a larger application — where each 7GUIs and nGUIs demo is one small task. It is also the benchmark: doc/benchmark-plan.md and `Diner.Service`'s header.
 - **demo/laws/**: the leaf-law benches.
 - **demo/index.html**: the demo index; its *Start here* is the reading order through the demos. **demo/page.js**: the demo page chrome, documented in its header.
-- **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark; each script's header is its manual (see *Verification*). The header of scripts/demos.mjs holds the registry and the naming conventions (one app per directory, twins, module names).
-- **.claude/skills/developing-bambik-apps/**: the authoring skill, shipped with each release. **writing.md**: how application code is written, demos included — terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style, and tracing and the starvation watchdog (*When it does not propagate*); read it before writing or reviewing a demo; its deployed copies are listed in admission gate 7. **bootstrap.md**: the pins and how an application consumes the library (*Pins*, *Troubleshooting*), the single source of truth for the fork and variant-library versions. **building.md**: dev mode, verification in a headless browser, bundling.
+- **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark; each script's header is its manual, and package.json names the `npm run` command that runs it. The benchmark (`npm run bench`) takes about 30 minutes and is not part of L15. The header of scripts/demos.mjs holds the registry and the naming conventions (one app per directory, twins, module names).
+- **.claude/skills/developing-bambik-apps/**: the authoring skill, shipped with each release. **writing.md**: how application code is written, demos included — terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style, and tracing and the starvation watchdog (*When it does not propagate*); read it before writing or reviewing a demo. Application rules live only there, library rules only here; when it changes, update its deployed restatements: demo/index.html's `#code-style` and `#tracing` notes and demo/workflow.html, a replay of its *Writing order*. **bootstrap.md**: the pins and how an application consumes the library (*Pins*, *Troubleshooting*), the single source of truth for the fork and variant-library versions. **building.md**: dev mode, verification in a headless browser, bundling. Its watcher rules and bootstrap.md's toolchain check hold in this repo too.
 - **.claude/skills/publish-demos/**, **.claude/skills/release/**: the procedures for publishing the demos and cutting a release, run on demand as `/publish-demos` and `/release`. Neither ships with a release.
 - **doc/**: **variant-sugar.md**, the forked compiler — what it adds and why, the three sugar forms and their desugarings; read it first, since the rest of the repo is written in its notation. The other files are optional: **presentation-20min.md** is an older talk kept for the archive, which predates the current `PUI` and the present vocabularies.
+- **History**: the git log, and up to 2026-11-19 `git show 14be75ce:CHANGELOG.md`. Notes on removed features go only in commit messages.
 
-## Guardrails
+## Development Guardrails
 
 Normative: a change that breaks a MUST, MUST NOT or MAY is wrong even if it works. *Rejected:* names an excluded design; a rule's reasoning sits in the header of the module it concerns.
 
@@ -35,7 +36,7 @@ Normative: a change that breaks a MUST, MUST NOT or MAY is wrong even if it work
 - A feed or emission is one synchronous step. Its answer completes when the runs it started are over; a component MUST NOT learn that any other way.
 - A component that passes a feed or emission on MUST pass its answer back. Answers travel only through the registration's continuation and leg.
 - Every feature MUST be an instance of a class on `PUI m`, a plain combinator over such instances, or a law relating them. There MUST be no runtime beside the type: no scheduler, store, context registry or lifecycle machine.
-- A new class or combinator MUST first be located in standard algebra; a new concept MUST come with a proof of irreducibility. *Model proofs:* `looped`, `Resolving`, `Retaining`.
+- A new class or combinator MUST first be located in standard algebra, and what is found there MUST keep its name; a new concept MUST come with a proof of irreducibility. *Model proofs:* `looped`, `Resolving`, `Retaining`.
 
 ### L2. Generic in `p`, honest instances
 - `Data.Profunctor.*` MUST stay generic in `p`. Its laws MUST be testable on `PUI Effect` without a DOM.
@@ -94,9 +95,10 @@ Normative: a change that breaks a MUST, MUST NOT or MAY is wrong even if it work
 
 ### L12. No forced nominal types
 - The vocabulary MUST NOT force a nominal type on the app: rows use labels, options are anonymous records, durations are `{ ms :: Number }` (not `Milliseconds`), and selector options carry variant-row values, not strings as enums. *Rejected:* `labeled`.
+- `Expr` MUST stay the only nominal type in the L15 fixtures.
 
 ### L13. Laws and named failures
-- A combinator counts as vocabulary only with its laws in its module header. The six shape laws are in `Data.Profunctor.Row` (*The laws*). Value-level laws run in `spago test`; laws only `PUI Web` can show run in the smoke harness.
+- A combinator counts as vocabulary only with its laws in its module header, stated before any demo uses it. The six shape laws are in `Data.Profunctor.Row` (*The laws*). Value-level laws run in `spago test`; laws only `PUI Web` can show run in the smoke harness.
 - A law of the algebra MUST follow from the row shapes alone. What a vocabulary's leaves promise beyond that is leaf protocol, checked by the leaf-law bench and test/Exhaustive.purs.
 - A wrong program MUST fail with a name: a compile error where types can carry the judgment, a named runtime watchdog where they cannot.
 - A combinator MUST NOT discard emissions unless they have nowhere to go. There is no counit; `closed` is the only exit (L7). **Check:** `npm run check-view-model` rejects editors inside `actedOf` items.
@@ -166,36 +168,3 @@ Three layers, each checkable by grep:
   | `PUI` (its header) | narration/interaction/transaction/conclusion, state, seed, pane, leaf, leaf protocol, arming, gate |
   | Web vocabularies (`PUI.Web`'s header) | element, a label as the copy it draws, the kinds of leaf (editor, display, status), design system, catalogue, vocabulary, twin |
   | Application (writing.md, *Terms*) | known/told/asked/done and their plain words (the row a line is fed, emitted case, outcome), read function, transaction function, case function, business module, tails |
-
-### Admission gates
-
-A proposed change passes these in order:
-1. **Derivation** (L1).
-2. **Laws** (L13), stated before any demo.
-3. **Subsumption** (L14): delete what the new form makes derivable.
-4. **Honesty** (L2, L6, L8): no dishonest instance, unjustified default, wire metadata or renamed ecosystem concept.
-5. **Reachability** (L14); `Expr` stays the only nominal type in the L15 fixtures.
-6. **Green stack** (L15).
-7. **Sync**: library rules live here, application rules only in `.claude/skills/developing-bambik-apps/writing.md`. The only deployed restatements are demo/index.html's `#code-style` and `#tracing` notes and demo/workflow.html, a replay of writing.md's *Writing order*; update them when writing.md changes.
-
-## Working in this repo
-
-- Before changing a file, read its module header and the demos that reach the surface it changes (the **L15** contract). Fetch doc/variant-sugar.md or a script's header only if the change calls for it.
-- Setup: `npm install`, `export PATH=$PWD/node_modules/.bin:$PATH`, `spago build`. `purs --version` must report `0.15.16 [development build ...]`.
-- Keep `spago build -w` running in the background and read its output after each edit. It covers the library, the tests and the demos. It exits when stdin closes, so never redirect from `/dev/null`.
-- Run only one watcher per `output/`. Parallel agents use `flock <lockfile> spago build` or git worktrees.
-- `npm run dev [name|app|set …]` serves the demos at `http://127.0.0.1:1234/`.
-- History is the git log, and up to 2026-11-19 `git show 14be75ce:CHANGELOG.md`. Notes on removed features go only in commit messages.
-
-## Verification
-
-Before anything merges, all four L15 commands must pass in full: `spago build`, `spago test`, `npm run bundle-demos`, `npm run smoke`. Each tool's manual is its header:
-
-| Command | Manual |
-| --- | --- |
-| `spago test` | test/Main.purs, test/Exhaustive.purs |
-| `npm run smoke` | scripts/smoke/run.mjs (bundle the demos first) |
-| `npm run part -- <app> [Part]` | scripts/part-test.mjs |
-| `npm run check-view-model` | scripts/check-view-model.mjs |
-| `npm run check-determined` | scripts/check-determined.mjs (guardrail L18) |
-| `npm run bench` | scripts/bench/run.mjs, doc/benchmark-plan.md (about 30 min; not part of L15) |
