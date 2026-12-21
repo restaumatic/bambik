@@ -21,6 +21,7 @@ Each module documents itself in its header: its words, their signatures and thei
 - **demo/index.html**: the demo index; its *Start here* is the reading order through the demos. **demo/page.js**: the demo page chrome, documented in its header.
 - **scripts/**: the demo registry, bundler, dev server, checks, smoke tests, part tests and benchmark; each script's header is its manual (see *Verification*). The header of scripts/demos.mjs holds the registry and the naming conventions (one app per directory, twins, module names).
 - **.claude/skills/developing-bambik-apps/**: the authoring skill, shipped with each release. **writing.md**: how application code is written, demos included — terms, the four shapes and the rows of the app's cycle, the pipeline, app shape, code style, and tracing and the starvation watchdog (*When it does not propagate*); read it before writing or reviewing a demo; its deployed copies are listed in admission gate 7. **bootstrap.md**: the pins and how an application consumes the library (*Pins*, *Troubleshooting*), the single source of truth for the fork and variant-library versions. **building.md**: dev mode, verification in a headless browser, bundling.
+- **.claude/skills/publish-demos/**, **.claude/skills/release/**: the procedures for publishing the demos and cutting a release, run on demand as `/publish-demos` and `/release`. Neither ships with a release.
 - **doc/**: **variant-sugar.md**, the forked compiler — what it adds and why, the three sugar forms and their desugarings; read it first, since the rest of the repo is written in its notation. The other files are optional: **presentation-20min.md** is an older talk kept for the archive, which predates the current `PUI` and the present vocabularies.
 
 ## Guardrails
@@ -198,25 +199,3 @@ Before anything merges, all four L15 commands must pass in full: `spago build`, 
 | `npm run check-view-model` | scripts/check-view-model.mjs |
 | `npm run check-determined` | scripts/check-determined.mjs (guardrail L18) |
 | `npm run bench` | scripts/bench/run.mjs, doc/benchmark-plan.md (about 30 min; not part of L15) |
-
-## Deploying demos
-
-1. `npm run bundle-demos` (scripts/bundle.mjs).
-2. `npm run deploy-demos` copies the demo tree to host `xyz` (root@erykciepiela.xyz, see `~/.ssh/config`) at `/var/www/html/bambik/demo/`. It deletes nothing, so a removed or renamed directory stays on the host until you remove it by hand. `npm run deploy-diner` publishes Diner on its own at `/var/www/html/diner/`.
-3. Check that `http://erykciepiela.xyz/bambik/demo/<d>/` (or `/diner/`) returns 200 over plain HTTP.
-
-## Cutting a release
-
-1. Before tagging, update the tag in the dependency table of `.claude/skills/developing-bambik-apps/bootstrap.md`, so the tagged tree names its own tag. The same file names the variant fork's tag twice (the table and the `packages.dhall` template); both must equal the one in this repo's `packages.dhall`. Nothing else in the scaffold carries a version.
-2. Run the full L15 check, tag the verified commit (`git tag -a vX.Y.Z`), and push the tag and the branch.
-3. Build the skill archive from the tagged tree, so it matches the tag exactly, and create the release with it attached. The skill folder holds `SKILL.md` and the three procedure documents it links to (`bootstrap.md`, `writing.md`, `building.md`), so the archive is the folder as tagged. `gh` is logged in through `gh auth login`, its token in the system keyring; `GITHUB_TOKEN` must not be set, since `gh` prefers it to the keyring. By decision, the body contains only the skill-usage prompt with this tag's asset URL, in `body.md`:
-
-```sh
-mkdir -p /tmp/skillpack && cd /tmp/skillpack
-git -C <repo> archive vX.Y.Z .claude/skills/developing-bambik-apps | tar x --strip-components=2
-tar czf developing-bambik-apps-vX.Y.Z.tar.gz developing-bambik-apps
-gh release create vX.Y.Z developing-bambik-apps-vX.Y.Z.tar.gz --repo restaumatic/bambik \
-  --verify-tag --title "bambik vX.Y.Z" --notes-file body.md
-```
-
-4. To verify, `gh release view vX.Y.Z --repo restaumatic/bambik --json isDraft,assets` must show the asset's `state` as `uploaded` and `isDraft` false. Then download the new asset and unpack it with README's install command into a throwaway directory.
