@@ -1,7 +1,7 @@
 -- | The laws of `PUI.Chat`'s session, checked on `PUI Chat` itself: a
 -- | document needs no page, so what the smoke harness does for `PUI Web`
--- | in a browser runs here under `spago test`. Three applications
--- | written as a view is, a form, a shelf and a ledger, are mounted and
+-- | in a browser runs here under `spago test`. Four applications
+-- | written as a view is, a form, a shelf, a ledger and a fitter, are mounted and
 -- | taken through a script of `present` and `perform`; each assertion
 -- | names its law (`PUI.Chat`'s header).
 -- |
@@ -18,7 +18,8 @@
 -- |   and a value outside a move's options are refused, and none is
 -- |   listed.
 -- | - **settled**: `perform`'s continuation waits for the run it started,
--- |   an `offers`' and an edit's with consequences alike, and runs at
+-- |   an `offers`' and an edit's with consequences alike (`asks` and
+-- |   `asksWhich` both), and runs at
 -- |   once when a confirmation opens.
 -- | - **said once**: a report is in the next reading and no later one.
 -- | - **the confirmation**: its cancel consumes the case, its decision
@@ -162,6 +163,28 @@ ledger =
       capture @"Entered" ) # stepped
   # looped # with blankLedger # closed
 
+type Fitting = { "Size" :: [ "Small" :: {}, "Large" :: {} ], fittings :: Int }
+
+fittingLine :: Fitting -> String
+fittingLine fitting = "fitted " <> show fitting.fittings
+
+fit :: Fitting -> Aff [ "Fitted" :: Fitting ]
+fit fitting = do
+  delay (Milliseconds 50.0)
+  pure $ ."Fitted" fitting { fittings = fitting.fittings + 1 }
+
+fitter :: Effect Session
+fitter =
+  chat $ Semigroupoid.do
+    says fittingLine
+    ( Semigroupoid.do
+      ( asksWhich @"Size" $ OneOf.do
+        option @"Small"
+        option @"Large" ) # edits @"Size edited"
+      working # action @"Size edited" fit
+      capture @"Fitted" ) # stepped
+  # looped # with { "Size": ."Small" {}, fittings: 0 } # closed
+
 run :: Effect Unit
 run = launchAff_ do
   do
@@ -303,6 +326,22 @@ run = launchAff_ do
     liftEffect (Ref.read observed) >>= assertEqual "settled: while the run an edit started is out, `perform` has not continued" false
     narration session >>= assertEqual "settled: the reading after an edit with consequences is the one its run left"
       "rent; \n[e1] asks \"Entry\": \"\""
+
+  do
+    session <- liftEffect fitter
+    observed <- liftEffect $ Ref.new true
+    atContinuation <- liftEffect $ Ref.new ""
+    makeAff \settled -> do
+      continuedRef <- Ref.new false
+      session.perform { ref: "e1", value: "Large" } \_ -> do
+        Ref.write true continuedRef
+        session.present >>= \left -> Ref.write left.narration atContinuation
+        settled (Right unit)
+      Ref.read continuedRef >>= flip Ref.write observed
+      pure nonCanceler
+    liftEffect (Ref.read observed) >>= assertEqual "settled: while the run a choice started is out, `perform` has not continued" false
+    liftEffect (Ref.read atContinuation) >>= assertEqual "settled: the reading `perform` continues on is the one a choice's run left"
+      "fitted 1\n[e1] asks \"Size\": Large (one of Small, Large)"
   where
   orderLine' = fromMaybe "" <<< (_ !! 4) <<< split (Pattern "\n")
   lastLines n = takeEnd n <<< split (Pattern "\n")

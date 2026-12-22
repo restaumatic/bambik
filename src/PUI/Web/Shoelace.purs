@@ -1,8 +1,8 @@
 -- | The **Shoelace** vocabulary (https://shoelace.style, continued as Web
--- | Awesome), over the `@shoelace-style/shoelace` custom elements: the
--- | same names and signatures as the Material modules wherever both
--- | catalogues have the concept (guardrails L20), and its own names where
--- | the concept differs (`textField` with Shoelace's plain `label`,
+-- | Awesome), over the `@shoelace-style/shoelace` custom elements. Many
+-- | of its names coincide with the Material modules'; none has to
+-- | (guardrails L20), and it has its own where
+-- | Shoelace's wording differs (`textField` with Shoelace's plain `label`,
 -- | `toast`, `progressBar`). Its exclusive is the star `rating`, which
 -- | Material has no counterpart for.
 -- |

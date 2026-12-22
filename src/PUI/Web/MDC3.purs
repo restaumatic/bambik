@@ -190,7 +190,7 @@ import Type.Proxy (Proxy(..))
 -- component leaf is `element "md-..."` plus property/event wiring — no
 -- foundation classes, no hand-fused ripple or label. The sorts,
 -- shapes and naming follow `PUI.Web.MDC2`'s implementation notes
--- (guardrails L3, L20); `divider` is the `<md-divider>`. The entries
+-- (guardrails L3); `divider` is the `<md-divider>`. The entries
 -- `@material/web` does not implement (segmented button, snackbar, card,
 -- top app bar, navigation drawer, data table, image list, tooltip) are
 -- hand-rolled as minimal markup over the `--md-sys-*` design tokens, each

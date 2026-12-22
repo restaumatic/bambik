@@ -1,7 +1,7 @@
 -- | The **Fluent UI** vocabulary (https://fluent2.microsoft.design), over
--- | Microsoft's `@fluentui/web-components` v3: the same names and
--- | signatures as the Material modules wherever both catalogues have the
--- | concept (guardrails L20). Fluent's exclusives are `ratingDisplay`, a
+-- | Microsoft's `@fluentui/web-components` v3. Many of its names
+-- | coincide with the Material modules'; none has to (guardrails L20).
+-- | Fluent's exclusives are `ratingDisplay`, a
 -- | rating shown but not edited — the catalogue has no star *editor*, and
 -- | this vocabulary invents none — and `messageBar`.
 -- |

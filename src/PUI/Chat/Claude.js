@@ -47,9 +47,10 @@ const tools = [{
   },
 }]
 
-const document = session => {
+// A reading: reports are said once, so only the narration tells whether a later reading differs
+const reading = session => {
   const { narration, reports } = session.present()
-  return [...reports.map(report => `(${report})`), narration].join('\n')
+  return { narration, reported: reports.length > 0, text: [...reports.map(report => `(${report})`), narration].join('\n') }
 }
 
 // What one answer used: `usage` is that of the attempt that produced it, priced at the model
@@ -107,8 +108,8 @@ const turn = async ({ client, session, remarks, words, say, show = () => {}, met
     remarks.splice(0, remarks.length, ...remarks.filter(remark => !remark.did), { speaker: 'User', words })
     remarks.splice(0, remarks.length - REMARKS)
   }
-  let current = document(session)
-  let context = opening(remarks, current)
+  let current = reading(session)
+  let context = opening(remarks, current.text)
   for (let steps = 0, tries = 0, mismatches = 0; steps < STEPS; steps++) {
     if (context.length === 1) show(context[0].content)
     const response = await request(client, system, context)
@@ -118,24 +119,25 @@ const turn = async ({ client, session, remarks, words, say, show = () => {}, met
     const spoken = response.content.filter(block => block.type === 'text').map(block => block.text).join('\n').trim()
     const asked = calls.length > 0 && { ref: String(calls[0].input.ref), value: String(calls[0].input.value ?? '') }
     const done = asked && await settled(session.perform(asked))
-    const next = done ? document(session) : current
-    if (spoken && (!done || next !== current)) {
+    const refused = done && done.type === 'refused'
+    const next = done && !refused ? reading(session) : current
+    const changed = next !== current && (next.reported || next.narration !== current.narration)
+    if (spoken && (!done || changed)) {
       say(spoken)
       remarks.push({ speaker: 'You', words: spoken })
     }
-    if (done && next !== current) remarks.push({ did: taken(current, asked) })
+    if (changed) remarks.push({ did: taken(current.text, asked) })
     if (!done) {
       if (response.stop_reason !== 'end_turn') say(`(stopped: ${response.stop_reason})`)
       else if (!spoken) say('(no reply)')
       return
     }
-    if (next !== current) {
+    if (changed) {
       current = next
-      context = opening(remarks, current)
+      context = opening(remarks, current.text)
       tries = 0
       continue
     }
-    const refused = done.type === 'refused'
     if (++tries === TRIES) return say(`(stopped: ${refused ? done.value : 'the document does not change'})`)
     context.push({ role: 'assistant', content: response.content }, {
       role: 'user',

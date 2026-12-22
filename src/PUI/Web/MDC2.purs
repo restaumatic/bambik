@@ -169,8 +169,8 @@ import Type.Proxy (Proxy(..))
 -- instance (`newComponent material.x."MDCX"`) wired through its documented
 -- properties and events — the foundation owns ripples, label float,
 -- activation and aria. Every component is a citizen of exactly one row
--- shape (guardrails L3), with the same names and signatures as
--- `PUI.Web.MDC3` where the concept exists in both (L20); the oculars
+-- shape (guardrails L3); many names coincide with `PUI.Web.MDC3`'s,
+-- and none has to (L20); the oculars
 -- (`card`, `dialog`, `menu`, the type scale, the elevations, …) keep
 -- whatever shape they decorate, and `divider`/`imageListItem` are statics.
 -- Statuses are `[ started, ended ] → { | r }` (the progress slots) or

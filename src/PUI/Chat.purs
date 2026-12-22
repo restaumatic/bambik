@@ -549,17 +549,26 @@ asksWhether = focusField @l $ PUI do
   yes = "yes"
 
 -- | The answer held in a field that is a variant, one of the `option`s
--- | merged `OneOf.do` (`asksWhich @"Guests" $ OneOf.do …`).
+-- | merged `OneOf.do` (`asksWhich @"Guests" $ OneOf.do …`). Like the
+-- | other two its report is a run until the answer of its emission is
+-- | over.
 asksWhich :: forall @l w b r. IsSymbol l => Cons l [ | w ] b r => PUI Chat [ | w ] [ | w ] -> PUI Chat { | r } { | r }
 asksWhich (PUI options) = focusField @l $ PUI do
   move <- opened "asks" (reflectSymbol (Proxy @l))
   picks <- liftEffect $ Ref.new []
-  liftEffect $ Ref.write (\picked -> Ref.write picked move.value *> (Ref.read picks >>= sequence_)) move.taken
+  desk <- gets _.desk
+  reporting <- liftEffect $ Ref.new false
+  liftEffect $ Ref.write (\picked -> Ref.write picked move.value *> Ref.write true reporting *> (Ref.read picks >>= sequence_) *> Ref.write false reporting) move.taken
   outer <- gets _.choosing
   modify_ _ { choosing = Just { move, picks } }
   register <- options
   modify_ _ { choosing = outer, last = Just move }
-  pure \prop -> register prop <#> \leg fed -> Ref.write "" move.value *> Ref.write true move.armed *> leg fed
+  let
+    tracked prop picked = do
+      answer <- prop picked
+      Ref.read reporting >>= flip when (out desk answer)
+      pure answer
+  pure \prop -> register (tracked prop) <#> \leg fed -> Ref.write "" move.value *> Ref.write true move.armed *> leg fed
 
 -- | One answer `asksWhich` takes, named by its case (`option @"Two"`).
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Chat [ | v ] [ | o ]

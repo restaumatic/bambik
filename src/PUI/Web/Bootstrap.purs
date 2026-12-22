@@ -4,8 +4,8 @@
 -- | `<button>`) wearing the documented classes, with no custom elements,
 -- | no foundation instances and no FFI beyond the toast's dismissal timer
 -- | (`autoDismiss`, the one behaviour Bootstrap's own JS plugin would
--- | supply). The same names and signatures as the Material modules
--- | wherever both catalogues have the concept (guardrails L20); its gaps
+-- | supply). Many of its names coincide with the Material modules';
+-- | none has to (guardrails L20). Its gaps
 -- | stay gaps: `sliderLive` only, no dialog.
 -- |
 -- | **The page must load** the Bootstrap 5 stylesheet. No scripts and no
