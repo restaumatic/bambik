@@ -25,11 +25,14 @@
 -- | left it as it was, a refused one above all, is answered in the same
 -- | context. Words alone end the
 -- | turn. The first turn is Claude's: it opens the session with a
--- | summary of what the outline says can happen.
+-- | summary of what the outline says can happen, which is said to the
+-- | person and not kept in the conversation, since the outline itself
+-- | is in every request.
 -- |
 -- | With `--show` among the process's arguments the driver also prints
--- | the outline, each request as Claude is sent it, and the tokens and
--- | price of each answer and of the session.
+-- | each call of the API as it is: the request's body and the response,
+-- | as JSON, and after each response its tokens and price and the
+-- | session's so far.
 module PUI.Chat.Claude (claudeChat) where
 
 import Prelude

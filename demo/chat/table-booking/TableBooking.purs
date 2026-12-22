@@ -11,7 +11,7 @@ import Effect.Aff (Aff, Milliseconds(..), delay)
 -- | the restaurant has taken the booking.
 type Booking =
   { "Name" :: String
-  , "Guests" :: [ "Two" :: {}, "Four" :: {}, "Six" :: {} ]
+  , "Guests" :: [ "2" :: {}, "4" :: {}, "6" :: {} ]
   , "Time" :: [ "18:00" :: {}, "19:30" :: {}, "21:00" :: {} ]
   , "By the window" :: Boolean
   , progress :: [ open :: {}, booked :: {} ]
@@ -19,7 +19,7 @@ type Booking =
 
 -- | A booking nobody has filled in: the evening's usual table.
 blankBooking :: Booking
-blankBooking = { "Name": "", "Guests": ."Two" {}, "Time": ."19:30" {}, "By the window": false, progress: .open {} }
+blankBooking = { "Name": "", "Guests": ."2" {}, "Time": ."19:30" {}, "By the window": false, progress: .open {} }
 
 -- | How far a booking is: a table cannot be booked without a name, and a
 -- | booked one is no longer changed.
@@ -54,7 +54,7 @@ startAnother :: Booking -> Aff Done
 startAnother _ = pure $ ."Booking cleared" blankBooking
 
 table :: Booking -> String
-table booking = "A table for " <> toLower (caseText booking."Guests") <> " at " <> caseText booking."Time" <> place
+table booking = "A table for " <> caseText booking."Guests" <> " at " <> caseText booking."Time" <> place
   where
   place
     | booking."By the window" = ", by the window"

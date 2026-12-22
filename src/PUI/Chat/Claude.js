@@ -10,9 +10,9 @@ const PRICES = {
 }
 const briefing = outline => `You operate an application for a user and speak with them about it. The user cannot see the application; they read only what you write to them.
 
-You have no memory between requests. Every request shows you two things, and they are all there is. The conversation is what the user and you have said to each other most recently, your own remarks marked "You", and in parentheses each thing you have done since the user last spoke. The document is the application as it stands at that moment, complete and current. Earlier documents, your earlier calls and your earlier thinking are not kept. If the last remark of the conversation is the user's, they are waiting for you.
+You have no memory between requests. Every request shows you two things, and they are all there is. The conversation is what the user and you have said to each other most recently, your own remarks marked "App", since to the user you are the application, and in parentheses each move you have made since the user last spoke. Those moves are done and their effect is already in the document: never make one again unless the user asked for it more than once. The document is the application as it stands at that moment, complete and current. Earlier documents, your earlier calls and your earlier thinking are not kept. If the last remark of the conversation is the user's, they are waiting for you.
 
-If the conversation is empty, the session is only starting and the user has not spoken yet. Open it yourself, without a call: tell them in a few sentences what this application is for, what they can do with it and what it will lead to, as the outline below and the document show it, and where things stand now.
+If the conversation is empty, the session is only starting and the user has not spoken yet. Open it yourself, without a call: tell them in a few sentences what this application is for, what they can do with it and what it will lead to, as the outline below and the document show it, and where things stand now. That opening is said to the user but is not kept in the conversation: once they have spoken, take it that they have heard it, and do not repeat it.
 
 Answer each request in one of three ways:
 - Call perform, to make moves the document lists. Make in one answer every move you can already see is needed, one call each: they are made in the order you give them, and if one is refused the ones after it are not tried. You are then shown the document they left, as a new request, with no memory of this one.
@@ -75,7 +75,7 @@ const settled = act => new Promise(resolve => act(outcome => () => resolve(outco
 
 const opening = (remarks, text) => [{
   role: 'user',
-  content: `<conversation>\n${remarks.map(({ speaker, words, did, refused }) => did ? `(You did: ${did})` : refused ? `(Refused: ${refused})` : `${speaker}: ${words}`).join('\n')}\n</conversation>\n\n<document>\n${text}\n</document>`,
+  content: `<conversation>\n${remarks.map(({ speaker, words, did, refused }) => did ? `(App made this move, and it is done: ${did})` : refused ? `(Refused: ${refused})` : `${speaker}: ${words}`).join('\n')}\n</conversation>\n\n<document>\n${text}\n</document>`,
 }]
 
 // A move as the document showed it when it was made, and what it was given
@@ -84,7 +84,7 @@ const taken = (text, { ref, value }) => {
   return `${line.replace(`[${ref}] `, '')}${value ? `, giving ${JSON.stringify(value)}` : ''}`
 }
 
-const request = (client, system, messages) => client.beta.messages.create({
+const body = (system, messages) => ({
   model: MODEL,
   max_tokens: 16000,
   betas: ['server-side-fallback-2026-07-01'],
@@ -95,7 +95,8 @@ const request = (client, system, messages) => client.beta.messages.create({
   messages,
 })
 
-// One turn: the person's words join `remarks` (the opening turn has none),
+// One turn: the person's words join `remarks` (the opening turn has none, and
+// what Claude says in it, a summary of the outline, is said and not kept),
 // then Claude is asked, each time with the remarks and the document alone,
 // until it answers in words only. `context` is that one message and what was
 // tried on its document in vain; it is dropped as soon as the document
@@ -113,8 +114,10 @@ const turn = async ({ client, session, remarks, words, say, show = () => {}, met
   let current = reading(session)
   let context = opening(remarks, current.text)
   for (let steps = 0, tries = 0, mismatches = 0; steps < STEPS; steps++) {
-    if (context.length === 1) show(context[0].content)
-    const response = await request(client, system, context)
+    const sent = body(system, context)
+    show(`request\n${JSON.stringify(sent, null, 2)}`)
+    const response = await client.beta.messages.create(sent)
+    show(`response\n${JSON.stringify(response, null, 2)}`)
     meter(used(response))
     if (response.stop_reason === 'schema_enforcement_failed' && mismatches++ < 2) continue
     const calls = response.stop_reason === 'tool_use' ? response.content.filter(block => block.type === 'tool_use') : []
@@ -130,14 +133,15 @@ const turn = async ({ client, session, remarks, words, say, show = () => {}, met
       const refused = outcome.type === 'refused' && outcome.value
       const next = refused ? latest : reading(session)
       const changed = next !== latest && (next.reports.length > 0 || next.narration !== latest.narration)
-      made.push({ asked, shown: latest.text, refused, changed })
+      const before = latest.narration.split('\n').filter(line => !next.narration.split('\n').includes(line))
+      made.push({ asked, shown: latest.text, refused, changed, replaced: before.length > 0 && before.length < 4 && before.join(' / ') })
       reports = reports.concat(next === latest ? [] : next.reports)
       latest = next
     }
     const changed = made.some(move => move.changed)
     if (spoken && (calls.length === 0 || changed)) {
       say(spoken)
-      remarks.push({ speaker: 'You', words: spoken })
+      if (words !== undefined) remarks.push({ speaker: 'App', words: spoken })
     }
     if (calls.length === 0) {
       if (response.stop_reason !== 'end_turn') say(`(stopped: ${response.stop_reason})`)
@@ -147,7 +151,7 @@ const turn = async ({ client, session, remarks, words, say, show = () => {}, met
     const failed = made.find(move => move.refused)
     if (changed) {
       for (const move of made) {
-        if (move.changed) remarks.push({ did: taken(move.shown, move.asked) })
+        if (move.changed) remarks.push({ did: `${taken(move.shown, move.asked)}${move.replaced ? `. Before it the document read: ${move.replaced}` : ''}` })
         if (move.refused) remarks.push({ refused: `${taken(move.shown, move.asked)}. ${move.refused}` })
       }
       current = { ...latest, reports, text: text(reports, latest.narration) }
@@ -175,7 +179,6 @@ const conversation = async session => {
   const client = new Anthropic()
   const dim = text => console.log(`\x1b[2m${text}\x1b[0m\n`)
   const show = process.argv.includes('--show') ? dim : undefined
-  if (show) show(`<outline>\n${session.outline}\n</outline>`)
   const remarks = []
   const total = { requests: 0, input: 0, output: 0, dollars: 0, unpriced: 0 }
   const count = tokens => tokens.toLocaleString('en-US')

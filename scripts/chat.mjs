@@ -6,7 +6,7 @@
 // the entry and runs it.
 //
 //   npm run chat -- pizza-order          (after `spago build`; no argument lists the applications)
-//   npm run chat -- pizza-order --show   (the driver's flag: the outline, each request, tokens and price)
+//   npm run chat -- pizza-order --show   (the driver's flag: each API request and response as JSON, tokens and price)
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'

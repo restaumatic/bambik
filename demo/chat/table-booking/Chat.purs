@@ -19,9 +19,9 @@ tableBooking =
     ( Semigroupoid.do
       asks @"Name"
       asksWhich @"Guests" $ OneOf.do
-        option @"Two"
-        option @"Four"
-        option @"Six"
+        option @"2"
+        option @"4"
+        option @"6"
       asksWhich @"Time" $ OneOf.do
         option @"18:00"
         option @"19:30"
