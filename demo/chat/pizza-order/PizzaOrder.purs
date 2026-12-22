@@ -1,20 +1,10 @@
-module PizzaOrder (Conversation, Line, Order, Pizza, Pizzeria, Remark, Speaker, addPizza, customerSpoke, lineLine, menu, openDoor, orderState, pizzaLine, placeOrder, placingLine, remarkLine, takeOneOff, totalLine, youSpoke) where
+module PizzaOrder (Line, Order, Pizza, addPizza, lineLine, menu, noPizzas, orderState, pizzaLine, placeOrder, placingLine, takeOneOff, totalLine) where
 
 import Prelude (discard, map, pure, show, ($), (*), (+), (-), (/=), (<>), (==), (>))
 
-import Data.Array (any, filter, last, null, snoc, takeEnd)
+import Data.Array (any, filter, null, snoc)
 import Data.Foldable (sum)
-import Data.Maybe (maybe)
-import Data.Variant.Case (caseText)
 import Effect.Aff (Aff, Milliseconds(..), delay)
-
--- | What the pizzeria holds for a customer: the conversation with them,
--- | and their order.
-type Pizzeria = { "Conversation" :: Conversation, "Pizzeria" :: Order }
-
--- | The pizzeria as a customer walks in: nothing said, nothing ordered.
-openDoor :: Pizzeria
-openDoor = { "Conversation": silence, "Pizzeria": noPizzas }
 
 -- | A pizza on the menu, its price in whole euros.
 type Pizza = { name :: String, price :: Int }
@@ -22,7 +12,7 @@ type Pizza = { name :: String, price :: Int }
 -- | One pizza of the order, and how many of it.
 type Line = { name :: String, price :: Int, count :: Int }
 
--- | The order so far.
+-- | What the pizzeria holds for a guest: the order so far.
 type Order = { order :: Array Line }
 
 -- | The order before anything is asked for.
@@ -55,7 +45,7 @@ totalLine { order }
 orderState :: Order -> [ empty :: {}, filled :: {} ]
 orderState { order } = if null order then .empty {} else .filled {}
 
--- | What the customer agrees to when the order is placed.
+-- | What the guest agrees to when the order is placed.
 placingLine :: Order -> String
 placingLine { order } = "The kitchen starts baking, and €" <> show (total order) <> " is due on delivery."
 
@@ -83,33 +73,3 @@ placeOrder _ = do
 
 total :: Array Line -> Int
 total order = sum (map (\{ price, count } -> count * price) order)
-
--- | Who said a remark: the customer, or the assistant, "You" to whoever reads the conversation.
-type Speaker = [ "Customer" :: {}, "You" :: {} ]
-
--- | Something said, and its place in the conversation.
-type Remark = { nth :: Int, speaker :: Speaker, words :: String }
-
--- | The conversation: what each party said last, and the remarks kept.
-type Conversation = { "Customer" :: String, "You" :: String, remarks :: Array Remark }
-
--- | A conversation before anybody has spoken.
-silence :: Conversation
-silence = { "Customer": "", "You": "", remarks: [] }
-
--- | A remark as the conversation tells it.
-remarkLine :: Remark -> String
-remarkLine { speaker, words } = caseText speaker <> ": " <> words
-
--- | The customer's words join the conversation.
-customerSpoke :: Conversation -> Aff [ "Remark noted" :: Conversation ]
-customerSpoke talk = pure $ ."Remark noted" $ noted (."Customer" {}) talk."Customer" talk
-
--- | The assistant's words join the conversation.
-youSpoke :: Conversation -> Aff [ "Remark noted" :: Conversation ]
-youSpoke talk = pure $ ."Remark noted" $ noted (."You" {}) talk."You" talk
-
--- The conversation keeps its last twelve remarks: what was said before
--- them is no longer told.
-noted :: Speaker -> String -> Conversation -> Conversation
-noted speaker words talk = talk { remarks = takeEnd 12 $ snoc talk.remarks { nth: maybe 1 (\remark -> remark.nth + 1) (last talk.remarks), speaker, words } }

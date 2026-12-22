@@ -1,10 +1,13 @@
 -- | The laws of `PUI.Chat`'s session, checked on `PUI Chat` itself: a
 -- | document needs no page, so what the smoke harness does for `PUI Web`
 -- | in a browser runs here under `spago test`. Three applications
--- | written as a view is, a form, a shelf and a call, are mounted and
--- | taken through a script of `present`, `perform`, `hear` and `say`;
--- | each assertion names its law (`PUI.Chat`'s header).
+-- | written as a view is, a form, a shelf and a ledger, are mounted and
+-- | taken through a script of `present` and `perform`; each assertion
+-- | names its law (`PUI.Chat`'s header).
 -- |
+-- | - **outlined**: the outline of the form and of the shelf, line by
+-- |   line: fixed copy, offers by role and label, a pane, a question, the
+-- |   statuses and one item of a collection, none of it read off a state.
 -- | - **code order is document order**, **current**: the form's first
 -- |   narration, line by line, and a second reading equal to the first.
 -- | - **the editors**: a `textbox` takes its text, a `checkbox` turns
@@ -14,20 +17,13 @@
 -- |   a value a `radiogroup` does not list are refused, and none is
 -- |   listed.
 -- | - **settled**: `perform`'s continuation waits for the run it started,
--- |   and runs at once when a question opens.
+-- |   a button's and an edit's with consequences alike, and runs at once
+-- |   when a question opens.
 -- | - **said once**: a status is in the next reading and no later one.
 -- | - **the question**: its cancel consumes the case, its decision
 -- |   re-emits it.
 -- | - **collections**: items stand in key order, an offer's ref travels
 -- |   with its item when the order changes, and a leaver's is refused.
--- | - **speech**: what is heard and what is said edit their fields, no
--- |   offer is listed for either, an open question closes neither, and
--- |   where nobody hears `hear` is refused.
--- | - **settled**, for speech: `hear`'s continuation waits for the run
--- |   its words started.
--- | - **a whole context**: the document read after each step tells all
--- |   that was said, and a question decided in one `group` leaves what
--- |   was said meanwhile in another.
 module Test.Chat (run) where
 
 import Prelude
@@ -47,7 +43,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (actedAt, action, capture, closed, edits, looped, stepped, with)
-import PUI.Chat (Outcome, Session, body, button, checkbox, confirmed, group, heading, heard, item, list, paragraph, providedAt, radio, radiogroup, said, staticText, status, status', text, textAt, textbox, working)
+import PUI.Chat (Session, body, button, checkbox, confirmed, heading, item, list, paragraph, providedAt, radio, radiogroup, staticText, status, status', text, textAt, textbox, working)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Aff Unit
@@ -55,11 +51,8 @@ assertEqual law expected actual = liftEffect $
   unless (expected == actual) $ throw $ "chat: " <> law <> "\n  expected: " <> show expected <> "\n  actual:   " <> show actual
 
 perform :: Session -> String -> String -> Aff String
-perform session ref value = answered (session.perform { ref, value })
-
-answered :: ((Outcome -> Effect Unit) -> Effect Unit) -> Aff String
-answered act = makeAff \settled -> do
-  act (settled <<< Right <<< match { performed: \_ -> "performed", refused: \_ -> "refused" })
+perform session ref value = makeAff \settled -> do
+  session.perform { ref, value } (settled <<< Right <<< match { performed: \_ -> "performed", refused: \_ -> "refused" })
   pure nonCanceler
 
 narration :: Session -> Aff String
@@ -149,50 +142,25 @@ shelf =
       capture @"Turned" ) # stepped
   # looped # with fullShelf # closed
 
-type Talk = { "Caller" :: String, "You" :: String, log :: String }
+type Ledger = { "Entry" :: String, entries :: String }
 
-type Ticket = { closes :: Int }
+blankLedger :: Ledger
+blankLedger = { "Entry": "", entries: "" }
 
-type Call = { "Talk" :: Talk, "Ticket" :: Ticket }
-
-quietLine :: Call
-quietLine = { "Talk": { "Caller": "", "You": "", log: "" }, "Ticket": { closes: 0 } }
-
-callerSpoke :: Talk -> Aff [ "Noted" :: Talk ]
-callerSpoke talk = do
+enter :: Ledger -> Aff [ "Entered" :: Ledger ]
+enter book = do
   delay (Milliseconds 50.0)
-  pure $ ."Noted" talk { log = talk.log <> "Caller: " <> talk."Caller" <> " / " }
+  pure $ ."Entered" book { "Entry" = "", entries = book.entries <> book."Entry" <> "; " }
 
-youSpoke :: Talk -> Aff [ "Noted" :: Talk ]
-youSpoke talk = pure $ ."Noted" talk { log = talk.log <> "You: " <> talk."You" <> " / " }
-
-closeTicket :: Ticket -> Aff [ "Closed" :: Ticket ]
-closeTicket ticket = pure $ ."Closed" ticket { closes = ticket.closes + 1 }
-
-ticketLine :: Ticket -> String
-ticketLine ticket = "Closed " <> show ticket.closes <> " times."
-
-call :: Effect Session
-call =
+ledger :: Effect Session
+ledger =
   body $ Semigroupoid.do
-    group @"Talk" $ Semigroupoid.do
-      paragraph $ textAt @"log"
-      ( Semigroupoid.do
-        AnyOf.do
-          heard @"Caller" # edits @"Caller spoke"
-          said @"You" # edits @"You spoke"
-        OneOf.do
-          working # action @"Caller spoke" callerSpoke
-          working # action @"You spoke" youSpoke
-        capture @"Noted" ) # stepped
-    group @"Ticket" $ Semigroupoid.do
-      paragraph $ text ticketLine
-      ( Semigroupoid.do
-        button @"Close"
-        confirmed @"Close" $ paragraph $ staticText "The ticket will be closed."
-        working # action @"Close" closeTicket
-        capture @"Closed" ) # stepped
-  # looped # with quietLine # closed
+    paragraph $ textAt @"entries"
+    ( Semigroupoid.do
+      textbox @"Entry" # edits @"Entry edited"
+      working # action @"Entry edited" enter
+      capture @"Entered" ) # stepped
+  # looped # with blankLedger # closed
 
 run :: Effect Unit
 run = launchAff_ do
@@ -208,6 +176,25 @@ run = launchAff_ do
         , "[e4] button \"Send\""
         , "[e5] button \"Start over\""
         ]
+    assertEqual "outlined: what the build made, before any feed"
+      ( joinWith "\n"
+          [ "# Order"
+          , "textbox \"Name\""
+          , "checkbox \"Urgent\""
+          , "radiogroup \"Size\": one of Small, Large"
+          , "…"
+          , "at times:"
+          , "  button \"Send\""
+          , "button \"Start over\""
+          , "question:"
+          , "  …"
+          , "  button \"Cancel\""
+          , "  button \"Start over\""
+          , "status \"Sent\""
+          , "status \"Start over\""
+          ]
+      )
+      session.outline
     narration session >>= assertEqual "code order is document order" opening
     narration session >>= assertEqual "current: reading feeds nothing and emits nothing" opening
     listed session >>= assertEqual "availability: every attached, fed offer is listed" [ "e1", "e2", "e3", "e4", "e5" ]
@@ -268,6 +255,15 @@ run = launchAff_ do
 
   do
     session <- liftEffect shelf
+    assertEqual "outlined: one item of a collection stands for all, and takes no ref"
+      ( joinWith "\n"
+          [ "each:"
+          , "  - checkbox \"Read\" …"
+          , "button \"Turn around\""
+          , "button \"Keep the first\""
+          ]
+      )
+      session.outline
     narration session >>= assertEqual "collections: items stand in key order"
       ( joinWith "\n"
           [ "- [e3] checkbox \"Read\": unchecked Emma"
@@ -295,43 +291,18 @@ run = launchAff_ do
           ]
       )
     perform session "e4" "" >>= assertEqual "collections: a leaver's offer is refused" "refused"
-    answered (session.hear "anyone there?") >>= assertEqual "speech: where nobody hears, `hear` is refused" "refused"
 
   do
-    session <- liftEffect call
-    let
-      told log = joinWith "\n" ([ "# Talk" ] <> log <> [ "# Ticket", "Closed 0 times.", "[e1] button \"Close\"" ])
-    narration session >>= assertEqual "speech: the speech editors write no line" (told [])
-    listed session >>= assertEqual "speech: no offer is listed for it" [ "e1" ]
-
+    session <- liftEffect ledger
     observed <- liftEffect $ Ref.new true
     makeAff \settled -> do
       continuedRef <- Ref.new false
-      session.hear "the printer is down" \_ -> Ref.write true continuedRef *> settled (Right unit)
+      session.perform { ref: "e1", value: "rent" } \_ -> Ref.write true continuedRef *> settled (Right unit)
       Ref.read continuedRef >>= flip Ref.write observed
       pure nonCanceler
-    liftEffect (Ref.read observed) >>= assertEqual "settled: while the run its words started is out, `hear` has not continued" false
-    narration session >>= assertEqual "speech: what is heard edits its field, and the reading after `hear` is the one its run left"
-      (told [ "Caller: the printer is down / " ])
-    answered (session.say "I can close the ticket.") >>= assertEqual "speech: `say` is performed" "performed"
-    narration session >>= assertEqual "a whole context: the document tells all that was said"
-      (told [ "Caller: the printer is down / You: I can close the ticket. / " ])
-
-    _ <- perform session "e1" ""
-    listed session >>= assertEqual "the question: open, only its offers are listed" [ "e2", "e3" ]
-    answered (session.say "Shall I close it?") >>= assertEqual "speech: an open question does not close `say`" "performed"
-    answered (session.hear "yes") >>= assertEqual "speech: nor `hear`" "performed"
-    listed session >>= assertEqual "speech: and speech leaves the question open" [ "e2", "e3" ]
-    _ <- perform session "e3" ""
-    narration session >>= assertEqual "a whole context: a question decided in one group leaves what was said meanwhile in another"
-      ( joinWith "\n"
-          [ "# Talk"
-          , "Caller: the printer is down / You: I can close the ticket. / You: Shall I close it? / Caller: yes / "
-          , "# Ticket"
-          , "Closed 1 times."
-          , "[e1] button \"Close\""
-          ]
-      )
+    liftEffect (Ref.read observed) >>= assertEqual "settled: while the run an edit started is out, `perform` has not continued" false
+    narration session >>= assertEqual "settled: the reading after an edit with consequences is the one its run left"
+      "rent; \n[e1] textbox \"Entry\": \"\""
   where
   orderLine' = fromMaybe "" <<< (_ !! 4) <<< split (Pattern "\n")
   lastLines n = takeEnd n <<< split (Pattern "\n")
