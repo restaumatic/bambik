@@ -212,6 +212,8 @@ const conversation = async session => {
   } finally {
     terminal.close()
   }
+  // an application may still be keeping time
+  process.exit()
 }
 
 export const conversing = session => () => { conversation(session) }
