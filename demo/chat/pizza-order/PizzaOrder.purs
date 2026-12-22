@@ -1,4 +1,4 @@
-module PizzaOrder (Line, Order, Pizza, addPizza, lineLine, menu, noPizzas, orderState, pizzaLine, placeOrder, placingLine, takeOneOff, totalLine) where
+module PizzaOrder (Line, Order, Pizza, addPizza, lineLine, menu, noPizzas, orderState, pizzaLine, placeOrder, placedLine, placingLine, takeOneOff, totalLine) where
 
 import Prelude (discard, map, pure, show, ($), (*), (+), (-), (/=), (<>), (==), (>))
 
@@ -48,6 +48,11 @@ orderState { order } = if null order then .empty {} else .filled {}
 -- | What the guest agrees to when the order is placed.
 placingLine :: Order -> String
 placingLine { order } = "The kitchen starts baking, and €" <> show (total order) <> " is due on delivery."
+
+-- | What placing left: the kitchen has the order, and the guest's is
+-- | empty again.
+placedLine :: Order -> String
+placedLine _ = "The kitchen has the order and is baking. The next order starts empty."
 
 -- | One more of the pizza: a line of its own the first time, one more on its line after.
 addPizza :: { pizza :: Pizza, order :: Array Line } -> Aff [ "Order changed" :: Order ]

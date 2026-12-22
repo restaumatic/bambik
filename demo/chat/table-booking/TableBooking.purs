@@ -1,4 +1,4 @@
-module TableBooking (Booking, blankBooking, bookTable, bookingLine, bookingStage, confirmationLine, startAnother) where
+module TableBooking (Booking, blankBooking, bookTable, bookedLine, bookingLine, bookingStage, confirmationLine, startAnother) where
 
 import Prelude (discard, otherwise, pure, ($), (<>), (==))
 
@@ -11,15 +11,17 @@ import Effect.Aff (Aff, Milliseconds(..), delay)
 -- | the restaurant has taken the booking.
 type Booking =
   { "Name" :: String
-  , "Guests" :: [ "2" :: {}, "4" :: {}, "6" :: {} ]
-  , "Time" :: [ "18:00" :: {}, "19:30" :: {}, "21:00" :: {} ]
-  , "By the window" :: Boolean
+  , "Table" ::
+      { "Guests" :: [ "2" :: {}, "4" :: {}, "6" :: {} ]
+      , "Time" :: [ "18:00" :: {}, "19:30" :: {}, "21:00" :: {} ]
+      , "By the window" :: Boolean
+      }
   , progress :: [ open :: {}, booked :: {} ]
   }
 
 -- | A booking nobody has filled in: the evening's usual table.
 blankBooking :: Booking
-blankBooking = { "Name": "", "Guests": ."2" {}, "Time": ."19:30" {}, "By the window": false, progress: .open {} }
+blankBooking = { "Name": "", "Table": { "Guests": ."2" {}, "Time": ."19:30" {}, "By the window": false }, progress: .open {} }
 
 -- | How far a booking is: a table cannot be booked without a name, and a
 -- | booked one is no longer changed.
@@ -41,6 +43,10 @@ bookingLine booking = match
 confirmationLine :: Booking -> String
 confirmationLine booking = table booking <> " will be held for " <> trim booking."Name" <> " for fifteen minutes."
 
+-- | What the restaurant has taken.
+bookedLine :: Booking -> String
+bookedLine booking = "The restaurant has taken the booking: " <> toLower (table booking) <> ", for " <> trim booking."Name" <> ", held for fifteen minutes."
+
 type Done = [ "Table booked" :: Booking, "Booking cleared" :: Booking ]
 
 -- | The restaurant takes the booking.
@@ -54,8 +60,8 @@ startAnother :: Booking -> Aff Done
 startAnother _ = pure $ ."Booking cleared" blankBooking
 
 table :: Booking -> String
-table booking = "A table for " <> caseText booking."Guests" <> " at " <> caseText booking."Time" <> place
+table { "Table": asked } = "A table for " <> caseText asked."Guests" <> " at " <> caseText asked."Time" <> place
   where
   place
-    | booking."By the window" = ", by the window"
+    | asked."By the window" = ", by the window"
     | otherwise = ""

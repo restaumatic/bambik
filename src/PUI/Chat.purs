@@ -1,70 +1,55 @@
--- | `PUI Chat`: the algebra instantiated for a party that reads text and
--- | answers in text — an LLM — beside `PUI Web`, where the party looks at
--- | a page and points. Nothing of `PUI` changes: `Chat` is one more
--- | construction monad with the three host classes (`Scoped`,
--- | `Interacting`, `Hosting`), and every leaf below is one of `PUI`'s leaf
--- | protocols over it.
+-- | `PUI Chat`: chat user interfaces. The application's other party is
+-- | an LLM, which reads what the application writes and answers by
+-- | making moves. `Chat` is the monad a chat component is built in. It
+-- | implements `PUI`'s three host classes (`Scoped`, `Interacting`,
+-- | `Hosting`), and every leaf below is one of `PUI`'s leaf protocols.
 -- |
--- | An application is written as the chat's part of a conversation, each
--- | word a verb whose subject is the chat: it `says` what is so, `asks`
--- | for what it needs, `offers` what it can do, has that `confirmed`, and
--- | `reports` what was done. Nothing here names a page's element.
+-- | Each word is a verb whose subject is the chat: it `says` what is
+-- | so, `asks` for what it needs, `offers` what it can do, has that
+-- | `confirmed`, and `reports` what was done.
 -- |
--- | **The chat layer's words.** The **document** is what a mounted
--- | application holds for the LLM to read: **lines** of text and
--- | **moves**, in code order. A line is text a component writes and
--- | keeps current. A move is one thing the LLM may do, listed where it
--- | stands: a **ref** the session gives it, the word that wrote it
--- | (`asks`, `offers`), its label, and for `asks` the answer it holds
--- | and what it takes. A leaf's label is the copy the move carries:
--- | `offers @"Count"` reads `[e1] offers "Count"`. A **session** is one
--- | mounted application as the LLM meets it — `present` reads the
--- | document, `perform` makes a move. The **outline** is the document as
--- | it was built, before anything was fed: every line and move the
--- | application can ever write, whatever its state. A **driver** is
--- | whatever stands between a session, an LLM and the person the LLM
--- | speaks for: the loop that sends the document and carries the calls
--- | back. It is no part of this module, which knows no LLM and has no
--- | transport (guardrails L14): `Session` is all a driver needs, and
--- | `chat` hands it back. A driver is a port of this module to one
--- | LLM: `PUI.Chat.Claude` is the one to Claude, and its `claudeChat`
--- | is what an application calls.
+-- | **Words.**
 -- |
--- | **A document is whole.** `looped` feeds the whole state at every
--- | turn, so what `present` reads is never a change to an earlier
--- | reading: it is all the application holds for the LLM, complete. A
--- | driver therefore has no reason to keep a document, a call or its
--- | result once a later document is read, and nothing the LLM read
--- | earlier, and may no longer be so, need stay before it. What the LLM
--- | and the person say to each other is the driver's to carry: no
--- | component here hears it, and the state holds none of it.
+-- | - **document** — what a mounted application holds for the LLM to
+-- |   read: lines and moves, in code order. `looped` feeds the whole
+-- |   state at every turn, so each reading is complete, never a change
+-- |   to an earlier one;
+-- | - **line** — text a component writes and keeps current. A
+-- |   collection's item is one line, marked `- `;
+-- | - **move** — one thing the LLM may do: its ref, the word that wrote
+-- |   it (`asks`, `offers`), its label and, for `asks`, the answer it
+-- |   holds and what it takes. `offers @"Count"` reads
+-- |   `[e1] offers "Count"`;
+-- | - **ref** — the name the session gives a move;
+-- | - **session** — one mounted application, which `chat` hands back:
+-- |   `outline`, `present` (reads the document) and `perform` (makes a
+-- |   move);
+-- | - **outline** — the document as built, before anything was fed:
+-- |   every line and move the application can ever write, whatever its
+-- |   state. From it an LLM can tell what the application is for and
+-- |   whether a request is possible at all. It does not say which case
+-- |   attaches a pane or which move leads to which report: those are in
+-- |   types and functions, which a build does not read;
+-- | - **driver** — the loop between a session, an LLM and the person
+-- |   the LLM speaks for. It is no part of this module, which names no
+-- |   LLM and has no transport (guardrails L20). Because a document is
+-- |   complete, a driver need keep no earlier document, call or result.
+-- |   What the LLM and the person say to each other is the driver's to
+-- |   carry: no component hears it, and the state holds none of it.
 -- |
--- | **An outline is what the build knows.** A component is built before
--- | it is registered and registered before it is fed (`PUI m i o` is `m`
--- | of a registration), so what building alone made is knowledge of the
--- | application that no state enters: its topics, every move by word
--- | and label, what stands under a pane, one item of each collection,
--- | each confirmation and each report. From it an LLM can say what the
--- | application is for, what can be done with it and what can happen,
--- | and whether something asked for is possible at all, before the
--- | first interaction and at any time after. It does not say which case
--- | attaches a pane or which move leads to which report: those are in
--- | types and functions, which a build does not read.
+-- | **The four shapes.**
 -- |
--- | **The four arrows, as the LLM meets them.**
--- |
--- | - narration, `}{` — what the chat says: `says`, `saysAt`, and the
--- |   fixed `topic`; and what it asks for and holds, moves with an
--- |   answer: `asks` (any text), `asksWhether` (yes or no), `asksWhich`
--- |   of `option`s (one of them);
--- | - interaction, `}[` — the moves with none: `offers`;
+-- | - narration, `}{` — what the chat says: `says`, `saysAt` and the
+-- |   fixed `topic`; and the moves with an answer: `asks` (any text),
+-- |   `asksWhether` (yes or no), `asksWhich` of `option`s (one of them);
+-- |   and `asksAbout`, which holds what its content asks in one field;
+-- | - interaction, `}[` — the moves that take no answer: `offers`;
 -- | - transaction, `][` — `PUI.action` over the slot `working`, and the
--- |   **confirmation** `confirmed`, which waits for the LLM as a dialog
--- |   waits for a person;
--- | - conclusion, `]{` — `reports`, a case said once.
+-- |   **confirmation** `confirmed`, which waits for the LLM;
+-- | - conclusion, `]{` — `reports`, a line of a case's payload, said
+-- |   once.
 -- |
--- | A collection's item is one line of the document, marked `- `. The
--- | panes are `PUI`'s own words, imported from there.
+-- | The panes and collections are `PUI`'s own words, imported from there.
 -- |
 -- | **Laws of the session.**
 -- |
@@ -73,9 +58,10 @@
 -- | - **current** — `present` reads the document as it is then; reading
 -- |   feeds nothing and emits nothing;
 -- | - **outlined** — `outline` is one string for the life of a session,
--- |   read off the build before the first feed: a topic as written and
--- |   a line that follows the state as `…`, a move by word and label
--- |   (with what it takes, when that is listed), a pane's content under
+-- |   read off the build before the first feed: a topic as written, a
+-- |   line that follows the state as `…`, a move by word and label
+-- |   (with what it takes, when that is listed), what `asksAbout` holds
+-- |   under `asks about` and its label, a pane's content under
 -- |   `at times:`, one item of a collection under `each:`, a
 -- |   confirmation under `confirms:`, a report as `reports` and its
 -- |   label. Every move `present` ever lists stands in it;
@@ -94,7 +80,7 @@
 -- | (arming, one emission at a time), the three `asks`
 -- | `recordToRecordLeaf` (every feed echoed, a report read off the
 -- | host), `option` `optionLeaf`, `confirmed` `confirmedOver` over a
--- | `Modal`, `reports` `statusOver`. An answer's report is over when the
+-- | `Modal`, `reports` `statusOver'`. An answer's report is over when the
 -- | answer of its emission is (guardrails L1), which is how an edit with
 -- | consequences (`# edits @l`) settles.
 module PUI.Chat
@@ -110,12 +96,12 @@ module PUI.Chat
   , asks
   , asksWhether
   , asksWhich
+  , asksAbout
   , option
   , offers
   , working
   , confirmed
   , reports
-  , reports'
   )
   where
 
@@ -135,7 +121,7 @@ import Effect (Effect)
 import Effect.Aff (attempt, launchAff_)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Interacting, class Scoped, Answer, Gesture(..), Modal, PUI(..), Registration, Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, gestures, newScope, optionLeaf, recordToRecordLeaf, resumeScope, statusOver, statusOver', suspendScope, variantToVariantLeaf)
+import PUI (class Hosting, class Interacting, class Scoped, Answer, Gesture(..), Modal, PUI(..), Registration, Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, gestures, newScope, optionLeaf, recordToRecordLeaf, resumeScope, statusOver', suspendScope, variantToVariantLeaf)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -152,8 +138,9 @@ data Node
 type Grouping = { id :: Int, framing :: Framing, present :: Ref.Ref Boolean, children :: Ref.Ref (Array Node) }
 
 -- how a group's lines are laid out: one under another, joined into one
--- line after a prefix, or set apart as a confirmation
-data Framing = Block | Inline String | Asking
+-- line after a prefix, indented under a title, or set apart as a
+-- confirmation
+data Framing = Block | Inline String | Under String | Asking
 
 type Move =
   { ref :: String
@@ -314,8 +301,8 @@ opened role label = do
 -- The session
 
 -- | One mounted application as the LLM meets it. `outline` is what the
--- | build made, the same at every reading (the module header's *An
--- | outline is what the build knows*); `present` reads the
+-- | build made, the same at every reading (the module header's
+-- | *outline*); `present` reads the
 -- | document; `perform` makes the move `ref` names with `value` — the
 -- | answer to an `asks`, ignored by an `offers` — and runs its continuation when the
 -- | session has settled (the module header's laws).
@@ -374,6 +361,7 @@ reading open = case _ of
         , lines: case grouping.framing of
             Block -> lines
             Inline prefix -> if Array.null lines then [] else [ prefix <> joinWith " " lines ]
+            Under title -> if Array.null lines then [] else under title lines
             Asking -> map ("> " <> _) lines
         }
 
@@ -394,9 +382,12 @@ outlined nodes = Ref.read nodes >>= traverse outlining <#> join
       lines <- outlined grouping.children
       pure case grouping.framing of
         Inline prefix -> if Array.null lines then [] else [ prefix <> joinWith " " lines ]
+        Under title -> under title lines
         Asking -> under "confirms:" lines
         Block -> if present then lines else under "at times:" lines
-  under title lines = [ title ] <> map ("  " <> _) lines
+
+under :: String -> Array String -> Array String
+under title lines = [ title ] <> map ("  " <> _) lines
 
 read :: Desk -> Ref.Ref (Array Node) -> Effect Reading
 read desk root = do
@@ -440,13 +431,11 @@ edited desk leaf prop = do
       Ref.read reporting >>= flip when (out desk answer)
       pure answer
 
--- | Mount the app as a session, for a driver to take: `claudeChat app`
--- | is `chat app` handed to Claude's (`PUI.Chat.Claude`). It is
--- | what `body` is to a page: it demands `PUI Chat {} []`, feeds `{}`
--- | once after registration and listens with `case_` (guardrails L7).
--- | A page is the one place a browser shows, so `body` returns nothing;
--- | a document stands nowhere a driver could find it without a global
--- | (guardrails L11), so the session is handed back.
+-- | Mount the app as a session, for a driver to take. It demands
+-- | `PUI Chat {} []`, feeds `{}` once after registration and listens
+-- | with `case_` (guardrails L7). A document stands nowhere a driver
+-- | could find it without a global (guardrails L11), so the session is
+-- | handed back.
 chat :: PUI Chat {} [] -> Effect Session
 chat app = mounted (begun >>> app)
 
@@ -570,6 +559,18 @@ asksWhich (PUI options) = focusField @l $ PUI do
       pure answer
   pure \prop -> register (tracked prop) <#> \leg fed -> Ref.write "" move.value *> Ref.write true move.armed *> leg fed
 
+-- | What the chat asks about one thing, held together in field `l`:
+-- | the content's lines and moves stand indented under
+-- | `asks about "Person":`, and its row is the field's
+-- | (`asksAbout @"Person" $ Semigroupoid.do …`). The content is any
+-- | component at the field's type, and nothing else changes:
+-- |
+-- | ```
+-- | asksAbout @l w = focusField @l w, under its title
+-- | ```
+asksAbout :: forall @l f f' b s t. IsSymbol l => Cons l f b s => Cons l f' b t => PUI Chat f f' -> PUI Chat { | s } { | t }
+asksAbout (PUI content) = focusField @l $ PUI $ _.result <$> within (Under ("asks about " <> show (reflectSymbol (Proxy @l)) <> ":")) true content
+
 -- | One answer `asksWhich` takes, named by its case (`option @"Two"`).
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Chat [ | v ] [ | o ]
 option = PUI do
@@ -639,14 +640,13 @@ confirmation { title, decide, cancel } (PUI content) = PUI do
     liftEffect $ Ref.write true move.armed
     pure move
 
--- | What was just done, said once: the case's label is a report of the
--- | next `present`, and its payload is emitted untouched (`reports
--- | @"Order placed"`). A `]{` leaf; `reports'` says a line of the payload.
-reports :: forall @l a v. IsSymbol l => Cons l a () v => PUI Chat [ | v ] a
-reports = statusOver @l (stated (reflectSymbol (Proxy @l)))
-
-reports' :: forall @l a v. IsSymbol l => Cons l a () v => (a -> String) -> PUI Chat [ | v ] a
-reports' = statusOver' @l (stated (reflectSymbol (Proxy @l)))
+-- | What was just done, said once: the line of the case's payload is a
+-- | report of the next `present`, and the payload is emitted untouched
+-- | (`reports @"Order placed" placedLine`). The label names the case
+-- | and stands in the outline; the line is what the LLM reads, so it
+-- | says what was done, not only that it was. A `]{` leaf.
+reports :: forall @l a v. IsSymbol l => Cons l a () v => (a -> String) -> PUI Chat [ | v ] a
+reports = statusOver' @l (stated (reflectSymbol (Proxy @l)))
 
 stated :: forall a r. String -> (a -> String) -> PUI Chat a { | r }
 stated label line = PUI do

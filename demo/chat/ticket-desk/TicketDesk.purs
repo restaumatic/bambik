@@ -1,4 +1,4 @@
-module TicketDesk (Desk, DeskRow, Guest, Picked, addGuest, countDown, deskStage, emptyDesk, guestLine, holdLine, holdSeats, partyLine, partyRoom, pay, paymentLine, priceLine, releaseSeats, removalLine, removeGuest, startAgain, ticketsLine, warningLine) where
+module TicketDesk (Desk, DeskRow, Guest, Picked, addGuest, countDown, deskStage, emptyDesk, expiredLine, guestLine, heldLine, holdLine, holdSeats, partyLine, partyRoom, pay, paymentLine, priceLine, releaseSeats, removalLine, removeGuest, startAgain, ticketsLine, warningLine) where
 
 import Prelude (discard, map, not, otherwise, pure, show, ($), (&&), (+), (-), (/=), (<=), (<>), (==), (>=))
 
@@ -86,6 +86,14 @@ holdLine desk = match
 -- | What the party agrees to by paying.
 paymentLine :: Desk -> String
 paymentLine desk = "€" <> show (total desk) <> " will be charged for " <> seats desk <> ". Tickets are not refunded."
+
+-- | The seats as just held, and for how long.
+heldLine :: Desk -> String
+heldLine desk = "Held: " <> seats desk <> ". The hold lasts " <> show desk.seconds <> " seconds, and nothing is paid yet."
+
+-- | What running out of time took back.
+expiredLine :: Desk -> String
+expiredLine desk = "The hold ran out before payment: " <> seats desk <> " went back, and nothing was charged."
 
 -- | The tickets as issued.
 ticketsLine :: Desk -> String

@@ -3,7 +3,7 @@ module PizzaOrder.Chat (pizzaOrder) where
 import Prelude (Unit, const, (#), ($))
 
 import Effect (Effect)
-import PizzaOrder (addPizza, lineLine, menu, noPizzas, orderState, pizzaLine, placeOrder, placingLine, takeOneOff, totalLine)
+import PizzaOrder (addPizza, lineLine, menu, noPizzas, orderState, pizzaLine, placeOrder, placedLine, placingLine, takeOneOff, totalLine)
 import PUI (action, capture, closed, gatheredAt, gatheredOf, looped, provided, stepped, with)
 import PUI.Chat (confirmed, offers, reports, says, topic, working)
 import PUI.Chat.Claude (claudeChat)
@@ -31,5 +31,5 @@ pizzaOrder =
       offers @"Place the order" # provided @"filled" orderState
       confirmed @"Place the order" $ says placingLine
       working # action @"Place the order" placeOrder
-      reports @"Order placed" ) # stepped
+      reports @"Order placed" placedLine ) # stepped
   # looped # with noPizzas # closed

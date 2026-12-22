@@ -7,10 +7,10 @@ import Data.Profunctor.Row.VariantToRecord as EachOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (actedAt, action, capture, closed, gatheredAt, inCaseAt, looped, provided, providedAt, stepped, ticks, with)
-import PUI.Chat (asks, asksWhich, confirmed, offers, option, reports, reports', says, topic, working)
+import PUI.Chat (asks, asksWhich, confirmed, offers, option, reports, says, topic, working)
 import PUI.Chat.Claude (claudeChat)
 import QualifiedDo.Semigroupoid as Semigroupoid
-import TicketDesk (addGuest, countDown, deskStage, emptyDesk, guestLine, holdLine, holdSeats, partyLine, partyRoom, pay, paymentLine, priceLine, releaseSeats, removalLine, removeGuest, startAgain, ticketsLine, warningLine)
+import TicketDesk (addGuest, countDown, deskStage, emptyDesk, expiredLine, guestLine, heldLine, holdLine, holdSeats, partyLine, partyRoom, pay, paymentLine, priceLine, releaseSeats, removalLine, removeGuest, startAgain, ticketsLine, warningLine)
 
 ticketDesk :: Effect Unit
 ticketDesk =
@@ -59,8 +59,8 @@ ticketDesk =
         working # action @"Ten seconds passed" countDown
         working # action @"Book again" startAgain
       EachOf.do
-        reports @"Seats held"
-        reports' @"Tickets booked" ticketsLine
-        reports @"Hold expired"
+        reports @"Seats held" heldLine
+        reports @"Tickets booked" ticketsLine
+        reports @"Hold expired" expiredLine
         capture @"Desk changed" ) # stepped
   # looped # with emptyDesk # closed

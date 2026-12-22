@@ -1,6 +1,6 @@
 -- | The laws of `PUI.Chat`'s session, checked on `PUI Chat` itself: a
--- | document needs no page, so what the smoke harness does for `PUI Web`
--- | in a browser runs here under `spago test`. Four applications
+-- | document needs no browser, so they run under `spago test`. Four
+-- | applications
 -- | written as a view is, a form, a shelf, a ledger and a fitter, are mounted and
 -- | taken through a script of `present` and `perform`; each assertion
 -- | names its law (`PUI.Chat`'s header).
@@ -26,6 +26,9 @@
 -- |   re-emits it.
 -- | - **collections**: items stand in key order, a move's ref travels
 -- |   with its item when the order changes, and a leaver's is refused.
+-- | - **asked about**: what `asksAbout` holds stands under its title in
+-- |   the outline and the narration, and an answer inside it lands in
+-- |   its field.
 module Test.Chat (run) where
 
 import Prelude
@@ -45,7 +48,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (actedAt, action, capture, closed, edits, looped, providedAt, stepped, with)
-import PUI.Chat (Session, asks, asksWhether, asksWhich, chat, confirmed, offers, option, reports, reports', says, saysAt, topic, working)
+import PUI.Chat (Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, offers, option, reports, says, saysAt, topic, working)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Aff Unit
@@ -83,6 +86,9 @@ discardLine order = "The order for " <> order."Name" <> " will be discarded."
 sentLine :: Order -> String
 sentLine order = "Sent for " <> order."Name"
 
+startOverLine :: Order -> String
+startOverLine _ = "A blank order"
+
 type Done = [ "Sent" :: Order, "Start over" :: Order ]
 
 send :: Order -> Aff Done
@@ -112,8 +118,8 @@ form =
         working # action @"Send" send
         working # action @"Start over" startOver
       EachOf.do
-        reports' @"Sent" sentLine
-        reports @"Start over" ) # stepped
+        reports @"Sent" sentLine
+        reports @"Start over" startOverLine ) # stepped
   # looped # with blankOrder # closed
 
 type Shelf = { books :: Array { id :: Int, title :: String, "Read" :: Boolean } }
@@ -185,8 +191,60 @@ fitter =
       capture @"Fitted" ) # stepped
   # looped # with { "Size": ."Small" {}, fittings: 0 } # closed
 
+type Card = { "Person" :: { "Name" :: String, "Adult" :: Boolean }, "Note" :: String }
+
+blankCard :: Card
+blankCard = { "Person": { "Name": "", "Adult": false }, "Note": "" }
+
+cardLine :: Card -> String
+cardLine { "Person": person, "Note": note } = person."Name" <> (if person."Adult" then ", adult" else ", minor") <> "; " <> note
+
+card :: Effect Session
+card =
+  chat $ Semigroupoid.do
+    asksAbout @"Person" $ Semigroupoid.do
+      asks @"Name"
+      asksWhether @"Adult"
+    asks @"Note"
+    says cardLine
+  # looped # with blankCard # closed
+
 run :: Effect Unit
 run = launchAff_ do
+  do
+    session <- liftEffect card
+    assertEqual "asked about: the outline sets what it holds under its title"
+      ( joinWith "\n"
+          [ "asks about \"Person\":"
+          , "  asks \"Name\""
+          , "  asks \"Adult\": one of yes, no"
+          , "asks \"Note\""
+          , "…"
+          ]
+      )
+      session.outline
+    narration session >>= assertEqual "asked about: and so does the narration"
+      ( joinWith "\n"
+          [ "asks about \"Person\":"
+          , "  [e1] asks \"Name\": \"\""
+          , "  [e2] asks \"Adult\": no (one of yes, no)"
+          , "[e3] asks \"Note\": \"\""
+          , ", minor; "
+          ]
+      )
+    _ <- perform session "e1" "Ada"
+    _ <- perform session "e2" "yes"
+    _ <- perform session "e3" "tall"
+    narration session >>= assertEqual "asked about: an answer inside lands in its field, one outside beside it"
+      ( joinWith "\n"
+          [ "asks about \"Person\":"
+          , "  [e1] asks \"Name\": \"Ada\""
+          , "  [e2] asks \"Adult\": yes (one of yes, no)"
+          , "[e3] asks \"Note\": \"tall\""
+          , "Ada, adult; tall"
+          ]
+      )
+
   do
     session <- liftEffect form
     let
@@ -274,7 +332,7 @@ run = launchAff_ do
     _ <- perform session "e5" ""
     _ <- perform session "e7" ""
     decided <- liftEffect session.present
-    assertEqual "the confirmation: its decision re-emits the case" { narration: opening, reports: [ "Start over" ] } { narration: decided.narration, reports: decided.reports }
+    assertEqual "the confirmation: its decision re-emits the case" { narration: opening, reports: [ "A blank order" ] } { narration: decided.narration, reports: decided.reports }
 
   do
     session <- liftEffect shelf
