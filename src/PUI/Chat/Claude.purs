@@ -18,11 +18,12 @@
 -- |   keeps them; the application holds none of it;
 -- | - the document as it stands.
 -- |
--- | Claude answers a request with one move (at most one call of
--- | `perform`), with words for the person, or with both. A move that
--- | changed the document ends that context, and the next request starts
--- | from the new document; one that left it as it was, a refused one
--- | above all, is answered in the same context. Words alone end the
+-- | Claude answers a request with moves (calls of `perform`, made in
+-- | order until one is refused), with words for the person, or with
+-- | both. Moves that changed the document end that context, and the
+-- | next request starts from the new document; an answer whose moves
+-- | left it as it was, a refused one above all, is answered in the same
+-- | context. Words alone end the
 -- | turn. The first turn is Claude's: it opens the session with a
 -- | summary of what the outline says can happen.
 -- |

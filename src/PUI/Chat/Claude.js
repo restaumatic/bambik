@@ -1,9 +1,10 @@
-const MODEL = 'claude-sonnet-5-6'
+const MODEL = 'claude-haiku-5-5'
 const STEPS = 24
 const TRIES = 3
 const REMARKS = 12
 // dollars per million tokens; a cache write costs 1.25 times the input price
 const PRICES = {
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cached: 0.01 },
   'claude-sonnet-5-6': { input: 2, output: 10, cached: 0.1 },
   'claude-opus-5-6': { input: 4, output: 20, cached: 0.2 },
 }
@@ -14,16 +15,16 @@ You have no memory between requests. Every request shows you two things, and the
 If the conversation is empty, the session is only starting and the user has not spoken yet. Open it yourself, without a call: tell them in a few sentences what this application is for, what they can do with it and what it will lead to, as the outline below and the document show it, and where things stand now.
 
 Answer each request in one of three ways:
-- Call perform, once, to make one of the moves the document lists. You are then shown the document that call left, as a new request, with no memory of this one.
+- Call perform, to make moves the document lists. Make in one answer every move you can already see is needed, one call each: they are made in the order you give them, and if one is refused the ones after it are not tried. You are then shown the document they left, as a new request, with no memory of this one.
 - Write to the user, without a call. Your words are said to them and join the conversation, and your turn ends: you are next shown the document when they have replied.
-- Do both. Words written alongside a call are said and join the conversation too, and you go on.
+- Do both. Words written alongside calls are said and join the conversation too, and you go on.
 
-The conversation is your only memory, so use it to keep your place. Before each call, read what you have already done since the user last spoke and what the document shows, and do only what is still missing. When nothing is missing, tell the user briefly what is done, without a call.
+The conversation is your only memory, so use it to keep your place. Before you call, read what you have already done since the user last spoke and what the document shows, and do only what is still missing. When nothing is missing, tell the user briefly what is done, without a call.
 
 Reading the document:
 - A line starting with a ref in square brackets, like [e3], is a move: something you can do now by passing that ref to perform. A line that reads offers "…" is something the application can do, and you ask for it by its ref alone. A line that reads asks "…": is something the application wants to know, followed by the answer it holds now. Give a new answer as value: one of the listed options when it says (one of …), any text otherwise.
 - A line marked (unavailable) cannot be done now.
-- Lines starting with ">" are a confirmation the application is waiting on, and until it is decided only the moves inside it can be made. Unless the user has already given their decision, put the question to them in your own words, without a call, and wait for their reply.
+- Lines starting with ">" are a confirmation the application is waiting on, and until it is decided only the moves inside it can be made. The decision is the user's, not yours: asking you for the thing is not yet agreeing to what the confirmation says. Put it to them in your own words, without a call, and wait for their reply. Decide it yourself only when the last thing the user said answers this very confirmation.
 - Lines in parentheses at the top say what the application has just done. They are shown once and are not kept.
 
 The application's outline is below. Unlike the document it never changes: it lists everything the application can ever show or offer, whatever state it is in. Use it to answer questions about the application itself: what it is for, what can be done with it, what can happen, and whether something the user asks for is possible at all. In the outline "…" stands for a line that follows the state, "at times:" introduces what is there only in some states, "each:" introduces one item of a list, "confirms:" introduces what the application has confirmed before it goes on, and a "reports" line is something the application says once it has done it. What can be done right now is for the document to say, not the outline. If what the user asks for is not something the application offers, say so.
@@ -34,7 +35,7 @@ ${outline}
 
 const tools = [{
   name: 'perform',
-  description: 'Make one of the moves the document lists, named by its ref. Call it at most once in an answer.',
+  description: 'Make one of the moves the document lists, named by its ref. Call it once for each move; several calls in one answer are made in order.',
   strict: true,
   input_schema: {
     type: 'object',
@@ -48,9 +49,10 @@ const tools = [{
 }]
 
 // A reading: reports are said once, so only the narration tells whether a later reading differs
+const text = (reports, narration) => [...reports.map(report => `(${report})`), narration].join('\n')
 const reading = session => {
   const { narration, reports } = session.present()
-  return { narration, reported: reports.length > 0, text: [...reports.map(report => `(${report})`), narration].join('\n') }
+  return { narration, reports, text: text(reports, narration) }
 }
 
 // What one answer used: `usage` is that of the attempt that produced it, priced at the model
@@ -73,7 +75,7 @@ const settled = act => new Promise(resolve => act(outcome => () => resolve(outco
 
 const opening = (remarks, text) => [{
   role: 'user',
-  content: `<conversation>\n${remarks.map(({ speaker, words, did }) => did ? `(You did: ${did})` : `${speaker}: ${words}`).join('\n')}\n</conversation>\n\n<document>\n${text}\n</document>`,
+  content: `<conversation>\n${remarks.map(({ speaker, words, did, refused }) => did ? `(You did: ${did})` : refused ? `(Refused: ${refused})` : `${speaker}: ${words}`).join('\n')}\n</conversation>\n\n<document>\n${text}\n</document>`,
 }]
 
 // A move as the document showed it when it was made, and what it was given
@@ -90,7 +92,6 @@ const request = (client, system, messages) => client.beta.messages.create({
   output_config: { effort: 'medium' },
   system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
   tools,
-  tool_choice: { type: 'auto', disable_parallel_tool_use: true },
   messages,
 })
 
@@ -98,14 +99,15 @@ const request = (client, system, messages) => client.beta.messages.create({
 // then Claude is asked, each time with the remarks and the document alone,
 // until it answers in words only. `context` is that one message and what was
 // tried on its document in vain; it is dropped as soon as the document
-// changes. A call that changed the document joins the remarks as something
-// done, and so do the words beside it; what was done in earlier turns is
+// changes. An answer's calls are made in order until one is refused. A call
+// that changed the document joins the remarks as something done, and so do
+// the words beside it and a refusal among them; what was done in earlier turns is
 // dropped when the person speaks again, and the remarks are cut to the last
 // few then.
 const turn = async ({ client, session, remarks, words, say, show = () => {}, meter = () => {} }) => {
   const system = briefing(session.outline)
   if (words !== undefined) {
-    remarks.splice(0, remarks.length, ...remarks.filter(remark => !remark.did), { speaker: 'User', words })
+    remarks.splice(0, remarks.length, ...remarks.filter(remark => remark.speaker), { speaker: 'User', words })
     remarks.splice(0, remarks.length - REMARKS)
   }
   let current = reading(session)
@@ -117,35 +119,50 @@ const turn = async ({ client, session, remarks, words, say, show = () => {}, met
     if (response.stop_reason === 'schema_enforcement_failed' && mismatches++ < 2) continue
     const calls = response.stop_reason === 'tool_use' ? response.content.filter(block => block.type === 'tool_use') : []
     const spoken = response.content.filter(block => block.type === 'text').map(block => block.text).join('\n').trim()
-    const asked = calls.length > 0 && { ref: String(calls[0].input.ref), value: String(calls[0].input.value ?? '') }
-    const done = asked && await settled(session.perform(asked))
-    const refused = done && done.type === 'refused'
-    const next = done && !refused ? reading(session) : current
-    const changed = next !== current && (next.reported || next.narration !== current.narration)
-    if (spoken && (!done || changed)) {
+    // the calls in order, until one is refused: each as { asked, shown, outcome, changed }
+    const made = []
+    let latest = current
+    let reports = []
+    for (const call of calls) {
+      if (made.some(move => move.refused)) break
+      const asked = { ref: String(call.input.ref), value: String(call.input.value ?? '') }
+      const outcome = await settled(session.perform(asked))
+      const refused = outcome.type === 'refused' && outcome.value
+      const next = refused ? latest : reading(session)
+      const changed = next !== latest && (next.reports.length > 0 || next.narration !== latest.narration)
+      made.push({ asked, shown: latest.text, refused, changed })
+      reports = reports.concat(next === latest ? [] : next.reports)
+      latest = next
+    }
+    const changed = made.some(move => move.changed)
+    if (spoken && (calls.length === 0 || changed)) {
       say(spoken)
       remarks.push({ speaker: 'You', words: spoken })
     }
-    if (changed) remarks.push({ did: taken(current.text, asked) })
-    if (!done) {
+    if (calls.length === 0) {
       if (response.stop_reason !== 'end_turn') say(`(stopped: ${response.stop_reason})`)
       else if (!spoken) say('(no reply)')
       return
     }
+    const failed = made.find(move => move.refused)
     if (changed) {
-      current = next
+      for (const move of made) {
+        if (move.changed) remarks.push({ did: taken(move.shown, move.asked) })
+        if (move.refused) remarks.push({ refused: `${taken(move.shown, move.asked)}. ${move.refused}` })
+      }
+      current = { ...latest, reports, text: text(reports, latest.narration) }
       context = opening(remarks, current.text)
       tries = 0
       continue
     }
-    if (++tries === TRIES) return say(`(stopped: ${refused ? done.value : 'the document does not change'})`)
+    if (++tries === TRIES) return say(`(stopped: ${failed ? failed.refused : 'the document does not change'})`)
     context.push({ role: 'assistant', content: response.content }, {
       role: 'user',
       content: calls.map((call, nth) => ({
         type: 'tool_result',
         tool_use_id: call.id,
-        is_error: nth > 0 || refused,
-        content: nth > 0 ? 'Not done: one call in an answer.' : refused ? done.value : 'Done, and the document is as it was.',
+        is_error: nth >= made.length || Boolean(made[nth].refused),
+        content: nth >= made.length ? 'Not tried: an earlier move was refused.' : made[nth].refused || 'Done, and the document is as it was.',
       })),
     })
   }
