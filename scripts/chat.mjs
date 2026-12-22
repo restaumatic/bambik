@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// A conversation with a chat twin in the terminal: the driver `PUI.Chat`
-// leaves out. It mounts the twin's session and, for each line typed, sends
-// the line to Claude with the document as it stands. Claude answers in words
-// or takes up offers through its one tool, `perform`; each call is answered
-// with the document the call left, so the tool list never changes and the
-// transcript only grows.
+// A conversation with a chat application in the terminal: the driver
+// `PUI.Chat` leaves out. It mounts the application's session and, for each
+// line typed, sends the line to Claude with the document as it stands. Claude
+// answers in words or takes up offers through its one tool, `perform`; each
+// call is answered with the document the call left, so the tool list never
+// changes and the transcript only grows.
 //
-//   npm run chat -- todo-list     (after `spago build`; no argument lists the twins)
+//   npm run chat -- pizza-order   (after `spago build`; no argument lists the applications)
 //
-// A chat twin is `demo/<set>/<app>/Chat.purs`: module `<App>.Chat`, entered at
-// the app's name, like every view. Credentials are the SDK's own:
-// `ant auth login`, or ANTHROPIC_API_KEY.
+// A chat application is a directory of demo/chat/: its business module
+// `<App>.purs` and its view `Chat.purs`, module `<App>.Chat`, entered at the
+// application's name. Credentials are the SDK's own: `ant auth login`, or
+// ANTHROPIC_API_KEY.
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline/promises'
@@ -21,8 +22,8 @@ const MODEL = 'claude-opus-5-6'
 const pascal = app => app.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('')
 const camel = app => pascal(app).replace(/^./, c => c.toLowerCase())
 
-const twins = () => ['7guis', 'nguis'].flatMap(set =>
-  readdirSync(path.join(root, 'demo', set)).filter(app => existsSync(path.join(root, 'demo', set, app, 'Chat.purs'))))
+const applications = () =>
+  readdirSync(path.join(root, 'demo/chat')).filter(app => existsSync(path.join(root, 'demo/chat', app, 'Chat.purs')))
 
 const system = `You operate an application on the user's behalf. The user cannot see it: they only see what you write.
 
@@ -96,8 +97,8 @@ export const turn = async ({ client, session, messages, words, say }) => {
 
 const main = async () => {
   const app = process.argv[2]
-  if (!app || !twins().includes(app)) {
-    console.error(`usage: npm run chat -- <app>\nchat twins: ${twins().join(', ')}`)
+  if (!app || !applications().includes(app)) {
+    console.error(`usage: npm run chat -- <app>\nchat applications: ${applications().join(', ')}`)
     process.exit(2)
   }
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
