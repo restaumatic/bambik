@@ -14,16 +14,33 @@
 -- | holds. A leaf's label is the copy the offer carries: `button
 -- | @"Count"` reads `[e1] button "Count"`. A **session** is one mounted
 -- | application as the LLM meets it — `present` reads the document,
--- | `perform` takes up an offer. A **driver** is whatever stands between
--- | a session and an LLM: the loop that sends the document and carries
--- | the calls back. It is no part of this module, which has no transport
+-- | `perform` takes up an offer. The **person** is whoever the LLM
+-- | speaks with, and for. **Speech** is words one of the two says to the
+-- | other, and it is no offer: it has no ref and stands in no list. The
+-- | session takes it as an edit — `hear` the person's words, `say` the
+-- | LLM's — of the fields the speech editors `heard` and `said` hold. A
+-- | **driver** is whatever stands between a session, an LLM and a
+-- | person: the loop that sends the document and carries the calls and
+-- | the words back. It is no part of this module, which has no transport
 -- | (guardrails L14): `Session` is all a driver needs.
+-- |
+-- | **A document is a whole context.** `looped` feeds the whole state at
+-- | every turn, so what `present` reads is never a change to an earlier
+-- | reading: it is all the application holds for the LLM, complete. A
+-- | driver can therefore send the LLM that document and nothing else,
+-- | each time anew, and keep no transcript: nothing the LLM read earlier,
+-- | and may no longer be so, stays before it. What the LLM is to know
+-- | from one reading to the next is then state like any other (guardrails
+-- | L14), the conversation first: fields the speech editors write, which
+-- | the application keeps and narrates as it does every other field. How
+-- | much of a conversation is kept is the application's to decide.
 -- |
 -- | **The four arrows, as the LLM meets them.**
 -- |
--- | - narration, `}{` — the lines: `text`, `textAt`, `staticText`, and
--- |   the editors, which are offers that hold a value (`textbox`,
--- |   `checkbox`, `radiogroup` of `radio`);
+-- | - narration, `}{` — the lines: `text`, `textAt`, `staticText`; the
+-- |   editors, which are offers that hold a value (`textbox`,
+-- |   `checkbox`, `radiogroup` of `radio`); and the speech editors
+-- |   `heard` and `said`, which hold what was said last;
 -- | - interaction, `}[` — the offers that hold none: `button`;
 -- | - transaction, `][` — `PUI.action` over the slot `working`, and the
 -- |   **question** `confirmed`, which waits for the LLM as a dialog
@@ -31,7 +48,8 @@
 -- | - conclusion, `]{` — `status`, a case said once.
 -- |
 -- | The framing words `heading`, `paragraph`, `list` and `item` shape the
--- | lines; the panes are `PUI`'s, re-exported.
+-- | lines; `group @l` is the labelled group over one sub-record of the
+-- | state; the panes are `PUI`'s, re-exported.
 -- |
 -- | **Laws of the session.**
 -- |
@@ -44,21 +62,30 @@
 -- | - **availability** — an offer is listed in `interactions` exactly
 -- |   while it is attached (panes, collections), has been fed (arming),
 -- |   is not withheld, and no question is open that it stands outside;
--- |   `perform` on any other ref is refused and emits nothing;
--- | - **settled** — the continuation of `perform` runs once, when what
--- |   the interaction started is over or a question has opened, so the
--- |   document a driver reads next is the one the interaction left.
+-- |   `perform` on any other ref, or with a value a `radiogroup` does not
+-- |   list, is refused and emits nothing;
+-- | - **speech** — `hear` hands its words to every attached `heard`
+-- |   editor, `say` to every attached `said` one, as an edit of the
+-- |   field; where none is attached it is refused and emits nothing. No
+-- |   speech editor is listed in `interactions`, and an open question
+-- |   does not close one: a question is put to the person in speech;
+-- | - **settled** — the continuation of `perform`, `hear` and `say` runs
+-- |   once, when what it started is over or, for `perform`, a question
+-- |   has opened, so the document a driver reads next is the one it left.
 -- |
 -- | **Leaf protocols** are `PUI`'s, unchanged: `button` is `eventLeaf`
--- | (arming, one emission at a time), the editors `recordToRecordLeaf`
--- | (every feed echoed, a report read off the host), `radio`
--- | `optionLeaf`, `confirmed` `confirmedOver` over a `Modal`, `status`
--- | `statusOver`.
+-- | (arming, one emission at a time), the editors and the speech editors
+-- | `recordToRecordLeaf` (every feed echoed, a report read off the
+-- | host), `radio` `optionLeaf`, `confirmed` `confirmedOver` over a
+-- | `Modal`, `status` `statusOver`. An editor's report is over when the
+-- | answer of its emission is (guardrails L1), which is how an edit with
+-- | consequences (`# edits @l`) settles.
 module PUI.Chat
   ( Chat
   , Session
   , Presentation
   , Available
+  , Outcome
   , body
   , mounted
   , module Panes
@@ -69,6 +96,9 @@ module PUI.Chat
   , paragraph
   , list
   , item
+  , group
+  , heard
+  , said
   , textbox
   , checkbox
   , radiogroup
@@ -91,13 +121,14 @@ import Data.Profunctor.Row (focusField)
 import Data.String (joinWith)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Traversable (for, traverse)
-import Data.Tuple (fst)
+import Data.Tuple (fst, snd)
 import Data.Variant (case_, inj, match)
 import Effect (Effect)
+import Effect.Aff (attempt, launchAff_)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Collected, class Hosting, class Interacting, class Scoped, Decoration, Gesture(..), Modal, Ocular, PUI(..), Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, gestures, newScope, optionLeaf, recordToRecordLeaf, resumeScope, statusOver, statusOver', suspendScope, variantToVariantLeaf)
+import PUI (class Collected, class Hosting, class Interacting, class Scoped, Answer, Decoration, Gesture(..), Modal, Ocular, PUI(..), Registration, Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, gestures, newScope, optionLeaf, recordToRecordLeaf, resumeScope, scopeActive, statusOver, statusOver', suspendScope, variantToVariantLeaf)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -126,9 +157,10 @@ type Offer =
   , taken :: Ref.Ref (String -> Effect Unit)
   }
 
--- what the session counts across the whole document: groups and refs given, statuses
--- not yet presented, offers withheld, runs out, questions open, and the
--- continuations waiting for it to settle
+-- what the session keeps across the whole document: groups and refs
+-- given, statuses not yet presented, offers withheld, runs out (a slot's
+-- and an editor's report alike), questions open, the continuations
+-- waiting and what each waits for, and the speech editors of either party
 type Desk =
   { ids :: Ref.Ref Int
   , refs :: Ref.Ref Int
@@ -136,8 +168,14 @@ type Desk =
   , withheld :: Ref.Ref Int
   , running :: Ref.Ref Int
   , asking :: Ref.Ref Int
-  , waiting :: Ref.Ref (Array (Effect Unit))
+  , waiting :: Ref.Ref (Array { ready :: Effect Boolean, continue :: Effect Unit })
+  , heard :: Ref.Ref (Array Voice)
+  , said :: Ref.Ref (Array Voice)
   }
+
+-- a speech editor as the session reaches it: whether it is attached, and
+-- the edit that takes the words
+type Voice = { attached :: Effect Boolean, take :: String -> Effect Unit }
 
 type Building =
   { into :: Ref.Ref (Array Node) -- the group being built
@@ -256,12 +294,20 @@ offered role label = do
 -- | One mounted application as the LLM meets it. `present` reads the
 -- | document; `perform` takes up the offer `ref` names with `value` — the
 -- | text for a `textbox`, the option for a `radiogroup`, ignored by a
--- | `button` and a `checkbox` — and runs its continuation when the
--- | session has settled (the module header's laws).
+-- | `button` and a `checkbox`; `hear` takes what the person said to the
+-- | LLM and `say` what the LLM says to the person. Each of the three runs
+-- | its continuation when the session has settled (the module header's
+-- | laws).
 type Session =
   { present :: Effect Presentation
-  , perform :: { ref :: String, value :: String } -> ([ performed :: {}, refused :: String ] -> Effect Unit) -> Effect Unit
+  , perform :: { ref :: String, value :: String } -> (Outcome -> Effect Unit) -> Effect Unit
+  , hear :: String -> (Outcome -> Effect Unit) -> Effect Unit
+  , say :: String -> (Outcome -> Effect Unit) -> Effect Unit
   }
+
+-- | How the session answered: it took what it was given, or refused it
+-- | and says why.
+type Outcome = [ performed :: {}, refused :: String ]
 
 -- | The document as read: the `narration`, every line and offer in
 -- | code order; the `statuses` said since the last reading; and the
@@ -321,11 +367,50 @@ settled desk = do
   running <- Ref.read desk.running
   pure (asking > 0 || (withheld == 0 && running == 0))
 
+-- no run is out: what a speech started is over, whether or not a
+-- question is open
+quiet :: Desk -> Effect Boolean
+quiet desk = (_ == 0) <$> Ref.read desk.running
+
 settle :: Desk -> Effect Unit
-settle desk = settled desk >>= flip when do
+settle desk = do
   waiting <- Ref.read desk.waiting
-  Ref.write [] desk.waiting
-  sequence_ waiting
+  { yes, no } <- partitioned waiting
+  Ref.write no desk.waiting
+  for_ yes _.continue
+  where
+  partitioned waiting = do
+    ready <- traverse _.ready waiting
+    let marked = Array.zip ready waiting
+    pure { yes: map snd (Array.filter fst marked), no: map snd (Array.filter (not <<< fst) marked) }
+
+-- run `continue` once `ready` holds: now, or at the `settle` that finds it so
+awaiting :: Desk -> Effect Boolean -> Effect Unit -> Effect Unit
+awaiting desk ready continue = ready >>= if _ then continue else Ref.modify_ (_ <> [ { ready, continue } ]) desk.waiting
+
+-- a run out until `answer` is over
+out :: Desk -> Answer -> Effect Unit
+out desk answer = do
+  Ref.modify_ (_ + 1) desk.running
+  launchAff_ do
+    _ <- attempt answer
+    liftEffect $ Ref.modify_ (_ - 1) desk.running *> settle desk
+
+-- an editor's leaf: `recordToRecordLeaf`, its report a run until the
+-- answer of the emission is over
+edited :: forall a. Desk -> { show :: a -> Effect Unit, reports :: Effect Unit -> Effect Unit, read :: a -> Effect a } -> Registration a a
+edited desk leaf prop = do
+  reporting <- Ref.new false
+  recordToRecordLeaf
+    { show: leaf.show
+    , held: pure false
+    , reports: \report -> leaf.reports (Ref.write true reporting *> report *> Ref.write false reporting)
+    , read: leaf.read
+    }
+    \a -> do
+      answer <- prop a
+      Ref.read reporting >>= flip when (out desk answer)
+      pure answer
 
 -- | Mount the app as a session — the one call an application makes:
 -- | `body $ … # looped # with freshCount # closed` (counter). Like every
@@ -340,13 +425,15 @@ body app = mounted (begun >>> app)
 -- | never fed. `body app` is `mounted (begun >>> app)`.
 mounted :: PUI Chat [] [] -> Effect Session
 mounted (PUI ui) = do
-  desk <- { ids: _, refs: _, statuses: _, withheld: _, running: _, asking: _, waiting: _ }
+  desk <- { ids: _, refs: _, statuses: _, withheld: _, running: _, asking: _, waiting: _, heard: _, said: _ }
     <$> Ref.new 0
     <*> Ref.new 0
     <*> Ref.new []
     <*> Ref.new 0
     <*> Ref.new 0
     <*> Ref.new 0
+    <*> Ref.new []
+    <*> Ref.new []
     <*> Ref.new []
   root <- Ref.new []
   scope <- newScope Nothing Active
@@ -364,15 +451,28 @@ mounted (PUI ui) = do
         pure { narration: joinWith "\n" lines, statuses, interactions }
     , perform: \{ ref, value } continue -> do
         { offers } <- read desk root
-        case Array.find (\offer -> offer.ref == ref) offers of
-          Nothing -> continue (inj (Proxy @"refused") ("No interaction " <> ref <> " is available now."))
-          Just offer -> do
-            taken <- Ref.read offer.taken
-            taken value
-            let performed = continue (inj (Proxy @"performed") {})
-            now <- settled desk
-            if now then performed else Ref.modify_ (_ <> [ performed ]) desk.waiting
+        found <- for (Array.find (\offer -> offer.ref == ref) offers) \offer -> { offer, options: _ } <$> Ref.read offer.options
+        case found of
+          Nothing -> continue (refused ("No interaction " <> ref <> " is available now."))
+          Just { offer, options }
+            | offer.role == "radiogroup" && not (value `elem` options) ->
+                continue (refused (show value <> " is no option of " <> ref <> ": it takes one of " <> joinWith ", " options <> "."))
+            | otherwise -> do
+                taken <- Ref.read offer.taken
+                taken value
+                awaiting desk (settled desk) (continue performed)
+    , hear: spoken desk desk.heard "Nobody here hears the person: the application has no `heard` editor attached."
+    , say: spoken desk desk.said "Nothing here takes what is said to the person: the application has no `said` editor attached."
     }
+  where
+  performed = inj (Proxy @"performed") {}
+  refused = inj (Proxy @"refused")
+  spoken desk voices nobody words continue = do
+    attached <- Ref.read voices >>= traverse (\editor -> { editor, attached: _ } <$> editor.attached) <#> Array.filter _.attached
+    if Array.null attached then continue (refused nobody)
+    else do
+      for_ attached \{ editor } -> editor.take words
+      awaiting desk (quiet desk) (continue performed)
 
 -- Lines
 
@@ -421,6 +521,51 @@ list = framed Block
 item :: Ocular (PUI Chat)
 item = framed (Inline "- ")
 
+-- | A **labelled group** — the contract is `PUI.Web.MDC2.group`'s:
+-- | `group @l w` writes the label as a heading and nests `w`'s row under
+-- | field `l`. A transaction inside it answers with the sub-record, so
+-- | the rest of the state stays as last fed: what a question asked
+-- | inside one group leaves, when it is decided, does not undo what was
+-- | said meanwhile in another. Derived, not primitive:
+-- |
+-- | ```
+-- | group @l w = heading (staticText l) >>> focusField @l w
+-- | ```
+group
+  :: forall @l f f' b s t
+   . IsSymbol l
+  => Cons l f b s
+  => Cons l f' b t
+  => PUI Chat f f'
+  -> PUI Chat { | s } { | t }
+group w = (heading $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
+
+-- Speech
+
+-- | What the person said last: the editor of a `String` field whose
+-- | edits are the person's words, as the session `hear`s them (`heard
+-- | @"Guest" # edits @"Guest spoke"`, the transaction of the case adding
+-- | the words to the conversation the state keeps). It writes no line
+-- | and is no offer: what the document tells of the conversation is a
+-- | `text` line's to say.
+heard :: forall @l r b. IsSymbol l => Cons l String b r => PUI Chat { | r } { | r }
+heard = focusField @l (voice _.heard)
+
+-- | What the LLM said to the person last: `heard`'s mirror, edited by
+-- | what the session is given to `say`.
+said :: forall @l r b. IsSymbol l => Cons l String b r => PUI Chat { | r } { | r }
+said = focusField @l (voice _.said)
+
+voice :: (Desk -> Ref.Ref (Array Voice)) -> PUI Chat String String
+voice voices = PUI do
+  { desk, scope } <- get
+  words <- liftEffect $ Ref.new ""
+  pure $ edited desk
+    { show: \value -> Ref.write value words
+    , reports: \report -> Ref.modify_ (_ <> [ { attached: scopeActive scope, take: \value -> Ref.write value words *> report } ]) (voices desk)
+    , read: \_ -> Ref.read words
+    }
+
 -- Offers
 
 -- | The LLM asks for something by name: case `l` leaves carrying the row
@@ -436,10 +581,10 @@ button = eventLeaf @l $ PUI do
 -- | a new text for it (`textbox @"Todo"`).
 textbox :: forall @l r b. IsSymbol l => Cons l String b r => PUI Chat { | r } { | r }
 textbox = focusField @l $ PUI do
+  desk <- gets _.desk
   offer <- offered "textbox" (reflectSymbol (Proxy @l))
-  pure $ recordToRecordLeaf
+  pure $ edited desk
     { show: \value -> Ref.write value offer.value *> Ref.write true offer.armed
-    , held: pure false
     , reports: \report -> Ref.write (\value -> Ref.write value offer.value *> report) offer.taken
     , read: \_ -> Ref.read offer.value
     }
@@ -448,10 +593,10 @@ textbox = focusField @l $ PUI do
 -- | `unchecked`, and taking it up turns it over (`checkbox @"Done"`).
 checkbox :: forall @l r b. IsSymbol l => Cons l Boolean b r => PUI Chat { | r } { | r }
 checkbox = focusField @l $ PUI do
+  desk <- gets _.desk
   offer <- offered "checkbox" (reflectSymbol (Proxy @l))
-  pure $ recordToRecordLeaf
+  pure $ edited desk
     { show: \on -> Ref.write (if on then checked else "unchecked") offer.value *> Ref.write true offer.armed
-    , held: pure false
     , reports: \report -> Ref.write (\_ -> Ref.modify_ (\value -> if value == checked then "unchecked" else checked) offer.value *> report) offer.taken
     , read: \_ -> (_ == checked) <$> Ref.read offer.value
     }
@@ -553,12 +698,12 @@ question { title, decide, cancel } (PUI content) = PUI do
 -- | next `present`, and its payload is emitted untouched (`status @"Card
 -- | charged"`). A `]{` leaf; `status'` says a line of the payload.
 status :: forall @l a v. IsSymbol l => Cons l a () v => PUI Chat [ | v ] a
-status = statusOver @l said
+status = statusOver @l stated
 
 status' :: forall @l a v. IsSymbol l => Cons l a () v => (a -> String) -> PUI Chat [ | v ] a
-status' = statusOver' @l said
+status' = statusOver' @l stated
 
-said :: forall a r. (a -> String) -> PUI Chat a { | r }
-said line = PUI do
+stated :: forall a r. (a -> String) -> PUI Chat a { | r }
+stated line = PUI do
   desk <- gets _.desk
   pure \_ -> pure \a -> Ref.modify_ (_ <> [ line a ]) desk.statuses $> pure unit
