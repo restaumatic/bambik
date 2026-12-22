@@ -1,4 +1,7 @@
 {
+  // The forked compiler (`purs`) and `spago` live in node_modules/.bin, not on
+  // PATH: let the PureScript extension find them there.
+  "purescript.addNpmPath": true,
   // Keep the editor's file watcher off generated/dependency trees so it doesn't
   // compete with `spago build -w` for the per-user inotify budget (ENOSPC:
   // "addWatch: resource exhausted"). These are all gitignored build artifacts
