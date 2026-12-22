@@ -1,0 +1,47 @@
+-- | The port of `PUI.Chat` to Claude: a driver that holds a conversation
+-- | in the terminal between a person, Claude and a session. `PUI.Chat`
+-- | knows no LLM; everything that is Claude's is here, in the foreign
+-- | module — the model, the prompt, the one tool `perform`, the
+-- | Anthropic SDK and its credentials (`ant auth login`, or
+-- | ANTHROPIC_API_KEY).
+-- |
+-- | **The driver keeps no transcript.** `looped` feeds the whole state at
+-- | every turn, so the document a session presents is complete, and a
+-- | request to Claude carries no earlier document, call or result. It
+-- | carries three things:
+-- |
+-- | - the outline of the application, in the system prompt: the same
+-- |   for every request, and so cached. From it Claude says what the
+-- |   application is for and what it can and cannot do;
+-- | - the conversation: the last remarks of the person and of Claude,
+-- |   and what Claude has done since the person last spoke. The driver
+-- |   keeps them; the application holds none of it;
+-- | - the document as it stands.
+-- |
+-- | Claude answers a request with one move (at most one call of
+-- | `perform`), with words for the person, or with both. A move that
+-- | changed the document ends that context, and the next request starts
+-- | from the new document; one that left it as it was, a refused one
+-- | above all, is answered in the same context. Words alone end the
+-- | turn. The first turn is Claude's: it opens the session with a
+-- | summary of what the outline says can happen.
+-- |
+-- | With `--show` among the process's arguments the driver also prints
+-- | the outline, each request as Claude is sent it, and the tokens and
+-- | price of each answer and of the session.
+module PUI.Chat.Claude (claudeChat) where
+
+import Prelude
+
+import Effect (Effect)
+import PUI (PUI)
+import PUI.Chat (Chat, Session, chat)
+
+-- | Mount the app and hold its conversation with Claude in the terminal
+-- | — the one call an application makes: `claudeChat $ … # looped # with
+-- | mildEvening # closed` (thermostat). It is `chat` with the session
+-- | handed to the driver, so it demands what `chat` does.
+claudeChat :: PUI Chat {} [] -> Effect Unit
+claudeChat app = chat app >>= conversing
+
+foreign import conversing :: Session -> Effect Unit

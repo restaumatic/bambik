@@ -15,7 +15,7 @@ Each module documents itself in its header: its words, their signatures and thei
 - **src/PUI/Web.purs** (+ .js): `PUI Web` and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
 - **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies. They share names and signatures (guardrail L20), so one shows the shape of all; each header states its basis, page setup, exclusives and gaps.
-- **src/PUI/Chat.purs**: `PUI Chat` and its vocabulary, experimental (branch `experiment/pui-chat`): the host whose other party is an LLM, mounted as a session (`outline`, `present`, `perform`) instead of a page. Its header states the chat layer's words and the session's laws, test/Chat.purs checks them under `spago test`, **demo/chat/** is its suite, applications with no page (thermostat, table-booking, pizza-order: a business module and its `Chat.purs` each), and `npm run chat` (scripts/chat.mjs) is a driver that keeps no transcript: each request to the LLM is the application's outline, what the two parties have said and the current document, nothing else. No guardrail names it yet.
+- **src/PUI/Chat.purs**: `PUI Chat` and its vocabulary, experimental (branch `experiment/pui-chat`): the host whose other party is an LLM, mounted as a session (`outline`, `present`, `perform`) instead of a page. Its header states the chat layer's words and the session's laws, test/Chat.purs checks them under `spago test`, **demo/chat/** is its suite, applications with no page (thermostat, table-booking, pizza-order: a business module and its `Chat.purs` each), and it knows no LLM. **src/PUI/Chat/Claude.purs** (+ .js) is its port to Claude: `claudeChat`, what an application calls, with a driver that keeps no transcript — each request is the application's outline, what the two parties have said and the current document, nothing else. `npm run chat` (scripts/chat.mjs) runs an application. L20 sets it beside the web as a platform; the other guardrails are written for the web and do not yet name it.
 - **test/**: Main.purs (the laws, case by case), Exhaustive.purs (the merge laws, checked exhaustively under a bound), Observing.purs (probe handles). The two headers list the laws checked; the rest is test code, run by `spago test`, not read.
 - **demo/7guis/**, **demo/nguis/**: the demo suites; doc/7guis-comparison.md measures 7GUIs against other frameworks. **demo/diner/**: Diner, the example of a larger application — where each 7GUIs and nGUIs demo is one small task. It is also the benchmark: doc/benchmark-plan.md and `Diner.Service`'s header.
 - **demo/laws/**: the leaf-law benches.
@@ -146,11 +146,16 @@ Three layers, each checkable by grep:
 - A word that draws (an ocular, a framing component, `body`) leads with `$`. A decoration attaches to its element and never leads. Exception: `static (…)`.
 - When a behaviour cannot be written trailing, the fix MUST be in the leaves. *Rejected:* `prefixed`/`suffixed`.
 
-### L20. Design systems are interchangeable
-- One business module MUST run under every vocabulary (`HTML`, `MDC2`, `MDC3`, `Shoelace`, `Fluent`, `Bootstrap`); twins differ only in the view. A shared concept MUST have the same name and signature in each.
+### L20. Platforms differ, design systems are interchangeable
+- A **platform** is a kind of other party: the web (`PUI Web`, a person at a page) and chat (`PUI Chat`, an LLM reading a document). A **design system** is one catalogue of a platform; only the web has several (`HTML`, `MDC2`, `MDC3`, `Shoelace`, `Fluent`, `Bootstrap`).
+- Across platforms the shared part is `PUI`: the four shapes, the loop, the panes, the collections, `action`, `stepped` and the leaf protocols. A word that means the same on every platform MUST be `PUI`'s, defined there once; a platform's vocabulary MUST NOT redefine it.
+- A platform's leaves MUST be named in that platform's own terms and MUST NOT borrow another's: chat has no `button`, `textbox` or `heading`, the web has no `says` or `offers`. Names and signatures are not shared across platforms. *Rejected:* a chat vocabulary of ARIA roles mirroring `PUI.Web.HTML`.
+- One business module MAY run under several platforms; its views then differ in words, not only in catalogue, and are not twins.
+- Within a platform, one business module MUST run under every design system; twins differ only in the view. A shared concept MUST have the same name and signature in each.
 - A catalogue's differences MUST appear under its own names, and its gaps MUST stay gaps: a twin MUST NOT build a missing leaf from a bare element.
-- Every vocabulary MUST keep leaf protocols identical and enter through its own `body` (or `mounted`), which does that catalogue's page setup.
-- **Check:** twins share their business module verbatim; the leaf-law bench checks each vocabulary's leaves on the real DOM.
+- Every vocabulary MUST keep leaf protocols identical, on every platform, and enter through its own mount (`body` or `mounted` on the web, which does that catalogue's page setup; `chat` in `PUI.Chat`).
+- A platform's vocabulary MUST NOT name what stands at its far end: `PUI.Chat` knows no LLM, and a port to one is a module of its own (`PUI.Chat.Claude`).
+- **Check:** twins share their business module verbatim; the leaf-law bench checks each web vocabulary's leaves on the real DOM, and test/Chat.purs the chat session's laws.
 
 ### L21. Labels
 - A component's rows MUST use the leaf's own label, its type argument. Application code MUST NOT use a canonical label (`value`, `clicked`, `event`). A leaf reading structured data takes a read function and MUST NOT make the app name rows by the leaf's private names. *Rejected:* rename adapters (`asField`/`asCase`).
