@@ -15,6 +15,7 @@ Each module documents itself in its header: its words, their signatures and thei
 - **src/PUI/Web.purs** (+ .js): `PUI Web` and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
 - **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies. They share names and signatures (guardrail L20), so one shows the shape of all; each header states its basis, page setup, exclusives and gaps.
+- **src/PUI/Chat.purs**: `PUI Chat` and its vocabulary, experimental (branch `experiment/pui-chat`): the host whose other party is an LLM, mounted as a session (`present`, `perform`) instead of a page. Its header states the chat layer's words and the session's laws, test/Chat.purs checks them under `spago test`, the chat twins are `demo/*/*/Chat.purs` (counter, payment, todo-list, cashbox), and `npm run chat` (scripts/chat.mjs) is a driver. No guardrail names it yet.
 - **test/**: Main.purs (the laws, case by case), Exhaustive.purs (the merge laws, checked exhaustively under a bound), Observing.purs (probe handles). The two headers list the laws checked; the rest is test code, run by `spago test`, not read.
 - **demo/7guis/**, **demo/nguis/**: the demo suites; doc/7guis-comparison.md measures 7GUIs against other frameworks. **demo/diner/**: Diner, the example of a larger application — where each 7GUIs and nGUIs demo is one small task. It is also the benchmark: doc/benchmark-plan.md and `Diner.Service`'s header.
 - **demo/laws/**: the leaf-law benches.

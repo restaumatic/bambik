@@ -11,6 +11,8 @@
 -- |
 -- | - **Pure-layer suites delegated**: `KeyedTest`, `StructuralTest`,
 -- |   `CaseTest` under `extras/*`.
+-- | - **`PUI.Chat`'s session laws delegated**: `ChatTest`
+-- |   (test/Chat.purs), on `PUI Chat`.
 -- | - **The four merges at a case each** (passage and emission): `}{`
 -- |   beside `identity` = `first` under the diagonal; `][` beside `identity`
 -- |   = `left` under the codiagonal; `]{` as the copairing (latest
@@ -83,6 +85,7 @@ import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, g
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
+import Test.Chat as ChatTest
 import Test.Data.Profunctor.Keyed as KeyedTest
 import Test.Data.Profunctor.Keyed.Structural as StructuralTest
 import Test.Data.Variant.Case as CaseTest
@@ -319,6 +322,9 @@ main = do
   KeyedTest.run
   StructuralTest.run
   CaseTest.run
+
+  -- the laws of `PUI.Chat`'s session, on `PUI Chat` (test/Chat.purs)
+  ChatTest.run
 
   -- }{ merge, `identity` the residual operand (`first` under the
   -- diagonal): a feed of `r` the operand answers with `d` emits
