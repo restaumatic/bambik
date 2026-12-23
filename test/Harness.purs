@@ -1,4 +1,4 @@
--- | The laws of `PUI.Chat.Claude`'s turn, checked with no Claude: `turn`
+-- | The laws of `PUI.Chat.Harness`'s turn, checked with no LLM: `turn`
 -- | is run on a mounted application against a script of answers, and
 -- | each assertion names its law.
 -- |
@@ -19,7 +19,7 @@
 -- |   enforcement is put again as it was.
 -- | - **the conversation only grows**: every request's conversation
 -- |   begins with the one before it.
-module Test.Claude (run) where
+module Test.Harness (run) where
 
 import Prelude
 
@@ -34,12 +34,12 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (action, closed, looped, stepped, with)
 import PUI.Chat (Session, asks, chat, offers, reports, says, working)
-import PUI.Chat.Claude (Answer, Driver, Request, turn)
+import PUI.Chat.Harness (Answer, Driver, Request, turn)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Aff Unit
 assertEqual law expected actual = liftEffect $
-  unless (expected == actual) $ throw $ "claude: " <> law <> "\n  expected: " <> show expected <> "\n  actual:   " <> show actual
+  unless (expected == actual) $ throw $ "harness: " <> law <> "\n  expected: " <> show expected <> "\n  actual:   " <> show actual
 
 type Order = { "Name" :: String, sends :: Int }
 
@@ -84,7 +84,7 @@ scripted script = liftEffect do
     ask request = liftEffect do
       Ref.modify_ (_ <> [ request ]) requests
       Ref.read left <#> uncons >>= case _ of
-        Nothing -> throw "claude: asked beyond the script"
+        Nothing -> throw "harness: asked beyond the script"
         Just { head, tail } -> Ref.write tail left $> head
   pure { driver: { session, ask, say: \text -> Ref.modify_ (_ <> [ text ]) said }, requests: Ref.read requests, said: Ref.read said }
 
