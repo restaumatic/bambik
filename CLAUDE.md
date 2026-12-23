@@ -52,7 +52,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 - An `Ocular` is a wrapper typed at rows. It MUST satisfy `ocular (merge w v) = merge (ocular w) v` and MUST NOT take a label. An ocular limited to one shape, or a collection's container (`Collected`), says so in its signature, not through a named sub-type.
 - A wrapper at any type is a `Decoration` and MUST be exported as one, never as an ocular.
 - On a diagonal (`}{`, `][`) a line MUST pass its row or make it more definite, never less; the merge (L4) is the only other operation. Every diagonal word is a pass, refine or replace, and a new one MUST name which.
-- A word that holds its content in one field `@l` is a component, not an ocular. A framing word that takes no label MUST wrap only content that edits nothing, never an editing leaf or the whole app. **Check:** `grep "focusField\|focusCase" demo/` is empty.
+- A word that holds its content in one field `@l` is a component, not an ocular. A framing word that takes no label MUST wrap only content that edits nothing, never an editing leaf or the whole app.
 
 ### L4. The merge law
 - Every merge MUST take exactly two operands. An **owned** side relates three rows through its class (`OwnedCasesIn`, `OwnedFieldsOut`, `OwnedCasesOut`); a **shared** side is one repeated row variable.
@@ -108,7 +108,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 
 ### L14. Small by rule
 - Every export MUST be reached by a demo or a law test; what nothing reaches is removed.
-- A word MUST be deleted if another subsumes it, if it is only a narrowing or widening coercion (inline it), or if another rule forbids its only use. *Removed by subsumption:* `synced`/`latch` (→ `looped`), `Sequencing` (→ `Acting`), `constantly`, `humanizeLabel`, the per-shape forms of `looped`.
+- A word MUST be deleted if another subsumes it, if it is only a narrowing or widening coercion (inline it), or if another rule forbids its only use.
 - What the app must hold MUST be a state field; emitted cases MUST be handled in the app's loop. A word MUST NOT hold application state outside the state row, nor fold emitted cases outside the loop.
 - The host environment MUST NOT be a source: facts of the host are read into the row beside the state (`reading @l`, `stamping @l`), and a platform's vocabulary names each fact it has once per form. *Rejected:* `clock @l`.
 - Scope is the wiring between the state and the other party, and its algebra. A vocabulary MUST NOT offer what an application can have without it; each platform's header lists what that excludes.
@@ -127,7 +127,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 Three layers, each checkable by grep:
 - **Algebra** (`PUI`, `Data.Profunctor.Row.*`, `Data.Profunctor.Keyed.*`, the coined classes): the only layer that imports the module `Data.Profunctor` and its `.Costrong`/`.Cochoice` siblings. It MUST NOT import `.Strong` or `.Choice`.
 - **Vocabulary** (a platform's modules under `src/PUI/`, its port, packaged components): built from `PUI` and the row vocabulary (`Data.Profunctor.Row`, `Data.Profunctor.Keyed.Structural`). It MUST NOT import the ecosystem algebra. **Check:** `grep -r "import Data.Profunctor (" src/PUI/*/ src/PUI/Chat.purs demo/` is empty.
-- **Application**: one vocabulary, with its port where the platform has one, `PUI`'s public words and the do-block merges `Data.Profunctor.Row.*` (L4), nothing else. It MUST NOT import the module `Data.Profunctor` or `PUI` internals.
+- **Application**: from the library, one vocabulary, with its port where the platform has one, `PUI`'s public words and the do-block merges `Data.Profunctor.Row.*` (L4), nothing else. It MUST NOT import the module `Data.Profunctor` or `PUI` internals. **Check:** `grep "focusField\|focusCase" demo/` is empty.
 - A projection MUST be an argument of the mechanism that consumes it, never a loose `lcmap`/`rmap`. A shape no word fits signals missing vocabulary, never a reason to import from a lower layer.
 
 ### L17. Copy is a function, not a field
