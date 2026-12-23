@@ -1,7 +1,6 @@
 const MODEL = 'claude-haiku-5-5'
 const STEPS = 24
 const TRIES = 3
-const REMARKS = 12
 // dollars per million tokens; a cache write costs 1.25 times the input price
 const PRICES = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cached: 0.01 },
@@ -10,7 +9,7 @@ const PRICES = {
 }
 const briefing = outline => `You operate an application for a user and speak with them about it. The user cannot see the application; they read only what you write to them.
 
-You have no memory between requests. Every request shows you two things, and they are all there is. The conversation is what the user and you have said to each other most recently, your own remarks marked "App", since to the user you are the application, and in parentheses each move you have made since the user last spoke. Those moves are done and their effect is already in the document: never make one again unless the user asked for it more than once. The document is the application as it stands at that moment, complete and current. Earlier documents, your earlier calls and your earlier thinking are not kept. If the last remark of the conversation is the user's, they are waiting for you.
+You have no memory between requests. Every request shows you two things, and they are all there is. The conversation is everything the user and you have said to each other, in order, your own remarks marked "App", since to the user you are the application, and in parentheses, where you made it, each move you have made. Those moves are done and their effect is already in the document. A move listed after the user's last remark is one you have already made for that remark: never make it again unless the user asked for it more than once. Moves listed before it answered earlier remarks, and the application may have changed since. The document is the application as it stands at that moment, complete and current. Earlier documents, your earlier calls and your earlier thinking are not kept. If the last remark of the conversation is the user's, they are waiting for you.
 
 If the conversation is empty, the session is only starting and the user has not spoken yet. Open it yourself, without a call: tell them in a few sentences what this application is for, what they can do with it and what it will lead to, as the outline below and the document show it, and where things stand now. That opening is said to the user but is not kept in the conversation: once they have spoken, take it that they have heard it, and do not repeat it.
 
@@ -73,9 +72,17 @@ const used = ({ model, usage, stop_reason }) => {
 
 const settled = act => new Promise(resolve => act(outcome => () => resolve(outcome))())
 
+const remark = ({ speaker, words, did, refused }) => did ? `(App made this move, and it is done: ${did})` : refused ? `(Refused: ${refused})` : `${speaker}: ${words}`
+
+// One block a remark, so that the conversation, which only grows, is a cached
+// prefix of the next request; the document, which is replaced, comes after it
 const opening = (remarks, text) => [{
   role: 'user',
-  content: `<conversation>\n${remarks.map(({ speaker, words, did, refused }) => did ? `(App made this move, and it is done: ${did})` : refused ? `(Refused: ${refused})` : `${speaker}: ${words}`).join('\n')}\n</conversation>\n\n<document>\n${text}\n</document>`,
+  content: [
+    { type: 'text', text: '<conversation>\n' },
+    ...remarks.map((said, nth) => ({ type: 'text', text: `${remark(said)}\n`, ...(nth === remarks.length - 1 && { cache_control: { type: 'ephemeral' } }) })),
+    { type: 'text', text: `</conversation>\n\n<document>\n${text}\n</document>` },
+  ],
 }]
 
 // A move as the document showed it when it was made, and what it was given
@@ -102,15 +109,11 @@ const body = (system, messages) => ({
 // tried on its document in vain; it is dropped as soon as the document
 // changes. An answer's calls are made in order until one is refused. A call
 // that changed the document joins the remarks as something done, and so do
-// the words beside it and a refusal among them; what was done in earlier turns is
-// dropped when the person speaks again, and the remarks are cut to the last
-// few then.
+// the words beside it and a refusal among them. The remarks are never cut or
+// rewritten.
 const turn = async ({ client, session, remarks, words, say, show = () => {}, meter = () => {} }) => {
   const system = briefing(session.outline)
-  if (words !== undefined) {
-    remarks.splice(0, remarks.length, ...remarks.filter(remark => remark.speaker), { speaker: 'User', words })
-    remarks.splice(0, remarks.length - REMARKS)
-  }
+  if (words !== undefined) remarks.push({ speaker: 'User', words })
   let current = reading(session)
   let context = opening(remarks, current.text)
   for (let steps = 0, tries = 0, mismatches = 0; steps < STEPS; steps++) {

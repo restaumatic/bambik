@@ -5,17 +5,20 @@
 -- | Anthropic SDK and its credentials (`ant auth login`, or
 -- | ANTHROPIC_API_KEY).
 -- |
--- | **The driver keeps no transcript.** `looped` feeds the whole state at
--- | every turn, so the document a session presents is complete, and a
--- | request to Claude carries no earlier document, call or result. It
--- | carries three things:
+-- | **The driver keeps no earlier document.** `looped` feeds the whole
+-- | state at every turn, so the document a session presents is complete,
+-- | and a request to Claude carries no earlier document, call or result.
+-- | It carries three things, from what changes least to what changes
+-- | most:
 -- |
 -- | - the outline of the application, in the system prompt: the same
 -- |   for every request, and so cached. From it Claude says what the
 -- |   application is for and what it can and cannot do;
--- | - the conversation: the last remarks of the person and of Claude,
--- |   and what Claude has done since the person last spoke. The driver
--- |   keeps them; the application holds none of it;
+-- | - the conversation: every remark of the person and of Claude and
+-- |   every move Claude has made, in order. The driver keeps them and
+-- |   the application holds none of it. It only grows and is never
+-- |   rewritten, so each request's conversation is a prefix of the
+-- |   next one's, and is cached like the outline;
 -- | - the document as it stands.
 -- |
 -- | Claude answers a request with moves (calls of `perform`, made in
