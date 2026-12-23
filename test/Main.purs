@@ -13,8 +13,8 @@
 -- |   `CaseTest` under `extras/*`.
 -- | - **`PUI.Chat`'s session laws delegated**: `ChatTest`
 -- |   (test/Chat.purs), on `PUI Chat`.
--- | - **`PUI.Chat.Harness`'s turn laws delegated**: `HarnessTest`
--- |   (test/Harness.purs), against scripted answers.
+-- | - **`PUI.Chat`'s turn laws delegated**: `TurnTest`
+-- |   (test/Turn.purs), against scripted replies.
 -- | - **The four merges at a case each** (passage and emission): `}{`
 -- |   beside `identity` = `first` under the diagonal; `][` beside `identity`
 -- |   = `left` under the codiagonal; `]{` as the copairing (latest
@@ -88,7 +88,7 @@ import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
 import Test.Chat as ChatTest
-import Test.Harness as HarnessTest
+import Test.Turn as TurnTest
 import Test.Data.Profunctor.Keyed as KeyedTest
 import Test.Data.Profunctor.Keyed.Structural as StructuralTest
 import Test.Data.Variant.Case as CaseTest
@@ -328,8 +328,8 @@ main = do
 
   -- the laws of `PUI.Chat`'s session, on `PUI Chat` (test/Chat.purs)
   ChatTest.run
-  -- the laws of `PUI.Chat.Harness`'s turn, against scripted answers (test/Harness.purs)
-  HarnessTest.run
+  -- the laws of `PUI.Chat`'s turn, against scripted replies (test/Turn.purs)
+  TurnTest.run
 
   -- }{ merge, `identity` the residual operand (`first` under the
   -- diagonal): a feed of `r` the operand answers with `d` emits

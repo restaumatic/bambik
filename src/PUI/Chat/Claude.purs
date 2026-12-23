@@ -32,7 +32,7 @@
 -- | person and not kept in the conversation, since the outline itself
 -- | is in every request.
 -- |
--- | The loop of one turn is `PUI.Chat.Harness`'s `turn`, which names
+-- | The loop of one turn is `PUI.Chat`'s `turn`, which names
 -- | nothing of Claude's. What is Claude's is here: the request's `body`
 -- | and the prompt in it, the prices, and the foreign module, the SDK
 -- | call and the terminal.
@@ -58,8 +58,7 @@ import Effect.Console (log)
 import Effect.Ref as Ref
 import Foreign (Foreign, unsafeToForeign)
 import PUI (PUI)
-import PUI.Chat (Chat, Session, chat)
-import PUI.Chat.Harness (Call, Request, turn)
+import PUI.Chat (Call, Chat, Request, Session, chat, turn)
 
 -- | Mount the app and hold its conversation with Claude in the terminal
 -- | — the one call an application makes: `claudeChat $ … # looped # with
@@ -141,21 +140,21 @@ body request = unsafeToForeign
   opening = [ block "<conversation>\n" ]
     <> Array.mapWithIndex (\nth said -> (if nth == last then marked else block) (said <> "\n")) request.conversation
     <> [ block ("</conversation>\n\n<document>\n" <> request.document <> "\n</document>") ]
-  again { answer, results } =
-    [ unsafeToForeign { role: "assistant", content: answer.content }
+  again { reply, results } =
+    [ unsafeToForeign { role: "assistant", content: reply.content }
     , unsafeToForeign { role: "user", content: results <#> \{ id, failed, result } -> { "type": "tool_result", tool_use_id: id, is_error: failed, content: result } }
     ]
 
 type Usage = { fresh :: Int, written :: Int, cached :: Int, output :: Int }
 
-type Reply = { model :: String, stopped :: String, words :: String, calls :: Array Call, content :: Foreign, usage :: Usage, json :: String }
+type Response = { model :: String, stopped :: String, words :: String, calls :: Array Call, content :: Foreign, usage :: Usage, json :: String }
 
 -- priced at the model that answered; one with no price listed counts its tokens only
-dollars :: Reply -> Maybe Number
+dollars :: Response -> Maybe Number
 dollars reply = Array.find (\price -> isJust (stripPrefix (Pattern price.name) reply.model)) prices <#> \price ->
   (toNumber reply.usage.fresh * price.input + toNumber reply.usage.written * price.input * 1.25 + toNumber reply.usage.cached * price.cached + toNumber reply.usage.output * price.output) / 1.0e6
 
-foreign import create :: Foreign -> (Error -> Effect Unit) -> (Reply -> Effect Unit) -> Effect Unit
+foreign import create :: Foreign -> (Error -> Effect Unit) -> (Response -> Effect Unit) -> Effect Unit
 foreign import json :: Foreign -> String
 foreign import showing :: Effect Boolean
 foreign import dim :: String -> Effect Unit

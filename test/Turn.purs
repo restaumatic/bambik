@@ -1,5 +1,5 @@
--- | The laws of `PUI.Chat.Harness`'s turn, checked with no LLM: `turn`
--- | is run on a mounted application against a script of answers, and
+-- | The laws of `PUI.Chat`'s turn, checked with no LLM: `turn`
+-- | is run on a mounted application against a script of replies, and
 -- | each assertion names its law.
 -- |
 -- | - **the opening**: what is answered before the person has spoken
@@ -19,7 +19,7 @@
 -- |   enforcement is put again as it was.
 -- | - **the conversation only grows**: every request's conversation
 -- |   begins with the one before it.
-module Test.Harness (run) where
+module Test.Turn (run) where
 
 import Prelude
 
@@ -33,13 +33,12 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (action, closed, looped, stepped, with)
-import PUI.Chat (Session, asks, chat, offers, reports, says, working)
-import PUI.Chat.Harness (Answer, Driver, Request, turn)
+import PUI.Chat (Driver, Reply, Request, Session, asks, chat, offers, reports, says, turn, working)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Aff Unit
 assertEqual law expected actual = liftEffect $
-  unless (expected == actual) $ throw $ "harness: " <> law <> "\n  expected: " <> show expected <> "\n  actual:   " <> show actual
+  unless (expected == actual) $ throw $ "turn: " <> law <> "\n  expected: " <> show expected <> "\n  actual:   " <> show actual
 
 type Order = { "Name" :: String, sends :: Int }
 
@@ -65,16 +64,16 @@ form =
       reports @"Sent" sentLine ) # stepped
   # looped # with { "Name": "", sends: 0 } # closed
 
-words :: String -> Answer Unit
+words :: String -> Reply Unit
 words said = { words: said, calls: [], stopped: "end_turn", content: unit }
 
-calls :: String -> Array { ref :: String, value :: String } -> Answer Unit
+calls :: String -> Array { ref :: String, value :: String } -> Reply Unit
 calls said made = { words: said, calls: mapWithIndex (\nth { ref, value } -> { id: "c" <> show nth, ref, value }) made, stopped: "tool_use", content: unit }
 
 type Desk = { driver :: Driver Unit, requests :: Effect (Array (Request Unit)), said :: Effect (Array String) }
 
 -- a session answered from a script, one answer a request
-scripted :: Array (Answer Unit) -> Aff Desk
+scripted :: Array (Reply Unit) -> Aff Desk
 scripted script = liftEffect do
   session <- form
   left <- Ref.new script
@@ -84,7 +83,7 @@ scripted script = liftEffect do
     ask request = liftEffect do
       Ref.modify_ (_ <> [ request ]) requests
       Ref.read left <#> uncons >>= case _ of
-        Nothing -> throw "harness: asked beyond the script"
+        Nothing -> throw "turn: asked beyond the script"
         Just { head, tail } -> Ref.write tail left $> head
   pure { driver: { session, ask, say: \text -> Ref.modify_ (_ <> [ text ]) said }, requests: Ref.read requests, said: Ref.read said }
 
