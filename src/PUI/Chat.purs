@@ -84,6 +84,36 @@
 -- | calls of `perform`, or both. Its doc comment states the loop, and
 -- | test/Turn.purs checks it against scripted replies.
 -- |
+-- | **The guardrails in chat.** The guardrails (CLAUDE.md, L1–L22) are
+-- | written in no platform's words; this is what they come to here,
+-- | each note as normative as the rule it names.
+-- |
+-- | - **catalogue** (L20) — one, this module. Chat has none of the
+-- |   web's leaves (`button`, `textbox`, `heading`). *Rejected:* a
+-- |   chat vocabulary of ARIA roles mirroring `PUI.Web.HTML`. It knows
+-- |   no LLM; `PUI.Chat.Claude` is its port;
+-- | - **mount** (L7) — `chat`, at `PUI Chat {} []`, which hands back
+-- |   the session. An application calls its port's mount
+-- |   (`claudeChat`);
+-- | - **decorations** (L3) — none; **framing** (L3) — `asksAbout @l`
+-- |   holds its content in one field;
+-- | - **identity** (L9) — never a ref;
+-- | - **wiring** (L10) — each document is read off the wiring whole
+-- |   and current, never as a change to an earlier one; code order is
+-- |   document order; no document or prompt templates;
+-- | - **copy** (L17) — `says` and `saysAt @l`; `reports @l line` has
+-- |   the line form alone, so it carries no prime (L21);
+-- | - **labels** (L21) — a `Boolean` enters through `asksWhether`;
+-- |   text that is not a label is `topic`;
+-- | - **scope** (L14) — no prompt templates, transcript or memory
+-- |   store, retrieval, model choice or agent loop;
+-- | - **fixtures and laws** (L13, L15) — `demo/chat/`; gate step 1
+-- |   compiles it, and step 2 checks the session's laws
+-- |   (test/Chat.purs) and the turn (test/Turn.purs) on applications
+-- |   written in the tests. No step runs a chat demo against an LLM;
+-- | - **checks** — the web's two view checks do not yet run over
+-- |   `demo/chat/`, so L17, L18 and L21 are unchecked there.
+-- |
 -- | **Leaf protocols** are `PUI`'s, unchanged: `offers` is `eventLeaf`
 -- | (arming, one emission at a time), the three `asks`
 -- | `recordToRecordLeaf` (every feed echoed, a report read off the

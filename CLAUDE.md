@@ -1,6 +1,6 @@
 # Bambik
 
-This is a research project exploring the idea of *profunctor user interfaces*: web UIs written in [PureScript](https://www.purescript.org/), built over a design system (Material Design 2 and 3, Shoelace, Fluent, Bootstrap, or plain HTML) where UI is a row profunctor.
+This is a research project exploring the idea of *profunctor user interfaces*: UIs written in [PureScript](https://www.purescript.org/) where UI is a row profunctor. It has two platforms: the web, built over a design system (Material Design 2 and 3, Shoelace, Fluent, Bootstrap, or plain HTML), and chat, where the other party is an LLM.
 
 ## Repository Structure
 
@@ -15,7 +15,7 @@ Each module documents itself in its header: its words, their signatures and thei
 - **src/PUI/Web.purs** (+ .js): `PUI Web` and the element-neutral web vocabulary.
 - **src/PUI/Web/HTML.purs**, **SVG.purs**: the plain-HTML floor and SVG.
 - **src/PUI/Web/{MDC2,MDC3,Shoelace,Fluent,Bootstrap}.purs** (+ .js): the design-system vocabularies. Each offers what its design system has, in its own wording (guardrail L20); each header states its basis, page setup, exclusives and gaps.
-- **src/PUI/Chat.purs**: `PUI Chat` and its vocabulary: the host whose other party is an LLM, mounted as a session (`outline`, `present`, `perform`) instead of a page. Its header states the chat layer's words, the session's laws and the turn of a conversation with an LLM, test/Chat.purs and test/Turn.purs check them under `spago test`, **demo/chat/** is its suite, applications with no page (thermostat, table-booking, pizza-order and the larger ticket-desk: a business module and its `Chat.purs` each), and it knows no LLM. **src/PUI/Chat/Claude.purs** (+ .js) is its port to Claude: `claudeChat`, what an application calls, with a driver that keeps no earlier document — each request is the application's outline, the conversation so far (both cached, since neither is rewritten) and the current document, nothing else. The loop is `PUI.Chat`'s own `turn`, written over a way to ask and a way to say and checked against scripted replies by test/Turn.purs; the Claude module adds the request, the prompt and the prices, and its .js holds only the SDK call and the terminal. `npm run chat` (scripts/chat.mjs) runs an application. L20 sets it beside the web as a platform and L14 states its scope; the other guardrails are written for the web and do not yet name it.
+- **src/PUI/Chat.purs**: `PUI Chat` and its vocabulary: the host whose other party is an LLM, mounted as a session (`outline`, `present`, `perform`) instead of a page. Its header states the chat layer's words, the session's laws and the turn of a conversation with an LLM, test/Chat.purs and test/Turn.purs check them under `spago test`, **demo/chat/** is its suite, applications with no page (thermostat, table-booking, pizza-order and the larger ticket-desk: a business module and its `Chat.purs` each), and it knows no LLM. **src/PUI/Chat/Claude.purs** (+ .js) is its port to Claude: `claudeChat`, what an application calls, with a driver that keeps no earlier document — each request is the application's outline, the conversation so far (both cached, since neither is rewritten) and the current document, nothing else. The loop is `PUI.Chat`'s own `turn`, written over a way to ask and a way to say and checked against scripted replies by test/Turn.purs; the Claude module adds the request, the prompt and the prices, and its .js holds only the SDK call and the terminal. `npm run chat` (scripts/chat.mjs) runs an application. The guardrails hold for it as for the web; what each comes to in chat is in its header.
 - **test/**: Main.purs (the laws, case by case), Exhaustive.purs (the merge laws, checked exhaustively under a bound), Observing.purs (probe handles). The two headers list the laws checked; the rest is test code, run by `spago test`, not read.
 - **demo/7guis/**, **demo/nguis/**: the demo suites; doc/7guis-comparison.md measures 7GUIs against other frameworks. **demo/diner/**: Diner, the example of a larger application — where each 7GUIs and nGUIs demo is one small task. It is also the benchmark: doc/benchmark-plan.md and `Diner.Service`'s header.
 - **demo/laws/**: the leaf-law benches.
@@ -30,6 +30,8 @@ Each module documents itself in its header: its words, their signatures and thei
 
 Normative: a change that breaks a MUST, MUST NOT or MAY is wrong even if it works. *Rejected:* names an excluded design; a rule's reasoning sits in the header of the module it concerns.
 
+L1–L22 hold on every platform and are written in no platform's words: they speak of the host, the other party, leaves and shapes. What each rule comes to on a platform is stated in that platform's words in the header of its root module (`PUI.Web`, `PUI.Chat`), under *The guardrails on the web* and *The guardrails in chat*: each note there names the rule it instantiates and is as normative as that rule.
+
 > A UI component is a row profunctor. Every feature is structure on the one core type — an instance, a plain combinator or a law — never machinery beside it.
 
 ### L1. One core type
@@ -40,7 +42,7 @@ Normative: a change that breaks a MUST, MUST NOT or MAY is wrong even if it work
 - A new class or combinator MUST first be located in standard algebra, and what is found there MUST keep its name; a new concept MUST come with a proof of irreducibility. *Model proofs:* `looped`, `Resolving`, `Retaining`.
 
 ### L2. Generic in `p`, honest instances
-- `Data.Profunctor.*` MUST stay generic in `p`. Its laws MUST be testable on `PUI Effect` without a DOM.
+- `Data.Profunctor.*` MUST stay generic in `p`. Its laws MUST be testable on `PUI Effect`, without a host.
 - A class MUST NOT get an instance a `p` cannot honestly support. A missing instance records a fact about that `p` and MUST stay missing: `(->)` has no `Retaining`, `Resolving`, `announce` or `looped`.
 
 ### L3. Four component shapes
@@ -48,9 +50,9 @@ Normative: a change that breaks a MUST, MUST NOT or MAY is wrong even if it work
 - Every exported component MUST have one of the four shapes. `Data.Profunctor.Row`'s header lists each shape's words and MUST be updated when they change.
 - In `PUI` the shapes are the arrows of `looped`'s cycle: narration, interaction, transaction, conclusion. The application calls the rows between them known, told, asked, done. Docs MUST use these words (L22).
 - An `Ocular` is a wrapper typed at rows. It MUST satisfy `ocular (merge w v) = merge (ocular w) v` and MUST NOT take a label. An ocular limited to one shape, or a collection's container (`Collected`), says so in its signature, not through a named sub-type.
-- A wrapper at any type is a `Decoration` and MUST be exported as one, never as an ocular: element attributes and classes (`cl`, `attr`, `attrDyn`, `init`, `el`, …), `separating`, `revealing`.
+- A wrapper at any type is a `Decoration` and MUST be exported as one, never as an ocular.
 - On a diagonal (`}{`, `][`) a line MUST pass its row or make it more definite, never less; the merge (L4) is the only other operation. Every diagonal word is a pass, refine or replace, and a new one MUST name which.
-- `group @l` is a component, not an ocular. `card`, which takes no label, MUST wrap only content that edits nothing, never editors or the whole app. **Check:** `grep "focusField\|focusCase" demo/` is empty.
+- A word that holds its content in one field `@l` is a component, not an ocular. A framing word that takes no label MUST wrap only content that edits nothing, never an editing leaf or the whole app. **Check:** `grep "focusField\|focusCase" demo/` is empty.
 
 ### L4. The merge law
 - Every merge MUST take exactly two operands. An **owned** side relates three rows through its class (`OwnedCasesIn`, `OwnedFieldsOut`, `OwnedCasesOut`); a **shared** side is one repeated row variable.
@@ -66,56 +68,54 @@ Normative: a change that breaks a MUST, MUST NOT or MAY is wrong even if it work
 - Only `announce` emits at registration; a unit MUST NOT.
 
 ### L6. Record gates
-- A gate MUST withhold until every field's producer has spoken, then retain the last-known values. A zero-field operand is already satisfied and inert, so `identity`, a silent display and an announcing one are the same operand.
+- A gate MUST withhold until every field's producer has spoken, then retain the last-known values. A zero-field operand is already satisfied and inert, so `identity`, a silent leaf and an announcing one are the same operand.
 - A step MUST emit when every operand of the merge answered in it, or when it restated the merge's operands; otherwise it MUST emit nothing and keep what it learnt. This rule MUST be implemented once, where the gates run.
 - A gate MUST NOT be opened with invented data or at registration. *Rejected:* type-derived seeds (`Initial`/`Default`), auto-announcing leaves, `Maybe initial` slots in wiring.
 
 ### L7. Starting and closing an app
-- Every vocabulary's `body` MUST demand `PUI Web {} []`, feed `{}` once after registration, and listen with `case_`. `closed` is the only exit; an app left open MUST fail at `body`.
-- `looped` MUST be primed by a term the caller supplies (`# looped # with <seed>`, or `feeds @l` above it). An unprimed `looped` MUST be a compile error at `body` that names the fields.
-- The host MUST NOT feed a mounted component; cues (`PUI Web [] {}`) are never fed: `body app = mounted (begun >>> app)`. A seed is not an `announce`.
+- Every vocabulary's mount MUST demand `PUI m {} []` at its platform's `m`, feed `{}` once after registration, and listen with `case_`. `closed` is the only exit; an app left open MUST fail at its mount.
+- `looped` MUST be primed by a term the caller supplies (`# looped # with <seed>`, or `feeds @l` above it). An unprimed `looped` MUST be a compile error at the mount that names the fields.
+- The host MUST NOT feed a mounted component; cues (`PUI m [] {}`) are never fed: every mount is `mounted (begun >>> app)`. A seed is not an `announce`.
 - An app MUST have at most one `looped`, never one inside another. `feeds @l` MUST stand above `looped`, never inside it.
-- Interactions, transactions (dialogs, then actions) and conclusions MUST be written as one line, in that order: `( … ) # stepped`. Every transaction on that line MUST be an action or a dialog.
-- What becomes known MUST be decided only at `][`: `}[` and `]{` leaves MUST NOT take a function that decides it. An edit with consequences MUST be `edits @l`, never a function mapped over an editor's line. An interaction MUST NOT be primed.
+- Interactions, transactions (confirmations, then actions) and conclusions MUST be written as one line, in that order: `( … ) # stepped`. Every transaction on that line MUST be an action or a confirmation, the transaction that waits for the other party.
+- What becomes known MUST be decided only at `][`: `}[` and `]{` leaves MUST NOT take a function that decides it. An edit with consequences MUST be `edits @l`, never a function mapped over an editing leaf's line. An interaction MUST NOT be primed.
 
 ### L8. Plain values on the wire
 - Emissions MUST be plain business values: no metadata, transiency flags, dirty bits or wrapper types. Temporal meaning MUST be derived from time (quiescence, the registration moment). *Rejected:* `New`, a wrapper carrying a continuity `Boolean`.
 
 ### L9. Collection identity
-- An item's identity MUST be a field `@l` of its row, never a DOM annotation, a render index or anything read back from an element.
+- An item's identity MUST be a field `@l` of its row, never something the host assigns, holds or gives back.
 - Where `PUI` owns identity it MUST be unforgeable: in `acted` the item is typed at its whole row, key included, and `PUI` re-sets the key on every emission.
 
-### L10. Direct wiring, no virtual DOM
-- There MUST be no tree diffing, no re-rendering to reconcile, and no runtime reconstruction of what the program already states. A feed updates exactly what the wiring reaches; code order is DOM order.
-- Fixed structure MUST be fed as data through retaining collection members. Wholesale rebuild (`dynamic`, `each`) is only for structure that varies.
-- The public vocabulary MUST NOT offer a markup DSL, a template language or HTML strings.
+### L10. Direct wiring, no reconciliation
+- There MUST be no reconciliation: no comparing what the host holds with what it should hold, no writing it out whole to find the difference, and no runtime reconstruction of what the program already states. A feed updates exactly what the wiring reaches; code order is the host's order.
+- Fixed structure MUST be fed as data through retaining collection members. Rebuilding a part whole is only for structure that varies.
+- A vocabulary MUST NOT offer a second way to write what the other party gets: no template language, and no content handed over in the host's own notation.
 
 ### L11. No global state
-- There MUST be no global store, dispatcher, message bus, subscription registry, context provider, portal or ref escape hatch. All communication travels the wiring: composition, merges, `looped`.
-- A vocabulary MUST NOT act on the page at import time; page setup belongs to its `body`, run at mount.
+- There MUST be no global store, dispatcher, message bus, subscription registry or context registry, and no handle on the host given to the application. All communication travels the wiring: composition, merges, `looped`.
+- A vocabulary MUST NOT act on its host at import time; setup belongs to its mount.
 
 ### L12. No forced nominal types
-- The vocabulary MUST NOT force a nominal type on the app: rows use labels, options are anonymous records, durations are `{ ms :: Number }` (not `Milliseconds`), and selector options carry variant-row values, not strings as enums. *Rejected:* `labeled`.
+- The vocabulary MUST NOT force a nominal type on the app: rows use labels, options are anonymous records, durations are `{ ms :: Number }` (not `Milliseconds`), and a choice's options carry variant-row values, not strings as enums. *Rejected:* `labeled`.
 - `Expr` MUST stay the only nominal type in the L15 fixtures.
 
 ### L13. Laws and named failures
-- A combinator counts as vocabulary only with its laws in its module header, stated before any demo uses it. The six shape laws are in `Data.Profunctor.Row` (*The laws*). Value-level laws run in `spago test`; laws only `PUI Web` can show run in the smoke harness.
-- A law of the algebra MUST follow from the row shapes alone. What a vocabulary's leaves promise beyond that is leaf protocol, checked by the leaf-law bench and test/Exhaustive.purs.
+- A combinator counts as vocabulary only with its laws in its module header, stated before any demo uses it. The six shape laws are in `Data.Profunctor.Row` (*The laws*). Value-level laws run in `spago test`; laws only a host can show run against that host.
+- A law of the algebra MUST follow from the row shapes alone. What a vocabulary's leaves promise beyond that is leaf protocol, checked against each platform's host and by test/Exhaustive.purs.
 - A wrong program MUST fail with a name: a compile error where types can carry the judgment, a named runtime watchdog where they cannot.
-- A combinator MUST NOT discard emissions unless they have nowhere to go. There is no counit; `closed` is the only exit (L7). **Check:** `npm run check-view-model` rejects editors inside `actedOf` items.
+- A combinator MUST NOT discard emissions unless they have nowhere to go. There is no counit; `closed` is the only exit (L7).
 
 ### L14. Small by rule
 - Every export MUST be reached by a demo or a law test; what nothing reaches is removed.
 - A word MUST be deleted if another subsumes it, if it is only a narrowing or widening coercion (inline it), or if another rule forbids its only use. *Removed by subsumption:* `synced`/`latch` (→ `looped`), `Sequencing` (→ `Acting`), `constantly`, `humanizeLabel`, the per-shape forms of `looped`.
 - What the app must hold MUST be a state field; emitted cases MUST be handled in the app's loop. A word MUST NOT hold application state outside the state row, nor fold emitted cases outside the loop.
 - The host environment MUST NOT be a source: facts of the host are read into the row beside the state (`reading @l`, `stamping @l`), and a platform's vocabulary names each fact it has once per form. *Rejected:* `clock @l`.
-- Scope is the wiring between the state and the other party, and its algebra. A vocabulary MUST NOT offer what an application can have without it:
-  - on the web: no router, animation system, theme engine, CSS-in-PS layer, state-management add-on or HTTP client;
-  - in chat: no prompt templates, transcript or memory store, retrieval, model choice or agent loop.
-- A platform's port (L20) is the one module that reaches the far end. It carries the session to its party and nothing else, and MUST NOT offer its transport to the application.
+- Scope is the wiring between the state and the other party, and its algebra. A vocabulary MUST NOT offer what an application can have without it; each platform's header lists what that excludes.
+- A platform's port (L20) is the one module that reaches the far end. It carries the application to its party and nothing else, and MUST NOT offer its transport to the application.
 
 ### L15. Demos are the contract
-- `demo/7guis/`, `demo/nguis/` and `demo/diner/` are the compatibility fixtures. Every library change MUST leave every demo compiling, bundling and behaving correctly, and MUST pass these before merging:
+- The suites under `demo/` are the compatibility fixtures, each platform's named in its header. Every library change MUST leave every demo compiling and behaving correctly, and MUST pass these before merging:
   1. `spago build`
   2. `spago test`
   3. `npm run bundle-demos`
@@ -126,53 +126,54 @@ Normative: a change that breaks a MUST, MUST NOT or MAY is wrong even if it work
 ### L16. The import tower
 Three layers, each checkable by grep:
 - **Algebra** (`PUI`, `Data.Profunctor.Row.*`, `Data.Profunctor.Keyed.*`, the coined classes): the only layer that imports the module `Data.Profunctor` and its `.Costrong`/`.Cochoice` siblings. It MUST NOT import `.Strong` or `.Choice`.
-- **Vocabulary** (`PUI.Web.*`, packaged components): built from `PUI` and the row vocabulary (`Data.Profunctor.Row`, `Data.Profunctor.Keyed.Structural`). It MUST NOT import the ecosystem algebra. **Check:** `grep "import Data.Profunctor (" src/PUI/Web/ demo/` is empty.
-- **Application**: a web vocabulary, `PUI`'s public words and the do-block merges `Data.Profunctor.Row.*` (L4), nothing else. It MUST NOT import the module `Data.Profunctor` or `PUI` internals.
+- **Vocabulary** (a platform's modules under `src/PUI/`, its port, packaged components): built from `PUI` and the row vocabulary (`Data.Profunctor.Row`, `Data.Profunctor.Keyed.Structural`). It MUST NOT import the ecosystem algebra. **Check:** `grep -r "import Data.Profunctor (" src/PUI/*/ src/PUI/Chat.purs demo/` is empty.
+- **Application**: one vocabulary, with its port where the platform has one, `PUI`'s public words and the do-block merges `Data.Profunctor.Row.*` (L4), nothing else. It MUST NOT import the module `Data.Profunctor` or `PUI` internals.
 - A projection MUST be an argument of the mechanism that consumes it, never a loose `lcmap`/`rmap`. A shape no word fits signals missing vocabulary, never a reason to import from a lower layer.
 
 ### L17. Copy is a function, not a field
-- A display whose content is text MUST take a read function (`text :: ({|r} -> String) -> PUI Web {|r} {|r}`) and no label. The function MUST be a named function of the business module. A field shown as stored uses `textAt @l`. There MUST be no formatter wrapper, view-side lambda or read adapter.
-- Numeric displays (`linearProgress`, `progressBar`, `ratingDisplay`, and packaged ones such as order-dashboard's `gauge`) MUST take a read function too, and nothing else. Quantity editors keep their label as the field.
-- A state field MUST exist because the app must hold it, not because a display wants a `String` (no `present<App>` normalization). A read several lines share is `derived (derivation @l f)`, not a field. **Check:** `npm run check-view-model` rejects any lambda in a `text` read.
-- A status shows its case (`snackbar @"Card charged"`); its primed variant shows a line of what is known (`snackbar' @l line`). A copy function is the only function a `]{` leaf MAY take.
+- A `}{` leaf whose content is text MUST take a read function, `({|r} -> String) -> PUI m {|r} {|r}`, and no label. The function MUST be a named function of the business module. A field told as stored uses the leaf's label sibling. There MUST be no formatter wrapper, lambda in the vocabulary module or read adapter.
+- A leaf that tells a number MUST take a read function too, and nothing else. A leaf that edits a quantity keeps its label as the field.
+- A state field MUST exist because the app must hold it, not because a leaf wants a `String` (no `present<App>` normalization). A read several lines share is `derived (derivation @l f)`, not a field.
+- A `]{` leaf tells its case, the label being the copy; a form that takes a line tells a line of what is known. A copy function is the only function a `]{` leaf MAY take.
 
-### L18. The view determines its business module's interface
-- A business function MUST be typed at the row its line is fed, with no `Union`: read functions, transaction functions, case functions, normalizers and actions' `Aff` alike.
+### L18. The vocabulary module determines its business module's interface
+- An application is two modules: its **business module**, which names no vocabulary, and its **vocabulary module**, the lines written in one vocabulary. A business function MUST be typed at the row its line is fed, with no `Union`: read functions, transaction functions, case functions, normalizers and actions' `Aff` alike.
 - An exported signature MUST NOT carry a constraint only a concrete row can discharge, such as `Eq`/`Ord` on a business type; options and keys are compared by `Data.Profunctor.Keyed.Structural`. *Rejected:* `listOf` passing `Union r () r` to every caller.
-- `looped` re-feeds the whole row; a sub-record MUST be focused by the field that holds it, at a label the view names.
-- A line reading one stored field MUST name it by label in the reading word's own slot, never `_.l`. Every reader that takes a function has a label variant (`textAt @l`, `providedAt @c @l`, …). **Check:** `npm run check-view-model` rejects `_.l`.
-- A view compiled with a typed hole for every imported value MUST report each hole at the type the view gives it, with the tails (what only business functions reach) left unknown. A word MUST NOT take as a visible type argument a row its function or value argument already supplies. **Check:** `npm run check-determined`.
+- `looped` re-feeds the whole row; a sub-record MUST be focused by the field that holds it, at a label the vocabulary module names.
+- A line reading one stored field MUST name it by label in the reading word's own slot, never `_.l`. Every reader that takes a function has a label variant (`providedAt @c @l`, …).
+- A vocabulary module compiled with a typed hole for every imported value MUST report each hole at the type its lines give it, with the tails (what only business functions reach) left unknown. A word MUST NOT take as a visible type argument a row its function or value argument already supplies.
 
-### L19. Line order: what draws leads, what wires trails
-- A view line MUST start with what it draws, followed by a `#` chain of words that draw nothing (writing.md, *Formatting*).
-- A word that draws nothing (a pane, a collection, `stepped`, `looped`, `with`, `edits`, `action`, `joined`, `introduced`, `supplied`, `continued`, `acknowledged`) MUST take the component it wraps as its last argument and be written trailing. It MUST NOT be published in a form that can only lead.
-- A word that draws (an ocular, a framing component, `body`) leads with `$`. A decoration attaches to its element and never leads. Exception: `static (…)`.
+### L19. Line order: what shows leads, what wires trails
+- A word **shows** when it puts something before the other party. A line MUST start with what it shows, followed by a `#` chain of words that show nothing.
+- A word that shows nothing (a pane, a collection, `stepped`, `looped`, `with`, `edits`, `action`, `joined`, `introduced`, `supplied`, `continued`, `acknowledged`) MUST take the component it wraps as its last argument and be written trailing. It MUST NOT be published in a form that can only lead.
+- A word that shows (an ocular, a framing component, a mount) leads with `$`. A decoration attaches to its leaf and never leads. Exception: `static (…)`.
 - When a behaviour cannot be written trailing, the fix MUST be in the leaves. *Rejected:* `prefixed`/`suffixed`.
 
 ### L20. Platforms and design systems differ
-- A **platform** is a kind of other party: the web (`PUI Web`, a person at a page) and chat (`PUI Chat`, an LLM reading a document). A **design system** is one catalogue of a platform; only the web has several (`HTML`, `MDC2`, `MDC3`, `Shoelace`, `Fluent`, `Bootstrap`).
+- A **platform** is a kind of other party, with its own host monad `m` in `PUI m`. A **design system** is one catalogue of a platform; a platform MAY have one or several. Each platform's header lists its catalogues.
 - What is shared, across platforms and design systems alike, is `PUI`: the four shapes, the loop, the panes, the collections, `action`, `stepped` and the leaf protocols. A word that means the same everywhere MUST be `PUI`'s, defined there once; a vocabulary MUST NOT redefine it, and every vocabulary MUST keep the leaf protocols identical.
-- A platform's leaves MUST be named in that platform's own terms and MUST NOT borrow another's: chat has no `button`, `textbox` or `heading`, the web has no `says` or `offers`. *Rejected:* a chat vocabulary of ARIA roles mirroring `PUI.Web.HTML`.
-- Design systems differ too, and there is no parity to keep, in leaves or in names: a catalogue offers what its design system has, in that system's own wording, and a concept two catalogues both have MAY be named and typed differently in each. Names that coincide are a convenience, not a duty. A gap MUST stay a gap: a vocabulary MUST NOT build a leaf its catalogue lacks from a bare element, and a leaf MUST NOT be added only because another catalogue has it.
-- A business module is typed at rows and names no vocabulary, so it MAY run under any vocabulary that has the leaves its view needs. Two views of one business module are **twins**: they MUST share it verbatim and differ only in the view. No demo is owed a twin.
-- Every vocabulary enters through its own mount (`body` or `mounted` on the web, which does that catalogue's page setup; `chat` in `PUI.Chat`).
-- A platform's vocabulary MUST NOT name what stands at its far end: `PUI.Chat` knows no LLM, and a port to one is a module of its own (`PUI.Chat.Claude`).
-- **Check:** twins share their business module verbatim; the leaf-law bench checks each web vocabulary's leaves on the real DOM, and test/Chat.purs the chat session's laws.
+- A platform's leaves MUST be named in that platform's own terms and MUST NOT borrow another's. *Rejected:* one platform's vocabulary mirroring another's leaf for leaf.
+- Design systems differ too, and there is no parity to keep, in leaves or in names: a catalogue offers what its design system has, in that system's own wording, and a concept two catalogues both have MAY be named and typed differently in each. Names that coincide are a convenience, not a duty. A gap MUST stay a gap: a vocabulary MUST NOT build a leaf its catalogue lacks from lower-level parts, and a leaf MUST NOT be added only because another catalogue has it.
+- A business module MAY run under any vocabulary that has the leaves its lines need. Two vocabulary modules of one business module are **twins**: they MUST share it verbatim and differ in nothing else. No demo is owed a twin.
+- Every vocabulary enters through its own mount, which does that vocabulary's setup.
+- A platform's vocabulary MUST NOT name what stands at its far end; a port to it is a module of its own.
+- **Check:** twins share their business module verbatim.
 
 ### L21. Labels
 - A component's rows MUST use the leaf's own label, its type argument. Application code MUST NOT use a canonical label (`value`, `clicked`, `event`). A leaf reading structured data takes a read function and MUST NOT make the app name rows by the leaf's private names. *Rejected:* rename adapters (`asField`/`asCase`).
-- A leaf's label is the text it shows. An interaction MUST NOT take a `label:` option (two buttons are two cases), and an editor MUST NOT take a caption; other text goes to the primed variant, the same word with `'`. A leaf MUST NOT take an options record unless it needs one; optional presentation goes to the primed variant. Selector options MUST appear in the order written.
-- Every view line MUST name exactly one anchor, in the anchor's own position (writing.md, *The anchor invariant*). A visible type argument MUST be a label or a list of labels, never a row; text that is not a label is a `String` value (`staticText`, `topAppBar`, `columnHeader`). **Check:** `npm run check-view-model` rejects a row declared in a view.
-- Conditions are cases: no published word may make the app store a `Maybe`, or a `Boolean` that no Boolean editor edits. A `Boolean` MUST enter a row only through `checkbox`, `toggleSwitch` or `iconToggle`. *Rejected:* `optioned`.
+- A leaf's label is the text it shows. An interaction MUST NOT take a `label:` option (two interactions are two cases), and an editing leaf MUST NOT take a caption; other text goes to the primed variant, the same word with `'`, where a leaf has both forms. A leaf MUST NOT take an options record unless it needs one; optional presentation goes to the primed variant. A choice's options MUST appear in the order written.
+- Every line MUST name exactly one anchor, in the anchor's own position. A visible type argument MUST be a label or a list of labels, never a row; text that is not a label is a `String` value.
+- Conditions are cases: no published word may make the app store a `Maybe`, or a `Boolean` that no leaf edits. A `Boolean` MUST enter a row only through a leaf that edits one. *Rejected:* `optioned`.
 
 ### L22. Doc wording
-- Docs MUST use their layer's words, each defined once, in the header the table names. PureScript and profunctor words are not redefined; a code name is defined by its doc comment alone.
-- Prose MUST say *state* and *business module*, never *model*, *view model* or *event* (a DOM event stays a DOM event). Identifiers keep their names.
-- Below the web vocabularies (algebra, `PUI`), prose MUST NOT use visual words (view, screen, render, display) or name specific leaves. No layer explains its words with a higher layer's: known/told/asked/done belong to the application.
+- Docs MUST use their layer's words, each defined once, in the place the table names. PureScript and profunctor words are not redefined; a code name is defined by its doc comment alone.
+- Prose MUST say *state* and *business module*, never *model*, *view model* or *event* (a host's own event keeps the host's name for it). Identifiers keep their names.
+- Below the vocabularies (algebra, `PUI`), and in L1–L22, prose MUST NOT use a platform's words or name a platform's leaves. No layer explains its words with a higher layer's: known/told/asked/done belong to the application.
 
   | Layer (where its words are defined) | Its words (each layer also uses those below it) |
   | --- | --- |
   | Algebra (`Data.Profunctor.Row`'s header) | record, variant, label, shape, diagonal/mixed, component, merge, operand, shared/owned, unit, residual operand, strength, pass/refine/replace, script, step, `≈`/`⊑` |
-  | `PUI` (its header) | narration/interaction/transaction/conclusion, state, seed, pane, leaf, leaf protocol, arming, gate |
-  | Web vocabularies (`PUI.Web`'s header) | element, a label as the copy it draws, the kinds of leaf (editor, display, status), design system, catalogue, vocabulary, twin |
-  | Application (writing.md, *Terms*) | known/told/asked/done and their plain words (the row a line is fed, emitted case, outcome), read function, transaction function, case function, business module, tails |
+  | `PUI` (its header) | narration/interaction/transaction/conclusion, state, seed, pane, leaf, leaf protocol, arming, gate, host |
+  | Any vocabulary (these guardrails) | platform, other party, design system, catalogue, vocabulary, mount, port, far end (L20); business module, vocabulary module, twin (L18, L20); shows (L19); confirmation (L7) |
+  | A platform's vocabulary (its header: `PUI.Web`'s, `PUI.Chat`'s) | that platform's words |
+  | Application (writing.md, *Terms*) | known/told/asked/done and their plain words (the row a line is fed, emitted case, outcome), read function, transaction function, case function, tails |

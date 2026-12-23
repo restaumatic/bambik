@@ -16,6 +16,55 @@
 -- | application's view under another vocabulary, calling the same
 -- | functions.
 -- |
+-- | **The guardrails on the web.** The guardrails (CLAUDE.md, L1–L22)
+-- | are written in no platform's words; this is what they come to here,
+-- | each note as normative as the rule it names. A **view** is what
+-- | they call an application's vocabulary module, and a **dialog** a
+-- | confirmation; platform, design system, catalogue, vocabulary and
+-- | twin are theirs (L20), and the paragraph above says what each is
+-- | on the web.
+-- |
+-- | - **catalogues** (L20) — `HTML`, `MDC2`, `MDC3`, `Shoelace`,
+-- |   `Fluent`, `Bootstrap`. A vocabulary MUST NOT build a leaf its
+-- |   catalogue lacks from a bare element, and the web has none of
+-- |   chat's leaves (`says`, `offers`);
+-- | - **mount** (L7, L11) — `body`, or `mounted`, at `PUI Web {} []`;
+-- |   it does the catalogue's page setup, and nothing acts on the page
+-- |   at import;
+-- | - **decorations** (L3, L19) — element attributes and classes (`cl`,
+-- |   `attr`, `attrDyn`, `init`, `el`, …), `separating`, `revealing`;
+-- |   a decoration attaches to its element;
+-- | - **framing** (L3) — `group @l` holds its content in one field;
+-- |   `card` takes no label and wraps no editor;
+-- | - **identity** (L9) — never a DOM annotation, a render index or
+-- |   anything read back from an element;
+-- | - **wiring** (L10) — no virtual DOM, no tree diffing, no
+-- |   re-rendering to reconcile; code order is DOM order; wholesale
+-- |   rebuild is `dynamic` and `each`; no markup DSL, template language
+-- |   or HTML strings;
+-- | - **no handle on the host** (L11) — no context provider, portal or
+-- |   ref escape hatch;
+-- | - **copy** (L17) — `text` and `textAt @l`; the numeric displays
+-- |   `linearProgress`, `progressBar`, `ratingDisplay` and packaged
+-- |   ones such as order-dashboard's `gauge`; a status shows its case
+-- |   (`snackbar @"Card charged"`) and its primed variant a line
+-- |   (`snackbar' @l line`);
+-- | - **labels** (L21) — a `Boolean` enters through `checkbox`,
+-- |   `toggleSwitch` or `iconToggle`; text that is not a label is
+-- |   `staticText`, `topAppBar`, `columnHeader`;
+-- | - **wording** (L22) — a DOM event stays a DOM event;
+-- | - **scope** (L14) — no router, animation system, theme engine,
+-- |   CSS-in-PS layer, state-management add-on or HTTP client;
+-- | - **fixtures and laws** (L13, L15) — `demo/7guis/`, `demo/nguis/`,
+-- |   `demo/diner/`; gate steps 3 and 4 bundle and run them; the
+-- |   leaf-law bench checks each vocabulary's leaves on the real DOM;
+-- | - **checks**, over the registered web demos — `npm run
+-- |   check-view-model` rejects editors inside `actedOf` items (L13), a
+-- |   lambda in a `text` read (L17), `_.l` (L18) and a row declared in
+-- |   a view (L21); `npm run check-determined` checks L18's holes.
+-- |   writing.md (*Formatting*, *The anchor invariant*) states L19 and
+-- |   L21 for a view.
+-- |
 -- | No *element* lives here — elements are the submodules' to name
 -- | (`PUI.Web.HTML`, `PUI.Web.SVG`, and one module per design system). What
 -- | lives here works on whatever element was built last, or on no element
