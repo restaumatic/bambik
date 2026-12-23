@@ -33,7 +33,7 @@
 -- | - **driver** — the loop between a session, an LLM and the person
 -- |   the LLM speaks for: `turn`, over a `Driver` (the session, a way
 -- |   to ask, a way to say). This module names no LLM and has no
--- |   transport (guardrails L20); a port such as `PUI.Chat.Claude`
+-- |   transport (**port**, below); a port such as `PUI.Chat.Claude`
 -- |   supplies the asking. Because a document is complete, a request
 -- |   carries no earlier document, call or result. What the LLM and
 -- |   the person say to each other is the driver's to carry: no
@@ -90,8 +90,14 @@
 -- |
 -- | - **catalogue** (L20) — one, this module. Chat has none of the
 -- |   web's leaves (`button`, `textbox`, `heading`). *Rejected:* a
--- |   chat vocabulary of ARIA roles mirroring `PUI.Web.HTML`. It knows
--- |   no LLM; `PUI.Chat.Claude` is its port;
+-- |   chat vocabulary of ARIA roles mirroring `PUI.Web.HTML`;
+-- | - **port** — chat's own rule, since its other party is reached
+-- |   through a transport: this module MUST NOT name what stands at
+-- |   its far end, so it knows no LLM. A port is a module of its own
+-- |   (`PUI.Chat.Claude`), the one that reaches the far end; it
+-- |   carries the session to its party and nothing else, and MUST NOT
+-- |   offer its transport to the application;
+-- | - **wording** (L22) — *model* here is an LLM's, never the state;
 -- | - **mount** (L7) — `chat`, at `PUI Chat {} []`, which hands back
 -- |   the session. An application calls its port's mount
 -- |   (`claudeChat`);

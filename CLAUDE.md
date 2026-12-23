@@ -107,12 +107,10 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 - A combinator MUST NOT discard emissions unless they have nowhere to go. There is no counit beside `closed` (L7).
 
 ### L14. Small by rule
-- Every export MUST be reached by a demo or a law test; what nothing reaches is removed.
 - A word MUST be deleted if another subsumes it, if it is only a narrowing or widening coercion (inline it), or if another rule forbids its only use.
 - What the app must hold MUST be a state field; emitted cases MUST be handled in the app's loop. A word MUST NOT hold application state outside the state row, nor fold emitted cases outside the loop.
 - The host environment MUST NOT be a source: facts of the host are read into the row beside the state (`reading @l`, `stamping @l`), and a platform's vocabulary names each fact it has once per form. *Rejected:* `clock @l`.
 - Scope is the wiring between the state and the other party, and its algebra. A vocabulary MUST NOT offer what an application can have without it; each platform's header lists what that excludes.
-- A platform's port (L20) is the one module that reaches the far end. It carries the application to its party and nothing else, and MUST NOT offer its transport to the application.
 
 ### L15. Demos are the contract
 - The suites under `demo/` are the compatibility fixtures, each platform's named in its header. Every library change MUST leave every demo compiling and behaving correctly, and MUST pass these before merging:
@@ -126,8 +124,8 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 ### L16. The import tower
 Three layers, each checkable by grep:
 - **Algebra** (`PUI`, `Data.Profunctor.Row.*`, `Data.Profunctor.Keyed.*`, the coined classes): the only layer that imports the module `Data.Profunctor` and its `.Costrong`/`.Cochoice` siblings. It MUST NOT import `.Strong` or `.Choice`.
-- **Vocabulary** (a platform's modules under `src/PUI/`, its port, packaged components): built from `PUI` and the row vocabulary (`Data.Profunctor.Row`, `Data.Profunctor.Keyed.Structural`). It MUST NOT import the ecosystem algebra. **Check:** `grep -r "import Data.Profunctor (" src/PUI/*/ src/PUI/Chat.purs demo/` is empty.
-- **Application**: from the library, one vocabulary, with its port where the platform has one, `PUI`'s public words and the do-block merges `Data.Profunctor.Row.*` (L4), nothing else. It MUST NOT import the module `Data.Profunctor` or `PUI` internals. **Check:** `grep "focusField\|focusCase" demo/` is empty.
+- **Vocabulary** (a platform's modules under `src/PUI/`, packaged components): built from `PUI` and the row vocabulary (`Data.Profunctor.Row`, `Data.Profunctor.Keyed.Structural`). It MUST NOT import the ecosystem algebra. **Check:** `grep -r "import Data.Profunctor (" src/PUI/*/ src/PUI/Chat.purs demo/` is empty.
+- **Application**: from the library, one vocabulary and the modules of its platform that are for applications, `PUI`'s public words and the do-block merges `Data.Profunctor.Row.*` (L4), nothing else. It MUST NOT import the module `Data.Profunctor` or `PUI` internals. **Check:** `grep "focusField\|focusCase" demo/` is empty.
 - A projection MUST be an argument of the mechanism that consumes it, never a loose `lcmap`/`rmap`. A shape no word fits signals missing vocabulary, never a reason to import from a lower layer.
 
 ### L17. Copy is a function, not a field
@@ -152,10 +150,9 @@ Three layers, each checkable by grep:
 ### L20. Platforms and design systems differ
 - A **platform** is a kind of other party, with its own host monad `m` in `PUI m`. A **design system** is one catalogue of a platform; a platform MAY have one or several. Each platform's header lists its catalogues.
 - What is shared, across platforms and design systems alike, is `PUI`: the four shapes, the loop, the panes, the collections, `action`, `stepped` and the leaf protocols. A word that means the same everywhere MUST be `PUI`'s, defined there once; a vocabulary MUST NOT redefine it, and every vocabulary MUST keep the leaf protocols identical.
-- A platform's leaves MUST be named in that platform's own terms and MUST NOT borrow another's. *Rejected:* one platform's vocabulary mirroring another's leaf for leaf.
+- A platform's leaves MUST be named in that platform's own terms, and its vocabulary MUST NOT mirror another platform's. A leaf shows in its platform's way, so it is never `PUI`'s, and a plain word that fits two platforms MAY name a leaf in each, as names may coincide between catalogues. *Rejected:* one platform's vocabulary mirroring another's leaf for leaf.
 - Design systems differ too, and there is no parity to keep, in leaves or in names: a catalogue offers what its design system has, in that system's own wording, and a concept two catalogues both have MAY be named and typed differently in each. Names that coincide are a convenience, not a duty. A gap MUST stay a gap: a vocabulary MUST NOT build a leaf its catalogue lacks from lower-level parts, and a leaf MUST NOT be added only because another catalogue has it.
 - A business module MAY run under any vocabulary that has the leaves its lines need. Two vocabulary modules of one business module are **twins**: they MUST share it verbatim and differ in nothing else. No demo is owed a twin.
-- A platform's vocabulary MUST NOT name what stands at its far end; a port to it is a module of its own.
 - **Check:** twins share their business module verbatim.
 
 ### L21. Labels
@@ -166,13 +163,13 @@ Three layers, each checkable by grep:
 
 ### L22. Doc wording
 - Docs MUST use their layer's words, each defined once, in the place the table names. PureScript and profunctor words are not redefined; a code name is defined by its doc comment alone.
-- Prose MUST say *state* and *business module*, never *model*, *view model* or *event* (a host's own event keeps the host's name for it). Identifiers keep their names.
+- Prose MUST say *state* and *business module*: never *model* or *view model* for the state, and never *event* for an emitted case (a host's own event keeps the host's name for it). A platform MAY use *model* in a sense of its own. Identifiers keep their names.
 - Below the vocabularies (algebra, `PUI`), and in L1–L22, prose MUST NOT use a platform's words or name a platform's leaves. No layer explains its words with a higher layer's: known/told/asked/done belong to the application.
 
   | Layer (where its words are defined) | Its words (each layer also uses those below it) |
   | --- | --- |
   | Algebra (`Data.Profunctor.Row`'s header) | record, variant, label, shape, diagonal/mixed, component, merge, operand, shared/owned, unit, residual operand, strength, pass/refine/replace, script, step, `≈`/`⊑` |
   | `PUI` (its header) | narration/interaction/transaction/conclusion, state, seed, pane, leaf, leaf protocol, arming, gate, host |
-  | Any vocabulary (these guardrails) | platform, other party, design system, catalogue, vocabulary, mount, port, far end (L20); business module, vocabulary module, twin (L18, L20); shows (L19); anchor (L21); confirmation (L7) |
+  | Any vocabulary (these guardrails) | platform, other party, design system, catalogue, vocabulary, mount (L20); business module, vocabulary module, twin (L18, L20); shows (L19); anchor (L21); confirmation (L7) |
   | A platform's vocabulary (its header: `PUI.Web`'s, `PUI.Chat`'s) | that platform's words |
   | Application (writing.md, *Terms*) | known/told/asked/done and their plain words (the row a line is fed, emitted case, outcome), read function, transaction function, case function, tails |
