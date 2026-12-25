@@ -15,6 +15,9 @@
 -- |   (test/Chat.purs), on `PUI Chat`.
 -- | - **`PUI.Chat`'s turn laws delegated**: `TurnTest`
 -- |   (test/Turn.purs), against scripted replies.
+-- | - **`PUI.Chat`'s conversation laws delegated**: `ConversationTest`
+-- |   (test/Conversation.purs), against scripted replies over a channel
+-- |   the test speaks into.
 -- | - **The four merges at a case each** (passage and emission): `}{`
 -- |   beside `identity` = `first` under the diagonal; `][` beside `identity`
 -- |   = `left` under the codiagonal; `]{` as the copairing (latest
@@ -88,6 +91,7 @@ import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
 import Test.Chat as ChatTest
+import Test.Conversation as ConversationTest
 import Test.Turn as TurnTest
 import Test.Data.Profunctor.Keyed as KeyedTest
 import Test.Data.Profunctor.Keyed.Structural as StructuralTest
@@ -330,6 +334,8 @@ main = do
   ChatTest.run
   -- the laws of `PUI.Chat`'s turn, against scripted replies (test/Turn.purs)
   TurnTest.run
+  -- the laws of `PUI.Chat`'s conversation, over a scripted channel (test/Conversation.purs)
+  ConversationTest.run
 
   -- }{ merge, `identity` the residual operand (`first` under the
   -- diagonal): a feed of `r` the operand answers with `d` emits

@@ -29,6 +29,16 @@
 -- | - **asked about**: what `asksAbout` holds stands under its title in
 -- |   the outline and the narration, and an answer inside it lands in
 -- |   its field.
+-- | - **the driver's moves**: `waits` and `loses` stand in the outline
+-- |   and the narration by word and label, with no ref, and are no
+-- |   interactions; `perform` refuses their refs and `befall` the
+-- |   LLM's; `watched` lists them, with what each watches for, exactly
+-- |   while they are available; `befall` makes one and continues when
+-- |   the session has settled.
+-- | - **woken**: what `wakes` was given runs once for each report
+-- |   written.
+-- | - **confirming**: a reading says a confirmation is open exactly
+-- |   while one is.
 module Test.Chat (run) where
 
 import Prelude
@@ -48,7 +58,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (actedAt, action, capture, closed, edits, looped, providedAt, stepped, with)
-import PUI.Chat (Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, offers, option, reports, says, saysAt, topic, working)
+import PUI.Chat (Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, loses, offers, option, reports, says, saysAt, topic, waits, working)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Aff Unit
@@ -209,8 +219,107 @@ card =
     says cardLine
   # looped # with blankCard # closed
 
+type Line = { stage :: [ open :: {}, over :: {} ], nudges :: Int }
+
+lineLine :: Line -> String
+lineLine line = match { open: \_ -> "Open", over: \_ -> "Over" } line.stage <> ", asked " <> show line.nudges <> " times"
+
+partingLine :: Line -> String
+partingLine _ = "The line will be closed."
+
+nudgedLine :: Line -> String
+nudgedLine line = "Nobody answered, " <> show line.nudges <> " times"
+
+type Closing = [ "Nudged" :: Line, "Closed" :: Line ]
+
+nudge :: Line -> Aff Closing
+nudge line = do
+  delay (Milliseconds 50.0)
+  pure $ ."Nudged" line { nudges = line.nudges + 1 }
+
+close :: Line -> Aff Closing
+close line = pure $ ."Closed" line { stage = .over {} }
+
+hotline :: Effect Session
+hotline =
+  chat $ Semigroupoid.do
+    says lineLine
+    ( Semigroupoid.do
+      AnyOf.do
+        offers @"Hang up"
+        waits @"No answer" { ms: 20000.0 } # providedAt @"open" @"stage"
+        loses @"Caller gone"
+      confirmed @"Hang up" $ says partingLine
+      OneOf.do
+        working # action @"Hang up" close
+        working # action @"No answer" nudge
+        working # action @"Caller gone" close
+      EachOf.do
+        reports @"Nudged" nudgedLine
+        capture @"Closed" ) # stepped
+  # looped # with { stage: .open {}, nudges: 0 } # closed
+
+befall :: Session -> String -> Aff String
+befall session ref = makeAff \settled -> do
+  session.befall ref (settled <<< Right <<< match { performed: \_ -> "performed", refused: \_ -> "refused" })
+  pure nonCanceler
+
+watched :: Session -> Aff (Array String)
+watched session = liftEffect $ session.watched <#> map \{ ref, label, for } ->
+  ref <> " " <> label <> ": " <> match { silence: \{ ms } -> "silence of " <> show ms, leaving: \_ -> "leaving" } for
+
 run :: Effect Unit
 run = launchAff_ do
+  do
+    session <- liftEffect hotline
+    assertEqual "the driver's moves: the outline names them by word and label"
+      ( joinWith "\n"
+          [ "…"
+          , "offers \"Hang up\""
+          , "at times:"
+          , "  waits \"No answer\""
+          , "loses \"Caller gone\""
+          , "confirms:"
+          , "  …"
+          , "  offers \"Cancel\""
+          , "  offers \"Hang up\""
+          , "reports \"Nudged\""
+          ]
+      )
+      session.outline
+    narration session >>= assertEqual "the driver's moves: the narration names them with no ref"
+      "Open, asked 0 times\n[e1] offers \"Hang up\"\nwaits \"No answer\"\nloses \"Caller gone\""
+    listed session >>= assertEqual "the driver's moves: they are no interactions" [ "e1" ]
+    watched session >>= assertEqual "the driver's moves: watched, with what each watches for"
+      [ "e2 No answer: silence of 20000.0", "e3 Caller gone: leaving" ]
+    perform session "e2" "" >>= assertEqual "the driver's moves: `perform` refuses one" "refused"
+    befall session "e1" >>= assertEqual "the driver's moves: `befall` refuses a move of the LLM's" "refused"
+    befall session "e9" >>= assertEqual "the driver's moves: `befall` refuses an unknown ref" "refused"
+    narration session >>= assertEqual "the driver's moves: a refusal emits nothing" "Open, asked 0 times\n[e1] offers \"Hang up\"\nwaits \"No answer\"\nloses \"Caller gone\""
+
+    woken <- liftEffect $ Ref.new 0
+    liftEffect $ session.wakes (Ref.modify_ (_ + 1) woken)
+    befall session "e2" >>= assertEqual "the driver's moves: `befall` makes one" "performed"
+    liftEffect (Ref.read woken) >>= assertEqual "woken: once for the report" 1
+    liftEffect session.present >>= \shown -> do
+      assertEqual "the driver's moves: `befall` continues on the reading its run left" "Open, asked 1 times" (fromMaybe "" (split (Pattern "\n") shown.narration !! 0))
+      assertEqual "the driver's moves: what it led to is reported" [ "Nobody answered, 1 times" ] shown.reports
+      assertEqual "confirming: none is open" false shown.confirming
+
+    _ <- perform session "e1" ""
+    liftEffect session.present <#> _.confirming >>= assertEqual "confirming: one is open" true
+    watched session >>= assertEqual "the driver's moves: none is watched outside an open confirmation" []
+    befall session "e2" >>= assertEqual "the driver's moves: nor does one befall" "refused"
+    _ <- perform session "e4" ""
+    liftEffect session.present <#> _.confirming >>= assertEqual "confirming: cancelled, none is open" false
+    watched session <#> map (takeEnd 1 <<< split (Pattern ": ")) >>= assertEqual "the driver's moves: watched again once it is closed" [ [ "silence of 20000.0" ], [ "leaving" ] ]
+
+    befall session "e3" >>= assertEqual "the driver's moves: the person's leaving befalls" "performed"
+    narration session >>= assertEqual "the driver's moves: a detached pane's is absent from the narration"
+      "Over, asked 1 times\n[e1] offers \"Hang up\"\nloses \"Caller gone\""
+    watched session >>= assertEqual "the driver's moves: and not watched" [ "e3 Caller gone: leaving" ]
+    liftEffect (Ref.read woken) >>= assertEqual "woken: not without a report" 1
+
   do
     session <- liftEffect card
     assertEqual "asked about: the outline sets what it holds under its title"

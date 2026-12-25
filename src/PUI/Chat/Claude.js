@@ -1,5 +1,3 @@
-import readline from 'node:readline'
-
 let client
 
 export const create = body => failed => answered => () => {
@@ -37,19 +35,7 @@ export const dim = text => () => console.log(`\x1b[2m${text}\x1b[0m`)
 
 export const grouped = count => count.toLocaleString('en-US')
 
-export const terminal = () => {
-  const reader = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: '> ' })
-  const state = { reader, open: true, lines: reader[Symbol.asyncIterator]() }
-  reader.once('close', () => { state.open = false })
-  return state
-}
-
-export const heard = state => said => ended => () => {
-  if (state.open) state.reader.prompt()
-  state.lines.next().then(({ value, done }) => (done ? ended : said(value))())
-}
-
-export const closed = state => () => state.reader.close()
+export const spoken = () => process.argv.includes('--voice')
 
 export const lamented = message => () => {
   console.error(message)
