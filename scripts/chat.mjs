@@ -7,6 +7,7 @@
 //
 //   npm run chat -- pizza-order          (after `spago build`; no argument lists the applications)
 //   npm run chat -- pizza-order --show   (the driver's flag: each API request and response as JSON, tokens and price)
+//   npm run chat -- taxi-line --voice    (the driver's flag: a voice call, in a page it serves; `PUI.Chat.Voice`'s header)
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -18,7 +19,7 @@ const applications = readdirSync(path.join(root, 'demo/chat')).filter(app => exi
 
 const app = process.argv[2]
 if (!applications.includes(app)) {
-  console.error(`usage: npm run chat -- <app> [--show]\nchat applications: ${applications.join(', ')}`)
+  console.error(`usage: npm run chat -- <app> [--show] [--voice]\nchat applications: ${applications.join(', ')}`)
   process.exit(2)
 }
 const entry = (await import(pathToFileURL(path.join(root, 'output', `${pascal(app)}.Chat`, 'index.js'))))[camel(app)]

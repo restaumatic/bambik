@@ -45,6 +45,19 @@ A person then talks to it in their own words ("it's a bit cold in here"), and th
 - **Testable without an LLM.** The session's laws and the turn loop are checked in the ordinary test suite against scripted replies. No recorded transcripts, no evals needed to know the loop is right.
 - **LLM-agnostic.** `PUI.Chat` names no LLM and has no transport. A port supplies one function that asks and one that says; `PUI.Chat.Claude` is the port to Claude.
 - **One business module, two platforms.** The same business module can sit under a chat script and under a web page built with `PUI.Web`.
+- **One script, typed or spoken.** How the person is reached is a channel the process chooses, not the application: the same script is a chat in a terminal and a voice call.
+
+## On a voice call
+
+`npm run chat -- taxi-line --voice` serves a page that recognizes the caller's speech and reads the replies aloud, using the browser's own speech API. The application, the session and the requests are the same as in the terminal. What changes is what a call needs:
+
+- **The application can speak first.** A report written while nobody is talking ("the hold has expired") starts a turn of its own, so the caller hears it when it happens and not after they next speak.
+- **Silence and hanging up are in the script.** `waits @"No answer" { ms: 20000.0 }` and `loses @"Caller gone"` are cases like any other, answered by actions of the business module: ask again twice, then close the line; drop the ride that was not booked.
+- **The caller can cut in, and the LLM knows what they heard.** Reading stops when the caller starts to speak. The conversation keeps the words read up to then, marked as cut off, so the LLM never believes it said something the caller did not hear.
+- **A confirmation cut short is not agreed to.** If the caller cut in on the words before it, a "yes" is refused by the driver until the confirmation has been heard through. That is a rule of the loop, not a sentence in the prompt.
+- **Small and fast matters more.** The cached outline and conversation, the small document and a small LLM are what keeps the pause before a reply short.
+
+The laws behind these are in the header of `src/PUI/Chat.purs` and are tested with no LLM and no sound.
 
 ## Where it stands among other harnesses
 
@@ -68,7 +81,8 @@ A person then talks to it in their own words ("it's a bit cold in here"), and th
 - The LLM does not carry its own reasoning from one step to the next; it sees only what the document and the conversation show.
 - A move's `value` is checked by the application at run time, not by a schema per function.
 - There is no streaming, compaction, persistence or tracing yet, and requests grow with the conversation.
-- The one driver so far runs in a terminal.
+- On a call, words are read only once a whole reply has arrived, the caller hears nothing while an action runs, the application cannot hang up, and there is no keypad.
+- The voice channel is the browser's speech API on the same machine, not a telephone line.
 
 ## Try it
 
@@ -77,6 +91,7 @@ npx spago build
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 npm run chat -- thermostat
 npm run chat -- ticket-desk --show   # each API request and response, tokens and price
+npm run chat -- taxi-line --voice    # a voice call: open the address it prints in Chrome, press Start
 ```
 
-The applications are in `demo/chat/`: thermostat, table-booking, pizza-order and the larger ticket-desk. The header of `src/PUI/Chat.purs` states the vocabulary, the session's laws and the turn.
+The applications are in `demo/chat/`: thermostat, table-booking, pizza-order, taxi-line (written for a call: it handles silence and hanging up) and the larger ticket-desk. The header of `src/PUI/Chat.purs` states the vocabulary, the session's laws and the turn.
