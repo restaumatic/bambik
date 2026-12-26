@@ -45,7 +45,9 @@ const logged = (who, text, cut) => {
 const wordsOf = text => text.toLowerCase().match(/[\\p{L}\\p{N}']+/gu) ?? []
 
 let over = false
+let started = false     // Start was pressed
 let listening = false
+let stirring = false    // the person is in the middle of saying something
 let reading = null      // the words being read out
 let justRead = { words: [], until: 0 }
 const waiting = []      // words to read out after them
@@ -69,17 +71,30 @@ const finished = spoken => {
   read()
 }
 
+// words the voice failed to read count as cut off where the failure came
+const failed = spoken => {
+  if (!spoken.cut) {
+    spoken.cut = true
+    spoken.reached = spoken.bounded ? spoken.reached : 0
+    spoken.bounded = true
+  }
+  finished(spoken)
+}
+
 const read = () => {
   if (over || reading || waiting.length === 0) return
   const { id, text } = waiting.shift()
   const utterance = new SpeechSynthesisUtterance(text)
-  const spoken = { id, text, reached: 0, bounded: false, started: performance.now(), cut: false, done: false }
+  // the reading holds its utterance: a browser may end one nobody holds without a word of it
+  const spoken = { id, text, utterance, reached: 0, bounded: false, started: performance.now(), cut: false, done: false }
   reading = spoken
   utterance.onstart = () => { spoken.started = performance.now() }
   utterance.onboundary = e => { spoken.bounded = true; spoken.reached = e.charIndex }
   utterance.onend = () => finished(spoken)
-  utterance.onerror = () => finished(spoken)
+  utterance.onerror = () => failed(spoken)
   speechSynthesis.speak(utterance)
+  // and one that never ends is taken as read, once it has had more than its time
+  setTimeout(() => finished(spoken), 5000 + text.length * 200)
 }
 
 // the person speaks or types while words are read out: the reading stops there
@@ -116,52 +131,67 @@ const listen = () => {
       const text = e.results[nth][0].transcript.trim()
       if (text === '' || echo(text)) continue
       cutIn()
+      // the first transcript of each thing said tells that the person has begun to speak
+      if (!stirring) post('/stirring')
+      stirring = !e.results[nth].isFinal
       if (e.results[nth].isFinal) said(text)
     }
   }
   recognition.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+    if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) {
       listening = false
-      status('The microphone is not allowed: type what you would say.')
+      status(e.error === 'audio-capture' ? 'No microphone was found: type what you would say.' : 'The microphone is not allowed: type what you would say.')
     }
   }
-  // a browser ends recognition after a silence: it is started again for as long as the call lasts
-  recognition.onend = () => { if (!over && listening) recognition.start() }
+  // a browser ends recognition after a silence: it is started again, after a moment, for as long as the call lasts
+  recognition.onend = () => setTimeout(() => { if (!over && listening) recognition.start() }, 250)
   listening = true
   recognition.start()
   at('hang').addEventListener('click', () => recognition.stop())
 }
 
+const ended = text => {
+  over = true
+  status(text)
+  at('start').hidden = at('hang').hidden = at('typed').hidden = true
+}
+
+// hanging up is the one way to leave by word; a page closed or loaded again says nothing, and the process waits a moment for it
 const left = () => {
   if (over) return
   cutIn()
-  over = true
   navigator.sendBeacon('/left')
-  status('The call is over.')
-  at('hang').hidden = at('typed').hidden = true
+  ended('The call is over.')
 }
+
+// the words to say come over one stream, open for as long as the page is: the process keeps one page only
+let streamed = false
+let tries = 0
+const stream = () => {
+  const events = new EventSource('/events')
+  events.onopen = () => { streamed = true; if (started) post('/ready') }
+  events.onmessage = e => { waiting.push(JSON.parse(e.data)); read() }
+  events.onerror = () => {
+    events.close()
+    if (over) return
+    if (!streamed && ++tries < 5) return setTimeout(stream, 300)
+    speechSynthesis.cancel()
+    ended(streamed ? 'The call is over.' : 'The call is open in another page, or it is over.')
+  }
+}
+stream()
 
 at('start').addEventListener('click', () => {
   at('start').hidden = true
   at('hang').hidden = at('typed').hidden = false
   status('On the call.')
   speechSynthesis.cancel()
-  const events = new EventSource('/events')
-  events.onmessage = e => { waiting.push(JSON.parse(e.data)); read() }
-  // the process has ended the call
-  events.onerror = () => {
-    events.close()
-    if (over) return
-    over = true
-    speechSynthesis.cancel()
-    status('The call is over.')
-    at('hang').hidden = at('typed').hidden = true
-  }
+  started = true
   listen()
-  post('/ready')
+  if (streamed) post('/ready')
 })
 at('hang').addEventListener('click', left)
-addEventListener('pagehide', left)
+addEventListener('pagehide', () => speechSynthesis.cancel())
 at('typed').addEventListener('submit', e => {
   e.preventDefault()
   const text = at('words').value.trim()
@@ -176,49 +206,72 @@ at('typed').addEventListener('submit', e => {
 const dim = text => console.log(`\x1b[2m${text}\x1b[0m`)
 
 export const served = () => {
-  const call = { stream: null, ready: false, unsent: [], saying: new Map(), count: 0, gone: false, said: () => {}, left: () => {} }
+  const call = { stream: null, ready: false, unsent: [], sent: new Set(), saying: new Map(), count: 0, gone: false, said: () => {}, stirred: () => {}, left: () => {} }
+  const answered = (id, heard) => {
+    const done = call.saying.get(id)
+    call.saying.delete(id)
+    call.sent.delete(id)
+    if (done) done(heard)
+  }
   const flush = () => {
-    if (call.ready && call.stream) for (const words of call.unsent.splice(0)) call.stream.write(`data: ${JSON.stringify(words)}\n\n`)
+    if (!call.ready || !call.stream) return
+    for (const words of call.unsent.splice(0)) {
+      call.sent.add(words.id)
+      call.stream.write(`data: ${JSON.stringify(words)}\n\n`)
+    }
   }
   call.flush = flush
   const leave = () => {
     if (call.gone) return
     call.gone = true
-    for (const done of call.saying.values()) done('')
-    call.saying.clear()
+    for (const id of [...call.saying.keys()]) answered(id, '')
     call.left()
   }
   const posted = { '/ready': () => { call.ready = true; flush() }
                  , '/heard': ({ text }) => { if (typeof text === 'string' && !call.gone) { dim(`User: ${text}`); call.said(text) } }
-                 , '/spoken': ({ id, heard }) => { const done = call.saying.get(id); call.saying.delete(id); if (done) done(String(heard ?? '')) }
+                 , '/stirring': () => { if (!call.gone) call.stirred() }
+                 , '/spoken': ({ id, heard }) => answered(id, String(heard ?? ''))
                  , '/left': leave
                  }
+  // only this address's own page is served: a request must name this address as its host and, where the
+  // browser says where it comes from, come from this page. Another site's page, one that reaches this
+  // address under a name of its own included, can neither take the words to say nor speak for the person
+  const own = request => {
+    const here = [ '127.0.0.1', 'localhost' ].map(name => `${name}:${server.address().port}`)
+    const { host, origin, 'sec-fetch-site': site } = request.headers
+    return here.includes(host)
+      && (origin === undefined || here.some(address => origin === `http://${address}`))
+      && (site === undefined || site === 'same-origin' || site === 'none')
+  }
   const server = http.createServer((request, response) => {
-    const { pathname } = new URL(request.url, 'http://call')
-    // only the page itself may post: a page of another origin is turned away
-    const foreign = request.headers.origin !== undefined && new URL(request.headers.origin).host !== request.headers.host
-    if (request.method === 'GET' && pathname === '/') {
+    const pathname = (request.url ?? '').split('?')[0]
+    if (!own(request)) {
+      response.writeHead(403).end()
+    } else if (request.method === 'GET' && pathname === '/') {
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(page)
     } else if (request.method === 'GET' && pathname === '/events') {
+      // one page at a time: a second is turned away while the first is open
+      if (call.stream) return response.writeHead(409).end()
       response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' })
       response.write('\n')
       call.stream = response
-      // the page closed with no word of leaving: gone, unless it comes back at once (a reload)
       response.on('close', () => {
-        if (call.stream !== response) return
         call.stream = null
         call.ready = false
+        // what was being read is cut off there, with no word of how far it got
+        for (const id of [...call.sent]) answered(id, '')
+        // the page closed with no word of leaving: gone, unless one is open again at once (a reload)
         setTimeout(() => { if (!call.stream) leave() }, 1500)
       })
       flush()
-    } else if (request.method === 'POST' && posted[pathname] && !foreign) {
+    } else if (request.method === 'POST' && posted[pathname]) {
       let body = ''
       request.on('data', chunk => { body += chunk })
       request.on('end', () => {
         let sent = {}
         try { sent = JSON.parse(body || '{}') } catch { /* a beacon carries nothing */ }
         response.writeHead(204).end()
-        posted[pathname](sent)
+        posted[pathname](sent ?? {})
       })
     } else response.writeHead(404).end()
   })
@@ -233,8 +286,9 @@ export const served = () => {
   return call
 }
 
-export const heard = call => said => left => () => {
+export const heard = call => said => stirred => left => () => {
   call.said = text => said(text)()
+  call.stirred = () => stirred()
   call.left = () => left()
 }
 

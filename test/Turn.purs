@@ -21,12 +21,16 @@
 -- |   begins with the one before it.
 -- | - **heard, not said**: words the channel says were cut off join
 -- |   the conversation as far as they were heard, marked so; cut off
--- |   before a word, they join it not at all.
+-- |   before a word, they join it with none.
 -- | - **a cut ends the turn**: the moves beside words cut off are made
 -- |   and kept, and nothing more is asked.
+-- | - **unsaid, not lost**: the reports that words cut off were to
+-- |   tell, the ones they answered and the ones their moves led to,
+-- |   join the conversation as unsaid.
 -- | - **cut off, not confirmed**: while the App's last words stand cut
--- |   off, a call on an open confirmation is refused untried, and made
--- |   once words of the App have been heard through.
+-- |   off, before the first of them too, a call on an open
+-- |   confirmation is refused untried, and made once words of the App
+-- |   have been heard through.
 -- | - **reported**: a turn the application reports in is asked with
 -- |   the report, its words said and kept; with no report waiting it
 -- |   asks nothing.
@@ -34,7 +38,7 @@ module Test.Turn (run) where
 
 import Prelude
 
-import Data.Array (all, drop, length, mapWithIndex, take, uncons, zip, (!!))
+import Data.Array (all, drop, length, mapWithIndex, take, takeEnd, uncons, zip, (!!))
 import Data.Either (Either(..))
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Time.Duration (Milliseconds(..))
@@ -230,14 +234,14 @@ run = launchAff_ do
     liftEffect $ desk.cutting "Which name"
     first <- turn desk.driver [] (.said "an order")
     liftEffect $ desk.cutting ""
-    _ <- turn desk.driver first (.said "Anna")
-    third <- scripted [ words "Anna, then." ]
-    _ <- turn third.driver first (.said "Anna")
+    second <- turn desk.driver first (.said "Anna")
+    after <- scripted [ words "Go on." ]
+    _ <- turn after.driver second (.said "hello?")
     liftEffect desk.said >>= assertEqual "heard, not said: the channel is given the whole words" [ "Which name shall I put on the order?", "Sorry?" ]
-    liftEffect desk.requests <#> map _.conversation >>= assertEqual "heard, not said: kept as far as heard, and not at all when nothing was"
+    liftEffect desk.requests <#> map _.conversation >>= assertEqual "heard, not said: kept as far as heard"
       [ [ "User: an order" ], [ "User: an order", "App (cut off by the user, who heard only this much): Which name", "User: Anna" ] ]
-    liftEffect third.requests <#> map _.conversation >>= assertEqual "heard, not said: the same turn again finds nothing of the unheard reply"
-      [ [ "User: an order", "App (cut off by the user, who heard only this much): Which name", "User: Anna" ] ]
+    liftEffect after.requests <#> map (takeEnd 3 <<< _.conversation) >>= assertEqual "heard, not said: cut off before a word, kept with none"
+      [ [ "User: Anna", "App (cut off by the user before a word was heard)", "User: hello?" ] ]
 
   do
     desk <- scripted [ calls "On it, sending one for Anna now." [ { ref: "e1", value: "Anna" }, { ref: "e2", value: "" } ] ]
@@ -251,6 +255,7 @@ run = launchAff_ do
         , "App (cut off by the user, who heard only this much): On it,"
         , "(App made this move, and it is done: asks \"Name\": \"\", giving \"Anna\". Before it the document read: [e1] asks \"Name\": \"\" / For , sent 0)"
         , "(App made this move, and it is done: offers \"Send\". Before it the document read: For Anna, sent 0)"
+        , "(The application reported this, and the user has not heard it: Sent for Anna)"
         , "User: wait"
         ]
       ]
@@ -273,6 +278,13 @@ run = launchAff_ do
     assertEqual "cut off, not confirmed: the call is refused untried, and asked again with why"
       [ [], [ [ { id: "c0", failed: true, result: unheard } ] ] ] (map (map _.results <<< _.tried) (take 2 (drop 2 requests)))
     assertEqual "cut off, not confirmed: the document is as it was" open (fromMaybe "" (map _.document (requests !! 3)))
+
+    none <- scriptedOn counter [ calls "" [ { ref: "e1", value: "" } ], words "This sends it for Anna. Shall I?", calls "" [ { ref: "e4", value: "" } ], words "Shall I send it for Anna?" ]
+    liftEffect $ none.cutting ""
+    unheardFirst <- turn none.driver [] (.said "send it")
+    _ <- turn none.driver unheardFirst (.said "yes")
+    liftEffect none.requests <#> map (map _.results <<< _.tried) <#> takeEnd 1 >>= assertEqual "cut off, not confirmed: cut off before the first word too"
+      [ [ [ { id: "c0", failed: true, result: unheard } ] ] ]
     _ <- turn desk.driver second (.said "yes")
     liftEffect desk.requests <#> map _.document >>= \documents ->
       assertEqual "cut off, not confirmed: heard through, the same call is made" (Just "(Sent for Anna)\nFor Anna, sent 1\n[e1] offers \"Send\"\nwaits \"No answer\"") (documents !! 5)
@@ -287,6 +299,35 @@ run = launchAff_ do
           , "User: yes"
           ])
         (conversations !! 4)
+
+  do
+    desk <- scriptedOn counter [ calls "" [ { ref: "e1", value: "" } ], words "Shall I?", calls "Sending it now." [ { ref: "e4", value: "" } ] ]
+    first <- turn desk.driver [] (.said "send it")
+    liftEffect $ desk.cutting "Sending"
+    second <- turn desk.driver first (.said "yes")
+    after <- scriptedOn counter [ words "It is sent." ]
+    _ <- turn after.driver second (.said "is it done?")
+    liftEffect after.requests <#> map (takeEnd 4 <<< _.conversation) >>= assertEqual "unsaid, not lost: the report a move beside cut-off words led to"
+      [ [ "App (cut off by the user, who heard only this much): Sending"
+        , "(App made this move, and it is done: > offers \"Send\")"
+        , "(The application reported this, and the user has not heard it: Sent for Anna)"
+        , "User: is it done?"
+        ]
+      ]
+
+    told <- scriptedOn counter [ words "Nobody answered. Are you there?" ]
+    watched <- liftEffect told.driver.session.watched
+    makeAff \done -> told.driver.session.befall (fromMaybe "" (map _.ref (watched !! 0))) (\_ -> done (Right unit)) $> nonCanceler
+    liftEffect $ told.cutting "Nobody"
+    cut <- turn told.driver [] (.reported {})
+    next <- scriptedOn counter [ words "Yes?" ]
+    _ <- turn next.driver cut (.said "what?")
+    liftEffect next.requests <#> map _.conversation >>= assertEqual "unsaid, not lost: the report cut-off words answered"
+      [ [ "App (cut off by the user, who heard only this much): Nobody"
+        , "(The application reported this, and the user has not heard it: Nobody answered about Anna)"
+        , "User: what?"
+        ]
+      ]
 
   do
     desk <- scriptedOn counter [ words "Are you still there?" ]

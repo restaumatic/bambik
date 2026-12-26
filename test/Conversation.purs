@@ -12,7 +12,9 @@
 -- |   which starts the watch again; one that has befallen and led to no
 -- |   words does not befall again.
 -- | - **words keep the watch**: while the person keeps speaking within
--- |   its time, a `waits` never befalls.
+-- |   its time, a `waits` never befalls; nor while they have begun to
+-- |   speak and are not done, and its time is counted again from when
+-- |   they began.
 -- | - **leaving**: when the person leaves, every `loses` befalls, in
 -- |   document order, and the conversation is over only when what they
 -- |   started is.
@@ -32,7 +34,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (action, capture, closed, looped, stepped, with)
-import PUI.Chat (Driver, Reply, Request, chat, conversation, loses, reports, says, waits, working)
+import PUI.Chat (Driver, Heard, Reply, Request, chat, conversation, loses, reports, says, waits, working)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Aff Unit
@@ -68,7 +70,7 @@ type Desk =
   { driver :: Driver Unit
   , requests :: Effect (Array (Request Unit))
   , said :: Effect (Array String)
-  , hear :: Maybe String -> Effect Unit
+  , hear :: Heard -> Effect Unit
   , narration :: Effect String
   }
 
@@ -134,16 +136,18 @@ eventually law holds = go 0
 run :: Effect Unit
 run = launchAff_ do
   do
-    desk <- scripted 60000.0 60.0 [ "Welcome.", "One.", "Two." ]
+    -- 80 ms, and not the 60 ms test/Main.purs's completion law waits: Node runs the
+    -- timers of one length together, so an earlier one of that length runs that wait early
+    desk <- scripted 60000.0 80.0 [ "Welcome.", "One.", "Two." ]
     held <- forkAff $ conversation desk.driver
     pause 20.0
-    liftEffect $ desk.hear (Just "first") *> desk.hear (Just "second")
+    liftEffect $ desk.hear (.said "first") *> desk.hear (.said "second")
     liftEffect desk.requests <#> map _.conversation >>= assertEqual "in the order heard: what is said during a turn waits for it" [ [] ]
     eventually "in the order heard: three turns" (desk.said <#> length >>> (_ == 3))
     liftEffect desk.said >>= assertEqual "in the order heard: the opening, then a turn each" [ "Welcome.", "One.", "Two." ]
     liftEffect desk.requests <#> map _.conversation >>= assertEqual "in the order heard: the conversations"
       [ [], [ "User: first" ], [ "User: first", "App: One.", "User: second" ] ]
-    liftEffect $ desk.hear Nothing
+    liftEffect $ desk.hear (.left {})
     joinFiber held
 
   do
@@ -162,7 +166,7 @@ run = launchAff_ do
     liftEffect desk.narration >>= assertEqual "the watch: befallen to no words, it does not befall again" (asked 3)
     liftEffect desk.requests <#> map _.conversation >>= assertEqual "the watch: the application's own words are kept"
       [ [], [], [ "App: Are you there?" ] ]
-    liftEffect $ desk.hear Nothing
+    liftEffect $ desk.hear (.left {})
     joinFiber held
     liftEffect desk.narration >>= assertEqual "leaving: every `loses` befalls, in document order, and the conversation is over once they have settled"
       "Asked 3 times, then hung up, filed\nwaits \"No answer\"\nloses \"Gone\"\nloses \"Line dropped\""
@@ -171,14 +175,25 @@ run = launchAff_ do
     desk <- scripted 300.0 0.0 [ "Welcome.", "Yes?", "Yes?", "Yes?" ]
     held <- forkAff $ conversation desk.driver
     pause 150.0
-    liftEffect $ desk.hear (Just "one")
+    liftEffect $ desk.hear (.said "one")
     pause 150.0
-    liftEffect $ desk.hear (Just "two")
+    liftEffect $ desk.hear (.said "two")
     pause 150.0
-    liftEffect $ desk.hear (Just "three")
+    liftEffect $ desk.hear (.said "three")
     pause 150.0
     liftEffect desk.narration >>= assertEqual "words keep the watch: nothing has befallen" (asked 0)
-    liftEffect $ desk.hear Nothing
+    liftEffect $ desk.hear (.left {})
+    joinFiber held
+
+  do
+    desk <- scripted 300.0 0.0 [ "Welcome.", "Are you there?" ]
+    held <- forkAff $ conversation desk.driver
+    pause 200.0
+    liftEffect $ desk.hear (.stirred {})
+    pause 200.0
+    liftEffect desk.narration >>= assertEqual "words keep the watch: nor while the person has begun to speak" (asked 0)
+    eventually "words keep the watch: its time is counted again from when they began" (desk.narration <#> (_ == asked 1))
+    liftEffect $ desk.hear (.left {})
     joinFiber held
   where
   asked times = "Asked " <> show times <> " times\nwaits \"No answer\"\nloses \"Gone\"\nloses \"Line dropped\""

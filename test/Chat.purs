@@ -33,8 +33,8 @@
 -- |   and the narration by word and label, with no ref, and are no
 -- |   interactions; `perform` refuses their refs and `befall` the
 -- |   LLM's; `watched` lists them, with what each watches for, exactly
--- |   while they are available; `befall` makes one and continues when
--- |   the session has settled.
+-- |   while they are attached, an open confirmation or not; `befall`
+-- |   makes one and continues when the session has settled.
 -- | - **woken**: what `wakes` was given runs once for each report
 -- |   written.
 -- | - **confirming**: a reading says a confirmation is open exactly
@@ -308,17 +308,22 @@ run = launchAff_ do
 
     _ <- perform session "e1" ""
     liftEffect session.present <#> _.confirming >>= assertEqual "confirming: one is open" true
-    watched session >>= assertEqual "the driver's moves: none is watched outside an open confirmation" []
-    befall session "e2" >>= assertEqual "the driver's moves: nor does one befall" "refused"
+    listed session >>= assertEqual "the driver's moves: an open confirmation keeps the LLM's moves back" [ "e4", "e5" ]
+    watched session >>= assertEqual "the driver's moves: and not the driver's"
+      [ "e2 No answer: silence of 20000.0", "e3 Caller gone: leaving" ]
+    befall session "e2" >>= assertEqual "the driver's moves: one befalls while a confirmation is open" "performed"
+    delay (Milliseconds 150.0)
+    liftEffect session.present >>= \shown -> do
+      assertEqual "the driver's moves: what it led to is reported beside the open confirmation" [ "Nobody answered, 2 times" ] shown.reports
+      assertEqual "confirming: it is still open" true shown.confirming
     _ <- perform session "e4" ""
     liftEffect session.present <#> _.confirming >>= assertEqual "confirming: cancelled, none is open" false
-    watched session <#> map (takeEnd 1 <<< split (Pattern ": ")) >>= assertEqual "the driver's moves: watched again once it is closed" [ [ "silence of 20000.0" ], [ "leaving" ] ]
 
     befall session "e3" >>= assertEqual "the driver's moves: the person's leaving befalls" "performed"
     narration session >>= assertEqual "the driver's moves: a detached pane's is absent from the narration"
-      "Over, asked 1 times\n[e1] offers \"Hang up\"\nloses \"Caller gone\""
+      "Over, asked 2 times\n[e1] offers \"Hang up\"\nloses \"Caller gone\""
     watched session >>= assertEqual "the driver's moves: and not watched" [ "e3 Caller gone: leaving" ]
-    liftEffect (Ref.read woken) >>= assertEqual "woken: not without a report" 1
+    liftEffect (Ref.read woken) >>= assertEqual "woken: not without a report" 2
 
   do
     session <- liftEffect card
