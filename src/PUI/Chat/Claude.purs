@@ -4,15 +4,18 @@
 -- | model, the prompt, the one tool `perform`, the Anthropic SDK and
 -- | its credentials (`ant auth login`, or ANTHROPIC_API_KEY).
 -- |
--- | **A mount for each channel.** A script is written for its channel
--- | and says which by its mount: `claudeChat` holds the conversation in
--- | the terminal (`PUI.Chat.Terminal`), `claudeCall` on a voice call
--- | (`PUI.Chat.Voice`). On a call the prompt gains what speech asks
--- | for — words written for the ear, a transcript that can mishear,
--- | remarks that were cut off — and nothing else differs: the session,
--- | the request and the loop are the same. What a call must be able to
--- | count on is for its script to make sure of (`PUI.Chat`'s header,
--- | *channel*), not for these sentences.
+-- | **A mount for each kind of script.** A chat and a call are written
+-- | as different scripts, and each says which it is by its mount:
+-- | `claudeChat` holds the conversation in the terminal
+-- | (`PUI.Chat.Terminal`), `claudeCall` on a voice call
+-- | (`PUI.Chat.Voice`). The scripts are where the two differ most: a
+-- | call asks one thing at a time, says back what it heard and answers
+-- | silence and hanging up (`PUI.Chat`'s header, *channel*). This port
+-- | adds little to that: the channel, and on a call a paragraph of the
+-- | prompt on what speech asks for — words written for the ear, a
+-- | transcript that can mishear, remarks that were cut off. The
+-- | session, the request and the loop are the same for both, and
+-- | nothing a call must be able to count on rests on that paragraph.
 -- |
 -- | **The driver keeps no earlier document.** `looped` feeds the whole
 -- | state at every turn, so the document a session presents is complete,
