@@ -6,7 +6,8 @@
 -- |
 -- | Each word is a verb whose subject is the chat: it `says` what is
 -- | so, `asks` for what it needs, `offers` what it can do, has that
--- | `confirmed`, and `reports` what was done.
+-- | `confirmed`, and `reports` what was done. These words mean the
+-- | same typed or spoken; what only a call has is `PUI.Chat.Call`'s.
 -- |
 -- | **Words.**
 -- |
@@ -19,11 +20,17 @@
 -- | - **move** — one thing the LLM may do: its ref, the word that wrote
 -- |   it (`asks`, `offers`), its label and, for `asks`, the answer it
 -- |   holds and what it takes. `offers @"Count"` reads
--- |   `[e1] offers "Count"`;
+-- |   `[e1] offers "Count"`. A **move of the driver's** is one the LLM
+-- |   cannot make: the driver makes it when something befalls the
+-- |   conversation itself, the person's silence or their leaving. A
+-- |   call's words write them (`PUI.Chat.Call`'s `waits` and `loses`,
+-- |   over `watching` here). It reads by its word and label alone
+-- |   (`waits "No answer"`);
 -- | - **ref** — the name the session gives a move;
 -- | - **session** — one mounted application, which `chat` hands back:
 -- |   `outline`, `present` (reads the document) and `perform` (makes a
--- |   move);
+-- |   move), and for the driver's moves `watched` (lists them),
+-- |   `befall` (makes one) and `wakes` (takes what a report runs);
 -- | - **outline** — the document as built, before anything was fed:
 -- |   every line and move the application can ever write, whatever its
 -- |   state. From it an LLM can tell what the application is for and
@@ -31,13 +38,22 @@
 -- |   attaches a pane or which move leads to which report: those are in
 -- |   types and functions, which a build does not read;
 -- | - **driver** — the loop between a session, an LLM and the person
--- |   the LLM speaks for: `turn`, over a `Driver` (the session, a way
--- |   to ask, a way to say). This module names no LLM and has no
--- |   transport (**port**, below); a port such as `PUI.Chat.Claude`
--- |   supplies the asking. Because a document is complete, a request
--- |   carries no earlier document, call or result. What the LLM and
--- |   the person say to each other is the driver's to carry: no
--- |   component hears it, and the state holds none of it.
+-- |   the LLM speaks for: `conversation` and its `turn`, over a
+-- |   `Driver` (the session, a way to ask, a way to reach the
+-- |   person). This module names no LLM and has no transport (**port**,
+-- |   below); a port such as `PUI.Chat.Claude` supplies the asking.
+-- |   Because a document is complete, a request carries no earlier
+-- |   document, call of `perform` or result. What the LLM and the
+-- |   person say to each other is the driver's to carry: no component
+-- |   hears it, and the state holds none of it;
+-- | - **call** — a chat held by voice. A chat is typed and read, and
+-- |   nothing said in it is cut off. On a call the person hears the
+-- |   words said to them and may **cut in** while they are said, and
+-- |   what they say arrives as a transcript of their speech. A call is
+-- |   a script of its own (*call*, below). This module names no way of
+-- |   reaching the person either: the terminal of a chat and the voice
+-- |   of a call are modules of their own (`PUI.Chat.Terminal`,
+-- |   `PUI.Chat.Voice`).
 -- |
 -- | **The four shapes.**
 -- |
@@ -45,7 +61,8 @@
 -- |   fixed `topic`; and the moves with an answer: `asks` (any text),
 -- |   `asksWhether` (yes or no), `asksWhich` of `option`s (one of them);
 -- |   and `asksAbout`, which holds what its content asks in one field;
--- | - interaction, `}[` — the moves that take no answer: `offers`;
+-- | - interaction, `}[` — the moves that take no answer: `offers`,
+-- |   and on a call the driver's (`PUI.Chat.Call`);
 -- | - transaction, `][` — `PUI.action` over the slot `working`, and the
 -- |   **confirmation** `confirmed`, which waits for the LLM;
 -- | - conclusion, `]{` — `reports`, a line of a case's payload, said
@@ -73,34 +90,106 @@
 -- |   while it is attached (panes, collections), has been fed (arming),
 -- |   is not withheld, and no confirmation is open that it stands
 -- |   outside; `perform` on any other ref, or with a value outside the
--- |   options a move lists, is refused and emits nothing;
--- | - **settled** — the continuation of `perform` runs once, when what
--- |   the move started is over or a confirmation has opened, so the
--- |   document a driver reads next is the one the move left.
+-- |   options a move lists, is refused and emits nothing. A move of
+-- |   the driver's is never in `interactions`: it is listed in
+-- |   `watched` exactly while it is attached, has been fed and is not
+-- |   withheld, an open confirmation or not, since whether the person
+-- |   speaks or stays is not the LLM's to decide. `perform` refuses
+-- |   its ref, and `befall` every ref but such a one;
+-- | - **settled** — the continuation of `perform`, and of `befall`,
+-- |   runs once, when what the move started is over or a confirmation
+-- |   has opened, so the document a driver reads next is the one the
+-- |   move left;
+-- | - **confirming** — a reading says a confirmation is open exactly
+-- |   while one is;
+-- | - **woken** — what `wakes` was given runs once for each report
+-- |   written.
 -- |
 -- | **The turn.** `turn` is one turn of the conversation: a `Request`
 -- | carries the outline, the conversation, the document as it stands
 -- | and what was tried on that document in vain; a `Reply` is words,
 -- | calls of `perform`, or both. Its doc comment states the loop, and
--- | test/Turn.purs checks it against scripted replies.
+-- | test/Turn.purs checks it against scripted replies. Four of its
+-- | laws are a call's, and hold trivially in a typed chat, where
+-- | nothing is cut off:
+-- |
+-- | - **heard, not said** — the App's words join the conversation as
+-- |   far as they were heard: cut off, they are kept as cut off, with
+-- |   no words when none was heard. The LLM is never shown as said
+-- |   what the person did not hear;
+-- | - **a cut ends the turn** — the moves beside words cut off are
+-- |   made and kept, and nothing more is asked: what the person cut
+-- |   in with starts the next turn, on the document as it then stands;
+-- | - **unsaid, not lost** — a report is read from the session once,
+-- |   so the reports that words cut off were to tell join the
+-- |   conversation as unsaid, for the next turn to tell;
+-- | - **cut off, not confirmed** — while the App's last words stand
+-- |   cut off, a move on a document with an open confirmation is
+-- |   refused untried: the person has not heard out what they would
+-- |   agree to. Words of the App heard through lift it.
+-- |
+-- | **The conversation.** `conversation` is all the turns of one
+-- | session: the opening, a turn for each thing the person says, and a
+-- | turn of the application's own for a report written while nobody
+-- | speaks (`reported`), so what the application does by itself is
+-- | said when it happens. Between turns it keeps the driver's watch.
+-- | Its doc comment states the loop, and test/Conversation.purs checks
+-- | it with the test speaking for the person:
+-- |
+-- | - **in the order heard** — a turn for each thing said, in order;
+-- |   what is said while a turn is under way waits for its end;
+-- | - **the watch** — a move of the driver's that watches for silence
+-- |   befalls once its time has passed since the end of the last turn
+-- |   in which something was said and since the person last began to
+-- |   speak, whichever is later, and not again before one of the two
+-- |   happens;
+-- | - **leaving** — when the person leaves, every available move that
+-- |   watches for it befalls, in document order, and the conversation
+-- |   is over when the last has settled.
 -- |
 -- | **The guardrails in chat.** The guardrails (CLAUDE.md, L1–L22) are
 -- | written in no platform's words; this is what they come to here,
 -- | each note as normative as the rule it names.
 -- |
--- | - **catalogue** (L20) — one, this module. Chat has none of the
--- |   web's leaves (`button`, `textbox`, `heading`). *Rejected:* a
--- |   chat vocabulary of ARIA roles mirroring `PUI.Web.HTML`;
+-- | - **catalogues** (L20) — two. A typed chat's is this module; a
+-- |   call's is this module and `PUI.Chat.Call`, which holds what only
+-- |   a call has. A word that means the same typed or spoken is
+-- |   defined once, here, and a catalogue MUST NOT repeat it; a typed
+-- |   chat has no word for the person's silence or leaving, and that
+-- |   gap stays. A script that imports `PUI.Chat.Call` is a call.
+-- |   **Check:** `grep -l "PUI.Chat.Call" demo/chat/*/Chat.purs` is
+-- |   empty. Chat has none of the web's leaves (`button`, `textbox`,
+-- |   `heading`). *Rejected:* a chat vocabulary of ARIA roles
+-- |   mirroring `PUI.Web.HTML`;
 -- | - **port** — chat's own rule, since its other party is reached
 -- |   through a transport: this module MUST NOT name what stands at
 -- |   its far end, so it knows no LLM. A port is a module of its own
 -- |   (`PUI.Chat.Claude`), the one that reaches the far end; it
 -- |   carries the session to its party and nothing else, and MUST NOT
 -- |   offer its transport to the application;
+-- | - **call** — chat's own rule too, since the person is reached
+-- |   through a transport as the LLM is: this module MUST NOT name
+-- |   how. The terminal of a chat and the voice of a call are modules
+-- |   of their own, and MUST NOT name an LLM. A chat and a call are
+-- |   different scripts, each saying which it is at its mount, a port
+-- |   offering one for each (`claudeChat`, `claudeCall`): what a call
+-- |   needs — one thing asked at a time, what was heard said back,
+-- |   silence and leaving answered — its script MUST make sure of with
+-- |   panes, a confirmation over `edits @l`, `waits` and `loses`, never
+-- |   leave to the port's prompt. The words are the same in both: what
+-- |   only a call can do is a law of the turn that holds trivially in
+-- |   a typed chat, never a second word for the same thing.
+-- |   *Rejected:* a call vocabulary that repeats this one's words
+-- |   (L20); one script run as a chat or as a call by a flag of the
+-- |   process, which left a call to the prompt;
+-- | - **the driver's moves** (L14) — interactions, as `PUI`'s `ticks`
+-- |   is: each emits a case and reads no fact into the row. Time by
+-- |   the clock stays `ticks`; a move that watches for silence counts
+-- |   from the conversation, which only the driver sees;
 -- | - **wording** (L22) — *model* here is an LLM's, never the state;
 -- | - **mount** (L7) — `chat`, at `PUI Chat {} []`, which hands back
--- |   the session. An application calls its port's mount
--- |   (`claudeChat`);
+-- |   the session. An application calls the mount of its port that
+-- |   its script is written for (`claudeChat`, `claudeCall`);
 -- | - **decorations** (L3) — none; **framing** (L3) — `asksAbout @l`
 -- |   holds its content in one field;
 -- | - **identity** (L9) — never a ref;
@@ -112,16 +201,21 @@
 -- | - **labels** (L21) — a `Boolean` enters through `asksWhether`;
 -- |   text that is not a label is `topic`;
 -- | - **scope** (L14) — no prompt templates, transcript or memory
--- |   store, retrieval, model choice or agent loop;
+-- |   store, retrieval, model choice or agent loop; no speech
+-- |   recognition or synthesis but what a call's browser has;
 -- | - **fixtures and laws** (L13, L15) — `demo/chat/`; gate step 1
 -- |   compiles it, and step 2 checks the session's laws
--- |   (test/Chat.purs) and the turn (test/Turn.purs) on applications
--- |   written in the tests. No step runs a chat demo against an LLM;
+-- |   (test/Chat.purs), the turn (test/Turn.purs) and the conversation
+-- |   (test/Conversation.purs) on applications written in the tests;
+-- |   step 4 checks the voice of a call against its page in a
+-- |   browser, its speech stood in for. No step runs a chat demo
+-- |   against an LLM, and none makes a sound;
 -- | - **checks** — the web's two view checks do not yet run over
 -- |   `demo/chat/`, so L17, L18 and L21 are unchecked there.
 -- |
--- | **Leaf protocols** are `PUI`'s, unchanged: `offers` is `eventLeaf`
--- | (arming, one emission at a time), the three `asks`
+-- | **Leaf protocols** are `PUI`'s, unchanged: `offers` and the
+-- | driver's moves (`watching`) are `eventLeaf` (arming, one emission
+-- | at a time), the three `asks`
 -- | `recordToRecordLeaf` (every feed echoed, a report read off the
 -- | host), `option` `optionLeaf`, `confirmed` `confirmedOver` over a
 -- | `Modal`, `reports` `statusOver'`. An answer's report is over when the
@@ -146,13 +240,20 @@ module PUI.Chat
   , working
   , confirmed
   , reports
+  , watching
+  , Watching
+  , Watched
+  , Heard
+  , Channel
   , Driver
   , Request
   , Reply
   , Call
   , Tried
   , Remark
+  , Occasion
   , turn
+  , conversation
   )
   where
 
@@ -161,7 +262,7 @@ import Prelude
 import Control.Monad.State (class MonadState, StateT, get, gets, modify_, runStateT)
 import Data.Array as Array
 import Data.Either (Either(..))
-import Data.Foldable (any, elem, fold, foldM, for_, sequence_)
+import Data.Foldable (any, elem, fold, foldM, for_, sequence_, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.Profunctor.Row (focusField)
 import Data.String (Pattern(..), Replacement(..), contains, joinWith, replace, split, trim)
@@ -170,7 +271,7 @@ import Data.Traversable (for, traverse)
 import Data.Tuple (fst)
 import Data.Variant (case_, inj, match)
 import Effect (Effect)
-import Effect.Aff (Aff, attempt, launchAff_, makeAff, nonCanceler)
+import Effect.Aff (Aff, Milliseconds(..), attempt, delay, error, killFiber, launchAff, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import PUI (class Hosting, class Interacting, class Scoped, Answer, Gesture(..), Modal, PUI(..), Registration, Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, gestures, newScope, optionLeaf, recordToRecordLeaf, resumeScope, statusOver', suspendScope, variantToVariantLeaf)
@@ -203,12 +304,13 @@ type Move =
   , armed :: Ref.Ref Boolean
   , withheld :: Ref.Ref Boolean
   , taken :: Ref.Ref (String -> Effect Unit)
+  , watching :: Maybe Watching -- what the driver watches for, on a move that is its own
   }
 
 -- what the session counts across the whole document: groups and refs given, reports
 -- not yet presented, moves withheld, runs out (a slot's and an editor's
--- report alike), confirmations open, and the continuations waiting for it
--- to settle
+-- report alike), confirmations open, the continuations waiting for it
+-- to settle, and what a report wakes
 type Desk =
   { ids :: Ref.Ref Int
   , refs :: Ref.Ref Int
@@ -217,6 +319,7 @@ type Desk =
   , running :: Ref.Ref Int
   , asking :: Ref.Ref Int
   , waiting :: Ref.Ref (Array (Effect Unit))
+  , woken :: Ref.Ref (Effect Unit)
   }
 
 type Building =
@@ -306,7 +409,7 @@ instance Hosting Chat Int where
       }
 
 newDesk :: Effect Desk
-newDesk = { ids: _, refs: _, statuses: _, withheld: _, running: _, asking: _, waiting: _ }
+newDesk = { ids: _, refs: _, statuses: _, withheld: _, running: _, asking: _, waiting: _, woken: _ }
   <$> Ref.new 0
   <*> Ref.new 0
   <*> Ref.new []
@@ -314,6 +417,7 @@ newDesk = { ids: _, refs: _, statuses: _, withheld: _, running: _, asking: _, wa
   <*> Ref.new 0
   <*> Ref.new 0
   <*> Ref.new []
+  <*> Ref.new (pure unit)
 
 built :: forall a. Building -> Chat a -> Effect a
 built building (Chat builder) = fst <$> runStateT builder building
@@ -336,11 +440,14 @@ within framing present content = do
   pure { grouping, result }
 
 opened :: String -> String -> Chat Move
-opened role label = do
+opened = opening Nothing
+
+opening :: Maybe Watching -> String -> String -> Chat Move
+opening for role label = do
   desk <- gets _.desk
   move <- liftEffect do
     ref <- Ref.modify (_ + 1) desk.refs
-    { ref: "e" <> show ref, role, label, value: _, options: _, armed: _, withheld: _, taken: _ }
+    { ref: "e" <> show ref, role, label, value: _, options: _, armed: _, withheld: _, taken: _, watching: for }
       <$> Ref.new ""
       <*> Ref.new []
       <*> Ref.new false
@@ -352,16 +459,22 @@ opened role label = do
 
 -- The session
 
--- | One mounted application as the LLM meets it. `outline` is what the
--- | build made, the same at every reading (the module header's
--- | *outline*); `present` reads the
--- | document; `perform` makes the move `ref` names with `value` — the
--- | answer to an `asks`, ignored by an `offers` — and runs its continuation when the
--- | session has settled (the module header's laws).
+-- | One mounted application as the LLM and its driver meet it.
+-- | `outline` is what the build made, the same at every reading (the
+-- | module header's *outline*); `present` reads the document; `perform`
+-- | makes the move `ref` names with `value` — the answer to an `asks`,
+-- | ignored by an `offers` — and runs its continuation when the session
+-- | has settled (the module header's laws). The other three are the
+-- | driver's alone: `watched` lists its moves available now, `befall`
+-- | makes one, answering as `perform` does, and `wakes` takes what is
+-- | run each time a report is written.
 type Session =
   { outline :: String
   , present :: Effect Presentation
   , perform :: { ref :: String, value :: String } -> (Outcome -> Effect Unit) -> Effect Unit
+  , watched :: Effect (Array Watched)
+  , befall :: String -> (Outcome -> Effect Unit) -> Effect Unit
+  , wakes :: Effect Unit -> Effect Unit
   }
 
 -- | How `perform` answered: the move was made, or the call was
@@ -369,35 +482,50 @@ type Session =
 type Outcome = [ performed :: {}, refused :: String ]
 
 -- | The document as read: the `narration`, every line and move in
--- | code order; the `reports` said since the last reading; and the
--- | `interactions` available now, each as its narration line names it.
-type Presentation = { narration :: String, reports :: Array String, interactions :: Array Available }
+-- | code order; the `reports` said since the last reading; the
+-- | `interactions` available now, each as its narration line names it;
+-- | and whether a confirmation is open (`confirming`).
+type Presentation = { narration :: String, reports :: Array String, interactions :: Array Available, confirming :: Boolean }
 
 -- | A move available now: `role` is the word that wrote it (`asks`,
 -- | `offers`); `options` is what its answer must be one of, and empty
 -- | when it takes any text or none.
 type Available = { ref :: String, role :: String, label :: String, value :: String, options :: Array String }
 
-type Reading = { lines :: Array String, moves :: Array Move }
+-- | What the driver watches the conversation for: the person saying
+-- | nothing for so long, or their leaving.
+type Watching = [ silence :: { ms :: Number }, leaving :: {} ]
+
+-- | A move of the driver's available now: what it watches `for`, and
+-- | the ref `befall` takes.
+type Watched = { ref :: String, label :: String, for :: Watching }
+
+-- `moves` are the LLM's, `watched` the driver's
+type Reading = { lines :: Array String, moves :: Array Move, watched :: Array Move }
 
 -- `open` says whether moves here can be made: everywhere while no
 -- confirmation is open, inside the open ones while one is
 reading :: Boolean -> Node -> Effect Reading
 reading open = case _ of
-  Line line -> Ref.read line <#> \copy -> { lines: if copy == "" then [] else [ copy ], moves: [] }
+  Line line -> Ref.read line <#> \copy -> { lines: if copy == "" then [] else [ copy ], moves: [], watched: [] }
   Open move -> do
     value <- Ref.read move.value
     options <- Ref.read move.options
-    available <- (open && _) <$> ((&&) <$> Ref.read move.armed <*> (not <$> Ref.read move.withheld))
+    ready <- (&&) <$> Ref.read move.armed <*> (not <$> Ref.read move.withheld)
     let
+      available = open && ready
       held
-        | move.role == "offers" = ""
-        | Array.null options = ": " <> show value
-        | otherwise = ": " <> value <> " (one of " <> joinWith ", " options <> ")"
+        | move.role == "asks" && Array.null options = ": " <> show value
+        | move.role == "asks" = ": " <> value <> " (one of " <> joinWith ", " options <> ")"
+        | otherwise = ""
       named = move.role <> " " <> show move.label <> held
-    pure
-      if available then { lines: [ "[" <> move.ref <> "] " <> named ], moves: [ move ] }
-      else { lines: [ named <> " (unavailable)" ], moves: [] }
+    pure case move.watching of
+      -- the driver's: its line carries no ref, since the LLM cannot make it,
+      -- and no confirmation keeps it back, since it is not the LLM's to make
+      Just _ -> { lines: [ named ], moves: [], watched: if ready then [ move ] else [] }
+      Nothing
+        | available -> { lines: [ "[" <> move.ref <> "] " <> named ], moves: [ move ], watched: [] }
+        | otherwise -> { lines: [ named <> " (unavailable)" ], moves: [], watched: [] }
   Template _ -> pure mempty
   Said _ -> pure mempty
   Group grouping -> do
@@ -407,9 +535,10 @@ reading open = case _ of
       let inside = case grouping.framing of
             Asking -> true
             _ -> open
-      { lines, moves } <- Ref.read grouping.children >>= traverse (reading inside) <#> fold
+      { lines, moves, watched } <- Ref.read grouping.children >>= traverse (reading inside) <#> fold
       pure
         { moves
+        , watched
         , lines: case grouping.framing of
             Block -> lines
             Inline prefix -> if Array.null lines then [] else [ prefix <> joinWith " " lines ]
@@ -499,6 +628,12 @@ mounted (PUI ui) = do
   register <- built { into: root, last: Nothing, choosing: Nothing, scope, desk } ui
   outline <- joinWith "\n" <$> outlined root
   void $ register case_
+  let
+    made move value continue = do
+      taken <- Ref.read move.taken
+      taken value
+      now <- settled desk
+      if now then continue performed else Ref.modify_ (_ <> [ continue performed ]) desk.waiting
   pure
     { outline
     , present: do
@@ -509,7 +644,8 @@ mounted (PUI ui) = do
           { ref: move.ref, role: move.role, label: move.label, value: _, options: _ }
             <$> Ref.read move.value
             <*> Ref.read move.options
-        pure { narration: joinWith "\n" lines, reports: said, interactions }
+        confirming <- (_ > 0) <$> Ref.read desk.asking
+        pure { narration: joinWith "\n" lines, reports: said, interactions, confirming }
     , perform: \{ ref, value } continue -> do
         { moves } <- read desk root
         found <- for (Array.find (\move -> move.ref == ref) moves) \move -> { move, options: _ } <$> Ref.read move.options
@@ -518,11 +654,14 @@ mounted (PUI ui) = do
           Just { move, options }
             | not (Array.null options || value `elem` options) ->
                 continue (refused (show value <> " is no option of " <> ref <> ": it takes one of " <> joinWith ", " options <> "."))
-            | otherwise -> do
-                taken <- Ref.read move.taken
-                taken value
-                now <- settled desk
-                if now then continue performed else Ref.modify_ (_ <> [ continue performed ]) desk.waiting
+            | otherwise -> made move value continue
+    , watched: read desk root <#> \{ watched } -> Array.mapMaybe (\move -> { ref: move.ref, label: move.label, for: _ } <$> move.watching) watched
+    , befall: \ref continue -> do
+        { watched } <- read desk root
+        case Array.find (\move -> move.ref == ref) watched of
+          Nothing -> continue (refused ("Nothing is watched for under " <> ref <> " now."))
+          Just move -> made move "" continue
+    , wakes: \woken -> Ref.write woken desk.woken
     }
   where
   performed = inj (Proxy @"performed") {}
@@ -561,6 +700,18 @@ topic copy = PUI do
 offers :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Chat { | r } [ | v ]
 offers = eventLeaf @l $ PUI do
   move <- opened "offers" (reflectSymbol (Proxy @l))
+  pure \prop -> pure \fed -> Ref.write true move.armed *> prop fed
+
+-- | A move of the driver's, as a catalogue's word writes it: an
+-- | interaction, `}[`, whose case `l` leaves carrying the row it was
+-- | last fed when the driver makes it (`befall`), written into the
+-- | document under `word` and its label with no ref, and listed in
+-- | `watched` with what it watches `for`. An open confirmation does not
+-- | keep it back: whether the person speaks or stays is not the LLM's
+-- | to decide. Plumbing: `PUI.Chat.Call`'s `waits` and `loses` are this.
+watching :: forall @l r v. IsSymbol l => Cons l { | r } () v => String -> Watching -> PUI Chat { | r } [ | v ]
+watching word for = eventLeaf @l $ PUI do
+  move <- opening (Just for) word (reflectSymbol (Proxy @l))
   pure \prop -> pure \fed -> Ref.write true move.armed *> prop fed
 
 -- | The answer held in a `String` field, any text (`asks @"Name"`).
@@ -704,13 +855,16 @@ stated :: forall a r. String -> (a -> String) -> PUI Chat a { | r }
 stated label line = PUI do
   placed (Said label)
   desk <- gets _.desk
-  pure \_ -> pure \a -> Ref.modify_ (_ <> [ line a ]) desk.statuses $> pure unit
+  pure \_ -> pure \a -> Ref.modify_ (_ <> [ line a ]) desk.statuses *> join (Ref.read desk.woken) $> pure unit
 
 -- The turn
 
--- | One entry of the conversation: what a party said, a move Claude
--- | made, or one that was refused.
-type Remark = [ said :: { speaker :: String, words :: String }, did :: String, refused :: String ]
+-- | One entry of the conversation: what a party said; words of the
+-- | App the person cut off, as far as they were heard (none, when they
+-- | cut in before the first); a report those words were to tell and
+-- | the person has not heard; a move the LLM made; or one that was
+-- | refused.
+type Remark = [ said :: { speaker :: String, words :: String }, cut :: String, unsaid :: String, did :: String, refused :: String ]
 
 -- | A call of `perform`, as a reply names it.
 type Call = { id :: String, ref :: String, value :: String }
@@ -728,9 +882,25 @@ type Tried content = { reply :: Reply content, results :: Array { id :: String, 
 -- | the document, and what was tried on that document in vain.
 type Request content = { outline :: String, conversation :: Array String, document :: String, tried :: Array (Tried content) }
 
-type Driver content = { session :: Session, ask :: Request content -> Aff (Reply content), say :: String -> Effect Unit }
+-- | What is heard of the person: something they `said`, whole; that
+-- | they have begun to speak (`stirred`), where that can be told
+-- | before they are done; and that they have `left`.
+type Heard = [ said :: String, stirred :: {}, left :: {} ]
 
-type Standing = { narration :: String, reports :: Array String }
+-- | How the driver reaches the person, the terminal of a chat or the
+-- | voice of a call: `hears` takes what is run with each thing heard
+-- | of them; `say` says words to them and is over when they have been
+-- | said, or when the person cut in, with the words as far as they
+-- | were heard — all of them unless cut off.
+type Channel = { hears :: (Heard -> Effect Unit) -> Effect Unit, say :: String -> Aff String }
+
+type Driver content = { session :: Session, ask :: Request content -> Aff (Reply content), channel :: Channel }
+
+-- | What starts a turn: the session `opened`, the person `said`
+-- | something, or the application `reported` by itself.
+type Occasion = [ opened :: {}, said :: String, reported :: {} ]
+
+type Standing = { narration :: String, reports :: Array String, confirming :: Boolean }
 
 type Made = { call :: Call, shown :: String, refused :: Maybe String, changed :: Boolean, replaced :: Maybe String }
 
@@ -743,16 +913,32 @@ tries = 3
 written :: Remark -> String
 written = match
   { said: \{ speaker, words } -> speaker <> ": " <> words
+  , cut: \heard ->
+      if heard == "" then "App (cut off by the user before a word was heard)"
+      else "App (cut off by the user, who heard only this much): " <> heard
+  , unsaid: \report -> "(The application reported this, and the user has not heard it: " <> report <> ")"
   , did: \move -> "(App made this move, and it is done: " <> move <> ")"
   , refused: \move -> "(Refused: " <> move <> ")"
   }
+
+-- whether the App's last words were cut off
+unheard :: Array Remark -> Boolean
+unheard = fromMaybe false <<< Array.findMap spoke <<< Array.reverse
+  where
+  spoke = match
+    { said: \{ speaker } -> if speaker == "App" then Just false else Nothing
+    , cut: \_ -> Just true
+    , unsaid: \_ -> Nothing
+    , did: \_ -> Nothing
+    , refused: \_ -> Nothing
+    }
 
 -- reports are said once, so only the narration tells whether a later reading differs
 documented :: Standing -> String
 documented stand = joinWith "\n" $ map (\report -> "(" <> report <> ")") stand.reports <> [ stand.narration ]
 
 standing :: Session -> Aff Standing
-standing session = liftEffect $ session.present <#> \shown -> { narration: shown.narration, reports: shown.reports }
+standing session = liftEffect $ session.present <#> \shown -> { narration: shown.narration, reports: shown.reports, confirming: shown.confirming }
 
 performing :: Session -> Call -> Aff (Maybe String)
 performing session { ref, value } = makeAff \done -> do
@@ -767,14 +953,17 @@ quoted document { ref, value } =
   where
   mark = "[" <> ref <> "] "
 
--- the calls in order, until one is refused
-making :: Session -> Standing -> Array Call -> Aff { made :: Array Made, latest :: Standing, reports :: Array String }
-making session current = foldM move { made: [], latest: current, reports: [] }
+-- the calls in order, until one is refused; with `interrupted`, a call
+-- on a document that holds an open confirmation is refused here
+making :: Session -> Boolean -> Standing -> Array Call -> Aff { made :: Array Made, latest :: Standing, reports :: Array String }
+making session interrupted current = foldM move { made: [], latest: current, reports: [] }
   where
   move so call
     | any (isJust <<< _.refused) so.made = pure so
     | otherwise = do
-        refused <- performing session call
+        refused <-
+          if interrupted && so.latest.confirming then pure (Just "The user cut in before they had heard you out, so they have not agreed to this: put the confirmation to them again and wait for their reply.")
+          else performing session call
         next <- if isJust refused then pure so.latest else standing session
         let
           lines = split (Pattern "\n")
@@ -798,22 +987,39 @@ recorded move =
   (if move.changed then [ .did (quoted move.shown move.call <> maybe "" (". Before it the document read: " <> _) move.replaced) ] else [])
     <> maybe [] (\why -> [ .refused (quoted move.shown move.call <> ". " <> why) ]) move.refused
 
--- | One turn: the person's `words` join the remarks (the opening turn
--- | has none, and what is replied in it is said and not kept), then
--- | the driver asks, each time with the remarks and the document, until
--- | it is answered in words only. A reply's calls are made in order
--- | until one is refused. A call that changed the document joins the
--- | remarks as something done, and so do the words beside it and a
+-- | One turn, started by its `Occasion`. What the person `said` joins
+-- | the remarks; a turn that `opened` the session has no words of
+-- | theirs, and what is replied in it is said and not kept; a turn the
+-- | application `reported` in asks nothing when no report is waiting.
+-- | Then the driver asks, each time with the remarks and the document,
+-- | until it is answered in words only. A reply's calls are made in
+-- | order until one is refused. A call that changed the document joins
+-- | the remarks as something done, and so do the words beside it and a
 -- | refusal among them; the next request starts from the document they
 -- | left. A reply whose calls changed nothing is asked again with what
--- | they came to, `tries` times at most. The remarks are never cut or
--- | rewritten: the turn gives back the ones it was given, and more.
-turn :: forall content. Driver content -> Array Remark -> Maybe String -> Aff (Array Remark)
-turn driver before words = do
+-- | they came to, `tries` times at most.
+-- |
+-- | Words are said to the person and join the remarks as far as `say`
+-- | answers they were heard: words cut off are kept as cut off and end
+-- | the turn where they stopped, the moves beside them made and
+-- | nothing more asked. The reports those words answered, and the ones
+-- | their moves led to, were read from the session and will not be
+-- | read again, so they join the remarks as unsaid. While the App's
+-- | last words stand cut off, a call of `perform` on a document with
+-- | an open confirmation is refused without being tried.
+-- |
+-- | The remarks are never cut or rewritten: the turn gives back the
+-- | ones it was given, and more.
+turn :: forall content. Driver content -> Array Remark -> Occasion -> Aff (Array Remark)
+turn driver before occasion = do
   current <- standing driver.session
-  go { remarks: before <> maybe [] (\said -> [ .said { speaker: "User", words: said } ]) words, current, tried: [], step: 0, tries: 0, mismatches: 0 }
+  if idle current then pure before
+  else go { remarks: before <> spoken, current, tried: [], step: 0, tries: 0, mismatches: 0 }
   where
-  say = liftEffect <<< driver.say
+  say = driver.channel.say
+  kept = match { opened: \_ -> false, said: \_ -> true, reported: \_ -> true } occasion
+  spoken = match { opened: \_ -> [], said: \words -> [ .said { speaker: "User", words } ], reported: \_ -> [] } occasion
+  idle current = match { opened: \_ -> false, said: \_ -> false, reported: \_ -> Array.null current.reports } occasion
   go state
     | state.step == steps = say ("(stopped: " <> show steps <> " requests without a reply)") $> state.remarks
     | otherwise = do
@@ -823,18 +1029,28 @@ turn driver before words = do
         else do
           let
             calls = if reply.stopped == "tool_use" then reply.calls else []
-            spoken = trim reply.words
-          moved <- making driver.session state.current calls
+            words = trim reply.words
+          moved <- making driver.session (unheard state.remarks) state.current calls
           let
             made = moved.made
             changed = any _.changed made
-            voiced = spoken /= "" && (Array.null calls || changed)
-            remarks = state.remarks <> (if voiced && isJust words then [ .said { speaker: "App", words: spoken } ] else [])
-          when voiced $ say spoken
+            voiced = words /= "" && (Array.null calls || changed)
+          heard <- if voiced then say words else pure words
+          let
+            whole = heard == words
+            uttered
+              | not voiced || not kept = []
+              | whole = [ .said { speaker: "App", words } ]
+              | otherwise = [ .cut (trim heard) ]
+            unsaid = if whole || not kept then [] else map (.unsaid) (state.current.reports <> moved.reports)
+            remarks = state.remarks <> uttered
           if Array.null calls then do
-            if reply.stopped /= "end_turn" then say ("(stopped: " <> reply.stopped <> ")")
-            else when (spoken == "") $ say "(no reply)"
-            pure remarks
+            when whole
+              if reply.stopped /= "end_turn" then void $ say ("(stopped: " <> reply.stopped <> ")")
+              else when (words == "") $ void $ say "(no reply)"
+            pure (remarks <> unsaid)
+          else if changed && not whole then
+            pure (remarks <> (made >>= recorded) <> unsaid)
           else if changed then
             go state { remarks = remarks <> (made >>= recorded), current = moved.latest { reports = moved.reports }, tried = [], step = state.step + 1, tries = 0 }
           else if state.tries + 1 == tries then
@@ -844,3 +1060,72 @@ turn driver before words = do
   result made nth call = case Array.index made nth of
     Nothing -> { id: call.id, failed: true, result: "Not tried: an earlier move was refused." }
     Just move -> { id: call.id, failed: isJust move.refused, result: fromMaybe "Done, and the document is as it was." move.refused }
+
+-- The conversation
+
+type Passing = [ said :: String, stirred :: {}, left :: {}, woken :: {}, passed :: { round :: Int, ref :: String } ]
+
+-- what has come to pass and is not yet taken up, and who waits for more
+type Inbox = { pending :: Ref.Ref (Array Passing), waiter :: Ref.Ref (Maybe (Passing -> Effect Unit)) }
+
+arrive :: Inbox -> Passing -> Effect Unit
+arrive inbox passing = Ref.read inbox.waiter >>= case _ of
+  Just taking -> Ref.write Nothing inbox.waiter *> taking passing
+  Nothing -> Ref.modify_ (_ <> [ passing ]) inbox.pending
+
+await :: Inbox -> Aff Passing
+await inbox = makeAff \taking -> do
+  Ref.read inbox.pending <#> Array.uncons >>= case _ of
+    Just { head, tail } -> Ref.write tail inbox.pending *> taking (Right head)
+    Nothing -> Ref.write (Just (taking <<< Right)) inbox.waiter
+  pure nonCanceler
+
+befalling :: Session -> String -> Aff Unit
+befalling session ref = makeAff \done -> session.befall ref (\_ -> done (Right unit)) $> nonCanceler
+
+-- | A whole conversation: the opening turn, then a turn for each thing
+-- | the person says, in the order heard, and a turn of the
+-- | application's own each time a report is written while nobody
+-- | speaks. Between turns it keeps the driver's watch. Each move
+-- | watching for silence that is available when a turn ends in which
+-- | something was said, or when the person begins to speak, befalls
+-- | once its time has passed with neither happening again; one that
+-- | has befallen does not befall again before one of them does. When
+-- | the person leaves, every move watching for that and available then
+-- | befalls, in document order, and the conversation is over when the
+-- | last has settled.
+-- | What the person says while a turn is under way waits for it to
+-- | end, unless it cut the App's words off, which ends the turn.
+conversation :: forall content. Driver content -> Aff Unit
+conversation driver = do
+  inbox <- liftEffect $ { pending: _, waiter: _ } <$> Ref.new [] <*> Ref.new Nothing
+  timing <- liftEffect $ Ref.new []
+  liftEffect do
+    driver.channel.hears (arrive inbox <<< match { said: \words -> .said words, stirred: \_ -> .stirred {}, left: \_ -> .left {} })
+    driver.session.wakes (arrive inbox (.woken {}))
+  let
+    unwatch = liftEffect (Ref.read timing <* Ref.write [] timing) >>= traverse_ (killFiber (error "The watch is over."))
+    -- a watch replaces the one before it
+    watch round = unwatch *> liftEffect do
+      watched <- driver.session.watched
+      for_ watched \{ ref, for } -> for # match
+        { silence: \{ ms } -> launchAff (delay (Milliseconds ms) *> liftEffect (arrive inbox (.passed { round, ref }))) >>= \timer -> Ref.modify_ (_ <> [ timer ]) timing
+        , leaving: \_ -> pure unit
+        }
+    -- a turn in which something was said starts the watch again
+    after state remarks
+      | Array.length remarks > Array.length state.remarks = watch (state.round + 1) *> held { remarks, round: state.round + 1 }
+      | otherwise = held state
+    held state = await inbox >>= match
+      { said: \words -> if trim words == "" then held state else turn driver state.remarks (.said words) >>= after state
+      , stirred: \_ -> watch (state.round + 1) *> held state { round = state.round + 1 }
+      , woken: \_ -> turn driver state.remarks (.reported {}) >>= after state
+      , passed: \{ round, ref } -> when (round == state.round) (befalling driver.session ref) *> held state
+      , left: \_ -> do
+          unwatch
+          watched <- liftEffect driver.session.watched
+          for_ watched \{ ref, for } -> for # match { silence: \_ -> pure unit, leaving: \_ -> befalling driver.session ref }
+      }
+  remarks <- turn driver [] (.opened {})
+  watch 0
+  held { remarks, round: 0 }
