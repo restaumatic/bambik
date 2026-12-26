@@ -29,12 +29,13 @@
 -- | - **asked about**: what `asksAbout` holds stands under its title in
 -- |   the outline and the narration, and an answer inside it lands in
 -- |   its field.
--- | - **the driver's moves**: `waits` and `loses` stand in the outline
--- |   and the narration by word and label, with no ref, and are no
--- |   interactions; `perform` refuses their refs and `befall` the
--- |   LLM's; `watched` lists them, with what each watches for, exactly
--- |   while they are attached, an open confirmation or not; `befall`
--- |   makes one and continues when the session has settled.
+-- | - **the driver's moves**: a call's `waits` and `loses`
+-- |   (`PUI.Chat.Call`) stand in the outline and the narration by word
+-- |   and label, with no ref, and are no interactions; `perform`
+-- |   refuses their refs and `befall` the LLM's; `watched` lists them,
+-- |   with what each watches for, exactly while they are attached, an
+-- |   open confirmation or not; `befall` makes one and continues when
+-- |   the session has settled.
 -- | - **woken**: what `wakes` was given runs once for each report
 -- |   written.
 -- | - **confirming**: a reading says a confirmation is open exactly
@@ -58,7 +59,8 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (actedAt, action, capture, closed, edits, looped, providedAt, stepped, with)
-import PUI.Chat (Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, loses, offers, option, reports, says, saysAt, topic, waits, working)
+import PUI.Chat (Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, offers, option, reports, says, saysAt, topic, working)
+import PUI.Chat.Call (loses, waits)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Aff Unit

@@ -7,7 +7,8 @@ import Data.Profunctor.Row.VariantToRecord as EachOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, inCase, looped, provided, providedAt, stepped, with)
-import PUI.Chat (asks, asksWhich, confirmed, loses, offers, option, reports, says, topic, waits, working)
+import PUI.Chat (asks, asksWhich, confirmed, offers, option, reports, says, topic, working)
+import PUI.Chat.Call (loses, waits)
 import PUI.Chat.Claude (claudeCall)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import TaxiLine (askAgain, askedAgainLine, blankRide, bookRide, bookedLine, closedLine, confirmationLine, destinationHeardLine, endCall, pickupHeardLine, rideLine, rideStage, takeAgain)

@@ -6,8 +6,8 @@
 -- |
 -- | Each word is a verb whose subject is the chat: it `says` what is
 -- | so, `asks` for what it needs, `offers` what it can do, has that
--- | `confirmed`, and `reports` what was done; it `waits` so long for
--- | the person to speak, and `loses` them when they leave.
+-- | `confirmed`, and `reports` what was done. These words mean the
+-- | same typed or spoken; what only a call has is `PUI.Chat.Call`'s.
 -- |
 -- | **Words.**
 -- |
@@ -22,8 +22,9 @@
 -- |   holds and what it takes. `offers @"Count"` reads
 -- |   `[e1] offers "Count"`. A **move of the driver's** is one the LLM
 -- |   cannot make: the driver makes it when something befalls the
--- |   conversation itself, the person's silence (`waits`) or their
--- |   leaving (`loses`). It reads by its word and label alone
+-- |   conversation itself, the person's silence or their leaving. A
+-- |   call's words write them (`PUI.Chat.Call`'s `waits` and `loses`,
+-- |   over `watching` here). It reads by its word and label alone
 -- |   (`waits "No answer"`);
 -- | - **ref** — the name the session gives a move;
 -- | - **session** — one mounted application, which `chat` hands back:
@@ -61,7 +62,7 @@
 -- |   `asksWhether` (yes or no), `asksWhich` of `option`s (one of them);
 -- |   and `asksAbout`, which holds what its content asks in one field;
 -- | - interaction, `}[` — the moves that take no answer: `offers`,
--- |   and the driver's, `waits` and `loses`;
+-- |   and on a call the driver's (`PUI.Chat.Call`);
 -- | - transaction, `][` — `PUI.action` over the slot `working`, and the
 -- |   **confirmation** `confirmed`, which waits for the LLM;
 -- | - conclusion, `]{` — `reports`, a line of a case's payload, said
@@ -137,21 +138,29 @@
 -- |
 -- | - **in the order heard** — a turn for each thing said, in order;
 -- |   what is said while a turn is under way waits for its end;
--- | - **the watch** — a `waits` befalls once its time has passed since
--- |   the end of the last turn in which something was said and since
--- |   the person last began to speak, whichever is later, and not
--- |   again before one of the two happens;
--- | - **leaving** — when the person leaves, every available `loses`
--- |   befalls, in document order, and the conversation is over when
--- |   the last has settled.
+-- | - **the watch** — a move of the driver's that watches for silence
+-- |   befalls once its time has passed since the end of the last turn
+-- |   in which something was said and since the person last began to
+-- |   speak, whichever is later, and not again before one of the two
+-- |   happens;
+-- | - **leaving** — when the person leaves, every available move that
+-- |   watches for it befalls, in document order, and the conversation
+-- |   is over when the last has settled.
 -- |
 -- | **The guardrails in chat.** The guardrails (CLAUDE.md, L1–L22) are
 -- | written in no platform's words; this is what they come to here,
 -- | each note as normative as the rule it names.
 -- |
--- | - **catalogue** (L20) — one, this module. Chat has none of the
--- |   web's leaves (`button`, `textbox`, `heading`). *Rejected:* a
--- |   chat vocabulary of ARIA roles mirroring `PUI.Web.HTML`;
+-- | - **catalogues** (L20) — two. A typed chat's is this module; a
+-- |   call's is this module and `PUI.Chat.Call`, which holds what only
+-- |   a call has. A word that means the same typed or spoken is
+-- |   defined once, here, and a catalogue MUST NOT repeat it; a typed
+-- |   chat has no word for the person's silence or leaving, and that
+-- |   gap stays. A script that imports `PUI.Chat.Call` is a call.
+-- |   **Check:** `grep -l "PUI.Chat.Call" demo/chat/*/Chat.purs` is
+-- |   empty. Chat has none of the web's leaves (`button`, `textbox`,
+-- |   `heading`). *Rejected:* a chat vocabulary of ARIA roles
+-- |   mirroring `PUI.Web.HTML`;
 -- | - **port** — chat's own rule, since its other party is reached
 -- |   through a transport: this module MUST NOT name what stands at
 -- |   its far end, so it knows no LLM. A port is a module of its own
@@ -169,16 +178,14 @@
 -- |   panes, a confirmation over `edits @l`, `waits` and `loses`, never
 -- |   leave to the port's prompt. The words are the same in both: what
 -- |   only a call can do is a law of the turn that holds trivially in
--- |   a typed chat, never a word of its own. *Rejected:* a voice
--- |   vocabulary beside this one, whose leaves would mirror these
+-- |   a typed chat, never a second word for the same thing.
+-- |   *Rejected:* a call vocabulary that repeats this one's words
 -- |   (L20); one script run as a chat or as a call by a flag of the
 -- |   process, which left a call to the prompt;
--- | - **the driver's moves** (L14) — `waits` and `loses` are
--- |   interactions, as `PUI`'s `ticks` is: each emits a case and reads
--- |   no fact into the row. Time by the clock stays `ticks`; `waits`
--- |   counts from the conversation, which only the driver sees.
--- |   **Gaps:** no word ends the conversation from the application's
--- |   side, and none hears a key pressed;
+-- | - **the driver's moves** (L14) — interactions, as `PUI`'s `ticks`
+-- |   is: each emits a case and reads no fact into the row. Time by
+-- |   the clock stays `ticks`; a move that watches for silence counts
+-- |   from the conversation, which only the driver sees;
 -- | - **wording** (L22) — *model* here is an LLM's, never the state;
 -- | - **mount** (L7) — `chat`, at `PUI Chat {} []`, which hands back
 -- |   the session. An application calls the mount of its port that
@@ -206,9 +213,9 @@
 -- | - **checks** — the web's two view checks do not yet run over
 -- |   `demo/chat/`, so L17, L18 and L21 are unchecked there.
 -- |
--- | **Leaf protocols** are `PUI`'s, unchanged: `offers`, `waits` and
--- | `loses` are `eventLeaf` (arming, one emission at a time), the three
--- | `asks`
+-- | **Leaf protocols** are `PUI`'s, unchanged: `offers` and the
+-- | driver's moves (`watching`) are `eventLeaf` (arming, one emission
+-- | at a time), the three `asks`
 -- | `recordToRecordLeaf` (every feed echoed, a report read off the
 -- | host), `option` `optionLeaf`, `confirmed` `confirmedOver` over a
 -- | `Modal`, `reports` `statusOver'`. An answer's report is over when the
@@ -233,8 +240,7 @@ module PUI.Chat
   , working
   , confirmed
   , reports
-  , waits
-  , loses
+  , watching
   , Watching
   , Watched
   , Heard
@@ -696,27 +702,16 @@ offers = eventLeaf @l $ PUI do
   move <- opened "offers" (reflectSymbol (Proxy @l))
   pure \prop -> pure \fed -> Ref.write true move.armed *> prop fed
 
--- | What the chat does when the person has said nothing for so long:
--- | case `l` leaves carrying the row the move was last fed
--- | (`waits @"No answer" { ms: 20000.0 }`). An interaction, `}[`, and a
--- | move of the driver's: it stands in the document without a ref, the
--- | driver makes it (`befall`), and the time is counted from the end of
--- | the last turn in which something was said, or from when the person
--- | last began to speak. An open confirmation does not keep it back:
--- | whether the person speaks is not the LLM's to decide.
-waits :: forall @l r v. IsSymbol l => Cons l { | r } () v => { ms :: Number } -> PUI Chat { | r } [ | v ]
-waits = watching @l "waits" <<< .silence
-
--- | What the chat does when the person has left it: case `l` leaves
--- | carrying the row the move was last fed (`loses @"Caller gone"`). An
--- | interaction, `}[`, and a move of the driver's, as `waits` is; the
--- | conversation is over once what it started is.
-loses :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Chat { | r } [ | v ]
-loses = watching @l "loses" (.leaving {})
-
+-- | A move of the driver's, as a catalogue's word writes it: an
+-- | interaction, `}[`, whose case `l` leaves carrying the row it was
+-- | last fed when the driver makes it (`befall`), written into the
+-- | document under `word` and its label with no ref, and listed in
+-- | `watched` with what it watches `for`. An open confirmation does not
+-- | keep it back: whether the person speaks or stays is not the LLM's
+-- | to decide. Plumbing: `PUI.Chat.Call`'s `waits` and `loses` are this.
 watching :: forall @l r v. IsSymbol l => Cons l { | r } () v => String -> Watching -> PUI Chat { | r } [ | v ]
-watching role for = eventLeaf @l $ PUI do
-  move <- opening (Just for) role (reflectSymbol (Proxy @l))
+watching word for = eventLeaf @l $ PUI do
+  move <- opening (Just for) word (reflectSymbol (Proxy @l))
   pure \prop -> pure \fed -> Ref.write true move.armed *> prop fed
 
 -- | The answer held in a `String` field, any text (`asks @"Name"`).
@@ -1091,13 +1086,14 @@ befalling session ref = makeAff \done -> session.befall ref (\_ -> done (Right u
 -- | A whole conversation: the opening turn, then a turn for each thing
 -- | the person says, in the order heard, and a turn of the
 -- | application's own each time a report is written while nobody
--- | speaks. Between turns it keeps the driver's watch. Each `waits`
--- | available when a turn ends in which something was said, or when
--- | the person begins to speak, befalls once its time has passed with
--- | neither happening again; a `waits` that has befallen does not
--- | befall again before one of them does. When the person leaves,
--- | every `loses` available then befalls, in document order, and the
--- | conversation is over when the last has settled.
+-- | speaks. Between turns it keeps the driver's watch. Each move
+-- | watching for silence that is available when a turn ends in which
+-- | something was said, or when the person begins to speak, befalls
+-- | once its time has passed with neither happening again; one that
+-- | has befallen does not befall again before one of them does. When
+-- | the person leaves, every move watching for that and available then
+-- | befalls, in document order, and the conversation is over when the
+-- | last has settled.
 -- | What the person says while a turn is under way waits for it to
 -- | end, unless it cut the App's words off, which ends the turn.
 conversation :: forall content. Driver content -> Aff Unit

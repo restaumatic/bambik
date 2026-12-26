@@ -34,7 +34,8 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (action, capture, closed, looped, stepped, with)
-import PUI.Chat (Driver, Heard, Reply, Request, chat, conversation, loses, reports, says, waits, working)
+import PUI.Chat (Driver, Heard, Reply, Request, chat, conversation, reports, says, working)
+import PUI.Chat.Call (loses, waits)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Aff Unit

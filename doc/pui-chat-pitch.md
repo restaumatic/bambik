@@ -57,7 +57,7 @@ A person then talks to it in their own words ("it's a bit cold in here"), and th
 `demo/chat/table-booking/` has both scripts over one business module, to compare. The driver adds the rest:
 
 - **The application can speak first.** A report written while nobody is talking ("the hold has expired") starts a turn of its own, so the caller hears it when it happens and not after they next speak.
-- **Silence and hanging up are in the script.** `waits @"No answer" { ms: 20000.0 }` and `loses @"Caller gone"` are cases like any other, answered by actions of the business module: ask again twice, then close the line; drop the ride that was not booked.
+- **Silence and hanging up are in the script.** `waits @"No answer" { ms: 20000.0 }` and `loses @"Caller gone"`, the two words only a call has (`PUI.Chat.Call`), are cases like any other, answered by actions of the business module: ask again twice, then close the line; drop the ride that was not booked.
 - **The caller can cut in, and the LLM knows what they heard.** Reading stops when the caller starts to speak. The conversation keeps the words read up to then, marked as cut off, so the LLM never believes it said something the caller did not hear.
 - **A confirmation cut short is not agreed to.** If the caller cut in on the words before it, a "yes" is refused by the driver until the confirmation has been heard through. That is a rule of the loop, not a sentence in the prompt.
 - **Small and fast matters more.** The cached outline and conversation, the small document and a small LLM are what keeps the pause before a reply short.
