@@ -1,11 +1,12 @@
--- | A voice call as a channel of `PUI.Chat`: the person speaks and
--- | listens in a page this process serves on 127.0.0.1, which a browser
--- | opens. The page recognizes their speech and reads the words said to
--- | them aloud, both with the browser's own Web Speech API, so nothing
--- | of the call leaves the browser but through it. It names no LLM: a
--- | port takes it for its call mount (`PUI.Chat.Claude`'s `claudeCall`).
+-- | The voice of a call, how `PUI.Chat`'s driver reaches a person who
+-- | speaks and listens: they do so in a page this process serves on
+-- | 127.0.0.1, which a browser opens. The page recognizes their speech
+-- | and reads the words said to them aloud, both with the browser's
+-- | own Web Speech API, so nothing of the call leaves the browser but
+-- | through it. It names no LLM: a port takes it for its call mount
+-- | (`PUI.Chat.Claude`'s `claudeCall`).
 -- |
--- | **What the channel answers.**
+-- | **What it answers.**
 -- |
 -- | - `hears`: each thing the person said, once the browser has it
 -- |   whole (a final transcript), or typed into the page; that they
@@ -44,7 +45,7 @@ import Effect (Effect)
 import Effect.Aff (makeAff, nonCanceler)
 import PUI.Chat (Channel)
 
--- | The channel of a call, its page served from now on.
+-- | The voice of a call, its page served from now on.
 voice :: Effect Channel
 voice = served <#> \call ->
   { hears: \taking -> heard call (\words -> taking (.said words)) (taking (.stirred {})) (taking (.left {}))

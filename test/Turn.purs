@@ -19,7 +19,7 @@
 -- |   enforcement is put again as it was.
 -- | - **the conversation only grows**: every request's conversation
 -- |   begins with the one before it.
--- | - **heard, not said**: words the channel says were cut off join
+-- | - **heard, not said**: words that `say` answers were cut off join
 -- |   the conversation as far as they were heard, marked so; cut off
 -- |   before a word, they join it with none.
 -- | - **a cut ends the turn**: the moves beside words cut off are made
@@ -28,7 +28,7 @@
 -- |   tell, the ones they answered and the ones their moves led to,
 -- |   join the conversation as unsaid.
 -- | - **cut off, not confirmed**: while the App's last words stand cut
--- |   off, before the first of them too, a call on an open
+-- |   off, before the first of them too, a move on an open
 -- |   confirmation is refused untried, and made once words of the App
 -- |   have been heard through.
 -- | - **reported**: a turn the application reports in is asked with
@@ -123,9 +123,9 @@ calls said made = { words: said, calls: mapWithIndex (\nth { ref, value } -> { i
 
 type Desk = { driver :: Driver Unit, requests :: Effect (Array (Request Unit)), said :: Effect (Array String), cutting :: String -> Effect Unit }
 
--- a session answered from a script, one answer a request, over a channel
--- that hears nothing and says all it is given, but for the next words
--- after `cutting`, heard only so far
+-- a session answered from a script, one answer a request, the person never
+-- heard and hearing all that is said to them, but for the next words after
+-- `cutting`, heard only so far
 scripted :: Array (Reply Unit) -> Aff Desk
 scripted = scriptedOn form
 
@@ -237,7 +237,7 @@ run = launchAff_ do
     second <- turn desk.driver first (.said "Anna")
     after <- scripted [ words "Go on." ]
     _ <- turn after.driver second (.said "hello?")
-    liftEffect desk.said >>= assertEqual "heard, not said: the channel is given the whole words" [ "Which name shall I put on the order?", "Sorry?" ]
+    liftEffect desk.said >>= assertEqual "heard, not said: the whole words are given to say" [ "Which name shall I put on the order?", "Sorry?" ]
     liftEffect desk.requests <#> map _.conversation >>= assertEqual "heard, not said: kept as far as heard"
       [ [ "User: an order" ], [ "User: an order", "App (cut off by the user, who heard only this much): Which name", "User: Anna" ] ]
     liftEffect after.requests <#> map (takeEnd 3 <<< _.conversation) >>= assertEqual "heard, not said: cut off before a word, kept with none"

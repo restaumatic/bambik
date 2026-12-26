@@ -10,12 +10,13 @@
 -- | (`PUI.Chat.Terminal`), `claudeCall` on a voice call
 -- | (`PUI.Chat.Voice`). The scripts are where the two differ most: a
 -- | call asks one thing at a time, says back what it heard and answers
--- | silence and hanging up (`PUI.Chat`'s header, *channel*). This port
--- | adds little to that: the channel, and on a call a paragraph of the
--- | prompt on what speech asks for — words written for the ear, a
--- | transcript that can mishear, remarks that were cut off. The
--- | session, the request and the loop are the same for both, and
--- | nothing a call must be able to count on rests on that paragraph.
+-- | silence and hanging up (`PUI.Chat`'s header, *call*). This port
+-- | adds little to that: how the person is reached, and on a call a
+-- | paragraph of the prompt on what speech asks for — words written
+-- | for the ear, a transcript that can mishear, remarks that were cut
+-- | off. The session, the request and the loop are the same for both,
+-- | and nothing a call must be able to count on rests on that
+-- | paragraph.
 -- |
 -- | **The driver keeps no earlier document.** `looped` feeds the whole
 -- | state at every turn, so the document a session presents is complete,

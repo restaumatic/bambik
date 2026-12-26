@@ -38,18 +38,21 @@
 -- |   types and functions, which a build does not read;
 -- | - **driver** — the loop between a session, an LLM and the person
 -- |   the LLM speaks for: `conversation` and its `turn`, over a
--- |   `Driver` (the session, a way to ask, a channel). This module
--- |   names no LLM and has no transport (**port**, below); a port such
--- |   as `PUI.Chat.Claude` supplies the asking. Because a document is
--- |   complete, a request carries no earlier document, call or result.
--- |   What the LLM and the person say to each other is the driver's to
--- |   carry: no component hears it, and the state holds none of it;
--- | - **channel** — how the driver reaches the person: a way to hear
--- |   them and a way to say words to them (`Channel`). Saying may take
--- |   time, and the person may **cut in**: `say` answers with the words
--- |   as far as they were heard. This module names no channel either:
--- |   each is a module of its own (`PUI.Chat.Terminal`, where nothing
--- |   is cut off, and `PUI.Chat.Voice`, a call).
+-- |   `Driver` (the session, a way to ask, a way to reach the
+-- |   person). This module names no LLM and has no transport (**port**,
+-- |   below); a port such as `PUI.Chat.Claude` supplies the asking.
+-- |   Because a document is complete, a request carries no earlier
+-- |   document, call of `perform` or result. What the LLM and the
+-- |   person say to each other is the driver's to carry: no component
+-- |   hears it, and the state holds none of it;
+-- | - **call** — a chat held by voice. A chat is typed and read, and
+-- |   nothing said in it is cut off. On a call the person hears the
+-- |   words said to them and may **cut in** while they are said, and
+-- |   what they say arrives as a transcript of their speech. A call is
+-- |   a script of its own (*call*, below). This module names no way of
+-- |   reaching the person either: the terminal of a chat and the voice
+-- |   of a call are modules of their own (`PUI.Chat.Terminal`,
+-- |   `PUI.Chat.Voice`).
 -- |
 -- | **The four shapes.**
 -- |
@@ -105,14 +108,14 @@
 -- | carries the outline, the conversation, the document as it stands
 -- | and what was tried on that document in vain; a `Reply` is words,
 -- | calls of `perform`, or both. Its doc comment states the loop, and
--- | test/Turn.purs checks it against scripted replies. Three of its
--- | laws are the channel's, and hold trivially where nothing is cut
--- | off:
+-- | test/Turn.purs checks it against scripted replies. Four of its
+-- | laws are a call's, and hold trivially in a typed chat, where
+-- | nothing is cut off:
 -- |
 -- | - **heard, not said** — the App's words join the conversation as
--- |   far as the channel says they were heard: cut off, they are kept
--- |   as cut off, with no words when none was heard. The LLM is never
--- |   shown as said what the person did not hear;
+-- |   far as they were heard: cut off, they are kept as cut off, with
+-- |   no words when none was heard. The LLM is never shown as said
+-- |   what the person did not hear;
 -- | - **a cut ends the turn** — the moves beside words cut off are
 -- |   made and kept, and nothing more is asked: what the person cut
 -- |   in with starts the next turn, on the document as it then stands;
@@ -120,7 +123,7 @@
 -- |   so the reports that words cut off were to tell join the
 -- |   conversation as unsaid, for the next turn to tell;
 -- | - **cut off, not confirmed** — while the App's last words stand
--- |   cut off, a call on a document with an open confirmation is
+-- |   cut off, a move on a document with an open confirmation is
 -- |   refused untried: the person has not heard out what they would
 -- |   agree to. Words of the App heard through lift it.
 -- |
@@ -130,7 +133,7 @@
 -- | speaks (`reported`), so what the application does by itself is
 -- | said when it happens. Between turns it keeps the driver's watch.
 -- | Its doc comment states the loop, and test/Conversation.purs checks
--- | it over a channel the test speaks into:
+-- | it with the test speaking for the person:
 -- |
 -- | - **in the order heard** — a turn for each thing said, in order;
 -- |   what is said while a turn is under way waits for its end;
@@ -155,19 +158,20 @@
 -- |   (`PUI.Chat.Claude`), the one that reaches the far end; it
 -- |   carries the session to its party and nothing else, and MUST NOT
 -- |   offer its transport to the application;
--- | - **channel** — chat's own rule too, since the person is reached
--- |   through one: this module MUST NOT name how. A channel is a
--- |   module of its own and MUST NOT name an LLM. A script is written
--- |   for its channel and names it at its mount, a port offering one
--- |   for each (`claudeChat`, `claudeCall`): what a call needs — one
--- |   thing asked at a time, what was heard said back, silence and
--- |   leaving answered — its script MUST make sure of with panes, a
--- |   confirmation over `edits @l`, `waits` and `loses`, never leave to
--- |   the port's prompt. The words are the same on every channel: what
--- |   only one channel can do is a law of the turn that holds
--- |   trivially on the others, never a word of its own. *Rejected:* a
--- |   voice vocabulary beside this one, whose leaves would mirror
--- |   these (L20); one script run on either channel by a flag of the
+-- | - **call** — chat's own rule too, since the person is reached
+-- |   through a transport as the LLM is: this module MUST NOT name
+-- |   how. The terminal of a chat and the voice of a call are modules
+-- |   of their own, and MUST NOT name an LLM. A chat and a call are
+-- |   different scripts, each saying which it is at its mount, a port
+-- |   offering one for each (`claudeChat`, `claudeCall`): what a call
+-- |   needs — one thing asked at a time, what was heard said back,
+-- |   silence and leaving answered — its script MUST make sure of with
+-- |   panes, a confirmation over `edits @l`, `waits` and `loses`, never
+-- |   leave to the port's prompt. The words are the same in both: what
+-- |   only a call can do is a law of the turn that holds trivially in
+-- |   a typed chat, never a word of its own. *Rejected:* a voice
+-- |   vocabulary beside this one, whose leaves would mirror these
+-- |   (L20); one script run as a chat or as a call by a flag of the
 -- |   process, which left a call to the prompt;
 -- | - **the driver's moves** (L14) — `waits` and `loses` are
 -- |   interactions, as `PUI`'s `ticks` is: each emits a case and reads
@@ -177,8 +181,8 @@
 -- |   side, and none hears a key pressed;
 -- | - **wording** (L22) — *model* here is an LLM's, never the state;
 -- | - **mount** (L7) — `chat`, at `PUI Chat {} []`, which hands back
--- |   the session. An application calls its port's mount for its
--- |   channel (`claudeChat`, `claudeCall`);
+-- |   the session. An application calls the mount of its port that
+-- |   its script is written for (`claudeChat`, `claudeCall`);
 -- | - **decorations** (L3) — none; **framing** (L3) — `asksAbout @l`
 -- |   holds its content in one field;
 -- | - **identity** (L9) — never a ref;
@@ -191,14 +195,14 @@
 -- |   text that is not a label is `topic`;
 -- | - **scope** (L14) — no prompt templates, transcript or memory
 -- |   store, retrieval, model choice or agent loop; no speech
--- |   recognition or synthesis but what a channel's own host has;
+-- |   recognition or synthesis but what a call's browser has;
 -- | - **fixtures and laws** (L13, L15) — `demo/chat/`; gate step 1
 -- |   compiles it, and step 2 checks the session's laws
 -- |   (test/Chat.purs), the turn (test/Turn.purs) and the conversation
 -- |   (test/Conversation.purs) on applications written in the tests;
--- |   step 4 checks the voice channel against its page in a browser,
--- |   its speech stood in for. No step runs a chat demo against an
--- |   LLM, and none makes a sound;
+-- |   step 4 checks the voice of a call against its page in a
+-- |   browser, its speech stood in for. No step runs a chat demo
+-- |   against an LLM, and none makes a sound;
 -- | - **checks** — the web's two view checks do not yet run over
 -- |   `demo/chat/`, so L17, L18 and L21 are unchecked there.
 -- |
@@ -883,16 +887,16 @@ type Tried content = { reply :: Reply content, results :: Array { id :: String, 
 -- | the document, and what was tried on that document in vain.
 type Request content = { outline :: String, conversation :: Array String, document :: String, tried :: Array (Tried content) }
 
--- | What a channel hears of the person: something they `said`, whole;
--- | that they have begun to speak (`stirred`), where a channel can
--- | tell before they are done; and that they have `left`.
+-- | What is heard of the person: something they `said`, whole; that
+-- | they have begun to speak (`stirred`), where that can be told
+-- | before they are done; and that they have `left`.
 type Heard = [ said :: String, stirred :: {}, left :: {} ]
 
--- | How the person is reached (the module header's *channel*): `hears`
--- | takes what is run with each thing heard of them; `say` says words
--- | to them and is over when they have been said, or when the person
--- | cut in, with the words as far as they were heard — all of them
--- | unless cut off.
+-- | How the driver reaches the person, the terminal of a chat or the
+-- | voice of a call: `hears` takes what is run with each thing heard
+-- | of them; `say` says words to them and is over when they have been
+-- | said, or when the person cut in, with the words as far as they
+-- | were heard — all of them unless cut off.
 type Channel = { hears :: (Heard -> Effect Unit) -> Effect Unit, say :: String -> Aff String }
 
 type Driver content = { session :: Session, ask :: Request content -> Aff (Reply content), channel :: Channel }
@@ -1000,14 +1004,14 @@ recorded move =
 -- | left. A reply whose calls changed nothing is asked again with what
 -- | they came to, `tries` times at most.
 -- |
--- | Words are said through the channel and join the remarks as far as
--- | it says they were heard: words cut off are kept as cut off and end
+-- | Words are said to the person and join the remarks as far as `say`
+-- | answers they were heard: words cut off are kept as cut off and end
 -- | the turn where they stopped, the moves beside them made and
 -- | nothing more asked. The reports those words answered, and the ones
 -- | their moves led to, were read from the session and will not be
 -- | read again, so they join the remarks as unsaid. While the App's
--- | last words stand cut off, a call on a document with an open
--- | confirmation is refused without being tried.
+-- | last words stand cut off, a call of `perform` on a document with
+-- | an open confirmation is refused without being tried.
 -- |
 -- | The remarks are never cut or rewritten: the turn gives back the
 -- | ones it was given, and more.

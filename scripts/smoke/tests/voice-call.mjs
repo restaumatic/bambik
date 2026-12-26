@@ -1,11 +1,11 @@
-// The voice channel (`PUI.Chat.Voice`) against its own page in a real
+// The voice of a call (`PUI.Chat.Voice`) against its own page in a real
 // browser, the browser's speech taken over by stand-ins the test drives:
-// what the channel answers a `say` with when the words are read through,
+// what it answers a `say` with when the words are read through,
 // when the person cuts in and when the reading fails; what it hears, that
 // the person has begun to speak and what it takes for an echo; that a page
 // loaded again keeps the call and hanging up ends it; and that only its own
-// page is served. No sound is made and no LLM is asked; the turn's laws over
-// a channel are test/Turn.purs's.
+// page is served. No sound is made and no LLM is asked; the turn's laws on
+// a call are test/Turn.purs's.
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -39,16 +39,16 @@ const requested = (address, path, method, headers) => new Promise(resolve => {
 
 export const run = async ({ ev, session, assertEq, sleep }) => {
   process.env.PUI_VOICE_PORT = '0'
-  // the channel's own lines (the address, the transcript) are kept out of the report
+  // the module's own lines (the address, the transcript) are kept out of the report
   const log = console.log
   console.log = (...lines) => { if (!/^\x1b\[2m|The call is at/.test(String(lines[0]))) log(...lines) }
-  const channel = await import(pathToFileURL(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../output/PUI.Chat.Voice/foreign.js')))
-  const call = channel.served()
+  const voice = await import(pathToFileURL(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../output/PUI.Chat.Voice/foreign.js')))
+  const call = voice.served()
   const heard = []
   let stirred = 0
   let left = 0
-  channel.heard(call)(text => () => heard.push(text))(() => stirred++)(() => left++)()
-  const say = words => new Promise(resolve => channel.uttered(call)(words)(answer => () => resolve(answer))())
+  voice.heard(call)(text => () => heard.push(text))(() => stirred++)(() => left++)()
+  const say = words => new Promise(resolve => voice.uttered(call)(words)(answer => () => resolve(answer))())
   const start = `document.getElementById('start').click()`
   try {
     const address = await call.listening

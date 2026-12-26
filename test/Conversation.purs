@@ -1,6 +1,6 @@
 -- | The laws of `PUI.Chat`'s conversation, checked with no LLM and no
 -- | person: `conversation` is run on a mounted application against a
--- | script of replies, over a channel the test speaks into, and each
+-- | script of replies, the test speaking for the person, and each
 -- | assertion names its law.
 -- |
 -- | - **in the order heard**: the opening turn first, then a turn for
@@ -75,7 +75,7 @@ type Desk =
   }
 
 -- a line whose `waits` takes `ms`, answered from a script, the first
--- answer after `slow`, over a channel the test speaks into
+-- answer after `slow`, the test speaking for the person
 scripted :: Number -> Number -> Array String -> Aff Desk
 scripted ms slow script = liftEffect do
   session <- chat $ Semigroupoid.do

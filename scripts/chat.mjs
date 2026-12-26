@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs a chat application: a directory of demo/chat/ and one of its scripts,
-// each written for its channel: `Chat.purs` (module `<App>.Chat`) for the
-// terminal, `Call.purs` (module `<App>.Call`) for a voice call. Both stand
+// a chat or a call: `Chat.purs` (module `<App>.Chat`), typed in the
+// terminal, and `Call.purs` (module `<App>.Call`), held by voice. Both stand
 // beside the business module `<App>.purs` and are entered at the
 // application's name. A script names its own mount (`claudeChat`,
 // `claudeCall`: `PUI.Chat.Claude`, whose header is the driver's manual); this

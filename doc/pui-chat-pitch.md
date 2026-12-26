@@ -87,7 +87,7 @@ The laws behind these are in the header of `src/PUI/Chat.purs` and are tested wi
 - A move's `value` is checked by the application at run time, not by a schema per function.
 - There is no streaming, compaction, persistence or tracing yet, and requests grow with the conversation.
 - On a call, words are read only once a whole reply has arrived, the caller hears nothing while an action runs, the application cannot hang up, and there is no keypad.
-- The voice channel is the browser's speech API on the same machine, not a telephone line.
+- A call's voice is the browser's speech API on the same machine, not a telephone line.
 
 ## Try it
 
