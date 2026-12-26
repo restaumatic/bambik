@@ -45,11 +45,16 @@ A person then talks to it in their own words ("it's a bit cold in here"), and th
 - **Testable without an LLM.** The session's laws and the turn loop are checked in the ordinary test suite against scripted replies. No recorded transcripts, no evals needed to know the loop is right.
 - **LLM-agnostic.** `PUI.Chat` names no LLM and has no transport. A port supplies one function that asks and one that says; `PUI.Chat.Claude` is the port to Claude.
 - **One business module, two platforms.** The same business module can sit under a chat script and under a web page built with `PUI.Web`.
-- **One script, typed or spoken.** How the person is reached is a channel the process chooses, not the application: the same script is a chat in a terminal and a voice call.
+- **Typed or spoken.** The same vocabulary and the same business module serve a chat in a terminal and a voice call. Each gets a script of its own, because a good call is not a good chat read aloud.
 
 ## On a voice call
 
-`npm run chat -- taxi-line --voice` serves a page that recognizes the caller's speech and reads the replies aloud, using the browser's own speech API. The application, the session and the requests are the same as in the terminal. What changes is what a call needs:
+`npm run call -- taxi-line` serves a page that recognizes the caller's speech and reads the replies aloud, using the browser's own speech API. The vocabulary, the session and the requests are the same as in the terminal. A call has its own script (`Call.purs`, mounted with `claudeCall`), because what a call needs is for the script to make sure of, not for a prompt to ask for:
+
+- **One thing at a time.** Each question stands in a pane that is there only at its stage, so the LLM can ask only what is due.
+- **What was heard is said back.** An answer that matters is an edit with consequences behind a confirmation: it enters the state only once the caller has agreed to it, and a mishearing is dropped.
+
+`demo/chat/table-booking/` has both scripts over one business module, to compare. The driver adds the rest:
 
 - **The application can speak first.** A report written while nobody is talking ("the hold has expired") starts a turn of its own, so the caller hears it when it happens and not after they next speak.
 - **Silence and hanging up are in the script.** `waits @"No answer" { ms: 20000.0 }` and `loses @"Caller gone"` are cases like any other, answered by actions of the business module: ask again twice, then close the line; drop the ride that was not booked.
@@ -91,7 +96,7 @@ npx spago build
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 npm run chat -- thermostat
 npm run chat -- ticket-desk --show   # each API request and response, tokens and price
-npm run chat -- taxi-line --voice    # a voice call: open the address it prints in Chrome, press Start
+npm run call -- taxi-line            # a voice call: open the address it prints in Chrome, press Start
 ```
 
-The applications are in `demo/chat/`: thermostat, table-booking, pizza-order, taxi-line (written for a call: it handles silence and hanging up) and the larger ticket-desk. The header of `src/PUI/Chat.purs` states the vocabulary, the session's laws and the turn.
+The applications are in `demo/chat/`: thermostat, table-booking, pizza-order, the larger ticket-desk, and taxi-line, which is a call only. table-booking is both a chat and a call. The header of `src/PUI/Chat.purs` states the vocabulary, the session's laws and the turn.

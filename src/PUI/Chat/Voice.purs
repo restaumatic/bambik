@@ -3,7 +3,7 @@
 -- | opens. The page recognizes their speech and reads the words said to
 -- | them aloud, both with the browser's own Web Speech API, so nothing
 -- | of the call leaves the browser but through it. It names no LLM: a
--- | port takes it (`PUI.Chat.Claude`).
+-- | port takes it for its call mount (`PUI.Chat.Claude`'s `claudeCall`).
 -- |
 -- | **What the channel answers.**
 -- |

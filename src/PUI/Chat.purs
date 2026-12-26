@@ -151,12 +151,18 @@
 -- |   offer its transport to the application;
 -- | - **channel** — chat's own rule too, since the person is reached
 -- |   through one: this module MUST NOT name how. A channel is a
--- |   module of its own, MUST NOT name an LLM, and is the port's to
--- |   choose, never the application's: one script is a chat in a
--- |   terminal and a call by voice. What only one channel can do is a
--- |   law of the turn that holds trivially on the others, never a word
--- |   of its own. *Rejected:* a voice vocabulary beside this one, whose
--- |   leaves would mirror these (L20);
+-- |   module of its own and MUST NOT name an LLM. A script is written
+-- |   for its channel and names it at its mount, a port offering one
+-- |   for each (`claudeChat`, `claudeCall`): what a call needs — one
+-- |   thing asked at a time, what was heard said back, silence and
+-- |   leaving answered — its script MUST make sure of with panes, a
+-- |   confirmation over `edits @l`, `waits` and `loses`, never leave to
+-- |   the port's prompt. The words are the same on every channel: what
+-- |   only one channel can do is a law of the turn that holds
+-- |   trivially on the others, never a word of its own. *Rejected:* a
+-- |   voice vocabulary beside this one, whose leaves would mirror
+-- |   these (L20); one script run on either channel by a flag of the
+-- |   process, which left a call to the prompt;
 -- | - **the driver's moves** (L14) — `waits` and `loses` are
 -- |   interactions, as `PUI`'s `ticks` is: each emits a case and reads
 -- |   no fact into the row. Time by the clock stays `ticks`; `waits`
@@ -165,8 +171,8 @@
 -- |   side, and none hears a key pressed;
 -- | - **wording** (L22) — *model* here is an LLM's, never the state;
 -- | - **mount** (L7) — `chat`, at `PUI Chat {} []`, which hands back
--- |   the session. An application calls its port's mount
--- |   (`claudeChat`);
+-- |   the session. An application calls its port's mount for its
+-- |   channel (`claudeChat`, `claudeCall`);
 -- | - **decorations** (L3) — none; **framing** (L3) — `asksAbout @l`
 -- |   holds its content in one field;
 -- | - **identity** (L9) — never a ref;

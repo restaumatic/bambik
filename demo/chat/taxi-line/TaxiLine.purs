@@ -1,6 +1,6 @@
-module TaxiLine (Ride, askAgain, askedAgainLine, blankRide, bookRide, bookedLine, closedLine, confirmationLine, endCall, rideLine, rideStage) where
+module TaxiLine (Ride, askAgain, askedAgainLine, blankRide, bookRide, bookedLine, closedLine, confirmationLine, destinationHeardLine, endCall, pickupHeardLine, rideLine, rideStage, takeAgain) where
 
-import Prelude (discard, otherwise, pure, ($), (+), (<), (<>), (==), (||))
+import Prelude (discard, otherwise, pure, ($), (+), (<), (<>), (==))
 
 import Data.String (trim)
 import Data.Variant (match)
@@ -21,24 +21,38 @@ type Ride =
 blankRide :: Ride
 blankRide = { "Pickup": "", "Destination": "", "Car": ."Standard" {}, progress: .taking {}, unanswered: 0 }
 
--- | How far the call is: a ride cannot be booked without both
--- | addresses, a booked one is no longer changed, and a closed line
--- | takes nothing more.
-rideStage :: Ride -> [ incomplete :: {}, ready :: {}, booked :: {}, closed :: {} ]
+-- | How far the call is, one thing at a time: first where from, then
+-- | where to, and only then can the ride be booked. A booked one is no
+-- | longer changed, and a closed line takes nothing more.
+rideStage :: Ride -> [ pickup :: {}, destination :: {}, ready :: {}, booked :: {}, closed :: {} ]
 rideStage ride = match
   { booked: \_ -> .booked {}
   , closed: \_ -> .closed {}
-  , taking: \_ -> if trim ride."Pickup" == "" || trim ride."Destination" == "" then .incomplete {} else .ready {}
+  , taking: \_ -> stage
   } ride.progress
+  where
+  stage
+    | trim ride."Pickup" == "" = .pickup {}
+    | trim ride."Destination" == "" = .destination {}
+    | otherwise = .ready {}
 
 -- | The ride as it stands.
 rideLine :: Ride -> String
 rideLine ride = match
-  { incomplete: \_ -> "The ride needs a pickup address and a destination before it can be booked."
+  { pickup: \_ -> "The ride needs a pickup address."
+  , destination: \_ -> "The ride starts at " <> trim ride."Pickup" <> ". It needs a destination."
   , ready: \_ -> "The ride: " <> car ride <> " " <> route ride <> ", " <> fare ride <> ". Not booked yet."
   , booked: \_ -> "Booked: " <> car ride <> " " <> route ride <> ", " <> fare ride <> "."
   , closed: \_ -> "The line is closed. No ride was booked."
   } (rideStage ride)
+
+-- | A pickup address as it was heard, for the caller to agree to.
+pickupHeardLine :: Ride -> String
+pickupHeardLine ride = "The pickup address was heard as: " <> trim ride."Pickup" <> "."
+
+-- | A destination as it was heard, for the caller to agree to.
+destinationHeardLine :: Ride -> String
+destinationHeardLine ride = "The destination was heard as: " <> trim ride."Destination" <> "."
 
 -- | What the caller agrees to when the ride is booked.
 confirmationLine :: Ride -> String
@@ -56,13 +70,18 @@ askedAgainLine ride = "The caller has said nothing for twenty seconds, for the "
 closedLine :: Ride -> String
 closedLine _ = "The caller said nothing for twenty seconds a third time, so the line has closed and nothing was booked."
 
-type Done = [ "Ride booked" :: Ride, "Asked again" :: Ride, "Line closed" :: Ride, "Call ended" :: Ride ]
+type Done = [ "Ride booked" :: Ride, "Addresses cleared" :: Ride, "Asked again" :: Ride, "Line closed" :: Ride, "Call ended" :: Ride ]
 
 -- | The dispatcher sends the car.
 bookRide :: Ride -> Aff Done
 bookRide ride = do
   delay (Milliseconds 800.0)
   pure $ ."Ride booked" $ ride { progress = .booked {} }
+
+-- | Both addresses are taken down afresh, for a caller who has changed
+-- | their mind or was misheard after all.
+takeAgain :: Ride -> Aff Done
+takeAgain ride = pure $ ."Addresses cleared" $ ride { "Pickup" = "", "Destination" = "" }
 
 -- | The caller said nothing: the first two silences are asked into,
 -- | the third closes the line.

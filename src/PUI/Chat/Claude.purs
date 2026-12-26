@@ -4,13 +4,15 @@
 -- | model, the prompt, the one tool `perform`, the Anthropic SDK and
 -- | its credentials (`ant auth login`, or ANTHROPIC_API_KEY).
 -- |
--- | **The channel is the process's to choose**, never the
--- | application's: the terminal (`PUI.Chat.Terminal`), or with
--- | `--voice` among the process's arguments a voice call
+-- | **A mount for each channel.** A script is written for its channel
+-- | and says which by its mount: `claudeChat` holds the conversation in
+-- | the terminal (`PUI.Chat.Terminal`), `claudeCall` on a voice call
 -- | (`PUI.Chat.Voice`). On a call the prompt gains what speech asks
 -- | for — words written for the ear, a transcript that can mishear,
 -- | remarks that were cut off — and nothing else differs: the session,
--- | the request and the loop are the same.
+-- | the request and the loop are the same. What a call must be able to
+-- | count on is for its script to make sure of (`PUI.Chat`'s header,
+-- | *channel*), not for these sentences.
 -- |
 -- | **The driver keeps no earlier document.** `looped` feeds the whole
 -- | state at every turn, so the document a session presents is complete,
@@ -48,7 +50,7 @@
 -- | each call of the API as it is: the request's body and the response,
 -- | as JSON, and after each response its tokens and price and the
 -- | session's so far.
-module PUI.Chat.Claude (claudeChat) where
+module PUI.Chat.Claude (claudeChat, claudeCall) where
 
 import Prelude
 
@@ -64,17 +66,23 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Foreign (Foreign, unsafeToForeign)
 import PUI (PUI)
-import PUI.Chat (Call, Chat, Request, Session, chat, conversation)
+import PUI.Chat (Call, Channel, Chat, Request, Session, chat, conversation)
 import PUI.Chat.Terminal (terminal)
 import PUI.Chat.Voice (voice)
 
--- | Mount the app and hold its conversation with Claude, in the
--- | terminal or on a call — the one call an application makes:
+-- | Mount the app and hold its conversation with Claude in the
+-- | terminal — the one call an application makes:
 -- | `claudeChat $ … # looped # with mildEvening # closed` (thermostat).
 -- | It is `chat` with the session handed to the driver, so it demands
 -- | what `chat` does.
 claudeChat :: PUI Chat {} [] -> Effect Unit
-claudeChat app = chat app >>= conversing
+claudeChat app = chat app >>= conversing false terminal
+
+-- | Mount the app and hold its conversation with Claude on a voice
+-- | call, in the page `PUI.Chat.Voice` serves: `claudeCall $ … # looped
+-- | # with blankRide # closed` (taxi-line). It demands what `chat` does.
+claudeCall :: PUI Chat {} [] -> Effect Unit
+claudeCall app = chat app >>= conversing true voice
 
 
 model :: String
@@ -176,15 +184,13 @@ foreign import json :: Foreign -> String
 foreign import showing :: Effect Boolean
 foreign import dim :: String -> Effect Unit
 foreign import grouped :: Int -> String
-foreign import spoken :: Effect Boolean
 foreign import lamented :: String -> Effect Unit
 foreign import exit :: Effect Unit
 
-conversing :: Session -> Effect Unit
-conversing session = do
+conversing :: Boolean -> Effect Channel -> Session -> Effect Unit
+conversing aloud reaching session = do
   shown <- showing
-  aloud <- spoken
-  channel <- if aloud then voice else terminal
+  channel <- reaching
   total <- Ref.new { requests: 0, input: 0, output: 0, dollars: 0.0, unpriced: 0 }
   let
     priced = maybe "no price listed" (\cost -> "$" <> toStringWith (fixed 4) cost)

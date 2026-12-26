@@ -35,8 +35,6 @@ export const dim = text => () => console.log(`\x1b[2m${text}\x1b[0m`)
 
 export const grouped = count => count.toLocaleString('en-US')
 
-export const spoken = () => process.argv.includes('--voice')
-
 export const lamented = message => () => {
   console.error(message)
   process.exitCode = 1
