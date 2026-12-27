@@ -1,8 +1,8 @@
 -- | `PUI Chat`: chat user interfaces. The application's other party is
 -- | an LLM, which reads what the application writes and answers by
 -- | making moves. `Chat` is the monad a chat component is built in. It
--- | implements `PUI`'s three host classes (`Scoped`, `Interacting`,
--- | `Hosting`), and every leaf below is one of `PUI`'s leaf protocols.
+-- | implements `PUI`'s two host classes (`Scoped`, `Hosting`) and gives
+-- | its `gestures`, and every leaf below is one of `PUI`'s leaf protocols.
 -- |
 -- | Each word is a verb whose subject is the chat: it `says` what is
 -- | so, `asks` for what it needs, `offers` what it can do, has that
@@ -173,7 +173,7 @@ import Effect (Effect)
 import Effect.Aff (Aff, attempt, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Interacting, class Scoped, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, gestures, newScope, optionLeaf, recordToRecordLeaf, resumeScope, statusOver', suspendScope, variantToVariantLeaf)
+import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, resumeScope, statusOver', suspendScope, variantToVariantLeaf)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -221,7 +221,7 @@ type Desk =
 
 type Building =
   { into :: Ref.Ref (Array Node) -- the group being built
-  , last :: Maybe Move -- the move built last (`Interacting`'s host node)
+  , last :: Maybe Move -- the move built last (what `gestures` are heard on)
   , choosing :: Maybe { move :: Move, picks :: Ref.Ref (Array (Effect Unit)) } -- the `asksWhich` being built
   , scope :: Scope
   , desk :: Desk
@@ -242,22 +242,23 @@ derive newtype instance MonadState Building Chat
 instance Scoped Chat where
   scope = gets _.scope
 
--- | The move built last is what the host built: a gesture is the LLM
--- | taking it up, and withholding it takes it off the interactions listed.
-instance Interacting Chat where
-  gestured = do
-    desk <- gets _.desk
-    gets _.last <#> case _ of
-      Just move ->
-        { listen: \taken -> Ref.write (const taken) move.taken
-        , withhold: \on -> do
-            was <- Ref.read move.withheld
-            when (was /= on) do
-              Ref.write on move.withheld
-              Ref.modify_ (if on then (_ + 1) else (_ - 1)) desk.withheld
-              settle desk
-        }
-      Nothing -> { listen: \_ -> pure unit, withhold: \_ -> pure unit }
+-- | The session's gestures, as `PUI.eventLeaf` and a `][` leaf's decision
+-- | take them: the LLM taking up the move built last, and withholding it
+-- | takes it off the interactions listed.
+gestures :: Chat (Step -> Effect Unit)
+gestures = do
+  desk <- gets _.desk
+  gets _.last <#> hearing <<< case _ of
+    Just move ->
+      { listen: \taken -> Ref.write (const taken) move.taken
+      , withhold: \on -> do
+          was <- Ref.read move.withheld
+          when (was /= on) do
+            Ref.write on move.withheld
+            Ref.modify_ (if on then (_ + 1) else (_ - 1)) desk.withheld
+            settle desk
+      }
+    Nothing -> { listen: \_ -> pure unit, withhold: \_ -> pure unit }
 
 -- | A collection stands where its word does, and its item is one line
 -- | there, marked `- `, known to `PUI` by its number and built in a
@@ -557,7 +558,7 @@ topic copy = PUI do
 -- | interaction, `}[`: unavailable until it has been fed, and while what
 -- | making it started is still running.
 offers :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Chat { | r } [ | v ]
-offers = eventLeaf @l $ PUI do
+offers = eventLeaf @l gestures $ PUI do
   move <- opened "offers" (reflectSymbol (Proxy @l))
   pure \prop -> pure \fed -> Ref.write true move.armed *> prop fed
 

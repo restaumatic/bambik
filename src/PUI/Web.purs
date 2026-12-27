@@ -111,7 +111,7 @@
 -- | `member`, `Member`, `unpickAll`, `hasClass`, `clearedByRepress`), the
 -- | presentation-option tags `OptCaption`, `OptLabelIcon`, `OptSelected`,
 -- | and what `PUI`'s protocols come to on a page: which gesture an
--- | interaction listens for (`Gesture`, `occurrencesOn`), the focus
+-- | interaction listens for (`Gesture`, `gestures`, `occurrencesOn`), the focus
 -- | leaving a container (`departures`), and a text input read as a number
 -- | (`numeral`, `integral`).
 module PUI.Web
@@ -127,6 +127,7 @@ module PUI.Web
   , fieldLeaf
   , chrome
   , Gesture(..)
+  , gestures
   , occurrencesOn
   , departures
   , numeral
@@ -238,7 +239,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Interacting, hearing, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (Step, hearing, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -270,10 +271,11 @@ derive newtype instance MonadState DOM Web
 instance Scoped Web where
   scope = gets _.scope
 
--- | A gesture is a click on the node built last, unless a leaf asks for
--- | another (`occurrencesOn`).
-instance Interacting Web where
-  gestured = gesturedOn Click
+-- | The page's gestures, as `PUI.eventLeaf` and a `][` leaf's decision
+-- | take them: clicks on the node built last, heard as every gesture is
+-- | (`PUI.hearing`). A leaf that asks for another kind is `occurrencesOn`.
+gestures :: Web (Step -> Effect Unit)
+gestures = gesturedOn Click <#> hearing
 
 -- | The gestures a gesture interaction listens for.
 data Gesture = Click | DoubleClick

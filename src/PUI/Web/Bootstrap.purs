@@ -58,7 +58,7 @@ import PUI (Ocular, PUI(..), recordToRecordLeaf, statusOver, statusOver', eventL
 import Data.Profunctor.Row (focusCase, focusField)
 import PUI.Web.HTML (div, h5, label, span)
 import PUI.Web.HTML (body, mounted, option) as HTML
-import PUI.Web (chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=))
+import PUI.Web (gestures, chrome, fieldLeaf, Web, attribute, autoDismiss, cl, el, element, getChecked, getValue, isFocused, listenNode, setAttribute, setChecked, setValue, staticText, text, statusText, uniqueId, (:=))
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
 import Data.Variant (inj)
@@ -77,7 +77,7 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 -- | row it was showing as its case, which captions it — `button @"Apply
 -- | for the loan"`.
 button :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in eventLeaf @l $
+button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in eventLeaf @l gestures $
   (el "button" >>> "type" := "button" $ staticText config.label) # cl "btn" # cl "btn-primary"
 
 -- | The **text field** (`.form-control` under its `.form-label`): a

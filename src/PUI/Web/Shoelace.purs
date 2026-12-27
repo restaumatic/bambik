@@ -55,10 +55,10 @@ import Effect.Class (liftEffect)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Foldable (for_)
 import Data.Newtype (un)
-import PUI (gestures, Decoration, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (Decoration, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
+import PUI.Web (gestures, onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
 import Data.Symbol (class IsSymbol, reflectSymbol)
@@ -80,7 +80,7 @@ import ConvertableOptions (class ConvertOptionsWithDefaults, convertOptionsWithD
 -- | emits the row it was showing as its case, which captions it —
 -- | `button @"Submit the review"`.
 button :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in eventLeaf @l $
+button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in eventLeaf @l gestures $
   el "sl-button" >>> "variant" := "primary" $ staticText config.label
 
 -- | The **text field** (`<sl-input>`): a labelled single-line input

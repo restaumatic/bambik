@@ -42,8 +42,8 @@
 -- | instantiation, and asks of `m` only the structure it composes with:
 -- | `Functor` for one operand, `Apply` for two, `Applicative` for none.
 -- | `MonadEffect m` is left to what genuinely builds in `m` — the scope a
--- | word reads (`Scoped`), the host's gestures (`Interacting`), the host
--- | placing panes and collection items (`Hosting`). The six laws — two on
+-- | word reads (`Scoped`), the host placing panes and collection items
+-- | (`Hosting`). The six laws — two on
 -- | components, four on merges — are stated once in `Data.Profunctor.Row`
 -- | ("The laws") and read per shape in the four `Data.Profunctor.Row.*`
 -- | headers; nothing of them is restated here. How applications are
@@ -111,9 +111,6 @@ module PUI
   , stamping
   , cue
   , begun
-  , class Interacting
-  , gestured
-  , gestures
   , hearing
   , gesturing
   , occurrences
@@ -1198,35 +1195,21 @@ optionLeaf leaf prop = do
 -- | strength law: a case emitted before any feed is withheld, a feed never
 -- | emits. With `occurrences` this is how a vocabulary builds a pick that
 -- | carries a field of the row it was fed: `replayed @l (Record.get (Proxy
--- | @k)) (occurrences gestures content)`. Plumbing.
+-- | @k)) (occurrences heard content)`. Plumbing.
 replayed :: forall @l m r k v. Applicative m => IsSymbol l => Cons l k () v => ({ | r } -> k) -> PUI m { | r } [ occurred :: {} ] -> PUI m { | r } [ | v ]
 replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") (inj (Proxy @l) <<< f <<< _.fed) case_)
 
--- | What a host reports about **gestures** on what it built last, for
--- | the interactions that read nothing else: the other party taking it
--- | up. The method is read at build time and hands back the
--- | registration, so the place it speaks of is fixed where the source is
--- | written: `listen` registers an action run on each gesture, and
--- | `withhold` marks what was built unavailable or available again. A
--- | platform answers from its host, which gesture counts being its own to
--- | say; the `Effect` probe has no gestures and never emits on its own.
-class MonadEffect m <= Interacting m where
-  gestured :: m { listen :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit }
-
-instance Interacting Effect where
-  gestured = pure { listen: \_ -> pure unit, withhold: \_ -> pure unit }
-
--- | The gestures on what the host built last, as an interaction hears
--- | them: `gestured`, heard (`hearing`). For a leaf with a part of its own
--- | that emits — the decision of a `][` leaf (`variantToVariantLeaf`'s
--- | `reports`). Plumbing.
-gestures :: forall m. Interacting m => m (Step -> Effect Unit)
-gestures = gestured <#> hearing
-
--- | What `gestured` hands back, as an interaction hears it: each gesture
--- | runs `emit` and withholds what was built as `gesturing` says, for
--- | `PUI`'s repeat quantum. A platform with a second kind of gesture
--- | hears it through this, so every gesture is withheld alike. Plumbing.
+-- | A host's **gestures**, as an interaction hears them: what a host
+-- | reports about a gesture on something it built — the other party
+-- | taking it up — is a `listen`, registering an action run on each, and
+-- | a `withhold`, marking what was built unavailable or available again.
+-- | Heard, each gesture runs `emit` and withholds what was built as
+-- | `gesturing` says, for `PUI`'s repeat quantum. Which gesture counts,
+-- | and on what, is the platform's to say: every platform hears its own
+-- | through this, so every gesture is withheld alike. What it gives is
+-- | what `occurrences` and `eventLeaf` take, and what a leaf with a part
+-- | of its own that emits registers with (the decision of a `][` leaf,
+-- | `variantToVariantLeaf`'s `reports`). Plumbing.
 hearing :: { listen :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit } -> Step -> Effect Unit
 hearing { listen, withhold } emit = gesturing repeatQuantum withhold emit >>= listen
 
@@ -1259,16 +1242,17 @@ repeatQuantum :: Milliseconds
 repeatQuantum = Milliseconds 300.0
 
 -- | The source a vocabulary's gesture interactions are built from: each
--- | gesture `heard` gives — `gestures`, those on what the content built
--- | last — leaves as a case carrying nothing; the content is fed the row
--- | and its output written off. At the closed empty row, `occurrences
--- | gestures c :: PUI m {} [ occurred :: {} ]` is `announce`'s dual, a
--- | case out of the terminal record (`ticks` is its timer sibling). One
--- | fixed case: the label is the leaf's to state, and `replayed @l`
--- | relabels while it attaches the row. Law: **one emission at a time** —
--- | after a gesture what was built is marked unavailable, a further
--- | gesture on it dropped, for 300 ms and for as long as what its
--- | emission started is still running (an `action`). Plumbing.
+-- | gesture `heard` gives — a platform's gestures on what the content
+-- | built last, read where the content has been built — leaves as a case
+-- | carrying nothing; the content is fed the row and its output written
+-- | off. At the closed empty row, `occurrences heard c :: PUI m {} [
+-- | occurred :: {} ]` is `announce`'s dual, a case out of the terminal
+-- | record (`ticks` is its timer sibling). One fixed case: the label is
+-- | the leaf's to state, and `replayed @l` relabels while it attaches the
+-- | row. Law: **one emission at a time** — after a gesture what was built
+-- | is marked unavailable, a further gesture on it dropped, for 300 ms
+-- | and for as long as what its emission started is still running (an
+-- | `action`). Plumbing.
 occurrences :: forall m a b. Apply m => m (Step -> Effect Unit) -> PUI m a b -> PUI m a [ occurred :: {} ]
 occurrences heard (PUI content) = PUI ado
   reg <- content
@@ -1280,13 +1264,14 @@ occurrences heard (PUI content) = PUI ado
     pure leg
 
 -- | The gesture-interaction protocol over any `{}`-output component built
--- | on the host: replay the row last fed on each gesture, as case `l` (a
--- | gesture before any row arrived is withheld) — `replayed` over the
--- | component's gestures, the component placed at the row by `lcmap
--- | (const {})`, what it built last listening. Every vocabulary's gesture
--- | interactions are this over their own host part. Plumbing.
-eventLeaf :: forall @l m r v. Interacting m => IsSymbol l => Cons l { | r } () v => PUI m {} {} -> PUI m { | r } [ | v ]
-eventLeaf chrome = replayed @l identity (occurrences gestures (lcmap (const {}) chrome))
+-- | on the host: replay the row last fed on each gesture `heard` gives,
+-- | as case `l` (a gesture before any row arrived is withheld) —
+-- | `replayed` over the component's gestures, the component placed at the
+-- | row by `lcmap (const {})`. Every vocabulary's gesture interactions
+-- | are this over their own host part and their platform's gestures.
+-- | Plumbing.
+eventLeaf :: forall @l m r v. Applicative m => IsSymbol l => Cons l { | r } () v => m (Step -> Effect Unit) -> PUI m {} {} -> PUI m { | r } [ | v ]
+eventLeaf heard chrome = replayed @l identity (occurrences heard (lcmap (const {}) chrome))
 
 -- | A `]{` leaf over the leaf's drawn part, `face`, handed a function
 -- | giving case `l`'s label, adopted at case `l` — every vocabulary's

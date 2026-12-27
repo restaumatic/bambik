@@ -60,10 +60,10 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (gestures, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (onClosed, chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, uniqueId, (:=))
+import PUI.Web (gestures, onClosed, chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, uniqueId, (:=))
 import Type.Proxy (Proxy(..))
 import Prim.Row (class Cons)
 import Data.Variant (inj)
@@ -89,7 +89,7 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 -- | click it emits the row it was showing as its case, which captions it
 -- | — `button @"Book the room"`.
 button :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in eventLeaf @l $
+button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in eventLeaf @l gestures $
   el "fluent-button" >>> "appearance" := "primary" $ staticText config.label
 
 -- a `<fluent-field>` associating a label with the editor its builder

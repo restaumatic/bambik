@@ -151,10 +151,10 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (class Collected, Decoration, Registration, Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, gestures, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (class Collected, Decoration, Registration, Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
+import PUI.Web (gestures, Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
@@ -253,7 +253,7 @@ buttonOf
   => Maybe String
   -> { | provided }
   -> PUI Web { | r } [ | v ]
-buttonOf mModifier provided = disabledWhen config.disabled $ eventLeaf @l $
+buttonOf mModifier provided = disabledWhen config.disabled $ eventLeaf @l gestures $
   -- aria-label carries the caption VERBATIM: MD2's stylesheet uppercases the
   -- rendered label, and Chrome computes accessible names from rendered text,
   -- so without the stamp this button would announce and match as "COUNT"
@@ -296,7 +296,7 @@ fab
   => Cons l { | r } () v
   => String
   -> PUI Web { | r } [ | v ]
-fab glyph = eventLeaf @l $
+fab glyph = eventLeaf @l gestures $
   -- the announced name is the CASE label even for the glyph-only button —
   -- the action's word, never the icon ligature
   el "button" >>> cl "mdc-fab" >>> extended >>> "aria-label" := fromMaybe (reflectSymbol (Proxy @l)) config.label >>> init (newComponent material.ripple."MDCRipple") mempty mempty $ Semigroupoid.do
@@ -327,7 +327,7 @@ icon name = el "span" >>> cl "material-icons" >>> "aria-hidden" := "true" >>> "s
 -- | the case label verbatim. For an icon that stays pressed
 -- | (favourite, mute), use `iconToggle` instead.
 iconButton :: forall @l r v. IsSymbol l => Cons l { | r } () v => String -> PUI Web { | r } [ | v ]
-iconButton glyph = eventLeaf @l $
+iconButton glyph = eventLeaf @l gestures $
   el "button" >>> cl "mdc-icon-button" >>> cl "material-icons" >>> "aria-label" := config.label >>> "data-mdc-ripple-is-unbounded" := "" >>> init (newComponent material.ripple."MDCRipple") mempty mempty $ Semigroupoid.do
     static (div >>> cl "mdc-icon-button__ripple")
     static (span >>> cl "mdc-icon-button__focus-ring")
@@ -356,7 +356,7 @@ iconButton' glyph provided = disabledWhen config.disabled (iconButton @l glyph)
 -- | and the menu closes itself. The line's text defaults to
 -- | the case label verbatim (`label:` overrides with real copy).
 menuItem :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-menuItem = eventLeaf @l $
+menuItem = eventLeaf @l gestures $
   li >>> cl "mdc-deprecated-list-item" >>> "role" := "menuitem" >>> "tabindex" := "-1" $ Semigroupoid.do
     static (span >>> cl "mdc-deprecated-list-item__ripple")
     span >>> cl "mdc-deprecated-list-item__text" $ staticText config.label

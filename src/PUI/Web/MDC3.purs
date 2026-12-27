@@ -172,10 +172,10 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (class Collected, Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, gestures, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (class Collected, Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
+import PUI.Web (gestures, Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
@@ -280,7 +280,7 @@ buttonOf
   => String
   -> { | provided }
   -> PUI Web { | r } [ | v ]
-buttonOf tag provided = disabledWhen config.disabled $ eventLeaf @l $ el tag $ Semigroupoid.do
+buttonOf tag provided = disabledWhen config.disabled $ eventLeaf @l gestures $ el tag $ Semigroupoid.do
   case config.icon of
     Just icon' -> el "md-icon" >>> "slot" := "icon" $ staticText icon'
     Nothing -> identity
@@ -313,7 +313,7 @@ fab
   => Cons l { | r } () v
   => String
   -> PUI Web { | r } [ | v ]
-fab glyph = eventLeaf @l $
+fab glyph = eventLeaf @l gestures $
   el "md-fab" >>> "aria-label" := fromMaybe glyph config.label >>> extended $
     el "md-icon" >>> "slot" := "icon" $ staticText glyph
   where
@@ -337,7 +337,7 @@ icon name = el "md-icon" >>> "aria-hidden" := "true" >>> "style" := "vertical-al
 -- | the case label verbatim. For an icon that stays pressed
 -- | (favourite, mute), use `iconToggle` instead.
 iconButton :: forall @l r v. IsSymbol l => Cons l { | r } () v => String -> PUI Web { | r } [ | v ]
-iconButton glyph = eventLeaf @l $
+iconButton glyph = eventLeaf @l gestures $
   el "md-icon-button" >>> "aria-label" := config.label $
     el "md-icon" $ staticText glyph
   where
@@ -364,7 +364,7 @@ iconButton' glyph provided = disabledWhen config.disabled (iconButton @l glyph)
 -- | and the menu closes itself. The line's text defaults to
 -- | the case label verbatim (`label:` overrides with real copy).
 menuItem :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-menuItem = eventLeaf @l $
+menuItem = eventLeaf @l gestures $
   el "md-menu-item" $
     div >>> "slot" := "headline" $ staticText config.label
   where
