@@ -86,7 +86,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, provided, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -2122,6 +2122,38 @@ main = do
 
   -- == Scope: a subtree that is out is silent — the pane law for the ==
   -- == interactions that originate their cases themselves (`ticks`, `action`). ==
+  -- A pane's content is out inside as well as outside: an outcome that
+  -- settles while its pane is detached reaches no conclusion standing in
+  -- the pane with its action. This is what the scope is for — dropping
+  -- what leaves a detached pane at the pane's edge would not do, the
+  -- conclusion being inside it — and why `action` reads it.
+  do
+    concluded <- Ref.new ([] :: Array Int)
+    left <- Ref.new ([] :: Array Int)
+    let
+      run :: { n :: Int, shown :: [ yes :: {}, no :: {} ] } -> Aff [ done :: { n :: Int, shown :: [ yes :: {}, no :: {} ] } ]
+      run r = delay (Milliseconds 20.0) $> inj (Proxy :: Proxy "done") r
+      slot :: PUI Effect [ started :: {}, ended :: {} ] {}
+      slot = PUI $ pure \_ -> pure \_ -> pure (pure unit)
+      conclusion :: PUI Effect [ done :: { n :: Int, shown :: [ yes :: {}, no :: {} ] } ] { n :: Int, shown :: [ yes :: {}, no :: {} ] }
+      conclusion = PUI $ pure \prop -> pure $ on (Proxy :: Proxy "done") (\r -> Ref.modify_ (_ <> [ r.n ]) concluded *> prop r) case_
+      yes = inj (Proxy :: Proxy "yes") {}
+      no = inj (Proxy :: Proxy "no") {}
+    m <- handles ((feeds @"go" >>> (slot # action @"go" run) >>> conclusion) # provided @"yes" _.shown)
+    m.fromUser \r -> Ref.modify_ (_ <> [ r.n ]) left
+    m.toUser { n: 1, shown: yes }
+    m.toUser { n: 1, shown: no }
+    launchAff_ do
+      delay (Milliseconds 60.0)
+      liftEffect do
+        Ref.read concluded >>= assertEqual "a pane detached while its action runs: the outcome reaches no conclusion inside it" []
+        Ref.read left >>= assertEqual "a pane detached while its action runs: nothing leaves it" []
+        m.toUser { n: 2, shown: yes }
+      delay (Milliseconds 60.0)
+      liftEffect do
+        Ref.read concluded >>= assertEqual "a pane attached while its action runs: the outcome is concluded" [ 2 ]
+        Ref.read left >>= assertEqual "a pane attached while its action runs: and leaves" [ 2 ]
+
   -- A tick source built in a scope beats while the scope is active, skips
   -- its beats while it is suspended (a detached pane), beats again once
   -- resumed, and ends its loop once cancelled (a leaver, a rebuild).
