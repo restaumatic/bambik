@@ -33,7 +33,7 @@
 -- |
 -- | ## The instance
 -- |
--- | The instance is `PUI`'s: it holds a generic `Hosting m node
+-- | The instance is `PUI`'s: it holds a generic `Hosting m
 -- | =>` instance, never detached or restacked, its output gathered as
 -- | `Acting` gathers, the keys enrolled in first-appearance order.
 module Data.Profunctor.Keyed.Accumulating

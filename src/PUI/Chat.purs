@@ -1,8 +1,8 @@
 -- | `PUI Chat`: chat user interfaces. The application's other party is
 -- | an LLM, which reads what the application writes and answers by
 -- | making moves. `Chat` is the monad a chat component is built in. It
--- | implements `PUI`'s two host classes (`Scoped`, `Hosting`) and gives
--- | its `gestures`, and every leaf below is one of `PUI`'s leaf protocols.
+-- | implements `PUI`'s host class, `Hosting`, and gives its `gestures`,
+-- | and every leaf below is one of `PUI`'s leaf protocols.
 -- |
 -- | Each word is a verb whose subject is the chat: it `says` what is
 -- | so, `asks` for what it needs, `offers` what it can do, has that
@@ -173,7 +173,7 @@ import Effect (Effect)
 import Effect.Aff (Aff, attempt, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, resumeScope, statusOver', suspendScope, variantToVariantLeaf)
+import PUI (class Hosting, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -239,9 +239,6 @@ derive newtype instance Monad Chat
 derive newtype instance MonadEffect Chat
 derive newtype instance MonadState Building Chat
 
-instance Scoped Chat where
-  scope = gets _.scope
-
 -- | The session's gestures, as `PUI.eventLeaf` and a `][` leaf's decision
 -- | take them: the LLM taking up the move built last, and withholding it
 -- | takes it off the interactions listed.
@@ -264,45 +261,48 @@ gestures = do
 -- | there, marked `- `, known to `PUI` by its number and built in a
 -- | scope cancelled when it leaves; a pane's content is a group present
 -- | while attached.
-instance Hosting Chat Int where
-  hosting (PUI w) = do
+instance Hosting Chat where
+  scope = gets _.scope
+  within sc content = do
+    outer <- gets _.scope
+    modify_ _ { scope = sc }
+    result <- content
+    modify_ _ { scope = outer }
+    pure result
+  hosting item = do
     outer <- get
     place <- liftEffect $ grouped Block true outer.desk
     placed (Group place)
     let building = outer { into = place.children }
     liftEffect do
+      -- the template is an item nobody is: built once, under a scope
+      -- that is never resumed, so nothing in it speaks
       template <- Ref.new []
       desk <- newDesk
       apart <- newScope (Just building.scope) Suspended
-      _ <- built { into: template, last: Nothing, choosing: Nothing, scope: apart, desk } w
+      _ <- built { into: template, last: Nothing, choosing: Nothing, scope: apart, desk } item
       Ref.modify_ (_ <> [ Template template ]) building.into
-    pure
-      { instantiate: do
-          child <- newScope (Just building.scope) Active
-          grouping <- grouped (Inline "- ") true building.desk
-          register <- built building { into = grouping.children, last = Nothing, choosing = Nothing, scope = child } w
-          Ref.modify_ (_ <> [ Group grouping ]) building.into
-          pure { register, node: grouping.id, cancel: cancelScope child }
-      , detach: \id -> Ref.modify_ (Array.filter (not <<< among [ id ])) building.into
-      , restack: \ids -> Ref.modify_ (\nodes -> Array.filter (not <<< among ids) nodes <> Array.mapMaybe (\id -> Array.find (among [ id ]) nodes) ids) building.into
-      }
-    where
-    among ids = case _ of
-      Group grouping -> grouping.id `elem` ids
-      _ -> false
+    pure do
+      grouping <- grouped (Inline "- ") true building.desk
+      result <- built building { into = grouping.children, last = Nothing, choosing = Nothing } item
+      Ref.modify_ (_ <> [ Group grouping ]) building.into
+      let
+        it = case _ of
+          Group other -> other.id == grouping.id
+          _ -> false
+      pure
+        { result
+        , toEnd: Ref.modify_ (\nodes -> Array.filter (not <<< it) nodes <> Array.filter it nodes) building.into
+        , remove: Ref.modify_ (Array.filter (not <<< it)) building.into
+        }
   attachable content = do
     building <- get
-    child <- liftEffect $ newScope (Just building.scope) Suspended
     grouping <- liftEffect $ grouped Block false building.desk
     placed (Group grouping)
-    modify_ _ { into = grouping.children, scope = child }
+    modify_ _ { into = grouping.children }
     result <- content
-    modify_ _ { into = building.into, scope = building.scope }
-    pure
-      { result
-      , ensureAttached: Ref.write true grouping.present *> resumeScope child
-      , ensureDetached: Ref.write false grouping.present *> suspendScope child
-      }
+    modify_ _ { into = building.into }
+    pure { result, attach: Ref.write true grouping.present, detach: Ref.write false grouping.present }
 
 newDesk :: Effect Desk
 newDesk = { ids: _, refs: _, statuses: _, withheld: _, running: _, asking: _, waiting: _ }

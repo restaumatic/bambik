@@ -239,7 +239,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (Step, hearing, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (Step, hearing, parked, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -265,11 +265,6 @@ derive newtype instance Bind Web
 derive newtype instance Monad Web
 derive newtype instance MonadEffect Web
 derive newtype instance MonadState DOM Web
-
--- | The scope of the subtree being built is in the builder's state: a pane
--- | opens a child for its content, a collection one per item.
-instance Scoped Web where
-  scope = gets _.scope
 
 -- | The page's gestures, as `PUI.eventLeaf` and a `][` leaf's decision
 -- | take them: clicks on the node built last, heard as every gesture is
@@ -360,15 +355,11 @@ strict fractional s = if wellFormed then Just t else Nothing
 
 -- others
 
-attachableWeb :: forall r. Web r -> Web { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
+attachableWeb :: forall r. Web r -> Web { result :: r, attach :: Effect Unit, detach :: Effect Unit }
 attachableWeb dom = do
   parent <- gets _.parent
-  outer <- gets _.scope
-  -- the content is built parked, so its scope starts suspended: a tick or
-  -- an action inside speaks only while the pane is attached
-  child <- liftEffect $ newScope (Just outer) Suspended
   slotNo <- liftEffect $ Ref.modify (_ + 1) slotCounter
-  { ensureAttached, ensureDetached, initialDocumentFragment } <- liftEffect do
+  { attach, detach, initialDocumentFragment } <- liftEffect do
     placeholderBefore <- placeholderBeforeSlot slotNo
     placeholderAfter <- placeholderAfterSlot slotNo
 
@@ -380,29 +371,27 @@ attachableWeb dom = do
     detachedDocumentFragmentRef <- Ref.new $ Just initialDocumentFragment
 
     let
-      ensureAttached :: Effect Unit
-      ensureAttached = do
+      attach :: Effect Unit
+      attach = do
         detachedDocumentFragment <- Ref.modify' (\documentFragment -> { state: Nothing, value: documentFragment}) detachedDocumentFragmentRef
         for_ detachedDocumentFragment \documentFragment -> do
           removeAllNodesBetweenSiblings placeholderBefore placeholderAfter
           documentFragment `insertBefore` placeholderAfter
-        resumeScope child
 
-      ensureDetached :: Effect Unit
-      ensureDetached = do
+      detach :: Effect Unit
+      detach = do
         detachedDocumentFragment <- Ref.read detachedDocumentFragmentRef
         when (isNothing detachedDocumentFragment) do
           documentFragment <- createDocumentFragment
           moveAllNodesBetweenSiblings placeholderBefore placeholderAfter documentFragment
           Ref.write (Just documentFragment) detachedDocumentFragmentRef
-        suspendScope child
 
-    pure $ { ensureAttached, ensureDetached, initialDocumentFragment }
-  modify_ _ { parent = initialDocumentFragment, scope = child }
+    pure $ { attach, detach, initialDocumentFragment }
+  modify_ _ { parent = initialDocumentFragment }
   result <- dom
   newSibling <- liftEffect $ lastChild initialDocumentFragment
-  modify_ _ { parent = parent, sibling = newSibling, scope = outer }
-  pure { ensureAttached, ensureDetached, result }
+  modify_ _ { parent = parent, sibling = newSibling }
+  pure { attach, detach, result }
 placeholderBeforeSlot :: Int -> Effect Node
 placeholderBeforeSlot slotNo = createCommentNode $ "begin slot " <> show slotNo
 
@@ -550,32 +539,39 @@ runDomInNode node builder = do
 runDomInScope :: forall a. Scope -> Node -> Web a -> Effect a
 runDomInScope sc node (Web domBuilder) = fst <$> runStateT domBuilder { sibling: node, parent: node, scope: sc, group: Nothing }
 
--- | `PUI Web` hosts collection children under the enclosing parent
--- | (`PUI`'s container action): the freshly appended child is the item's
--- | node, detach removes it, restack re-appends in key order (`appendChild`
--- | moves an existing node, so identity — focus, local state — travels with
--- | it). Each item is built in a scope of its own under the collection's,
--- | cancelled when the item leaves. An item is a run of siblings, and
+-- | The scope of the subtree being built is in the builder's state. `PUI
+-- | Web` hosts collection items under the enclosing parent: the freshly
+-- | appended children are the item, `remove` removes them and `toEnd`
+-- | appends them again (`appendChild` moves an existing node, so identity
+-- | — focus, local state — travels with it). A pane's content is built
+-- | into a parked fragment and stands between two placeholders while
+-- | attached. An item is a run of siblings, and
 -- | the run is read when it is moved or removed, from its first node to its
 -- | last: a pane standing among them attaches its content after the build,
 -- | between two placeholders of the run, and that content leaves and moves
 -- | with the item.
-instance Hosting Web (Array Node) where
-  hosting (PUI w) = do
+instance Hosting Web where
+  scope = gets _.scope
+  within sc content = do
+    outer <- gets _.scope
+    modify_ _ { scope = sc }
+    result <- content
+    modify_ _ { scope = outer }
+    pure result
+  hosting item = do
     parent <- gets _.parent
     outer <- gets _.scope
-    pure
-      { instantiate: do
-          child <- newScope (Just outer) Active
-          -- an item is the run of nodes its builder appended — one for a
-          -- wrapped item, several for a bare group of siblings, none for `blank`
-          before <- childCount parent
-          register <- runDomInScope child parent w
-          nodes <- childrenFrom before parent
-          pure { register, node: nodes, cancel: cancelScope child }
-      , detach: \nodes -> liveRun nodes >>= traverse_ \node -> removeChild node parent
-      , restack: \runs -> for_ runs \nodes -> liveRun nodes >>= traverse_ \node -> appendChild node parent
-      }
+    pure do
+      -- an item is the run of nodes its builder appended — one for a
+      -- wrapped item, several for a bare group of siblings, none for `blank`
+      before <- childCount parent
+      result <- runDomInScope outer parent item
+      nodes <- childrenFrom before parent
+      pure
+        { result
+        , toEnd: liveRun nodes >>= traverse_ \node -> appendChild node parent
+        , remove: liveRun nodes >>= traverse_ \node -> removeChild node parent
+        }
   attachable = attachableWeb
 
 -- | A static given as a raw markup string — for what a design
@@ -1033,7 +1029,7 @@ dragged
 dragged (PUI content) = focusCase @l $ PUI do
   container <- gets _.parent
   sc <- gets _.scope
-  { result: shown, ensureAttached, ensureDetached } <- attachableWeb content
+  { result: shown, ensureAttached, ensureDetached } <- parked content
   pure \prop -> do
     carriedRef <- Ref.new Nothing
     legRef <- Ref.new Nothing

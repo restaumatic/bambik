@@ -53,7 +53,7 @@
 -- | ## The instance
 -- |
 -- | The instance is `PUI`'s: it holds the shared keyed reconciler
--- | and a generic `Hosting m node =>` instance. The gather gate is
+-- | and a generic `Hosting m =>` instance. The gather gate is
 -- | `PUI`'s record gate over the fed keys, written out in `PUI`'s
 -- | `actedWith`; its laws over every script to a bound are
 -- | test/Exhaustive.purs.

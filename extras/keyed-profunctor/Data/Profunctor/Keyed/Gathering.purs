@@ -33,7 +33,7 @@
 -- |
 -- | ## The instance
 -- |
--- | The instance is `PUI`'s: it holds a generic `Hosting m node
+-- | The instance is `PUI`'s: it holds a generic `Hosting m
 -- | =>` instance over the keyed reconciler it shares with `Acting`,
 -- | passing each emission on where `Acting` gates.
 module Data.Profunctor.Keyed.Gathering

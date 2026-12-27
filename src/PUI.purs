@@ -41,9 +41,9 @@
 -- | pair, a re-entry cell — in the registration `Effect`, allocated once per
 -- | instantiation, and asks of `m` only the structure it composes with:
 -- | `Functor` for one operand, `Apply` for two, `Applicative` for none.
--- | `MonadEffect m` is left to what genuinely builds in `m` — the scope a
--- | word reads (`Scoped`), the host placing panes and collection items
--- | (`Hosting`). The six laws — two on
+-- | `MonadEffect m` is left to what genuinely builds in `m`, and that is
+-- | one class, `Hosting`: the scope a word reads, and the host placing
+-- | panes and collection items. The six laws — two on
 -- | components, four on merges — are stated once in `Data.Profunctor.Row`
 -- | ("The laws") and read per shape in the four `Data.Profunctor.Row.*`
 -- | headers; nothing of them is restated here. How applications are
@@ -71,13 +71,10 @@ module PUI
   , Emit
   , Step
   , Answer
-  , Hooks
   , Logged
   , Sink
   , Scope
   , ScopeState(..)
-  , class Scoped
-  , scope
   , newScope
   , suspendScope
   , resumeScope
@@ -87,8 +84,11 @@ module PUI
   , scopeCancelled
   , inScope
   , class Hosting
-  , hosting
+  , scope
+  , within
   , attachable
+  , hosting
+  , parked
   , setSink
   , setTracing
   , setDiagnostics
@@ -904,19 +904,42 @@ onCancel sc@(Scope s) fin = do
   cancelled <- scopeCancelled sc
   if cancelled then fin else Ref.modify_ (_ <> [ fin ]) s.finalizers
 
--- | A construction monad that knows the scope of the subtree being built:
--- | a platform's keeps it in its state, opened by the panes and the
--- | collections; `Effect`, `PUI Effect`'s monad, reads an ambient one
--- | (`inScope`), the root by default, so the law tests run in an
--- | always-active scope.
-class MonadEffect m <= Scoped m where
+-- | What a host `m` contributes to `PUI m`: which scope it is building
+-- | in, and a place for what is built or placed after the build is over —
+-- | a pane's content, a collection's items. Everything else of a host is
+-- | its vocabulary's leaves. The scopes are `PUI`'s to open and to end
+-- | (`parked`, `itemsOf`): a host only says which one it is building in
+-- | (`scope`), builds in another when told (`within`), and places what it
+-- | is handed without knowing why. Laws: **within** — `within s scope =
+-- | pure s`, and the scope is as it was once `within` is over;
+-- | **parked** — what `attachable` builds is placed nowhere until
+-- | `attach`, and `attach` and `detach` are idempotent; **placed** — each
+-- | item `hosting` builds stands last among its collection's, `toEnd`
+-- | puts it last again and `remove` takes it away, so the items stand in
+-- | the order they were last put.
+class MonadEffect m <= Hosting m where
+  -- | The scope of the subtree being built.
   scope :: m Scope
+  -- | Build under another scope.
+  within :: forall a. Scope -> m a -> m a
+  -- | Build content parked, and hand back how to place it where it was
+  -- | built and how to take it away again.
+  attachable :: forall r. m r -> m { result :: r, attach :: Effect Unit, detach :: Effect Unit }
+  -- | A place for a collection's items, where the collection is built:
+  -- | each run of what it hands back builds one more item there.
+  hosting :: forall r. m r -> m (Effect { result :: r, toEnd :: Effect Unit, remove :: Effect Unit })
 
 ambientScopeRef :: Ref.Ref Scope
 ambientScopeRef = unsafePerformEffect (newScope Nothing Active >>= Ref.new)
 
-instance Scoped Effect where
+-- | `Effect`, `PUI Effect`'s monad, places nothing and reads an ambient
+-- | scope, the root by default, so the law tests run without a host, in
+-- | an always-active scope.
+instance Hosting Effect where
   scope = Ref.read ambientScopeRef
+  within = inScope
+  attachable build = build <#> { result: _, attach: pure unit, detach: pure unit }
+  hosting item = pure $ item <#> { result: _, toEnd: pure unit, remove: pure unit }
 
 -- | Build in `Effect`, for `PUI Effect`, under a scope of the test's choosing.
 inScope :: forall a. Scope -> Effect a -> Effect a
@@ -1410,7 +1433,7 @@ parsed render parse = dimap written (\s -> maybe (inj (Proxy @i) s) (inj (Proxy 
 -- | lifted by `focusField @l` owns the whole row.
 source
   :: forall @l m a r
-   . Scoped m
+   . Hosting m
   => IsSymbol l
   => Cons l a () r
   => Effect a
@@ -1435,7 +1458,7 @@ source now watch = PUI do
 -- | payload. A vocabulary's cues are this at one occasion each. `watch`
 -- | is started at registration and ended with the scope; a cue in a
 -- | suspended scope is not passed on. Plumbing.
-cue :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
+cue :: forall m. Hosting m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
 cue watch = PUI do
   sc <- scope
   pure \prop -> do
@@ -1462,7 +1485,7 @@ cue watch = PUI do
 -- | Plumbing.
 reading
   :: forall @l m a r t
-   . Scoped m
+   . Hosting m
   => IsSymbol l
   => Cons l a r t
   => Effect a
@@ -1500,7 +1523,7 @@ reading now follow (PUI inner) = PUI ado
 -- | moment of the emission. Plumbing.
 stamping
   :: forall @l @c m a b t v w i
-   . Scoped m
+   . Hosting m
   => IsSymbol l
   => IsSymbol c
   => Cons c { | a } () v
@@ -1525,7 +1548,7 @@ stamping now follow (PUI inner) = PUI ado
 
 -- What `reading` and `stamping` follow, as a source: one `change` per
 -- report, quiet while the scope is suspended and ended with it.
-followed :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m {} { change :: Unit }
+followed :: forall m. Hosting m => (Effect Unit -> Effect (Effect Unit)) -> PUI m {} { change :: Unit }
 followed follow = source @"change" (pure unit) \tell -> follow (tell unit)
 
 -- | The **tick interaction**: the `}[` component owning case `l`
@@ -1539,7 +1562,7 @@ followed follow = source @"change" (pure unit) \tell -> follow (tell unit)
 -- | for the transaction answering its case to decide.
 ticks
   :: forall @l m r v
-   . Scoped m
+   . Hosting m
   => IsSymbol l
   => Cons l { | r } () v
   => { ms :: Number }
@@ -1851,7 +1874,7 @@ action
   :: forall @l w a v v1 m
    . IsSymbol l
   => Cons l a () v
-  => Scoped m
+  => Hosting m
   => Contractable ( started :: {}, ended :: {} ) v1
   => (a -> Aff [ | w ])
   -> PUI m [ | v1 ] {}
@@ -2070,50 +2093,18 @@ static o = o identity
 -- Panes
 --------------------------------------------------------------------------------
 
--- | What a host `m` contributes to `PUI m`'s keyed collection: how to
--- | **instantiate** one item component at runtime and how to **place** it —
--- | detach a leaver, restack survivors into the current key order. The keyed
--- | reconciler and both emission modes are generic in `m` above this, so
--- | `Acting (PUI m)` holds for every `m` with `Hosting m`: an `m` with host
--- | nodes supplies their placement, while `Effect` (below) is placement-free
--- | — `PUI Effect`, which the value-level law tests run on.
-class MonadEffect m <= Hosting m node | m -> node where
-  hosting :: forall a b. PUI m a b -> m (Hooks a b node)
-  -- | Build a pane's content parked, in a scope of its own that starts
-  -- | suspended, and hand back how to attach and park it: `ensureAttached`
-  -- | places it and resumes its scope, `ensureDetached` takes it away and
-  -- | suspends the scope. Both are idempotent. The panes (`inCase`,
-  -- | `provided`) are this and nothing else of the host.
-  attachable :: forall r. m r -> m { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
-
--- | How a host holds the items of one collection: `instantiate` builds
--- | one more item, in a scope of its own, and hands back its
--- | registration, what the host placed for it and how to end it (`cancel`,
--- | its scope's); `detach` takes a leaver's part away; `restack` puts the
--- | survivors' parts in the order given.
-type Hooks a b node =
-  { instantiate :: Effect { register :: Registration a b, node :: node, cancel :: Effect Unit }
-  , detach :: node -> Effect Unit
-  , restack :: Array node -> Effect Unit
-  }
-
--- | Placement-free: an item is just its registration, built in
--- | a scope of its own under the ambient one, cancelled when it leaves.
-instance Hosting Effect Unit where
-  hosting (PUI w) = pure
-    { instantiate: do
-        outer <- scope
-        child <- newScope (Just outer) Active
-        register <- inScope child w
-        pure { register, node: unit, cancel: cancelScope child }
-    , detach: \_ -> pure unit
-    , restack: \_ -> pure unit
-    }
-  attachable build = do
-    outer <- scope
-    child <- newScope (Just outer) Suspended
-    result <- inScope child build
-    pure { result, ensureAttached: resumeScope child, ensureDetached: suspendScope child }
+-- | A pane's content, **parked**: built by the host, placed nowhere, in a
+-- | scope of its own that starts suspended. `ensureAttached` places it and
+-- | resumes the scope, `ensureDetached` takes it away and suspends it; both
+-- | are idempotent. The panes (`inCase`, `provided`, `awaited`) are this
+-- | and nothing else of the host, and so is a leaf of a vocabulary that
+-- | holds content only for a while. Plumbing.
+parked :: forall m r. Hosting m => m r -> m { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
+parked content = do
+  outer <- scope
+  child <- liftEffect $ newScope (Just outer) Suspended
+  { result, attach, detach } <- attachable (within child content)
+  pure { result, ensureAttached: attach *> resumeScope child, ensureDetached: detach *> suspendScope child }
 
 -- | `inCase`, the pane over a `}{` component at the whole row — a leaf, or a
 -- | pipeline of them — that *exists* only while the function it takes yields
@@ -2130,11 +2121,11 @@ instance Hosting Effect Unit where
 -- | row, and the pane names only its case (guardrails L18); a variant the
 -- | state stores is named by its label instead, `inCaseAt`.
 inCase
-  :: forall @l m node v r a b
-   . Hosting m node => IsSymbol l => Cons l a b v
+  :: forall @l m v r a b
+   . Hosting m => IsSymbol l => Cons l a b v
   => ({ | r } -> [ | v ]) -> PUI m { | r } { | r } -> PUI m { | r } { | r }
 inCase f (PUI content) = PUI do
-  { result: reg, ensureAttached, ensureDetached } <- attachable content
+  { result: reg, ensureAttached, ensureDetached } <- parked content
   pure \prop -> do
     editor <- reg prop
     pure \row -> case prj (Proxy @l) (f row) of
@@ -2150,16 +2141,16 @@ inCase f (PUI content) = PUI do
 -- | looped # awaited`). Fed, it is the content: every feed passes to it
 -- | and whatever it emits leaves. Until then nothing of it is attached
 -- | and its scope is suspended, so it is silent as a detached pane is.
-awaited :: forall m node a b. Hosting m node => PUI m a b -> PUI m a b
+awaited :: forall m a b. Hosting m => PUI m a b -> PUI m a b
 awaited (PUI content) = PUI do
-  { result: reg, ensureAttached } <- attachable content
+  { result: reg, ensureAttached } <- parked content
   pure \prop -> reg prop <#> \leg a -> ensureAttached *> leg a
 
 -- | `inCase` over a variant the state stores: the content exists in case
 -- | `c` of field `l`, both named by label (`# inCaseAt @c @l`).
 inCaseAt
-  :: forall @c @l m node r a v b1 b2
-   . Hosting m node => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r
+  :: forall @c @l m r a v b1 b2
+   . Hosting m => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r
   => PUI m { | r } { | r } -> PUI m { | r } { | r }
 inCaseAt = inCase @c (Record.get (Proxy @l))
 
@@ -2185,9 +2176,9 @@ inCaseAt = inCase @c (Record.get (Proxy @l))
 -- | and each pane adopts its own case, so two panes can never both be
 -- | attached. The pane names only its case (guardrails L18); a variant
 -- | the state stores is named by its label instead, `providedAt`.
-provided :: forall @l m node v r a b o. Hosting m node => IsSymbol l => Cons l a b v => ({ | r } -> [ | v ]) -> PUI m { | r } o -> PUI m { | r } o
+provided :: forall @l m v r a b o. Hosting m => IsSymbol l => Cons l a b v => ({ | r } -> [ | v ]) -> PUI m { | r } o -> PUI m { | r } o
 provided f (PUI content) = PUI do
-  { result: reg, ensureAttached, ensureDetached } <- attachable content
+  { result: reg, ensureAttached, ensureDetached } <- parked content
   pure \prop -> reg prop <#> \leg fed -> case prj (Proxy @l) (f fed) of
     Nothing -> ensureDetached $> pure unit
     -- attach before feeding: a component that measures its host node on
@@ -2196,7 +2187,7 @@ provided f (PUI content) = PUI do
 
 -- | `provided` over a variant the state stores: the interaction exists in case
 -- | `c` of field `l`, both named by label (`# providedAt @c @l`).
-providedAt :: forall @c @l m node r a v o b1 b2. Hosting m node => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r => PUI m { | r } o -> PUI m { | r } o
+providedAt :: forall @c @l m r a v o b1 b2. Hosting m => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r => PUI m { | r } o -> PUI m { | r } o
 providedAt = provided @c (Record.get (Proxy @l))
 
 --------------------------------------------------------------------------------
@@ -2216,36 +2207,43 @@ providedAt = provided @c (Record.get (Proxy @l))
 -- `dispatchedWith`). The key rides beside the item, out of its reach, so
 -- identity is unforgeable (guardrails L9).
 
+-- One more **item** of a collection, each run: built by the host where
+-- the collection stands, in a scope of its own under the one it is built
+-- in, with how to put it last again (`toEnd`) and how it leaves — taken
+-- away by the host, its scope cancelled.
+type Item a b = { register :: Registration a b, toEnd :: Effect Unit, leave :: Effect Unit }
+
+itemsOf :: forall m a b. Hosting m => PUI m a b -> m (Effect (Item a b))
+itemsOf (PUI w) = map held <$> hosting do
+  outer <- scope
+  child <- liftEffect $ newScope (Just outer) Active
+  register <- within child w
+  pure { register, cancel: cancelScope child }
+  where
+  held { result, toEnd, remove } = { register: result.register, toEnd, leave: remove *> result.cancel }
+
 -- | Keyed, retaining collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Acting`'s header; the vocabulary form is `acted @l`).
-instance Hosting m node => Acting (PUI m) where
-  acting w = PUI do
-    hooks <- hosting w
-    pure $ actedWith hooks
+instance Hosting m => Acting (PUI m) where
+  acting w = PUI $ actedWith <$> itemsOf w
 
 -- | One item per key on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Dispatching`'s header; the vocabulary forms are
 -- | `dispatched @l`, `dispatchedOf @l proj`, `dispatchedOn @l @c`).
-instance Hosting m node => Dispatching (PUI m) where
-  dispatching w = PUI do
-    hooks <- hosting w
-    pure $ dispatchedWith hooks
+instance Hosting m => Dispatching (PUI m) where
+  dispatching w = PUI $ dispatchedWith <$> itemsOf w
 
 -- | The emitting collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Gathering`'s header; the vocabulary forms are
 -- | `gathered @l`, `gatheredOf @l proj`, `gatheredAt @l @t`).
-instance Hosting m node => Gathering (PUI m) where
-  gathering w = PUI do
-    hooks <- hosting w
-    pure $ collapsedWith hooks
+instance Hosting m => Gathering (PUI m) where
+  gathering w = PUI $ collapsedWith <$> itemsOf w
 
 -- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Accumulating`'s header; the vocabulary forms are
 -- | `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c`).
-instance Hosting m node => Accumulating (PUI m) where
-  accumulating w = PUI do
-    hooks <- hosting w
-    pure $ accumulatedWith hooks
+instance Hosting m => Accumulating (PUI m) where
+  accumulating w = PUI $ accumulatedWith <$> itemsOf w
 
 -- | `NestedCases p r vl w`: `w` holds each case of the row list `vl`, its
 -- | payload `a` become the row `r` with `a` under field `p`. Decided by
@@ -2286,8 +2284,8 @@ nesting src = rmap (\o -> nest o.fed o.emitted) $ recordToRecord
 -- | it, so a transaction reads the item and answers with the whole row.
 -- | Nested collections nest.
 gatheredOf
-  :: forall @k @p m node r e key b v vl w
-   . Hosting m node
+  :: forall @k @p m r e key b v vl w
+   . Hosting m
   => IsSymbol k
   => IsSymbol p
   => Cons k key b e
@@ -2302,8 +2300,8 @@ gatheredOf f w = nesting @p (Keyed.gatheredOf @k f w)
 -- | item, the array field `t` of the fed row, the item's payload
 -- | under field `p` (`# gatheredAt @"key" @"cells" @"cell"`).
 gatheredAt
-  :: forall @k @t @p m node r e key b b1 v vl w
-   . Hosting m node
+  :: forall @k @t @p m r e key b b1 v vl w
+   . Hosting m
   => IsSymbol k
   => IsSymbol t
   => IsSymbol p
@@ -2321,8 +2319,8 @@ gatheredAt = gatheredOf @k @p (Record.get (Proxy @t))
 -- | row the collection was fed with the picked item under field `p` —
 -- | `gatheredOf @k @p f` over the item's emitted cases. Plumbing.
 pickedOf
-  :: forall @l @k @p m node r e pr key b v
-   . Hosting m node
+  :: forall @l @k @p m r e pr key b v
+   . Hosting m
   => IsSymbol l
   => IsSymbol k
   => IsSymbol p
@@ -2354,8 +2352,8 @@ pickedOf f row = rmap (on (Proxy @"picked") (inj (Proxy @l)) case_) picked
 -- | item answers **within its feed**, so an item under `debounced`
 -- | is outside it.
 editsOf
-  :: forall @l @k @p r e m node key b pr v
-   . Hosting m node
+  :: forall @l @k @p r e m key b pr v
+   . Hosting m
   => IsSymbol l
   => IsSymbol k
   => IsSymbol p
@@ -2372,12 +2370,12 @@ editsOf f editor = nesting @p (Keyed.gatheredOf @k f (edits @"edited" editor)) #
 
 -- The dispatch mode: one item per key, fed on its key, its emissions
 -- forwarded as they come; nothing is ever detached.
-dispatchedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Tuple k a) (Tuple k b)
-dispatchedWith hooks prop = do
+dispatchedWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Tuple k a) (Tuple k b)
+dispatchedWith instantiate prop = do
   indexRef <- Ref.new Map.empty
   let onEmit k b = prop (Tuple k b)
   pure \(Tuple k a) -> do
-    e <- ensureInstance hooks onEmit indexRef k
+    e <- ensureInstance instantiate onEmit indexRef k
     e.feed a
 
 -- The accumulate mode: the keyed vector over the keys seen so far, in
@@ -2388,8 +2386,8 @@ dispatchedWith hooks prop = do
 -- whole is emitted again, retain-last. The key is enrolled before its
 -- item is built, so an item speaking at registration finds its
 -- slot.
-accumulatedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Tuple k a) (Array (Tuple k b))
-accumulatedWith hooks prop = do
+accumulatedWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Tuple k a) (Array (Tuple k b))
+accumulatedWith instantiate prop = do
   keysRef <- Ref.new []
   knownRef <- Ref.new Map.empty
   depthRef <- Ref.new 0
@@ -2411,7 +2409,7 @@ accumulatedWith hooks prop = do
   pure \(Tuple k a) -> do
     Ref.modify_ (_ + 1) depthRef
     Ref.modify_ (\keys -> if k `elem` keys then keys else keys <> [ k ]) keysRef
-    e <- ensureInstance hooks onEmit indexRef k
+    e <- ensureInstance instantiate onEmit indexRef k
     fed <- e.feed a
     depth <- Ref.modify (_ - 1) depthRef
     if depth > 0 then pure fed else (fed <> _) <$> emitRow
@@ -2422,49 +2420,49 @@ accumulatedWith hooks prop = do
 -- no signal, and the host places items as they are instantiated, in
 -- first-appearance order.
 ensureInstance
-  :: forall k a b node
+  :: forall k a b
    . Ord k
-  => Hooks a b node
+  => Effect (Item a b)
   -> (k -> Emit b)
-  -> Ref.Ref (Map.Map k (ActingEntry k a node))
+  -> Ref.Ref (Map.Map k (ActingEntry k a))
   -> k
-  -> Effect (ActingEntry k a node)
-ensureInstance hooks onEmit indexRef k = do
+  -> Effect (ActingEntry k a)
+ensureInstance instantiate onEmit indexRef k = do
   index <- Ref.read indexRef
   case Map.lookup k index of
     Just e -> pure e
     Nothing -> do
-      e <- instantiated hooks onEmit k
+      e <- instantiated instantiate onEmit k
       Ref.write (Map.insert k e index) indexRef
       pure e
 
 -- The shared keyed reconciler: one entry per key, holding the item's
--- feed leg and its host node. Both emission modes are wired through `onEmit` at build time.
+-- feed leg and its place on the host. Both emission modes are wired through `onEmit` at build time.
 -- `Ord k` is an indexing requirement (the reconciler keeps a `Map` for
 -- O(log n) lookups); identity semantics remain equality — keys must be
 -- unique, and identity is never read back from what the host holds.
-type ActingEntry k a node =
+type ActingEntry k a =
   { key :: k
   , feed :: Feed a
-  , node :: node
-  , cancel :: Effect Unit
+  , toEnd :: Effect Unit
+  , leave :: Effect Unit
   }
 
 -- Reconcile the entry vector against a fed array: survivors re-fed in place,
 -- entrants instantiated (their emissions wired to `onEmit` over their own
--- key), leavers detached and their scopes cancelled, nodes restacked only
--- when the key sequence changed. The busy guard stops an item's echo from double-building
+-- key), leavers taken away and their scopes cancelled, the items put in
+-- order again — each last, in turn — only when the key sequence changed. The busy guard stops an item's echo from double-building
 -- mid-reconcile.
 reconcileKeyed
-  :: forall k a b node
+  :: forall k a b
    . Ord k
-  => Hooks a b node
+  => Effect (Item a b)
   -> (k -> Emit b)
   -> Ref.Ref Boolean
-  -> Ref.Ref (Array (ActingEntry k a node))
+  -> Ref.Ref (Array (ActingEntry k a))
   -> Array (Tuple k a)
   -> Step
-reconcileKeyed hooks onEmit busyRef entriesRef items =
+reconcileKeyed instantiate onEmit busyRef entriesRef items =
   actingGuarded busyRef do
     Ref.write true busyRef
     old <- Ref.read entriesRef
@@ -2472,11 +2470,11 @@ reconcileKeyed hooks onEmit busyRef entriesRef items =
     fed <- for items \(Tuple k a) ->
       case Map.lookup k oldByKey of
         Just e -> Tuple e <$> e.feed a
-        Nothing -> instantiated hooks onEmit k >>= \e -> Tuple e <$> e.feed a
+        Nothing -> instantiated instantiate onEmit k >>= \e -> Tuple e <$> e.feed a
     let entries = map fst fed
     let keep = Set.fromFoldable (map _.key entries)
-    for_ old \e -> unless (Set.member e.key keep) (hooks.detach e.node *> e.cancel)
-    when (map _.key old /= map _.key entries) $ hooks.restack (map _.node entries)
+    for_ old \e -> unless (Set.member e.key keep) e.leave
+    when (map _.key old /= map _.key entries) $ for_ entries _.toEnd
     Ref.write entries entriesRef
     Ref.write false busyRef
     pure $ foldMap snd fed
@@ -2487,15 +2485,15 @@ reconcileKeyed hooks onEmit busyRef entriesRef items =
 -- that reconcile's previous entries, and through them every generation of
 -- items the collection ever held.
 instantiated
-  :: forall k a b node
-   . Hooks a b node
+  :: forall k a b
+   . Effect (Item a b)
   -> (k -> Emit b)
   -> k
-  -> Effect (ActingEntry k a node)
-instantiated hooks onEmit k = do
-  inst <- hooks.instantiate
-  feed <- inst.register (onEmit k)
-  pure { key: k, feed, node: inst.node, cancel: inst.cancel }
+  -> Effect (ActingEntry k a)
+instantiated instantiate onEmit k = do
+  item <- instantiate
+  feed <- item.register (onEmit k)
+  pure { key: k, feed, toEnd: item.toEnd, leave: item.leave }
 
 -- Skip a feed that arrives while a reconcile is in flight: the whole step,
 -- rekeying included, so a mid-reconcile re-feed can neither enrol keys the
@@ -2517,8 +2515,8 @@ actingGuarded busyRef act = do
 -- test/Exhaustive.purs). Between feeds an item's emission takes its
 -- slot and the whole is emitted again, retain-last. The keys are set
 -- before the reconcile so that an entrant's echo finds its slot.
-actedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Array (Tuple k a)) (Array (Tuple k b))
-actedWith hooks prop = do
+actedWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Array (Tuple k a)) (Array (Tuple k b))
+actedWith instantiate prop = do
   keysRef <- Ref.new []
   membersRef <- Ref.new Set.empty
   knownRef <- Ref.new Map.empty
@@ -2547,15 +2545,15 @@ actedWith hooks prop = do
     Ref.write keys keysRef
     Ref.write members membersRef
     Ref.modify_ (Map.filterKeys (_ `Set.member` members)) knownRef
-    fed <- reconcileKeyed hooks onEmit busyRef entriesRef items
+    fed <- reconcileKeyed instantiate onEmit busyRef entriesRef items
     depth <- Ref.modify (_ - 1) depthRef
     if depth > 0 then pure fed else (fed <> _) <$> emitRow
 
 -- The forward (collapsed) mode: each item's emission leaves on the shared
 -- output as it happens; nothing gates.
-collapsedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Array (Tuple k a)) (Tuple k b)
-collapsedWith hooks prop = do
+collapsedWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Array (Tuple k a)) (Tuple k b)
+collapsedWith instantiate prop = do
   entriesRef <- Ref.new []
   busyRef <- Ref.new false
   let onEmit k o = prop (Tuple k o)
-  pure \items -> reconcileKeyed hooks onEmit busyRef entriesRef items
+  pure \items -> reconcileKeyed instantiate onEmit busyRef entriesRef items
