@@ -926,7 +926,8 @@ class MonadEffect m <= Hosting m where
   -- | built and how to take it away again.
   attachable :: forall r. m r -> m { result :: r, attach :: Effect Unit, detach :: Effect Unit }
   -- | A place for a collection's items, where the collection is built:
-  -- | each run of what it hands back builds one more item there.
+  -- | each run of what it hands back builds one more item there, in the
+  -- | scope the collection was built in.
   hosting :: forall r. m r -> m (Effect { result :: r, toEnd :: Effect Unit, remove :: Effect Unit })
 
 ambientScopeRef :: Ref.Ref Scope
@@ -939,7 +940,7 @@ instance Hosting Effect where
   scope = Ref.read ambientScopeRef
   within = inScope
   attachable build = build <#> { result: _, attach: pure unit, detach: pure unit }
-  hosting item = pure $ item <#> { result: _, toEnd: pure unit, remove: pure unit }
+  hosting item = scope <#> \outer -> inScope outer item <#> { result: _, toEnd: pure unit, remove: pure unit }
 
 -- | Build in `Effect`, for `PUI Effect`, under a scope of the test's choosing.
 inScope :: forall a. Scope -> Effect a -> Effect a
