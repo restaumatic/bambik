@@ -44,6 +44,9 @@
 -- | - **Cues, ticks and scopes**: a cue at the head of a chain feeds it
 -- |   once; a seeded `looped` under a cue starts over on each; tick sources
 -- |   beat while their scope is active and skip while it is not.
+-- | - **Time and reading**: `debounced` passes the last emission of a
+-- |   burst and answers once it has; `numeral` and `integral` read a
+-- |   string strictly, whole or not at all.
 -- |
 -- | **Probes** (defined near the top): a `PUI Effect` operand that fires
 -- | its user-output leg by hand (`probeIO`), a logging variant that
@@ -78,12 +81,12 @@ import Prim.Row (class Cons)
 import Data.Profunctor.Retaining (retain)
 import Data.Variant (Variant, case_, expand, inj, match, on)
 import Effect (Effect)
-import Effect.Aff (Aff, delay, launchAff_)
+import Effect.Aff (Aff, delay, joinFiber, launchAff, launchAff_)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, integral, looped, newScope, numeral, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -884,6 +887,52 @@ main = do
       delay (Milliseconds 100.0)
       liftEffect $ Ref.read outs >>= assertEqual
         "debounced: only the last of the burst passes, after quiescence" [ "burst2" ]
+
+  -- debounced, the answer: an emission is over once it has passed or been
+  -- superseded and what it started is over — not when it is taken in.
+  do
+    over <- Ref.new ([] :: Array String)
+    let
+      slow :: PUI Effect Int Unit
+      slow = PUI $ pure \_ -> pure \k -> do
+        run <- launchAff do
+          delay (Milliseconds 30.0)
+          liftEffect $ Ref.modify_ (_ <> [ "ran " <> show k ]) over
+        pure (joinFiber run)
+    leg <- case debounced { ms: 20.0 } identity >>> slow of PUI built -> built >>= (_ $ \_ -> pure (pure unit))
+    first <- leg 1
+    second <- leg 2
+    launchAff_ (first *> liftEffect (Ref.modify_ (_ <> [ "first answered" ]) over))
+    launchAff_ do
+      second
+      liftEffect $ Ref.read over >>= assertEqual
+        "debounced: the superseded emission is over at its window, the one that passed after what it started"
+        [ "first answered", "ran 2" ]
+
+  -- numeral and integral, the strict reading: a string is a number only
+  -- whole — digits, one leading minus at most, one point at most (none
+  -- for `integral`) — never by a prefix of it.
+  do
+    let
+      n = inj (Proxy :: Proxy "n")
+      i = inj (Proxy :: Proxy "i")
+    numbers <- Ref.new ([] :: Array [ n :: Number, i :: String ])
+    m <- handles (numeral @"n" @"i" identity :: PUI Effect [ n :: Number, i :: String ] [ n :: Number, i :: String ])
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) numbers
+    for_ [ " 12. ", "-1.5", ".5", "-1-2", "1.2.3", "1e3", "12px", "-.", "" ] (m.toUser <<< i)
+    m.toUser (n 2.5)
+    Ref.read numbers >>= assertEqual "numeral: a string is a number whole or not at all, a number is fed as written"
+      [ n 12.0, n (-1.5), n 0.5, i "-1-2", i "1.2.3", i "1e3", i "12px", i "-.", i "", n 2.5 ]
+  do
+    let
+      n = inj (Proxy :: Proxy "n")
+      i = inj (Proxy :: Proxy "i")
+    ints <- Ref.new ([] :: Array [ n :: Int, i :: String ])
+    m <- handles (integral @"n" @"i" identity :: PUI Effect [ n :: Int, i :: String ] [ n :: Int, i :: String ])
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) ints
+    for_ [ "-7", "007", "1.0", "1-", "--1", "99999999999" ] (m.toUser <<< i)
+    Ref.read ints >>= assertEqual "integral: a fraction, a stray minus and a number no Int holds stay strings"
+      [ n (-7), n 7, i "1.0", i "1-", i "--1", i "99999999999" ]
 
   -- == Registration protocol: the announcing leaves and the compose order ==
   -- == that lets their announcements be heard. ==

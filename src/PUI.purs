@@ -28,9 +28,10 @@
 -- | writing.md, *Terms*).
 -- |
 -- | **Leaves.** A **leaf** is a component a vocabulary builds directly over
--- | its host, answering in one shape (`recordToRecordLeaf`,
--- | `variantToVariantLeaf`, `eventLeaf`). What leaves promise beyond the
--- | six laws is their **leaf protocol**, arming among it.
+-- | its host, answering in one shape (`recordToRecordLeaf` at `}{`,
+-- | `eventLeaf` at `}[`, `variantToVariantLeaf` and `optionLeaf` at `][`,
+-- | `statusOver` at `]{`). What leaves promise beyond the six laws is
+-- | their **leaf protocol**, arming among it.
 -- |
 -- | **`PUI`'s contract.** A `PUI` value denotes, per instantiation, one
 -- | process reached in three phases: constructed in `m`, then registered
@@ -41,20 +42,19 @@
 -- | instantiation, and asks of `m` only the structure it composes with:
 -- | `Functor` for one operand, `Apply` for two, `Applicative` for none.
 -- | `MonadEffect m` is left to what genuinely builds in `m` — the scope a
--- | word reads (`Scoped`), the host placing collection items
--- | (`Hosting`). The six laws — two
--- | on components, four on merges — are stated once in
--- | `Data.Profunctor.Row` ("The laws") and read per shape in the four
--- | `Data.Profunctor.Row.*` headers; nothing of them is restated here. How
--- | applications are written over this module is
--- | the skill's `writing.md`.
+-- | word reads (`Scoped`), the host's gestures (`Interacting`), the host
+-- | placing panes and collection items (`Hosting`). The six laws — two on
+-- | components, four on merges — are stated once in `Data.Profunctor.Row`
+-- | ("The laws") and read per shape in the four `Data.Profunctor.Row.*`
+-- | headers; nothing of them is restated here. How applications are
+-- | written over this module is the skill's `writing.md`.
 -- |
 -- | **The gate is written out.** A **gate** holds a record output until
 -- | every owned field has a value, then keeps the last values. Every
--- | product-shaped output
--- | — the `}{` merge over its owned labels, the keyed collection's
--- | gather over its item keys — keeps what each merge operand or item last said
--- | and emits once all have spoken, once per feed. Each is written in
+-- | product-shaped output — the `}{` merge over its owned labels, the
+-- | keyed collection's gather over its item keys — keeps what each merge
+-- | operand or item last said and emits once all have spoken, once per
+-- | feed. Each is written in
 -- | place on the core type: the values held, the depth of the feed under
 -- | way and whether an emission is due, in refs allocated at registration.
 -- | What is kept is finite and no payload is inspected, which is what
@@ -94,8 +94,9 @@ module PUI
   , setDiagnostics
   , diagnosticsOn
   -- `PUI` plumbing the vocabularies and the law tests build on, not
-  -- application vocabulary: no application writes one (`introduced` closes over
-  -- `announce`; the retraction laws prime their loops with `seeded`)
+  -- application vocabulary: no application writes one (`begun` and
+  -- `seeded` are built on `announce`; the retraction laws prime their
+  -- loops with `seeded`)
   , announce
   , seeded
   , concluding
@@ -126,14 +127,12 @@ module PUI
   , confirmedOver'
   , modalOver
   , unanswering
-  , keepingEdits
   -- the vocabulary: what an application writes, with the words `Adopters` re-exports
   , action
   , feeds
   , capture
   , stepped
   , class NestedCases
-  , nesting
   , pickedOf
   , gatheredOf
   , gatheredAt
@@ -175,8 +174,8 @@ import Data.Profunctor.Keyed.Acting (class Acting)
 import Data.Profunctor.Keyed.Accumulating (class Accumulating)
 import Data.Profunctor.Keyed.Dispatching (class Dispatching)
 import Data.Profunctor.Keyed.Gathering (class Gathering)
-import Data.Profunctor.Cochoice (class Cochoice)
-import Data.Profunctor.Costrong (class Costrong)
+import Data.Profunctor.Cochoice (class Cochoice, unleft)
+import Data.Profunctor.Costrong (class Costrong, unfirst)
 -- the words an application writes beside the vocabularies' leaves,
 -- re-exported so it needs the row modules only for the `.do` merges. The
 -- one-label strengths `focusField`/`focusCase` and the adopters
@@ -205,7 +204,7 @@ import Data.Profunctor.Coretaining (class Coretaining)
 import Data.Profunctor.Retaining (class Retaining)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Traversable (for, sequence_, traverse, traverse_)
-import Data.Tuple (Tuple(..), fst, snd)
+import Data.Tuple (Tuple(..), fst, snd, swap)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (class Contractable, Variant, case_, contract, inj, on, prj)
 import Data.Variant.Internal (VariantRep(..))
@@ -216,7 +215,7 @@ import Prim.TypeError (class Fail, Text)
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
 import Effect (Effect)
-import Effect.Aff (Aff, attempt, delay, error, finally, forkAff, joinFiber, killFiber, launchAff, launchAff_, makeAff, message, nonCanceler)
+import Effect.Aff (Aff, attempt, delay, finally, joinFiber, launchAff, launchAff_, makeAff, message, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
@@ -290,36 +289,31 @@ instance Applicative m => Category (PUI m) where
 -- The start and the two ends
 --------------------------------------------------------------------------------
 
--- | **The start: the terminal record's one answer.** A record row
--- | holds a value from its start; a case of a variant row
--- | is merely emitted. `announce a :: p {} a` is how `PUI`
--- | supplies that first value: one emission of `a` at registration, then
--- | nothing — the informationless `{}` it is fed is ignored. `seeded`, the
--- | announcing `identity` the seeded retractions prime their loops with, is
--- | derived from it through the `][` merge. An application's seed is no
--- | `announce`: `with` answers every feed, the law's right-hand side below.
+-- | **The start: the terminal record's one answer.** A record row holds a
+-- | value from its start; a case of a variant row is merely emitted.
+-- | `announce a :: p {} a` is how `PUI` supplies that first value: one
+-- | emission of `a` at registration, then nothing — the `{}` it is fed is
+-- | ignored. `begun` and `seeded` are derived from it. An application's
+-- | seed is no `announce`: `with` answers every feed, the law's
+-- | right-hand side below.
 -- |
 -- | `{}` has exactly one value, so every feed of a `{}`-input component is
 -- | a repetition of the first, and the Repetition law of a record input
 -- | makes answering it once and answering it every time the same
--- | behaviour —
+-- | behaviour:
 -- |
--- |   * **answer** — `announce a ≈ lcmap (const a) identity`: `announce a` is
--- |     `identity`'s answer to the terminal record's one value (up to
--- |     stutter). On a timeless profunctor that is an equality, `const`.
--- |   * **early** — a profunctor with a registration moment gives the answer
--- |     at registration, before any feed arrives, and (by Repetition)
--- |     never again: feeding it `{}` changes nothing.
+-- |   * **answer** — `announce a ≈ lcmap (const a) identity`, up to
+-- |     stutter; on a timeless profunctor that is an equality, `const`.
+-- |   * **early** — the answer comes at registration, before any feed,
+-- |     and (by Repetition) never again: feeding it `{}` changes nothing.
 -- |
--- | That earliness is `PUI`'s structure, not algebra (a `Seeding` class
--- | with a `(->)` instance was dropped for it): a seeded
--- | retraction composes `seeded` into a positional loop no feed
--- | can reach, and primes it only because the answer comes before the first input. The
--- | merge units do *not* announce: the record gates ignore a contribution
--- | of zero fields — emitting at registration is this word's work
--- | alone. Every starvation bug in the library's history was variant
--- | behaviour where record behaviour was required; the units and this
--- | word make that a diagnosable error.
+-- | The earliness is `PUI`'s structure, not algebra, so this is a word
+-- | and no class (`(->)` has no registration moment, guardrails L2): a
+-- | seeded retraction composes `seeded` into a positional loop no feed
+-- | can reach, and primes it only because the answer precedes the first
+-- | input. The merge units do *not* announce — the record gates ignore a
+-- | contribution of zero fields — so emitting at registration is this
+-- | word's work alone (L5).
 announce :: forall m a. Applicative m => a -> PUI m {} a
 announce a = PUI $ pure \prop -> do
     _ <- prop a
@@ -339,38 +333,37 @@ seeded a = dimap (inj (Proxy @"passing")) (on (Proxy @"seeded") identity case_) 
 -- | The cue of **having begun**: one `{}` at registration and none
 -- | after — `announce` of the terminal record entered from the empty
 -- | variant, `lcmap case_ (announce {})`, so it is no primitive. It is
--- | the head every vocabulary's `body` puts before an application
--- | (`body app = mounted (begun >>> app)`). Law: **once** — exactly one
--- | `{}` reaches what follows, after it has registered and before
--- | `mounted` returns. Plumbing.
+-- | the head every mount puts before an application (`mounted (begun >>>
+-- | app)`, guardrails L7). Law: **once** — exactly one `{}` reaches what
+-- | follows, after it has registered and before the mount returns.
+-- | Plumbing.
 begun :: forall m. Applicative m => PUI m (Variant ()) {}
 begun = lcmap case_ (announce {})
 
--- | Discharge a pipeline's initial obligation with its starting value:
--- | every feed reaches the pipeline as the seed, `lcmap (const seed)`.
--- | After `begun` that is the one feed of `{}`, the start; after a `cue`
--- | it is every cue, so `c >>> ( … # looped # with seed # closed )`
--- | starts over on each, as an action the feed asks before `looped` lands
--- | again on each.
--- | Nothing is fed at registration: a pipeline no one feeds never gets
--- | its seed. The seed is whatever the pipeline's first component takes:
--- | the state row into `looped` (`w # looped # with seed`) or into a
--- | pipeline with no `looped`, the seed's signature stating the row. Never `{}`:
--- | an action standing before `looped`, asked by the start's feed
--- | (`feeds @l`), runs with no seed written. What `with` is fed is not
--- | read, so it sits at any row. A pipeline's residual input row *is* its
--- | initial-state obligation, discharged by `with` down to `{}`, the one
--- | record with a single value, which the vocabularies' entry demands.
+-- | Discharge a pipeline's initial obligation with its starting value,
+-- | the **seed**: every feed reaches the pipeline as the seed, `lcmap
+-- | (const seed)`. After `begun` that is the one feed of `{}`, the start;
+-- | after a `cue` it is every cue, so `c >>> ( … # looped # with seed #
+-- | closed )` starts over on each. Nothing is fed at registration: a
+-- | pipeline no one feeds never gets its seed. The seed is whatever the
+-- | pipeline's first component takes — the state row into `looped` (`w #
+-- | looped # with seed`), or into a pipeline with no `looped` — and its
+-- | signature states that row. It is never `{}`: a pipeline opened by an
+-- | action (`feeds @l` above `looped`) is written with no `with`. What
+-- | `with` is fed is not read, so it stands at any row. A pipeline's
+-- | residual input row *is* its initial-state obligation, discharged by
+-- | `with` down to `{}`, the one record with a single value, which every
+-- | mount demands.
 with :: forall a m b r. Applicative m => a -> PUI m a b -> PUI m { | r } b
 with a w = lcmap (const a) w
 
 -- | A chain **closed**: the row it ends in is let go and nothing leaves —
 -- | `with`'s mirror, the last word of a pipeline (`# looped # with seed #
 -- | closed`; `# closed` under a pipeline with no `looped`). `with` enters from
--- | `{}` with a value; this exits into `[]` with none, `}[`'s
--- | unit composed after the chain, and the vocabularies' entry demands
--- | both ends: `PUI m {} []`, the pipeline with nothing left to supply
--- | and nothing left to hear. It takes a **record**: state that leaves
+-- | `{}` with a value; this exits into `[]` with none, `}[`'s unit
+-- | composed after the chain, and every mount demands both ends: `PUI m
+-- | {} []`, the pipeline with nothing left to supply and nothing left to
+-- | hear. It takes a **record**: state that leaves
 -- | has no reader, and letting it go loses nothing, while a case
 -- | that leaves is one nobody heard, so a chain ending in a variant with
 -- | a case left is a type error at this word, `Variant` against `Record`
@@ -441,8 +434,7 @@ silent = PUI $ pure \_ -> pure mempty
 -- | consequence is the cycle itself, an emission becoming a feed.
 -- | `looped` hides nothing and takes no seed of its own: it exposes the
 -- | whole row and is primed by its first feed (`with seed`) — a looped
--- | value is a state field, never a hidden input (a `Looping` class
--- | with this one instance was dropped).
+-- | value is a state field, never a hidden input.
 -- |
 -- | Wrapped around a record merge it supplies the sibling cross-feed the
 -- | gated merge omits — every operand sees every emission re-broadcast,
@@ -632,13 +624,7 @@ fieldsOf labels r = labels <#> \l -> Tuple l (unsafeGet l r)
 -- | the side that has spoken started, naming the fields still waited for
 -- | (handed to the sink as data, so a host's sink can point at what it
 -- | stamped with them).
-mergeWithheld
-  :: Array String
-  -> Array String
-  -> { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
-  -> { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
-  -> Array String
-  -> Effect Unit
+mergeWithheld :: Array String -> Array String -> GateGuard -> GateGuard -> Array String -> Effect Unit
 mergeWithheld labels1 labels2 guard1 guard2 missing = do
   tr ("merge }{: contribution withheld (fields " <> renderFieldNames missing <> " not heard from yet)") missing
   armSpoken labels1 guard1
@@ -650,7 +636,7 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
       guard.blocked (starving (renderFieldNames labels) (renderFieldNames missing)) missing
   starving mine sibling = "}{ merge: emissions dropped for 3s — the operand producing " <> mine
     <> " keeps emitting, but the sibling fields " <> sibling
-    <> " have never been heard from, so the merged record cannot complete. Prime the silent operand (`seeded`/`announce`) or check that it emits at all."
+    <> " have never been heard from, so the merged record cannot complete. Nothing gives those fields a value: seed them (`with`), put a source on them, or close a line of interactions and transactions left open (`# stepped`)."
 
 --------------------------------------------------------------------------------
 -- Strengths and their retractions
@@ -757,21 +743,10 @@ instance Functor m => Costrong (PUI m) where
       prop b
     pure \a -> Ref.read cRef >>= case _ of
       Nothing -> do
-        guard.blocked "Costrong.unfirst: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through `looped` instead (closed by `with`), or seed a raw `unfirst`/`colens` chain from inside (`seeded`)." []
+        guard.blocked "Costrong.unfirst: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through `looped` instead (seeded by `with`), or seed a raw `unfirst` chain from inside (`seeded`)." []
         tr "Costrong.unfirst: input withheld (state unprimed)" a $> pure unit
       Just c -> leg $ Tuple a c
-  unsecond (PUI p) = PUI $ p <#> \reg prop -> do
-    aRef <- Ref.new Nothing
-    guard <- gateGuard
-    leg <- reg \(Tuple a c) -> do
-      guard.fed
-      Ref.write (Just a) aRef
-      prop c
-    pure \b -> Ref.read aRef >>= case _ of
-      Nothing -> do
-        guard.blocked "Costrong.unsecond: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through `looped` instead (closed by `with`), or seed a raw chain from inside (`seeded`)." []
-        tr "Costrong.unsecond: input withheld (state unprimed)" b $> pure unit
-      Just a -> leg $ Tuple a b
+  unsecond p = unfirst (dimap swap swap p)
 
 -- | The `+`-diagonal **trace** (dual of `Choice`): a looped-branch emission
 -- | re-enters the component as input — feedback of a case, i.e. iteration —
@@ -788,11 +763,10 @@ instance Functor m => Cochoice (PUI m) where
     Right c -> do
       tr "Cochoice.unleft: looping back" c
       self $ Right c
-  unright (PUI p) = PUI $ p <#> \reg prop -> (_ <<< Right) <$> registeredSelf reg \self -> case _ of
-    Right b -> prop b
-    Left c -> do
-      tr "Cochoice.unright: looping back" c
-      self $ Left c
+  unright p = unleft (dimap mirrored mirrored p)
+    where
+    mirrored :: forall x y. Either x y -> Either y x
+    mirrored = either Right Left
 
 -- | The `}[` **co-strength** (retraction of `Resolving`): a `Right c`
 -- | emission is the retained `c` and a `Left b` exits. A `Right
@@ -859,8 +833,6 @@ instance Functor m => Coretaining (PUI m) where
 -- Scope: a subtree that is out
 --------------------------------------------------------------------------------
 
--- ## Scope: a subtree that is out
---
 -- Every word whose emissions have no cause in a feed — a tick, an
 -- effect settling — runs in a **scope**, `PUI`'s record of whether the
 -- subtree it was built in is attached. A pane parks its content and
@@ -885,21 +857,19 @@ derive instance Eq ScopeState
 -- | while every ancestor is), its children (cancelled with it) and the
 -- | finalizers to run once when it is cancelled.
 newtype Scope = Scope
-  { id :: Int
+  { id :: Int -- among its parent's children
   , state :: Ref.Ref ScopeState
   , parent :: Maybe Scope
   , children :: Ref.Ref (Map.Map Int Scope)
+  , born :: Ref.Ref Int -- the children it has had, the last one's `id`
   , finalizers :: Ref.Ref (Array (Effect Unit))
   }
-
-scopeCounter :: Ref.Ref Int
-scopeCounter = unsafePerformEffect (Ref.new 0)
 
 -- | A scope under its parent (`Nothing`: a root), starting in the given state.
 newScope :: Maybe Scope -> ScopeState -> Effect Scope
 newScope parent st = do
-  id <- Ref.modify (_ + 1) scopeCounter
-  s <- Scope <$> ({ id, state: _, parent, children: _, finalizers: _ } <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new [])
+  id <- maybe (pure 0) (\(Scope p) -> Ref.modify (_ + 1) p.born) parent
+  s <- Scope <$> ({ id, state: _, parent, children: _, born: _, finalizers: _ } <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new 0 <*> Ref.new [])
   for_ parent \(Scope p) -> Ref.modify_ (Map.insert id s) p.children
   pure s
 
@@ -945,9 +915,10 @@ onCancel sc@(Scope s) fin = do
   if cancelled then fin else Ref.modify_ (_ <> [ fin ]) s.finalizers
 
 -- | A construction monad that knows the scope of the subtree being built:
--- | `Web` keeps it in its state, opened by the panes and the collections;
--- | `Effect`, `PUI Effect`'s monad, reads an ambient one (`inScope`), the root
--- | by default, so the law tests run in an always-active scope.
+-- | a platform's keeps it in its state, opened by the panes and the
+-- | collections; `Effect`, `PUI Effect`'s monad, reads an ambient one
+-- | (`inScope`), the root by default, so the law tests run in an
+-- | always-active scope.
 class MonadEffect m <= Scoped m where
   scope :: m Scope
 
@@ -970,14 +941,11 @@ inScope sc act = do
 -- Development diagnostics
 --------------------------------------------------------------------------------
 
--- ## Development diagnostics
---
 -- The emission trace and the gate starvation watchdog: an instrument
--- pointed at the combinators below, not part of the algebra they state. Both
--- switches and the log sink are parameters, so this has no JavaScript of its
--- own and both are no-ops until a host binding installs a sink
--- (`PUI.Web.adoptHostDiagnostics` passes the browser console at the mount
--- entries), so a headless `spago test` over `PUI Effect` probes is silent.
+-- pointed at the combinators, not part of the algebra they state. Both
+-- switches and the log sink are parameters, so this has no JavaScript of
+-- its own and both are no-ops until a platform installs a sink at its
+-- mount, so a headless `spago test` over `PUI Effect` probes is silent.
 
 -- | Whatever a trace line carries, seen opaquely: `tr` is polymorphic in the
 -- | logged value but a `Ref` cannot hold a `forall`, so the value crosses to
@@ -985,7 +953,7 @@ inScope sc act = do
 -- | *module*.
 foreign import data Logged :: Type
 
--- | Where diagnostics go. A host binding installs one; until then both are no-ops,
+-- | Where diagnostics go. A platform installs one; until then both are no-ops,
 -- | so nothing prints even with the switches on. `warn` carries, beside the
 -- | message, the field labels the failure is about (the starving gate's
 -- | missing sibling fields; empty when the failure has no field locus) as
@@ -999,8 +967,8 @@ type Sink =
 sinkRef :: Ref.Ref Sink
 sinkRef = unsafePerformEffect (Ref.new { trace: \_ _ -> pure unit, warn: \_ _ -> pure unit })
 
--- | Install the sink. `PUI.Web` passes the browser console at its mount
--- | entries; a different host passes whatever it logs to.
+-- | Install the sink: a platform passes whatever its host logs to, at its
+-- | mount.
 setSink :: Sink -> Effect Unit
 setSink sink = Ref.write sink sinkRef
 
@@ -1010,9 +978,8 @@ tracingRef = unsafePerformEffect (Ref.new false)
 diagnosticsRef :: Ref.Ref Boolean
 diagnosticsRef = unsafePerformEffect (Ref.new false)
 
--- | Turn the emission trace on or off. Off at startup; a host binding calls this
--- | with whatever its host offers (`PUI.Web` reads `window.__bambikTrace` and
--- | the `bambik-trace` local-storage key).
+-- | Turn the emission trace on or off. Off at startup; a platform calls
+-- | this with whatever switch its host offers.
 setTracing :: Boolean -> Effect Unit
 setTracing on = Ref.write on tracingRef
 
@@ -1022,7 +989,7 @@ setTracing on = Ref.write on tracingRef
 setDiagnostics :: Boolean -> Effect Unit
 setDiagnostics on = Ref.write on diagnosticsRef
 
--- | Whether development diagnostics are on — for a host binding's own
+-- | Whether development diagnostics are on — for a platform's own
 -- | dev-only annotations.
 diagnosticsOn :: Effect Boolean
 diagnosticsOn = Ref.read diagnosticsRef
@@ -1041,12 +1008,14 @@ tr tag a = do
 
 -- | Report a failure through the installed sink. Unlike `tr` this is **not**
 -- | gated on the trace switch — a swallowed failure is exactly what leaves a
--- | pipeline dead with no diagnosis — but it is still a no-op until a host binding
--- | installs a sink, so a headless `spago test` stays silent.
+-- | pipeline dead with no diagnosis — but it is still a no-op until a
+-- | platform installs a sink, so a headless `spago test` stays silent.
 warn :: String -> Effect Unit
 warn msg = do
   sink <- Ref.read sinkRef
   sink.warn msg []
+
+type GateGuard = { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
 
 -- | One-shot **starvation watchdog** for a gate, which otherwise
 -- | withholds silently: `blocked msg labels` (called on each withheld
@@ -1056,7 +1025,7 @@ warn msg = do
 -- | missing fields as data (`[]` where the failure has no field locus).
 -- | Fires at most once per gate instance, and only under `setDiagnostics
 -- | true`.
-gateGuard :: Effect { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
+gateGuard :: Effect GateGuard
 gateGuard = do
   fedRef <- Ref.new false
   armedRef <- Ref.new false
@@ -1086,10 +1055,9 @@ renderFieldNames ls = "{ " <> joinWith ", " ls <> " }"
 
 -- The leaf protocol, as functions, one per shape a leaf answers in.
 -- Every leaf of every vocabulary is one of these over its own host
--- binding (a `}[` leaf is `eventLeaf`, a derivation), so the echoed feed
--- a gate depends on, the
--- busy guard around a write to the host and the one-registration
--- listener are written once here.
+-- binding, so the echoed feed a gate depends on, the busy guard around a
+-- write to the host and the one-registration listener are written once,
+-- here.
 
 -- | The **`}{` leaf**: a value the host holds and may change from
 -- | outside, or never changes (`held` false, `reports` registering
@@ -1246,8 +1214,8 @@ replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") 
 -- | node built last (`occurrencesOn`), and the **focus** of the container
 -- | being built (`departures`). Each method is read at build time and
 -- | hands back the registration, so the place it speaks of is fixed where
--- | the source is written. `Web` answers from its host; the `Effect`
--- | probe has no gestures and never emits on its own.
+-- | the source is written. A platform answers from its host; the
+-- | `Effect` probe has no gestures and never emits on its own.
 class MonadEffect m <= Interacting m where
   -- | The host node built last: register an action run on each `gesture`
   -- | on it, and mark it unavailable or available again (`withhold`).
@@ -1442,8 +1410,8 @@ modalOver modal content = toCase @l $ atCase @l $ modal
 -- | change is over (the hold guard keeps a change under way); fed the
 -- | invalid string, it is fed it verbatim; fed any other case, the empty
 -- | string. The parse is strict — digits, at most one point, a leading
--- | minus — never `parseFloat`'s prefix. Plumbing: the web vocabularies
--- | build their number leaves on it.
+-- | minus — never `parseFloat`'s prefix. Plumbing: a vocabulary builds
+-- | its number leaves on it.
 numeral
   :: forall @n @i m v nr ir
    . Functor m
@@ -1453,18 +1421,13 @@ numeral
   => Cons i String ir v
   => PUI m String String
   -> PUI m [ | v ] [ | v ]
-numeral = dimap render parse
-  where
-  render va = case prj (Proxy @n) va of
-    Just x -> toString x
-    Nothing -> fromMaybe "" (prj (Proxy @i) va)
-  parse s = maybe (inj (Proxy @i) s) (inj (Proxy @n)) (strictNumber s)
+numeral = parsed @n @i toString (strict true >=> Number.fromString)
 
 -- | `numeral` for a **whole number**: case `n` holds an `Int`, and a
 -- | string that is not one — a fraction included — stays as case `i`. Fed
 -- | a number, the leaf is fed its `show`; the parse is strict — digits
--- | and a leading minus. Plumbing: the web vocabularies build their
--- | integer leaves on it.
+-- | and a leading minus. Plumbing: a vocabulary builds its integer leaves
+-- | on it.
 integral
   :: forall @n @i m v nr ir
    . Functor m
@@ -1474,31 +1437,37 @@ integral
   => Cons i String ir v
   => PUI m String String
   -> PUI m [ | v ] [ | v ]
-integral = dimap render parse
+integral = parsed @n @i show (strict false >=> Int.fromString)
+
+-- A `String` leaf at a two-case variant: case `n` holds what `parse`
+-- reads, fed back as `render` writes it, case `i` the string it does not.
+parsed
+  :: forall @n @i m a v nr ir
+   . Functor m
+  => IsSymbol n
+  => IsSymbol i
+  => Cons n a nr v
+  => Cons i String ir v
+  => (a -> String)
+  -> (String -> Maybe a)
+  -> PUI m String String
+  -> PUI m [ | v ] [ | v ]
+parsed render parse = dimap written (\s -> maybe (inj (Proxy @i) s) (inj (Proxy @n)) (parse s))
   where
-  render va = case prj (Proxy @n) va of
-    Just k -> show k
-    Nothing -> fromMaybe "" (prj (Proxy @i) va)
-  parse s = maybe (inj (Proxy @i) s) (inj (Proxy @n)) (strictInt s)
+  written va = maybe (fromMaybe "" (prj (Proxy @i) va)) render (prj (Proxy @n) va)
 
-strictInt :: String -> Maybe Int
-strictInt s =
-  let
-    t = trim s
-    chars = toCharArray t
-    wellFormed = all (\c -> c == '-' || (c >= '0' && c <= '9')) chars && Array.elemIndex '-' chars `elem` [ Nothing, Just 0 ]
-  in
-    if t == "" || t == "-" || not wellFormed then Nothing else Int.fromString t
-
-strictNumber :: String -> Maybe Number
-strictNumber s =
-  let
-    t = trim s
-    chars = toCharArray t
-    numeric c = c == '.' || c == '-' || (c >= '0' && c <= '9')
-    wellFormed = all numeric chars && Array.length (Array.filter (_ == '.') chars) <= 1 && Array.elemIndex '-' chars `elem` [ Nothing, Just 0 ]
-  in
-    if t == "" || t == "-" || t == "." || t == "-." || not wellFormed then Nothing else Number.fromString t
+-- The string trimmed, if it is written strictly: digits — one at least —
+-- after at most one leading minus, with at most one point among them
+-- where `fractional`.
+strict :: Boolean -> String -> Maybe String
+strict fractional s = if wellFormed then Just t else Nothing
+  where
+  t = trim s
+  chars = toCharArray t
+  digits = if Array.head chars == Just '-' then Array.drop 1 chars else chars
+  digit c = c >= '0' && c <= '9'
+  points = Array.length (Array.filter (_ == '.') digits)
+  wellFormed = Array.any digit digits && all (\c -> digit c || c == '.') digits && points <= (if fractional then 1 else 0)
 
 --------------------------------------------------------------------------------
 -- What comes from outside: sources, cues, facts and time
@@ -1546,9 +1515,9 @@ source now watch = PUI do
 
 -- | A **cue**: what starts a component from outside, `[] → {}` — never
 -- | fed, emitting `{}` each time `watch` signals, a subscription with no
--- | payload. The web vocabulary's cues are this at one occasion each
--- | (`PUI.Web`). `watch` is started at registration and ended with the
--- | scope; a cue in a suspended scope is not passed on. Plumbing.
+-- | payload. A vocabulary's cues are this at one occasion each. `watch`
+-- | is started at registration and ended with the scope; a cue in a
+-- | suspended scope is not passed on. Plumbing.
 cue :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
 cue watch = PUI do
   sc <- scope
@@ -1561,16 +1530,15 @@ cue watch = PUI do
 
 -- | A component that **reads a fact beside the state**: the inner
 -- | component is fed its row with `now` read under field `l`, and fed the
--- | row it was last fed again each time `follow` reports a change — the
--- | web vocabulary's host facts are this at one fact each (`PUI.Web`). A
--- | fact of the host is no state, so it is no state field and none of
--- | its changes is a turn of `looped`. Laws: **read at the feed** — every
--- | feed reaches the inner component with `now` as it is then;
--- | **followed** — each change reported re-feeds it the row last fed,
--- | with `now` read again, quietly while the scope is suspended;
--- | **nothing leaves on a change**
--- | — what it passes on while a change re-feeds it is not passed on;
--- | **the row leaves** — what it does emit, an edit, leaves without
+-- | row it was last fed again each time `follow` reports a change — a
+-- | vocabulary's host facts are this at one fact each. A fact of the host
+-- | is no state, so it is no state field and none of its changes is a
+-- | turn of `looped`. Laws: **read at the feed** — every feed reaches the
+-- | inner component with `now` as it is then; **followed** — each change
+-- | reported re-feeds it the row last fed, with `now` read again, quietly
+-- | while the scope is suspended; **nothing leaves on a change** — what
+-- | it passes on while a change re-feeds it is not passed on; **the row
+-- | leaves** — what it does emit, an edit, leaves without
 -- | field `l`. The field must be one the row does not have: a fact
 -- | written over a state field would be dropped with it on the way out.
 -- | `follow` is started at registration and ended with the scope.
@@ -1607,13 +1575,12 @@ reading now follow (PUI inner) = PUI ado
   PUI changes = followed follow :: PUI m {} { change :: Unit }
 
 -- | An interaction whose case **carries a fact** as it leaves: `now` is
--- | read then and joins the payload of case `c` under field `l` (the web
--- | vocabulary's stamping words are this, `PUI.Web`). The function given to
--- | `action` still takes the case alone. `follow` runs from registration to the
--- | end of the scope and reports to no one: it keeps a fact the host only
--- | learns by watching (where the device is) current for the moment of
--- | the emission.
--- | Plumbing.
+-- | read then and joins the payload of case `c` under field `l` (a
+-- | vocabulary's stamping words are this). The function given to
+-- | `action` still takes the case alone. `follow` runs from registration
+-- | to the end of the scope and reports to no one: it keeps a fact the
+-- | host only learns by watching (where the device is) current for the
+-- | moment of the emission. Plumbing.
 stamping
   :: forall @l @c m a b t v w i
    . Scoped m
@@ -1627,18 +1594,20 @@ stamping
   -> PUI m i [ | v ]
   -> PUI m i [ | w ]
 stamping now follow (PUI inner) = PUI ado
-  keptReg <- kept'
+  changeReg <- changes
   innerReg <- inner
   in \prop -> do
-    _ <- keptReg \_ -> pure (pure unit)
+    _ <- changeReg \_ -> pure (pure unit)
     innerReg
       ( on (Proxy @c)
           (\payload -> now >>= \a -> prop (inj (Proxy @c) (unsafeSet (reflectSymbol (Proxy @l)) a payload)))
           case_
       )
   where
-  PUI kept' = followed follow :: PUI m {} { change :: Unit }
+  PUI changes = followed follow :: PUI m {} { change :: Unit }
 
+-- What `reading` and `stamping` follow, as a source: one `change` per
+-- report, quiet while the scope is suspended and ended with it.
 followed :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m {} { change :: Unit }
 followed follow = source @"change" (pure unit) \tell -> follow (tell unit)
 
@@ -1683,20 +1652,21 @@ ticks interval = PUI do
 
 -- | Debounce the component: values feed it live, and its emissions forward
 -- | only after `millis` of quiescence — the last value of a burst passes,
--- | a newer emission superseding the pending one. A `PUI` primitive of
--- | time, as `ticks` is: quiescence is no merge's to supply.
+-- | a newer emission superseding the pending one. An emission's answer is
+-- | over once it has passed or been superseded and what it started is
+-- | over. A `PUI` primitive of time, as `ticks` is: quiescence is no
+-- | merge's to supply.
 debounced :: forall m. Functor m => { ms :: Number } -> Decoration (PUI m)
 debounced millis (PUI p) = PUI $ p <#> \reg prop -> do
-  pendingRef <- Ref.new Nothing
+  latestRef <- Ref.new 0
   reg \b -> do
-    launchAff_ do
-      pending <- liftEffect $ Ref.read pendingRef
-      for_ pending $ killFiber (error "Superseded by a newer emission")
-      settled <- forkAff do
-        delay (Milliseconds millis.ms)
-        liftEffect $ void $ prop b
-      liftEffect $ Ref.write (Just settled) pendingRef
-    pure (pure unit)
+    mine <- Ref.modify (_ + 1) latestRef
+    settled <- launchAff do
+      delay (Milliseconds millis.ms)
+      join $ liftEffect do
+        latest <- Ref.read latestRef
+        if latest == mine then prop b else pure (pure unit)
+    pure $ void $ attempt $ joinFiber settled
 
 --------------------------------------------------------------------------------
 -- Narration: fields beside the row
@@ -1823,8 +1793,8 @@ supplied leaf = recordToRecord (lcmap (const {}) leaf) identity
 -- | fed; **kept** — after an edit to `x`, a feed repeating the old `l`
 -- | reaches the component with `l = x`; **replaced** — a feed with a new
 -- | `l` reaches it as fed. Structural equality, so no `Eq` is asked of the
--- | field's type. Plumbing: the state it keeps is the one `introduced`
--- | was accepted with, and no application writes it.
+-- | field's type. Private: the state it keeps is the one `introduced`
+-- | was accepted with.
 keepingEdits
   :: forall @l m a b r
    . Functor m
@@ -2114,10 +2084,10 @@ stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"emitted") identity 
 -- | only (`RowShaped`: a record or a variant), the types every component
 -- | of a vocabulary is typed at; a leaf built at a `String` is decorated
 -- | before it meets its label, with a `Decoration`, which a vocabulary
--- | exports only for what the host attaches to what it builds (`PUI.Web`'s
--- | attributes and classes), never as an ocular. It is the endomorphism monoid of
--- | `p` (`identity` and `<<<`), so every ocular commutes with the `dimap`-only
--- | adopters for free. Sliding past the **merges** is the extra law, and
+-- | exports only for what the host attaches to what it builds, never as
+-- | an ocular. It is the endomorphism monoid of `p` (`identity` and
+-- | `<<<`), so every ocular commutes with the `dimap`-only adopters for
+-- | free. Sliding past the **merges** is the extra law, and
 -- | the admission test for anything called an ocular, one equation at
 -- | each shape's merge, for every operand `v` that builds nothing:
 -- |
@@ -2132,9 +2102,9 @@ stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"emitted") identity 
 -- | nothing); at `}[` so is `identity` read at the shape, passing a changed
 -- | field as its case, and an interaction of `PUI`'s that builds nothing
 -- | (`ticks`). An `Ocular` owes all four equations; a wrapper typed at
--- | one shape only, a container restricted to one shape, owes the one at its shape.
--- | They hold for everything that merely
--- | wraps host nodes; a decoration that observes the flow — counts,
+-- | one shape only owes the one at its shape. They hold for everything
+-- | that merely wraps what the host builds; a decoration that observes
+-- | the flow — counts,
 -- | buffers, replays or withholds it — breaks them, since inside the merge
 -- | it sees what a gate withholds and outside what `v` emits, and needs a
 -- | stated protocol instead (`variantToVariantLeaf`'s, say). Both halves
@@ -2168,7 +2138,7 @@ else instance Fail (Text "A collection's container wraps a component typed at ro
 -- | What an ocular is built from: a shape-preserving decoration at any
 -- | types, a leaf's `String` included. A vocabulary builds its leaves
 -- | with these, and exports them only for what the host attaches to what
--- | it builds (`PUI.Web`'s attributes and classes), never as oculars.
+-- | it builds, never as oculars.
 type Decoration :: (Type -> Type -> Type) -> Type
 type Decoration p = forall a b. p a b -> p a b
 
@@ -2199,6 +2169,11 @@ class MonadEffect m <= Hosting m node | m -> node where
   -- | `provided`) are this and nothing else of the host.
   attachable :: forall r. m r -> m { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
 
+-- | How a host holds the items of one collection: `instantiate` builds
+-- | one more item, in a scope of its own, and hands back its
+-- | registration, what the host placed for it and how to end it (`cancel`,
+-- | its scope's); `detach` takes a leaver's part away; `restack` puts the
+-- | survivors' parts in the order given.
 type Hooks a b node =
   { instantiate :: Effect { register :: Registration a b, node :: node, cancel :: Effect Unit }
   , detach :: node -> Effect Unit
@@ -2311,42 +2286,18 @@ providedAt = provided @c (Record.get (Proxy @l))
 -- Collections
 --------------------------------------------------------------------------------
 
--- The keyed square on PUI (classes in Data.Profunctor.Keyed.{Acting,
--- Dispatching, Gathering, Accumulating} — the pure algebra; instances live with
--- `PUI`, like the merge instances above).
---
--- Four classes, one per shape, share one instance discipline: the item
--- is a row and rows carry their identity, so every member is
--- keyed by a **materialized identity field** `@l` of the row — a ×-input
--- is the whole array, identity read off each row; a +-input is one item
--- at a time, identity read off that row. Each class has the same three
--- forms: bare over the item's row, `…Of @l proj` over a projection,
--- and `…At @l @t` over a stored array (× input) or `…On @l @c` over a
--- case (+ input).
---
---   class / bare       | input              | item         | output           | primed by        | emits                  | nullary case
---   -------------------|--------------------|--------------|------------------|------------------|------------------------|--------------
---   Acting / acted     | Array {l::k|r} (×) | p {l::k|ra}  | Array {l::k|rb}  | item             | whole array, once      | emits []
---                      |                    |   {l::k|rb}  |              (×) | emissions (gate) | every item spoke;      |
---                      |                    |              |                  |                  | retain-last after      |
---   actedOf            | a (×), proj to     | p {l::k|r}   | a            (×) | item answers     | the fed value, once    | passes it
---     (first . acted)  |   the array        |   {l::k|r}   |                  | (acted's gate)   | the items answered     |
---   Gathering /        | Array {l::k|r} (×) | p {l::k|r}   | [|v]         (+) | — (nothing kept) | each emission, as it   | silent
---     gathered         |                    |   [|v]       |                  |                  | happens                |
---   Dispatching /      | {l::k|r}       (+) | p {l::k|ra}  | {l::k|rb}    (+) | — (nothing kept) | the fed item's         | unknown key =
---     dispatched       |                    |   {l::k|rb}  |                  |                  | emissions, key re-set  | new item
---   Accumulating /     | {l::k|ra}      (+) | p {l::k|ra}  | Array {l::k|rb}  | item             | whole array, once      | grows per new
---     accumulated      |                    |   {l::k|rb}  |              (×) | emissions (gate) | every key spoke        | key; none before
---
--- Which member: everything at once (a projection of the state) → ×-input;
--- one item at a time (a stream, a tick, a push) → +-input. Then an
--- individual emission → gathered/dispatched; the aggregate as a joint
--- decision → acted; the aggregate as running state of a stream →
--- accumulated; a collection that passes its row on → actedOf. The
--- +-members never detach or restack: the absence of a key is no signal,
--- so removal and ordering are a ×-member's upstream. In the
--- product-output members `PUI` re-sets the key on every emission
--- from the input row, so identity is unforgeable (guardrails L9).
+-- The keyed square on `PUI`. The classes, their laws and the label forms
+-- are Data.Profunctor.Keyed.{Acting, Gathering, Dispatching,
+-- Accumulating}'s; the instances live with `PUI`, like the merge
+-- instances, and all four are one discipline over what a host
+-- contributes (`Hosting`). A `×` input is the whole key set, reconciled
+-- (`reconcileKeyed`); a `+` input is one key, its item built when first
+-- seen and never removed, the absence of a key being no signal
+-- (`ensureInstance`). A `×` output gates over the keys as the record
+-- merge does over its labels (`actedWith`, `accumulatedWith`); a `+`
+-- output passes each emission as it comes (`collapsedWith`,
+-- `dispatchedWith`). The key rides beside the item, out of its reach, so
+-- identity is unforgeable (guardrails L9).
 
 -- | Keyed, retaining collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Acting`'s header; the vocabulary form is `acted @l`).
@@ -2507,10 +2458,9 @@ editsOf f editor = nesting @p (Keyed.gatheredOf @k f (edits @"edited" editor)) #
 dispatchedWith :: forall k a b node. Ord k => Hooks a b node -> Registration (Tuple k a) (Tuple k b)
 dispatchedWith hooks prop = do
   indexRef <- Ref.new Map.empty
-  orderRef <- Ref.new []
   let onEmit k b = prop (Tuple k b)
   pure \(Tuple k a) -> do
-    e <- ensureInstance hooks onEmit indexRef orderRef k
+    e <- ensureInstance hooks onEmit indexRef k
     e.feed a
 
 -- The accumulate mode: the keyed vector over the keys seen so far, in
@@ -2527,7 +2477,6 @@ accumulatedWith hooks prop = do
   knownRef <- Ref.new Map.empty
   depthRef <- Ref.new 0
   indexRef <- Ref.new Map.empty
-  orderRef <- Ref.new []
   let
     emitRow = do
       keys <- Ref.read keysRef
@@ -2545,33 +2494,31 @@ accumulatedWith hooks prop = do
   pure \(Tuple k a) -> do
     Ref.modify_ (_ + 1) depthRef
     Ref.modify_ (\keys -> if k `elem` keys then keys else keys <> [ k ]) keysRef
-    e <- ensureInstance hooks onEmit indexRef orderRef k
+    e <- ensureInstance hooks onEmit indexRef k
     fed <- e.feed a
     depth <- Ref.modify (_ - 1) depthRef
     if depth > 0 then pure fed else (fed <> _) <$> emitRow
 
--- Look up the item for a runtime case, instantiating it on first
+-- Look up the item for a runtime key, instantiating it on first
 -- appearance and wiring its emissions through `onEmit` over its own key.
 -- The +-input members never detach or restack: the absence of a key is
--- no signal, and node order is first-appearance order (kept in the order
--- array; the Map is the O(log n) index for the per-case feed path).
+-- no signal, and the host places items as they are instantiated, in
+-- first-appearance order.
 ensureInstance
   :: forall k a b node
    . Ord k
   => Hooks a b node
   -> (k -> Emit b)
   -> Ref.Ref (Map.Map k (ActingEntry k a node))
-  -> Ref.Ref (Array (ActingEntry k a node))
   -> k
   -> Effect (ActingEntry k a node)
-ensureInstance hooks onEmit indexRef orderRef k = do
+ensureInstance hooks onEmit indexRef k = do
   index <- Ref.read indexRef
   case Map.lookup k index of
     Just e -> pure e
     Nothing -> do
       e <- instantiated hooks onEmit k
       Ref.write (Map.insert k e index) indexRef
-      Ref.modify_ (_ <> [ e ]) orderRef
       pure e
 
 -- The shared keyed reconciler: one entry per key, holding the item's
