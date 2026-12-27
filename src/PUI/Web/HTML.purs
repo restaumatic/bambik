@@ -89,7 +89,7 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (class Collected, begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
+import PUI (begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
 import PUI.Web (gestures, departures, onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, removeAttribute, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
@@ -467,12 +467,12 @@ a = el "a"
 
 -- | An unordered list of `li` items — a collection whose order carries no
 -- | meaning.
-ul :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
+ul :: Ocular (PUI Web)
 ul = el "ul"
 
 -- | An ordered list of `li` items — a collection where the numbering is
 -- | part of the content (steps, a ranking).
-ol :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
+ol :: Ocular (PUI Web)
 ol = el "ol"
 
 -- | One item of a `ul` or `ol`.
@@ -483,7 +483,7 @@ li = el "li"
 -- | `dt`/`dd` siblings — the one HTML list whose item is two elements
 -- | and nothing wrapping them (a keyed `actedOf` or `acted` over such an
 -- | item moves and detaches both nodes with the key; reorder-html).
-dl :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
+dl :: Ocular (PUI Web)
 dl = el "dl"
 
 -- | A term of a `dl`.
@@ -507,7 +507,7 @@ thead :: Ocular (PUI Web)
 thead = el "thead"
 
 -- | The table's body — the rows of data.
-tbody :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
+tbody :: Ocular (PUI Web)
 tbody = el "tbody"
 
 -- | One row of a table.

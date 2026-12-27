@@ -49,8 +49,8 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 - A row is a record `{ … }` or a variant `[ … ]`, so a component has one of four shapes: `}{`, `}[`, `][`, `]{`. There MUST be no fifth.
 - Every exported component MUST have one of the four shapes. `Data.Profunctor.Row`'s header lists each shape's words and MUST be updated when they change.
 - In `PUI` the shapes are the arrows of `looped`'s cycle: narration, interaction, transaction, conclusion. The application calls the rows between them known, told, asked, done. Docs MUST use these words (L22).
-- An `Ocular` is a wrapper typed at rows. It MUST satisfy `ocular (merge w v) = merge (ocular w) v` and MUST NOT take a label. An ocular limited to one shape, or a collection's container (`Collected`), says so in its signature, not through a named sub-type.
-- A wrapper at any type is a `Decoration` and MUST be exported as one, never as an ocular.
+- An `Ocular` is a wrapper at any type, `forall a b. p a b -> p a b`. It MUST satisfy `ocular (merge w v) = merge (ocular w) v` and MUST NOT take a label. An ocular limited to one shape says so in its signature, not through a named sub-type.
+- A wrapper that breaks that law, one that observes the flow, MUST NOT be typed or exported as an ocular: its signature is written out and it states a protocol of its own. No type tells the two apart; the law is the test. *Rejected:* a class limiting where an ocular applies (`RowShaped`, `Collected`), which refused no wrong program.
 - On a diagonal (`}{`, `][`) a line MUST pass its row or make it more definite, never less; the merge (L4) is the only other operation. Every diagonal word is a pass, refine or replace, and a new one MUST name which.
 - A word that holds its content in one field `@l` is a component, not an ocular. A framing word that takes no label MUST wrap only content that edits nothing, never an editing leaf or the whole app.
 
@@ -144,7 +144,7 @@ Three layers, each checkable by grep:
 ### L19. Line order: what shows leads, what wires trails
 - A word **shows** when it puts something before the other party. A line MUST start with its leaf, or with a wrapper that shows, followed by a `#` chain of wrappers that show nothing. A leaf leads whether or not it shows (`capture`).
 - A wrapper that shows nothing (a pane, a collection, `stepped`, `looped`, `with`, `edits`, `action`, `joined`, `introduced`, `supplied`, `continued`, `acknowledged`) MUST take the component it wraps as its last argument and be written trailing. It MUST NOT be published in a form that can only lead.
-- A wrapper that shows (an ocular, a framing component, a mount) leads with `$`. A decoration attaches to its leaf and never leads. Exception: `static (…)`.
+- A wrapper that shows (an ocular, a framing component, a mount) leads with `$`. A decoration, an ocular that builds nothing of its own, attaches to its leaf and never leads. Exception: `static (…)`.
 - When a behaviour cannot be written trailing, the fix MUST be in the leaves. *Rejected:* `prefixed`/`suffixed`.
 
 ### L20. Platforms and design systems differ

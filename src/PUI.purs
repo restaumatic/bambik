@@ -62,9 +62,6 @@
 -- | than sampled (test/Exhaustive.purs).
 module PUI
   ( Ocular
-  , class RowShaped
-  , Decoration
-  , class Collected
   , PUI(..)
   , Registration
   , Feed
@@ -127,7 +124,6 @@ module PUI
   , feeds
   , capture
   , stepped
-  , class NestedCases
   , gatheredOf
   , gatheredAt
   , static
@@ -185,7 +181,7 @@ import Data.Profunctor.Keyed.Gathering (gathered) as Adopters
 import Data.Profunctor.Keyed.Gathering (gatheredOf) as Keyed
 import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantResidual, recordToVariantUnit, variantToVariant)
+import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantResidual, recordToVariantUnit, variantToVariant, class NestedCases, nested)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
 import Data.DateTime.Instant (unInstant)
@@ -200,8 +196,6 @@ import Data.Variant (class Contractable, Variant, case_, contract, inj, on, prj)
 import Data.Variant.Internal (VariantRep(..))
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
-import Prim.RowList as RL
-import Prim.TypeError (class Fail, Text)
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
 import Effect (Effect)
@@ -1596,8 +1590,9 @@ ticks interval = PUI do
 -- | a newer emission superseding the pending one. An emission's answer is
 -- | over once it has passed or been superseded and what it started is
 -- | over. A `PUI` primitive of time, as `ticks` is: quiescence is no
--- | merge's to supply.
-debounced :: forall m. Functor m => { ms :: Number } -> Decoration (PUI m)
+-- | merge's to supply. It withholds, so it is no ocular (`Ocular`): placed
+-- | inside a merge it holds back what a gate was waiting for.
+debounced :: forall m a b. Functor m => { ms :: Number } -> PUI m a b -> PUI m a b
 debounced millis (PUI p) = PUI $ p <#> \reg prop -> do
   latestRef <- Ref.new 0
   reg \b -> do
@@ -2013,22 +2008,19 @@ stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"emitted") identity 
   (toCase @"emitted" path :: PUI m { | r } [ emitted :: { | r } ])
 
 --------------------------------------------------------------------------------
--- Oculars and decorations
+-- Oculars
 --------------------------------------------------------------------------------
 
 -- | The transpose of an optic: the optic families quantify the *profunctor*
 -- | (`Lens s t a b = forall p. Strong p => Optic p s t a b`) to gain
 -- | access to the data; fix the profunctor and quantify the *data* instead
--- | and you gain access to the profunctor — a shape-preserving decoration,
+-- | and you gain access to the profunctor — a shape-preserving wrapper,
 -- | which by parametricity cannot read or produce a value flowing through
--- | it. The data is quantified over **rows**
--- | only (`RowShaped`: a record or a variant), the types every component
--- | of a vocabulary is typed at; a leaf built at a `String` is decorated
--- | before it meets its label, with a `Decoration`, which a vocabulary
--- | exports only for what the host attaches to what it builds, never as
--- | an ocular. It is the endomorphism monoid of `p` (`identity` and
--- | `<<<`), so every ocular commutes with the `dimap`-only adopters for
--- | free. Sliding past the **merges** is the extra law, and
+-- | it. The data is quantified over every type, so an ocular wraps a
+-- | component at any shape, a leaf before it meets its label, and a
+-- | collection at its array. It is the endomorphism monoid of `p`
+-- | (`identity` and `<<<`), so every ocular commutes with the `dimap`-only
+-- | adopters for free. Sliding past the **merges** is the extra law, and
 -- | the admission test for anything called an ocular, one equation at
 -- | each shape's merge, for every operand `v` that builds nothing:
 -- |
@@ -2044,44 +2036,15 @@ stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"emitted") identity 
 -- | field as its case, and an interaction of `PUI`'s that builds nothing
 -- | (`ticks`). An `Ocular` owes all four equations; a wrapper typed at
 -- | one shape only owes the one at its shape. They hold for everything
--- | that merely wraps what the host builds; a decoration that observes
--- | the flow — counts,
--- | buffers, replays or withholds it — breaks them, since inside the merge
--- | it sees what a gate withholds and outside what `v` emits, and needs a
--- | stated protocol instead (`variantToVariantLeaf`'s, say). Both halves
--- | are tested in test/Main.purs.
+-- | that merely wraps what the host builds or attaches to it. A wrapper
+-- | that observes the flow — counts, buffers, replays or withholds it —
+-- | breaks them, since inside the merge it sees what a gate withholds and
+-- | outside what `v` emits: it is no ocular, its signature is written out
+-- | and it states a protocol of its own (`debounced`;
+-- | `variantToVariantLeaf`'s). No type tells the two apart, so the law is
+-- | the test, and both halves are tested in test/Main.purs.
 type Ocular :: (Type -> Type -> Type) -> Type
-type Ocular p = forall a b. RowShaped a => RowShaped b => p a b -> p a b
-
--- | The two shapes of a row, a record and a variant, and
--- | nothing else, so an ocular is shape-preserving over rows only. A
--- | keyed collection's container is typed over `Collected` instead, its
--- | items wrapped one by one by an `Ocular`.
-class RowShaped :: Type -> Constraint
-class RowShaped a
-
-instance RowShaped (Record r)
-else instance RowShaped (Variant r)
-else instance Fail (Text "An ocular wraps a component typed at rows: a Record or a Variant on each side") => RowShaped a
-
--- | A row, or an array of rows: what a container of a collection wraps
--- | (the array the collection words give, `w # acted @k`, its items
--- | rows). The array is the rows closed under `μ`, not a fifth shape, so
--- | only the words that hold a collection are typed over it.
-class Collected :: Type -> Constraint
-class Collected a
-
-instance Collected (Record r)
-else instance Collected (Variant r)
-else instance RowShaped a => Collected (Array a)
-else instance Fail (Text "A collection's container wraps a component typed at rows or at an array of rows") => Collected a
-
--- | What an ocular is built from: a shape-preserving decoration at any
--- | types, a leaf's `String` included. A vocabulary builds its leaves
--- | with these, and exports them only for what the host attaches to what
--- | it builds, never as oculars.
-type Decoration :: (Type -> Type -> Type) -> Type
-type Decoration p = forall a b. p a b -> p a b
+type Ocular p = forall a b. p a b -> p a b
 
 -- | A component with **nothing in it** but what an ocular builds: the
 -- | ocular applied to `identity`. Reads nothing, changes nothing: like
@@ -2246,35 +2209,6 @@ instance Hosting m => Gathering (PUI m) where
 instance Hosting m => Accumulating (PUI m) where
   accumulating w = PUI $ accumulatedWith <$> itemsOf w
 
--- | `NestedCases p r vl w`: `w` holds each case of the row list `vl`, its
--- | payload `a` become the row `r` with `a` under field `p`. Decided by
--- | the cases alone.
-class NestedCases :: Symbol -> Row Type -> RL.RowList Type -> Row Type -> Constraint
-class NestedCases p r vl w | p r vl -> w
-
-instance NestedCases p r RL.Nil ()
-
-instance
-  ( NestedCases p r tl w0
-  , Cons p a r pr
-  , Cons l { | pr } w0 w
-  ) =>
-  NestedCases p r (RL.Cons l a tl) w
-
--- | Every case of a source leaving as **the row the source was last fed,
--- | its own payload under field `p`** — the record merge with `identity`,
--- | as `joined`, the payload written into the row rather than set beside
--- | it. The relation of `v` to `w` is the caller's signature to state
--- | (`NestedCases`, or its one case written out). Plumbing.
-nesting :: forall @p m r v w. Applicative m => IsSymbol p => PUI m { | r } [ | v ] -> PUI m { | r } [ | w ]
-nesting src = rmap (\o -> nest o.fed o.emitted) $ recordToRecord
-  (toField @"emitted" src)
-  (toField @"fed" identity)
-  where
-  nest :: { | r } -> [ | v ] -> [ | w ]
-  nest r e = case (unsafeCoerce e :: VariantRep _) of
-    VariantRep case' -> unsafeCoerce (VariantRep { type: case'.type, value: unsafeSet (reflectSymbol (Proxy @p)) case'.value r })
-
 -- | The **emitting collection** over a projection of the row, keyed by
 -- | field `k` of its items: what an item asks leaves as the same
 -- | case, carrying the row the collection was fed with the item's
@@ -2295,7 +2229,7 @@ gatheredOf
   => ({ | r } -> Array { | e })
   -> PUI m { | e } [ | v ]
   -> PUI m { | r } [ | w ]
-gatheredOf f w = nesting @p (Keyed.gatheredOf @k f w)
+gatheredOf f w = nested @p (Keyed.gatheredOf @k f w)
 
 -- | `gatheredOf` over an array the row stores: keyed by field `k` of each
 -- | item, the array field `t` of the fed row, the item's payload
@@ -2334,7 +2268,7 @@ pickedOf
 pickedOf f row = rmap (on (Proxy @"picked") (inj (Proxy @l)) case_) picked
   where
   picked :: PUI m { | r } [ picked :: { | pr } ]
-  picked = nesting @p (Keyed.gatheredOf @k f (replayed @"picked" identity row :: PUI m { | e } [ picked :: { | e } ]))
+  picked = nested @p (Keyed.gatheredOf @k f (replayed @"picked" identity row :: PUI m { | e } [ picked :: { | e } ]))
 
 -- | The **editing collection** — `gatheredOf` over `}{` items: the
 -- | same keyed and retaining reconciliation over items that are `}{`
@@ -2364,7 +2298,7 @@ editsOf
   => ({ | r } -> Array { | e })
   -> PUI m { | e } { | e }
   -> PUI m { | r } [ | v ]
-editsOf f editor = nesting @p (Keyed.gatheredOf @k f (edits @"edited" editor)) # rmap relabel
+editsOf f editor = nested @p (Keyed.gatheredOf @k f (edits @"edited" editor)) # rmap relabel
   where
   relabel :: [ edited :: { | pr } ] -> [ | v ]
   relabel = on (Proxy @"edited") (inj (Proxy @l)) case_

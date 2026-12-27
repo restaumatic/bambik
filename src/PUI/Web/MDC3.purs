@@ -172,7 +172,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (class Collected, Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
@@ -1278,7 +1278,7 @@ chipSet = el "md-chip-set"
 -- | A **list**: rows of `listItem`s, with Material's row rhythm and
 -- | keyboard navigation. For a list built from data, and clickable, use
 -- | `listOf`.
-list :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
+list :: Ocular (PUI Web)
 list = el "md-list"
 
 -- | One **list row**, taking any content — so a label beside an editor sits
@@ -1433,7 +1433,7 @@ md-list-item.md3-list-item--selected { background: var(--md-sys-color-secondary-
 -- | assistive technology announces the table as (`dataTable "Cart"`); the
 -- | body is `dataRow`s of `dataCell`s, usually one row per item of a
 -- | collection.
-dataTable :: forall a b. Collected a => Collected b => String -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
+dataTable :: forall a b. String -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
 dataTable tableName = dataTable' tableName { fullWidth: false }
 
 -- | `dataTable` with options: `fullWidth: true` stretches the table across
@@ -1441,7 +1441,7 @@ dataTable tableName = dataTable' tableName { fullWidth: false }
 -- | hugging its content (`dataTable' "Statystyki" { fullWidth: true }`,
 -- | diner), and given less than 600px it tightens its cells, as
 -- | `layoutGrid` folds its columns. `fullWidth: false` is `dataTable`.
-dataTable' :: forall a b. Collected a => Collected b => String -> { fullWidth :: Boolean } -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
+dataTable' :: forall a b. String -> { fullWidth :: Boolean } -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
 dataTable' tableName { fullWidth } headerCells content = PUI do
   liftEffect $ ensureStyle "md3-data-table" dataTableCss
   un PUI $ el "div" >>> cl "md3-data-table" >>> (if fullWidth then cl "md3-data-table--full" else identity) $
@@ -1484,7 +1484,7 @@ dataCell = td >>> cl "md-typescale-body-medium"
 -- | An **image list**: pictures laid out in `columns` masonry columns, each
 -- | one an `imageListItem` — a gallery, where the pictures are the content
 -- | rather than an illustration of it.
-imageList :: forall a b. Collected a => Collected b => Int -> PUI Web a b -> PUI Web a b
+imageList :: forall a b. Int -> PUI Web a b -> PUI Web a b
 imageList columns content = PUI do
   liftEffect $ ensureStyle "md3-image-list" imageListCss
   un PUI $ el "ul" >>> cl "md3-image-list" >>> "style" := ("column-count: " <> show columns <> "; column-gap: 16px; margin: 0;") $ content

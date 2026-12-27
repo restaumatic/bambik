@@ -55,7 +55,7 @@ import Effect.Class (liftEffect)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Foldable (for_)
 import Data.Newtype (un)
-import PUI (Decoration, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -229,7 +229,7 @@ selectGroupOf clearable options = el "sl-select" >>> "label" := reflectSymbol (P
   reg <- un PUI options
   pure \prop -> reg prop <#> \leg a -> setValue selectNode "" *> leg a
   where
-  clearing :: Decoration (PUI Web)
+  clearing :: Ocular (PUI Web)
   clearing = if clearable then "clearable" := "" else identity
 
 -- The clearing of an optional select: its clear button empties the value,

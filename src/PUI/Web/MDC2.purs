@@ -151,7 +151,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (class Collected, Decoration, Registration, Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (Registration, Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
@@ -418,7 +418,7 @@ outlinedIntegerField = fieldLeaf @l $ integral @n @i (textFieldLeaf "outlined" N
 
 -- the field and its helper line are siblings in MD2's markup, so a hinted
 -- field is wrapped to stay one element under the label's stamp
-hinted :: Decoration (PUI Web)
+hinted :: Ocular (PUI Web)
 hinted = el "div" >>> "style" := "display: inline-flex; flex-direction: column;"
 
 -- | `filledTextField` that waits `ms` after the last keystroke before
@@ -1507,7 +1507,7 @@ snackbarFace line = snackbarContainer $ statusText line
 -- opens on every message and auto-dismisses on the foundation's timeout;
 -- closing on emission instead would race the open (the `text` leaf echoes
 -- synchronously inside every feed)
-snackbarContainer :: Decoration (PUI Web)
+snackbarContainer :: Ocular (PUI Web)
 snackbarContainer content =
   el "aside" >>> cl "mdc-snackbar" >>> init (newComponent material.snackbar."MDCSnackbar") open mempty $
     el "div" >>> cl "mdc-snackbar__surface" >>> "role" := "status" >>> "aria-relevant" := "additions" $
@@ -1555,7 +1555,7 @@ chipSet content =
 
 -- | A **list**: rows of `listItem`s, with Material's row rhythm and keyboard
 -- | navigation. For a list built from data, and clickable, use `listOf`.
-list :: forall a b. Collected a => Collected b => PUI Web a b -> PUI Web a b
+list :: Ocular (PUI Web)
 list content = PUI do
   w <- un PUI (ul >>> cl "mdc-deprecated-list" $ content)
   node <- gets _.sibling
@@ -1678,14 +1678,14 @@ listOfAt' provided = listOf' @l @k @p provided (Record.get (Proxy @t))
 -- | assistive technology announces the table as (`dataTable "Cart"`); the
 -- | body is `dataRow`s of `dataCell`s, usually one row per item of a
 -- | collection.
-dataTable :: forall a b. Collected a => Collected b => String -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
+dataTable :: forall a b. String -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
 dataTable tableName = dataTable' tableName { fullWidth: false }
 
 -- | `dataTable` with options: `fullWidth: true` stretches the table across
 -- | the width its container gives it, its columns spread out, instead of
 -- | hugging its content (`dataTable' "Statystyki" { fullWidth: true }`,
 -- | diner). `fullWidth: false` is `dataTable`.
-dataTable' :: forall a b. Collected a => Collected b => String -> { fullWidth :: Boolean } -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
+dataTable' :: forall a b. String -> { fullWidth :: Boolean } -> PUI Web {} {} -> PUI Web a b -> PUI Web a b
 dataTable' tableName { fullWidth } headerCells content =
   el "div" >>> cl "mdc-data-table" >>> (if fullWidth then "style" := "display: flex; width: 100%; align-self: stretch;" else identity) $
     el "div" >>> cl "mdc-data-table__table-container" $
@@ -1716,7 +1716,7 @@ dataCell content = td >>> cl "mdc-data-table__cell" $ content
 -- | An **image list**: pictures laid out in `columns` masonry columns, each
 -- | one an `imageListItem` — a gallery, where the pictures are the content
 -- | rather than an illustration of it.
-imageList :: forall a b. Collected a => Collected b => Int -> PUI Web a b -> PUI Web a b
+imageList :: forall a b. Int -> PUI Web a b -> PUI Web a b
 imageList columns content =
   ul >>> cl "mdc-image-list" >>> cl "mdc-image-list--masonry" >>> "style" := ("column-count: " <> show columns <> "; column-gap: 16px; margin: 0;") $ content
 

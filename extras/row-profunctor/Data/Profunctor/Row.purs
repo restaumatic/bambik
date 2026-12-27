@@ -121,7 +121,10 @@
 -- |
 -- | `joined @l` is the record strength at `}[`: each emitted case `l`
 -- | leaves as `{ payload, fed }`, its payload beside the row fed.
--- | `dropped @l` is the `]{` operand owning case `l` and emitting `{}`.
+-- | `nested @l` is the same strength with the payload written into the
+-- | row: every emitted case leaves as the row fed with its payload under
+-- | field `l`. `dropped @l` is the `]{` operand owning case `l` and
+-- | emitting `{}`.
 -- |
 -- | ## What is deliberately not here
 -- |
@@ -224,8 +227,10 @@ module Data.Profunctor.Row
   , focusField
   , focusCase
   , joined
+  , nested
   , dropped
   , class JoinedCases
+  , class NestedCases
   , Or
   , type (+)
   )
@@ -234,7 +239,7 @@ module Data.Profunctor.Row
 import Prelude (class Category, const, identity, ($), (<<<))
 
 import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
-import Data.Symbol (class IsSymbol)
+import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (case_, inj, match, on)
 import Data.Array (fromFoldable)
 import Data.Variant.Internal (class RowLabels, VariantRep(..), rowLabels)
@@ -245,6 +250,7 @@ import Prim.RowList (Cons, Nil) as RL
 import Prim.Symbol (class Append, class Compare) as Symbol
 import Prim.TypeError (class Fail, Above, Beside, Text)
 import Record (get, insert, set) as Record
+import Record.Unsafe (unsafeSet)
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
 
@@ -510,7 +516,7 @@ toCase
 toCase = rmap (inj (Proxy @l))
 
 -- =====================================================================
--- Two-sided words: the strengths at one label, `joined`, `dropped`
+-- Two-sided words: the strengths at one label, `joined`, `nested`, `dropped`
 -- =====================================================================
 
 -- | The strength at one label: a component over field `l`'s value lifted
@@ -604,6 +610,45 @@ joined source = rmap (\o -> withFed o.fed o.emitted) $ recordToRecord
   withFed :: { | r } -> [ | v ] -> [ | v1 ]
   withFed r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { payload: rep.value, fed: r } })
+
+-- | `NestedCases l r vl w`: `w` holds each case of the row list `vl`, its
+-- | payload `a` become the row `r` with `a` under field `l`. Decided by
+-- | the cases alone.
+class NestedCases :: Symbol -> Row Type -> RowList Type -> Row Type -> Constraint
+class NestedCases l r vl w | l r vl -> w
+
+instance NestedCases l r RL.Nil ()
+
+instance
+  ( NestedCases l r tl w0
+  , Row.Cons l a r lr
+  , Row.Cons c { | lr } w0 w
+  ) =>
+  NestedCases l r (RL.Cons c a tl) w
+
+-- | **Every case nested in the row fed** (`}[`): `joined`'s sibling, the
+-- | payload written into the row under field `l` rather than set beside
+-- | it. Each case the component emits leaves under its own label,
+-- | carrying the row the component was last fed with the case's payload
+-- | under `l`. Where `joined` is told the cases it closes the component
+-- | to, this one reads them off the component's row, so its one label is
+-- | the field's. The record merge of the component with `identity`, as
+-- | `joined` is; a case emitted before any feed is withheld, the merge's.
+nested
+  :: forall @l p r v vl w
+   . IsSymbol l
+  => RowToList v vl
+  => NestedCases l r vl w
+  => RecordToRecord p
+  => p { | r } [ | v ]
+  -> p { | r } [ | w ]
+nested source = rmap (\o -> nest o.fed o.emitted) $ recordToRecord
+  (toField @"emitted" source)
+  (toField @"fed" identity)
+  where
+  nest :: { | r } -> [ | v ] -> [ | w ]
+  nest r e = case (unsafeCoerce e :: VariantRep _) of
+    VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: unsafeSet (reflectSymbol (Proxy @l)) rep.value r })
 
 -- | Case `l`, **dropped**: the `]{` operand owning case `l` and emitting
 -- | `{}` whatever the case carries. `lcmap (const {}) identity`.
