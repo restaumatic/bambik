@@ -2,13 +2,13 @@ module CircleDrawer.Fluent (circleDrawer) where
 
 import Prelude ((#), ($), (>>>), Unit, identity)
 
-import CircleDrawer (adjustDiameter, canvasCircles, circleFill, clickCanvas, closeAdjustment, emptyCanvas, hover, menuPlacement, openMenu, redo, resizeSelected, selectedCircleLine, undo)
+import CircleDrawer (adjustDiameter, canvasCircles, circleDisc, circleFill, clickCanvas, closeAdjustment, emptyCanvas, hover, menuPlacement, openMenu, redo, resizeSelected, selectedCircleLine, undo)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import PUI (actedOf, action, capture, closed, edits, looped, stepped, with)
-import PUI.Web (attrAt, attrWith, onClickedXY, onContextMenuXY, onHoveredXY, providedAt, text, (:=))
+import PUI.Web (attrWith, onClickedXY, onContextMenuXY, onHoveredXY, providedAt, text, (:=))
 import PUI.Web.Fluent (body, body1, button, card, indeterminateLinearProgress, slider)
 import PUI.Web.HTML (div)
 import PUI.Web.SVG (circle, svg)
@@ -29,8 +29,7 @@ circleDrawer =
         ( div >>> "style" := "position: relative; max-width: 500px;" $ AnyOf.do
           ( svg >>> "viewBox" := "0 0 500 300" >>> "style" := canvasFace $ AnyOf.do
             ( onClickedXY @"Canvas clicked" @"at" $
-              ( circle >>> "stroke" := "#333" >>> attrAt @"x" "cx" >>> attrAt @"y" "cy" >>> attrAt @"r" "r"
-                >>> attrWith "fill" circleFill $ identity ) # actedOf @"key" canvasCircles )
+              ( circle circleDisc # "stroke" := "#333" # attrWith "fill" circleFill ) # actedOf @"key" canvasCircles )
             onHoveredXY @"Canvas hovered" @"at" identity
             onContextMenuXY @"Canvas context menu" @"at" identity )
           ( div >>> attrWith "style" menuPlacement $ div >>> "style" := menuFace $ button @"Adjust diameter.." ) # providedAt @"menu" @"mode" )

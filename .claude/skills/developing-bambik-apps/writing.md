@@ -260,7 +260,9 @@ index from the line you need to the word and a demo that writes it.
 | The line | Write | Demo |
 | --- | --- | --- |
 | a display or a static, always there | `headlineSmall $ text orderLine` | order-form |
-| an element drawn by its decorations alone | `circle >>> attrAt @"x" "cx" >>> attrWith "fill" circleFill $ identity` | circle-drawer, color-mixer |
+| an element drawn by its decorations alone | `tile @"Preset applied" identity # attrAt @"name" "title" # attrWith "style" chipFace` | color-mixer |
+| a shape of a drawing, where it is and how large read from the row | `circle circleDisc # attrWith "fill" circleFill`, `circleDisc :: Shape -> { x :: Number, y :: Number, r :: Number }`; `rect occupancyBar`, `polyline` over an array of points; a group or a text moved to a point, `g >>> translatedAt @"at" $ …` | circle-drawer, floor-plan; order-dashboard |
+| a shape that is part of the drawing whatever the state | `staticCircle { x: 50.0, y: 50.0, r: 47.0 } # cl "ring"`, `staticRect { … }` | restaurant-menu, floor-plan |
 | a display shown in one case | `text ticketLine # inCaseAt @"serving" @"display"` | ticket-dispenser |
 | an editor that exists in one case | `filledTextField @"Table" # inCaseAt @"Dine in" @"Mode"` | order-form |
 | a scrolling list that shows the row just added or changed | `( orderRow # gatheredOf @"dish" @"line" tableLines ) # scrolling # revealing` | diner |
@@ -284,7 +286,8 @@ index from the line you need to the word and a demo that writes it.
 | an emitted case answered with what is known next | `… # action @"Add" addTodo`, `addTodo :: Todos -> Aff [ "Todo added" :: Todos ]`, handed what its button was told and answering `pure $ ."Todo added" $ …`, then `capture @"Todo added"` | todo-list, counter |
 | an emitted case that carries more than the state | `… # action @"Person picked" pick`, `pick :: Picked -> Aff Done`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
 | several transactions answering with one case | `createPerson`, `updatePerson` and `deletePerson` each answer `."People changed"`, concluded once by `capture @"People changed"`; the row a merge's transactions share is named once, `type Done = [ "Person selected" :: Catalogue, "People changed" :: Catalogue ]` | crud, shopping-cart, inbox |
-| an emitted case carrying where the pointer was | `onClickedXY @"Canvas clicked" @"at" $ …`, handled by `… # action @"Canvas clicked" clickCanvas`, `clickCanvas :: Pointed -> Aff Done` | circle-drawer |
+| an emitted case carrying where the pointer was | `onClickedXY @"Canvas clicked" @"at" $ …`, handled by `… # action @"Canvas clicked" clickCanvas`, `clickCanvas :: Pointed -> Aff Done`; on one shape of a drawing, `g $ onClickedXY @"Table grabbed" @"from" $ …` inside the collection that draws it | circle-drawer; floor-plan |
+| something pressed, carried and let go: a drag | `dragged @"Table grabbed" @"by" $ …`, after the press that emits its case and before the actions, its content what is shown while the pointer is down (an outline at `landingSpot`), handled by `… # action @"Table grabbed" dropTable`, `dropTable :: Carried -> Aff Done`, `by` how far it was carried | floor-plan |
 | a constant replacing the state whole | `… # action @"New game" startOver`, `startOver _ = pure $ ."Game restarted" openingPosition`, then `capture @"Game restarted"` | tic-tac-toe, quiz |
 | a `stepped` line that exists in one case | `( … ) # stepped # inCaseAt @"watching" @"phase"` | ticker |
 | an interaction inside an item of a list's item | `( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem )` inside `# gatheredOf @"number" @"ticket" ticketsPage`, handled by `… # action @"Pozycja wydana" plateDish`: the case emitted carries the ticket, and in it the line | diner |
@@ -418,6 +421,7 @@ Semigroupoid.do
 | a load before `looped`, a form, interactions, actions, statuses | order-form (all four shapes) |
 | a loop plus fixed payloads | cashbox, inbox, tic-tac-toe, shopping-cart |
 | a fixed grid or canvas fed as data, updated in place | cells, circle-drawer, tic-tac-toe, calculator |
+| a drawing whose shapes are pressed and dragged | floor-plan |
 | collections | todo-list, shopping-cart, reorder, potluck, venue, contacts, diner |
 | several `stepped` lines, each where its buttons are | todo-list, contacts, diner, ticker |
 | panes over one case function | quiz, tic-tac-toe, potluck |
@@ -474,6 +478,19 @@ when its content emits. A drawer feeds its navigation and its content
 the same row; the navigation's pick is handled on a `stepped` line of
 its own (photo-gallery).
 
+A drag is the same transaction, decided by the pointer instead of a
+button: `dragged @l @p $ …` stands where a dialog would, after the press
+that emits case `l` (`onClickedXY @l`), and re-emits the case when the
+pointer is let go, with how far it was carried under field `p`; Escape
+consumes the case as a Cancel does. Its content is what is shown while
+the pointer is down, read from the case's row by read functions like any
+display (floor-plan's outline, at `landingSpot`, red where `isBlocked`).
+Nothing is stored during a drag: what was pressed and how far it went is
+all its action is handed, and a press let go at once is a drag by
+nothing, which the action reads as a pick. Inside a drawing the
+confirmation stands in the `svg` with the shapes that open it, and the
+`svg` is then one operand of the interactions' merge.
+
 ## Collections
 
 - **Keyed and kept.** A collection renders one item per row,
@@ -491,7 +508,11 @@ its own (photo-gallery).
   looks nothing up by key. Collections nest the same way (cells' `row`
   holding its `cell`; diner's `ticket` holding its `line`).
 - **Fixed structure** (grids, canvases) is fed as data through
-  `actedOf`, each item's attributes computed with `attrWith`.
+  `actedOf`, each item's attributes computed with `attrWith` and a
+  drawing's shapes drawn by their read functions. A collection's items
+  are placed at the end of the element it is written in, so a
+  collection with anything after it has an element of its own (`g $ ( …
+  ) # gatheredOf @"number" @"table" hallTables`, floor-plan).
   **Structure that varies with the data** is `dynamic`, which rebuilds
   per value, with `each` for a constant list built once
   (markdown-previewer).
@@ -583,7 +604,7 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
 
 - **A field is named, never picked.** A line that reads a stored field
   names it by its label in the word's own slot (`textAt @"title"`,
-  `attrAt @"x" "cx"`, `# providedAt @"halted" @"phase"`, `# gatheredAt
+  `translatedAt @"at"`, `# providedAt @"halted" @"phase"`, `# gatheredAt
   @"key" @"cells" @"cell"`);
   the function form of each `…At` word is for what is derived, named
   in the business module. No view contains `_.`.
@@ -950,11 +971,11 @@ case; close it, `( … ) # stepped`. Three aids find it in the browser:
 - **What a word does, its signature and options**: the module headers.
   Browse them all with `npx spago docs --open` in the app, or read the
   source under `.spago/bambik/<tag>/`: `src/PUI.purs` (the pipeline's
-  words and collections), `src/PUI/Web.purs` (text, panes, clicks, attributes),
-  `src/PUI/Web/HTML.purs` and `SVG.purs` (elements), and one module per
-  design system under `src/PUI/Web/` (`MDC2`, `MDC3`, `Shoelace`,
-  `Fluent`, `Bootstrap`) — the same concept keeps the same name across
-  them.
+  words and collections), `src/PUI/Web.purs` (text, panes, the pointer,
+  attributes), `src/PUI/Web/HTML.purs` (elements) and `SVG.purs` (a
+  drawing's shapes), and one module per design system under
+  `src/PUI/Web/` (`MDC2`, `MDC3`, `Shoelace`, `Fluent`, `Bootstrap`) —
+  the same concept keeps the same name across them.
 - **How it is written in a real app**: the demos under
   `.spago/bambik/<tag>/demo/`.
 - **Which word fits a situation**: the [Lines](#lines) table, from

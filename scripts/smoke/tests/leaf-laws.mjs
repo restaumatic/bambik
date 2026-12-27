@@ -25,6 +25,15 @@
 // Interactions are then clicked once to
 // check the replay half of the }[ protocol: the click leaves as the leaf's
 // case carrying the row last fed.
+// The drawing's shapes (PUI.Web.SVG) are displays, checked like the rest,
+// and then for what they draw: each stands in the SVG namespace — under a
+// pane too, whose content is built parked — with the geometry of the row
+// last fed. `dragged` is the ][ protocol over the pointer held down, driven
+// by a real mouse: a feed attaches its content at rest and fires nothing, a
+// move feeds the content how far the pointer went and fires nothing, the
+// release re-emits the case once with that distance and detaches the
+// content, a release without a move is a drag by nothing, and Escape or the
+// pointer taken away (pointercancel) detaches it firing nothing.
 const vocabularies = ['mdc2', 'mdc3', 'shoelace', 'fluent', 'bootstrap', 'html']
 export const demos = vocabularies // the laws set's registry names
 export const pages = vocabularies.map((v) => ({ url: `/demo/laws/${v}/`, label: v }))
@@ -88,7 +97,7 @@ const drive = (name) => `(async () => {
     click = { host: host.tagName.toLowerCase(), emitted: e.since(at).map(x => x.value) }
   }
   let decided = null
-  if (e.shape === '][') {
+  if (e.shape === '][' && ${JSON.stringify(name)} !== 'dragged') {
     const section = document.querySelector('section[data-bench=' + JSON.stringify(${JSON.stringify(name)}) + ']')
     const isOpen = () => {
       const d = section.querySelector('md-dialog, .mdc-dialog, dialog, sl-dialog, fluent-dialog')
@@ -133,7 +142,27 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 // }{ components with no input of their own: displays and panes
 const displays = new Set(['progress', 'linearProgress', 'progressBar', 'ratingDisplay', 'imagePane',
   'text', 'textAt', 'dynamic', 'each', 'inCase', 'inCaseAt', 'inCase display', 'inCaseAt display',
-  'filePicked'])
+  'filePicked', 'circle', 'rect', 'polyline', 'staticCircle', 'staticRect', 'translated', 'translatedAt',
+  'inCaseAt drawing'])
+
+// What each of the drawing's words leaves on its element once the bench's
+// last sample was fed ({ at: { x: 60, y: 40 }, size: 15 }; a fixed shape
+// draws its own value): the element and its attributes, as written.
+const svgNS = 'http://www.w3.org/2000/svg'
+const drawings = {
+  circle: ['circle', { cx: '60.0', cy: '40.0', r: '15.0' }],
+  rect: ['rect', { x: '60.0', y: '40.0', width: '30.0', height: '15.0' }],
+  polyline: ['polyline', { points: '0.0,0.0 60.0,40.0 75.0,0.0' }],
+  staticCircle: ['circle', { cx: '30.0', cy: '20.0', r: '10.0' }],
+  staticRect: ['rect', { x: '5.0', y: '6.0', width: '70.0', height: '8.0' }],
+  translated: ['g', { transform: 'translate(60.0 40.0)' }],
+  translatedAt: ['g', { transform: 'translate(60.0 40.0)' }],
+}
+const drawingOf = (name, selector, attrs) => `(() => {
+  const el = document.querySelector('section[data-bench=' + JSON.stringify(${JSON.stringify(name)}) + '] svg ' + ${JSON.stringify(selector)})
+  if (!el) return null
+  return { ns: el.namespaceURI, attrs: Object.fromEntries(${JSON.stringify(attrs)}.map(a => [a, el.getAttribute(a)])) }
+})()`
 
 // Readies the platform's own input on an editor's bench section: focuses a
 // text field ('type') or a range ('key') for the harness to drive through
@@ -202,6 +231,13 @@ const keyed = async (session) => {
   await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key })
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key })
 }
+const escaped = async (session) => {
+  const key = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 }
+  await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key })
+  await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key })
+}
+const moused = (session, type, { x, y }) =>
+  session.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: type === 'mouseMoved' ? 0 : 1 })
 
 export const run = async ({ ev, session, assertEq, sleep, page, log }) => {
   for (let i = 0; i < 25 && !(await ev(`!!window.__laws`)); i++) await sleep(200)
@@ -248,6 +284,75 @@ export const run = async ({ ev, session, assertEq, sleep, page, log }) => {
         assertEq(s.first.length + s.second.length + s.late.length, 0, `${at} Answer: feeding sample ${s.k} fires nothing (got ${JSON.stringify([...s.first, ...s.second, ...s.late])})`)
       }
       assertEq(r.registration.length, 0, `${at} nothing fires at registration`)
+    }
+    if (drawings[name]) {
+      const [selector, attrs] = drawings[name]
+      const drawn = await ev(drawingOf(name, selector, Object.keys(attrs)))
+      assertEq(drawn?.ns ?? null, svgNS, `${at} Drawing: its element stands in the SVG namespace`)
+      assertEq(drawn?.attrs ?? null, attrs, `${at} Drawing: the element carries the geometry last fed`)
+    }
+    if (name === 'inCaseAt drawing') {
+      await ev(`window.__laws[${JSON.stringify(name)}].feed(0)`)
+      const drawn = await ev(drawingOf(name, 'circle', ['r']))
+      assertEq(drawn?.ns ?? null, svgNS, `${at} Drawing: a pane's content, built parked, stands in the SVG namespace`)
+    }
+    if (name === 'dragged') {
+      const law = `window.__laws[${JSON.stringify(name)}]`
+      const ghost = `(document.querySelector('section[data-bench="dragged"] g.ghost')?.getAttribute('transform') ?? null)`
+      const since = async mark => ev(`${law}.since(${mark}).map(x => x.value)`)
+      const mark = async () => ev(`${law}.log.length`)
+      for (const s of r.steps) {
+        assertEq(s.first.length + s.second.length + s.late.length, 0, `${at} Drag: feeding sample ${s.k} opens and fires nothing (got ${JSON.stringify([...s.first, ...s.second, ...s.late])})`)
+      }
+      assertEq(r.registration.length, 0, `${at} nothing fires at registration`)
+      assertEq(await ev(ghost), 'translate(0.0 0.0)', `${at} Drag: a feed attaches the content, at rest`)
+      let from = await mark()
+      await escaped(session)
+      await sleep(settle)
+      assertEq(await ev(ghost), null, `${at} Drag: Escape detaches the content`)
+      assertEq(await since(from), [], `${at} Drag: Escape emits nothing, the case consumed`)
+
+      const press = await ev(`(() => {
+        const svg = document.querySelector('section[data-bench="dragged"] svg')
+        svg.scrollIntoView({ block: 'center' })
+        const box = svg.getBoundingClientRect()
+        return { x: Math.round(box.left) + 20, y: Math.round(box.top) + 20 }
+      })()`)
+      const carried = { x: press.x + 30, y: press.y + 12 }
+      await moused(session, 'mouseMoved', press)
+      await moused(session, 'mousePressed', press)
+      from = await mark()
+      await ev(`${law}.feed(1)`)
+      assertEq(await ev(ghost), 'translate(0.0 0.0)', `${at} Drag: opened under a pressed pointer, the content is at rest`)
+      await moused(session, 'mouseMoved', carried)
+      await sleep(settle)
+      assertEq(await ev(ghost), 'translate(30.0 12.0)', `${at} Drag: a move feeds the content how far the pointer went`)
+      assertEq(await since(from), [], `${at} Drag: a move emits nothing`)
+      await moused(session, 'mouseReleased', carried)
+      await sleep(settle)
+      const let_go = await since(from)
+      assertEq(let_go.length, 1, `${at} Drag: the release emits once (got ${JSON.stringify(let_go)})`)
+      assertEq([let_go[0]?.type, let_go[0]?.value?.n, let_go[0]?.value?.by], ['grabbed', 2, { x: 30, y: 12 }], `${at} Drag: the release re-emits the case with its row and how far it was carried`)
+      assertEq(await ev(ghost), null, `${at} Drag: the release detaches the content`)
+
+      await moused(session, 'mousePressed', press)
+      from = await mark()
+      await ev(`${law}.feed(0)`)
+      await moused(session, 'mouseReleased', press)
+      await sleep(settle)
+      const still = await since(from)
+      assertEq([still.length, still[0]?.value?.n, still[0]?.value?.by], [1, 1, { x: 0, y: 0 }], `${at} Drag: a press let go where it was made is a drag by nothing`)
+
+      await moused(session, 'mousePressed', press)
+      from = await mark()
+      await ev(`${law}.feed(0)`)
+      await ev(`window.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }))`)
+      await sleep(settle)
+      assertEq(await ev(ghost), null, `${at} Drag: the pointer taken away detaches the content`)
+      assertEq(await since(from), [], `${at} Drag: the pointer taken away emits nothing`)
+      await moused(session, 'mouseReleased', press)
+      await sleep(settle)
+      assertEq(await since(from), [], `${at} Drag: a release after the drag closed emits nothing`)
     }
     if (r.shape === '][' && r.decided) {
       for (const s of r.steps) {

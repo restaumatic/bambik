@@ -7,17 +7,16 @@ module OrderDashboard.ControlsMDC3
   , trendChart
   ) where
 
-import Prelude ((#), ($), (*), (-), (/), (<), (<<<), (<>), (==), (>>>), identity, otherwise, show)
+import Prelude ((#), ($), (*), (-), (/), (<), (<<<), (<>), (>>>), otherwise, show)
 
 import Data.Array (foldl, length, mapWithIndex)
 import Data.Int (round, toNumber)
 import Data.Number (max)
-import Data.String (joinWith)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (Variant)
 import Prim.Row (class Cons)
 import PUI (actedOf, Ocular, PUI)
-import PUI.Web (Web, attrWith, staticText, text, (:=))
+import PUI.Web (Web, staticText, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (displaySmall, labelLarge, labelMedium, linearProgress, list, listItem, segmentedButton)
 import PUI.Web.SVG as SVG
@@ -45,9 +44,8 @@ trendChart l f =
   tile >>> "aria-label" := l $ Semigroupoid.do
     labelMedium $ staticText l
     SVG.svg >>> "viewBox" := "0 0 120 40" >>> "preserveAspectRatio" := "none" >>> "style" := "width: 100%; height: 40px;" $
-      SVG.path >>> "fill" := "none" >>> "stroke" := "var(--md-sys-color-primary, #6750a4)" >>> "stroke-width" := "2"
-        >>> "stroke-linejoin" := "round" >>> "vector-effect" := "non-scaling-stroke"
-        >>> attrWith "d" (sparkline <<< f) $ identity
+      SVG.polyline (sparkline <<< f) # "fill" := "none" # "stroke" := "var(--md-sys-color-primary, #6750a4)"
+        # "stroke-width" := "2" # "stroke-linejoin" := "round" # "vector-effect" := "non-scaling-stroke"
 
 leaderboard
   :: forall r
@@ -79,15 +77,13 @@ entryLine { name, score } = name <> " — " <> score
 tile :: Ocular (PUI Web)
 tile = div >>> "style" := "display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--md-sys-color-outline-variant, #cac4d0); border-radius: 12px; background: var(--md-sys-color-surface-container-low, #f7f2fa); flex: 1 1 200px; min-width: 200px; box-sizing: border-box;"
 
-sparkline :: Array Number -> String
+sparkline :: Array Number -> Array { x :: Number, y :: Number }
 sparkline trend
-  | length trend < 2 = "M 0 38 L 120 38"
+  | length trend < 2 = [ { x: 0.0, y: 38.0 }, { x: 120.0, y: 38.0 } ]
   | otherwise =
     let n = length trend
         peak = foldl max 1.0 trend
-        x i = 120.0 * toNumber i / toNumber (n - 1)
-        y v = 38.0 - 36.0 * v / peak
-    in joinWith " " (mapWithIndex (\i v -> (if i == 0 then "M " else "L ") <> fmt (x i) <> " " <> fmt (y v)) trend)
+    in mapWithIndex (\i v -> { x: tenths (120.0 * toNumber i / toNumber (n - 1)), y: tenths (38.0 - 36.0 * v / peak) }) trend
 
-fmt :: Number -> String
-fmt n = show (toNumber (round (n * 10.0)) / 10.0)
+tenths :: Number -> Number
+tenths n = toNumber (round (n * 10.0)) / 10.0

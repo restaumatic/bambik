@@ -54,6 +54,7 @@
       <li><a href="fresh-on-return/">Fresh on Return</a> <small>(HTML)</small> <small>— refetch on return with no state: a load (<code>feeds @"Page shown"</code>, then <code>action @"Page shown" fetchRates</code>) run again on every cue</small></li>
       <li><a href="back-to-saved/">Back to Saved</a> <small>(HTML)</small> <small>— the same load (<code>action @"Page shown" fetchBooking</code>) before <code>looped</code>: every cue lands the server's copy on the state, so coming back discards what was not saved</small></li>
       <li><a href="back-to-top/">Back to Top</a> <small>(HTML)</small> <small>— a cue with a place on the page (<code>sentinel</code>): the latest orders fetched each time the top of the list scrolls into view</small></li>
+      <li><a href="floor-plan/">Floor Plan</a> <small>(HTML)</small> <small>— a drawing: shapes drawn from numbers a read function gives (<code>circle</code>, <code>rect</code>, <code>translatedAt</code>), one of them pressed (<code>onClickedXY</code>) and carried until it is let go, the drag a confirmation (<code>dragged</code>) with nothing stored meanwhile</small></li>
     </ol>
   </body>
 </html>

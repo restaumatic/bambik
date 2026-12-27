@@ -1,4 +1,4 @@
-module CircleDrawer (Canvas, CanvasRow, Circle, Pointed, adjustDiameter, canvasCircles, circleFill, clickCanvas, closeAdjustment, emptyCanvas, hover, menuPlacement, openMenu, redo, resizeSelected, selectedCircleLine, undo) where
+module CircleDrawer (Canvas, CanvasRow, Circle, Pointed, adjustDiameter, canvasCircles, circleDisc, circleFill, clickCanvas, closeAdjustment, emptyCanvas, hover, menuPlacement, openMenu, redo, resizeSelected, selectedCircleLine, undo) where
 
 import Prelude (pure, show, ($), (*), (+), (-), (/), (/=), (<), (<$>), (<=), (<>), (==))
 
@@ -34,10 +34,10 @@ type Circle = { r :: Number, x :: Number, y :: Number }
 
 type Shape =
   { key :: String
-  , r :: String
+  , r :: Number
   , status :: [ selected :: {}, unselected :: {} ]
-  , x :: String
-  , y :: String
+  , x :: Number
+  , y :: Number
   }
 
 emptyCanvas :: Canvas
@@ -69,11 +69,14 @@ canvasHeight = 300.0
 canvasCircles :: Canvas -> Array Shape
 canvasCircles { circles, selected } = mapWithIndex shape circles
   where
-  shape i c = { key: show i, x: show c.x, y: show c.y, r: show c.r, status: statusOf i }
+  shape i c = { key: show i, x: c.x, y: c.y, r: c.r, status: statusOf i }
   statusOf i = match
     { chosen: \s -> if s.index == i then .selected {} else .unselected {}
     , none: \_ -> .unselected {}
     } selected
+
+circleDisc :: Shape -> Circle
+circleDisc { x, y, r } = { x, y, r }
 
 circleFill :: Shape -> String
 circleFill { status } = match { selected: \_ -> "#ccc", unselected: \_ -> "transparent" } status

@@ -85,6 +85,7 @@ export const sets = {
     'fresh-on-return': ['html'],
     'back-to-saved': ['html'],
     'back-to-top': ['html'],
+    'floor-plan': ['html'],
   },
   apps: {
     'diner': { variant: 'mdc3', view: 'View', lang: 'pl' },

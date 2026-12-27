@@ -1,0 +1,99 @@
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/haskell.min.js"></script>
+    <template data-variant="html" data-source="HTML.purs FloorPlan.purs">
+      <style>
+        body { font-family: system-ui, sans-serif; background: #f4f5f7; }
+        #demo-column { flex: 0 1 640px; }
+        #demo-column > :not(#demo-note) { width: 100%; box-sizing: border-box; }
+        #demo-column > div:not(:empty) { background: #fff; border-radius: 16px; padding: 20px 24px; box-shadow: 0 1px 2px rgba(20,30,60,.08), 0 8px 28px rgba(20,30,60,.08); color: #1c2333; }
+        #demo-column > div:not(:empty) p { margin: 0 0 12px; color: #4a5266; min-height: 1.4em; }
+        #demo-column > div:not(:empty) progress { display: block; width: 100%; height: 4px; margin: 8px 0 0; accent-color: #5b6cff; }
+        #demo-column > div:not(:empty) button { font: inherit; margin: 12px 8px 0 0; padding: 9px 16px; border-radius: 999px; border: 1px solid #5b6cff; background: #5b6cff; color: #fff; cursor: pointer; }
+        #demo-column > div:not(:empty) button:disabled { opacity: .5; cursor: default; }
+        .hall { display: block; width: 100%; height: auto; background: #faf7f2; border: 1px solid #e3dccf; border-radius: 8px; touch-action: none; user-select: none; }
+        .hall text { font-size: 14px; fill: #6a7285; }
+        .seats rect { fill: #e7e2d8; }
+        .seats rect.taken { fill: #5b6cff; transition: width .3s ease; }
+        .table { cursor: grab; transition: transform .25s ease; }
+        .table circle { fill: #fff; stroke: #b9ae9b; stroke-width: 2; transition: fill .25s ease, stroke .25s ease; }
+        .table text { text-anchor: middle; dominant-baseline: central; font-size: 15px; font-weight: 600; fill: #4a5266; pointer-events: none; }
+        .table.seated circle { fill: #dfe3ff; stroke: #5b6cff; }
+        .table.picked circle { stroke-width: 4; }
+        .ghost { pointer-events: none; }
+        .ghost circle { fill: rgba(91, 108, 255, .18); stroke: #5b6cff; stroke-width: 2; stroke-dasharray: 6 4; }
+        .ghost.blocked circle { fill: rgba(214, 69, 65, .16); stroke: #d64541; }
+        @media (prefers-reduced-motion: reduce) { .table, .table circle, .seats rect.taken { transition: none; } }
+      </style>
+    </template>
+    <title>Bambik · nGUIs · Floor Plan</title>
+    <style>
+      html, body { height: 100%; }
+      body {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+        align-content: flex-start;
+        margin: 0;
+        padding: 16px;
+        box-sizing: border-box;
+        overflow: auto;
+        font-family: Roboto, sans-serif;
+      }
+      body > .mdc-elevation--z20 { max-height: calc(100vh - 100px); overflow: auto; }
+      #source-panel pre { max-height: calc(100vh - 230px); overflow: auto; }
+      #page-header {
+        flex-basis: 100%;
+        order: 0;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 10px;
+      }
+      #page-title { font-size: 1.4rem; font-weight: 500; }
+      #page-header .sep { color: #bbb; }
+      body > .mdc-elevation--z20 { flex: 0 1 480px; min-width: 320px; order: 1; }
+      #source-panel { flex: 1 1 480px; min-width: 320px; order: 2; }
+      #source-panel h3 { color: #555; margin: 8px 0; }
+      #source-panel pre { background: #f6f8fa; padding: 12px; border-radius: 6px; font-size: 12.5px; margin: 0; }
+      #source-panel p { font-size: 14px; }
+      #source-panel .note { color: #888; font-style: italic; margin: 4px 0 8px 0; }
+      #demo-column { display: flex; flex-direction: column; gap: 8px; flex: 0 1 480px; min-width: 320px; order: 1; }
+      #demo-column > *:not(#demo-note) { max-height: calc(100vh - 130px); overflow: auto; }
+      #demo-note .note { color: #888; font-style: italic; margin: 0; font-size: 14px; }
+      @media (max-width: 700px) {
+        html, body { height: auto; }
+        body { overflow: auto; }
+        body > .mdc-elevation--z20 { flex-basis: 100%; min-width: 0; max-height: none; overflow: visible; }
+        #source-panel { flex-basis: 100%; min-width: 0; }
+        #source-panel pre { max-height: none; overflow-x: auto; font-size: 14px; }
+      }
+    </style>
+    <script>window.__bambikTrace = true</script>
+  </head>
+  <body>
+    <header id="page-header">
+      <a href="../">&#171; Go back to all nGUIs</a>
+      <span class="sep">·</span>
+      <span id="page-title">Floor Plan</span>
+      <span class="sep">·</span>
+      <span id="src-size"></span>
+      <span class="sep" id="bundle-sep" hidden>·</span>
+      <span id="bundle-size"></span>
+    </header>
+    <section id="source-panel">
+      <pre><code id="src" class="language-haskell">loading…</code></pre>
+    </section>
+    <section id="demo-note">
+      <p class="note">Drag a table: its outline shows where it would stand, on the grid, and turns red where it cannot. Let go to put it down, press Escape to leave it where it was. Nothing is stored while you drag; the hall changes when you let go.</p>
+      <p class="note">See the <a href="../../#tracing">tracing</a> note.</p>
+    </section>
+    <script src="../../page.js?v=81d8fdc2"></script>
+  </body>
+</html>

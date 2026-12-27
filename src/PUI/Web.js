@@ -237,6 +237,20 @@ export function createDocumentFragment() {
   return document.createDocumentFragment();
 }
 
+// A fragment has no namespace of its own, so content built in one would
+// take HTML's whatever it is parked under: the fragment a pane parks its
+// content in remembers the namespace of the parent it was made for.
+const parkedNS = new WeakMap();
+
+// parkedFragment :: Node -> IOSync Node
+export function parkedFragment(parent) {
+  return function () {
+    const fragment = document.createDocumentFragment();
+    parkedNS.set(fragment, parent.namespaceURI || parkedNS.get(parent));
+    return fragment;
+  };
+}
+
 // createElement :: TagName -> IOSync Node
 export function createElement(tag) {
   return function () {
@@ -256,7 +270,7 @@ export function createElementNS(ns) {
 // namespaceURI :: Node -> IOSync String
 export function namespaceURI(node) {
   return function () {
-    return node.namespaceURI || "http://www.w3.org/1999/xhtml";
+    return node.namespaceURI || parkedNS.get(node) || "http://www.w3.org/1999/xhtml";
   };
 }
 
@@ -542,13 +556,29 @@ export function removeChild(child) {
   };
 }
 
+// The point of the page at client coordinates (clientX, clientY), in the
+// node's own coordinates: inside an <svg> (the node is one, or a shape or a
+// group of one) those are the drawing's units, whatever size it is on
+// screen and wherever its viewBox starts; anywhere else, CSS pixels from
+// the node's top left corner.
+const localPoint = function (node, clientX, clientY) {
+  const drawing = node.ownerSVGElement || (node.viewBox ? node : null);
+  const toScreen = drawing && drawing.getScreenCTM && drawing.getScreenCTM();
+  if (toScreen) {
+    const p = new DOMPoint(clientX, clientY).matrixTransform(toScreen.inverse());
+    return { x: p.x, y: p.y };
+  }
+  const rect = node.getBoundingClientRect();
+  return { x: clientX - rect.left, y: clientY - rect.top };
+};
+
 // onPointerXY :: String -> Node -> (Number -> Number -> Effect Unit) -> Effect Unit
 // One pointer event type on the node, its coordinates mapped from CSS pixels
-// into the SVG's viewBox space when the node has one, so a responsive canvas
-// stays accurate on any screen width. pointerdown works for mouse, touch and
-// pen alike and reports the primary button only; contextmenu (a right click,
-// a long press) keeps the browser's own menu away; pointermove reports every
-// move and the point where the pointer leaves.
+// into the drawing's units when the node is an <svg> or stands in one, so a
+// responsive canvas stays accurate on any screen width. pointerdown works for
+// mouse, touch and pen alike and reports the primary button only; contextmenu
+// (a right click, a long press) keeps the browser's own menu away; pointermove
+// reports every move and the point where the pointer leaves.
 export function onPointerXY(type) {
   return function (node) {
     return function (callback) {
@@ -556,14 +586,81 @@ export function onPointerXY(type) {
         const report = function (event) {
           if (type === "pointerdown" && event.button !== 0) return;
           if (type !== "pointermove") event.preventDefault();
-          const rect = node.getBoundingClientRect();
-          const vb = node.viewBox && node.viewBox.baseVal;
-          const x = vb ? (event.clientX - rect.left) * (vb.width / rect.width) : event.clientX - rect.left;
-          const y = vb ? (event.clientY - rect.top) * (vb.height / rect.height) : event.clientY - rect.top;
-          callback(x)(y)();
+          const p = localPoint(node, event.clientX, event.clientY);
+          callback(p.x)(p.y)();
         };
         node.addEventListener(type, report);
         if (type === "pointermove") node.addEventListener("pointerleave", report);
+      };
+    };
+  };
+}
+
+// dragWatch :: Node -> (Number -> Number -> Effect Unit) -> Effect Unit -> Effect Unit
+//           -> Effect { open :: Effect Unit, close :: Effect Unit, stop :: Effect Unit }
+// The pointer held down, watched from the window so it is followed wherever
+// it goes: between `open` and `close` every move reports how far the pointer
+// is from where it was at `open`, in the node's own coordinates (localPoint),
+// its release reports `released`, and Escape or the platform taking the
+// pointer away (pointercancel) reports `cancelled`. Where the pointer is at
+// `open` is what the window last heard of it, a press or a move, heard in
+// the capture phase and so before the listener that opens the drag. `stop`
+// ends the watch for good.
+export function dragWatch(node) {
+  return function (moved) {
+    return function (released) {
+      return function (cancelled) {
+        return function () {
+          let last = null;
+          let start = null;
+          let open = false;
+          const heard = function (event) {
+            last = { x: event.clientX, y: event.clientY };
+          };
+          const move = function (event) {
+            heard(event);
+            if (start === null) start = last;
+            const from = localPoint(node, start.x, start.y);
+            const to = localPoint(node, last.x, last.y);
+            moved(to.x - from.x)(to.y - from.y)();
+          };
+          const release = function (event) {
+            move(event);
+            released();
+          };
+          const cancel = function () {
+            cancelled();
+          };
+          const key = function (event) {
+            if (event.key === "Escape") cancelled();
+          };
+          const listen = function (on) {
+            const f = on ? window.addEventListener : window.removeEventListener;
+            f.call(window, "pointermove", move);
+            f.call(window, "pointerup", release);
+            f.call(window, "pointercancel", cancel);
+            f.call(window, "keydown", key);
+          };
+          window.addEventListener("pointerdown", heard, true);
+          window.addEventListener("pointermove", heard, true);
+          return {
+            open: function () {
+              start = last;
+              if (!open) listen(true);
+              open = true;
+            },
+            close: function () {
+              if (open) listen(false);
+              open = false;
+            },
+            stop: function () {
+              if (open) listen(false);
+              open = false;
+              window.removeEventListener("pointerdown", heard, true);
+              window.removeEventListener("pointermove", heard, true);
+            },
+          };
+        };
       };
     };
   };

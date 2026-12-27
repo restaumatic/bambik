@@ -6,8 +6,9 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import LawBench (bench, runBench)
 import PUI (acknowledged, closed, PUI)
-import PUI.Web (Web, dynamic, each, inCase, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, provided, providedAt, staticText, text, textAt)
+import PUI.Web (Web, cl, dragged, dynamic, each, inCase, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, provided, providedAt, staticText, text, textAt)
 import PUI.Web.HTML (confirmed, body, button, div, filePicked, group, inPlaceInput, indeterminateLinearProgress, input, output, option, progress, rangeInput, select, selectOptional, selectUnpicked, textArea, modal)
+import PUI.Web.SVG (circle, g, polyline, rect, staticCircle, staticRect, svg, translated, translatedAt)
 
 lawBenchHTML :: Effect Unit
 lawBenchHTML = do
@@ -37,6 +38,16 @@ lawBenchHTML = do
     , bench "onHoveredXY" "}[" units (onHoveredXY @"at" @"point" (div (staticText "canvas")))
     , bench "onContextMenuXY" "}[" units (onContextMenuXY @"at" @"point" (div (staticText "canvas")))
     , bench "output" "]{" events (output @"event")
+    -- the drawing: every shape alone in a drawing of its own
+    , bench "circle" "}{" drawn (svg (circle discOf))
+    , bench "rect" "}{" drawn (svg (rect boxOf))
+    , bench "polyline" "}{" drawn (svg (polyline outlineOf))
+    , bench "staticCircle" "}{" units (svg (staticCircle { x: 30.0, y: 20.0, r: 10.0 }))
+    , bench "staticRect" "}{" units (svg (staticRect { x: 5.0, y: 6.0, width: 70.0, height: 8.0 }))
+    , bench "translated" "}{" drawn (svg (translated spotOf (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))
+    , bench "translatedAt" "}{" drawn (svg (translatedAt @"at" (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))
+    , bench "inCaseAt drawing" "}{" gated (svg (inCaseAt @"on" @"mode" (staticCircle { x: 30.0, y: 20.0, r: 10.0 })))
+    , bench "dragged" "][" grabs (svg (dragged @"grabbed" @"by" (translatedAt @"by" (cl "ghost" (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))))
     , bench "filePicked" "}{" units (filePicked @"Photo")
     , bench "inPlaceInput" "}[" texts (inPlaceInput @"entered" @"Name")
     -- the dialogs last: a modal open traps the page's focus, so nothing is typed after them
@@ -66,6 +77,12 @@ lawBenchHTML = do
   nLine { n } = "n = " <> show n
   events = [ .event "hello", .event "world" ]
   fractionOf { fraction } = fraction
+  drawn = [ { at: { x: 30.0, y: 20.0 }, size: 10.0, other: 1 }, { at: { x: 60.0, y: 40.0 }, size: 15.0, other: 2 } ]
+  discOf { at, size } = { x: at.x, y: at.y, r: size }
+  boxOf { at, size } = { x: at.x, y: at.y, width: 2.0 * size, height: size }
+  outlineOf { at, size } = [ { x: 0.0, y: 0.0 }, at, { x: at.x + size, y: 0.0 } ]
+  spotOf { at } = at
+  grabs = [ .grabbed { n: 1 }, .grabbed { n: 2 } ] :: Array [ grabbed :: { n :: Int } ]
 
 modeOf :: forall r1. { mode :: [ on :: { n :: String }, off :: {} ] | r1 } -> [ on :: { n :: String }, off :: {} ]
 modeOf { mode } = mode

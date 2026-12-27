@@ -19,10 +19,11 @@
 -- | **The guardrails on the web.** The guardrails (CLAUDE.md, L1–L22)
 -- | are written in no platform's words; this is what they come to here,
 -- | each note as normative as the rule it names. A **view** is what
--- | they call an application's vocabulary module, and a **dialog** a
--- | confirmation; platform, design system, catalogue, vocabulary and
--- | twin are theirs (L20), and the paragraph above says what each is
--- | on the web.
+-- | they call an application's vocabulary module. A confirmation is a
+-- | **dialog**, which waits for a button, or a **drag**, which waits
+-- | for the pointer to be let go; platform, design system, catalogue,
+-- | vocabulary and twin are theirs (L20), and the paragraph above says
+-- | what each is on the web.
 -- |
 -- | - **catalogues** (L20) — `HTML`, `MDC2`, `MDC3`, `Shoelace`,
 -- |   `Fluent`, `Bootstrap`. A vocabulary MUST NOT build a leaf its
@@ -66,7 +67,8 @@
 -- |   L21 for a view.
 -- |
 -- | No *element* lives here — elements are the submodules' to name
--- | (`PUI.Web.HTML`, `PUI.Web.SVG`, and one module per design system). What
+-- | (`PUI.Web.HTML`, `PUI.Web.SVG` for a drawing's shapes, and one module
+-- | per design system). What
 -- | lives here works on whatever element was built last, or on no element
 -- | at all. Two floors share the module (guardrails L16): the **words**
 -- | an application imports —
@@ -76,7 +78,10 @@
 -- |   setup;
 -- | - **text leaves** — `text`, `textAt`, `staticText`;
 -- | - **pointer interactions** — `onClickedXY @l`, `onHoveredXY @l`,
--- |   `onContextMenuXY @l`;
+-- |   `onContextMenuXY @l`, each on its container or on one shape of a
+-- |   drawing, the point in the container's own coordinates; and the
+-- |   pointer's confirmation, `dragged @l`, a press carried until it is
+-- |   let go;
 -- | - **panes** (re-exported from `PUI`) — `provided`, `inCase`,
 -- |   `providedAt`, `inCaseAt`, and `awaited`, content absent until its
 -- |   first feed;
@@ -195,6 +200,7 @@ module PUI.Web
   , onClickedXY
   , onContextMenuXY
   , onHoveredXY
+  , dragged
   , dynamic
   , each
   , el
@@ -206,7 +212,7 @@ import Prelude
 import Control.Monad.State (class MonadState, StateT, gets, modify_, runStateT)
 import ConvertableOptions (class ConvertOption)
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Profunctor.Row (focusField)
+import Data.Profunctor.Row (focusCase, focusField)
 import Data.Variant (inj, match)
 import Type.Proxy (Proxy(..))
 import Data.Foldable (fold, for_, traverse_)
@@ -218,7 +224,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Interacting, Gesture(..), cue, reading, recordToRecordLeaf, stamping, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (class Interacting, Gesture(..), cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -282,7 +288,8 @@ attachableWeb dom = do
     appendChild placeholderBefore parent
     appendChild placeholderAfter parent
 
-    initialDocumentFragment <- createDocumentFragment
+    -- parked under the parent's namespace, so a pane in a drawing builds shapes
+    initialDocumentFragment <- parkedFragment parent
     detachedDocumentFragmentRef <- Ref.new $ Just initialDocumentFragment
 
     let
@@ -364,6 +371,7 @@ foreign import setChecked :: Node -> Boolean -> Effect Unit
 foreign import documentBody :: Effect Node
 foreign import createTextNode :: String -> Effect Node
 foreign import createDocumentFragment :: Effect Node
+foreign import parkedFragment :: Node -> Effect Node
 foreign import createElement :: String -> Effect Node
 foreign import createElementNS :: String -> String -> Effect Node
 foreign import namespaceURI :: Node -> Effect String
@@ -400,9 +408,15 @@ foreign import childrenFrom :: Int -> Node -> Effect (Array Node)
 foreign import liveRun :: Array Node -> Effect (Array Node)
 
 -- | Pointer-down interaction with coordinates mapped into the element's local
--- | space (an SVG's viewBox units when present, CSS pixels otherwise) —
--- | works for mouse, touch and pen alike.
+-- | space (the drawing's units for an `<svg>` and everything in one, CSS
+-- | pixels otherwise) — works for mouse, touch and pen alike.
 foreign import onPointerXY :: String -> Node -> (Number -> Number -> Effect Unit) -> Effect Unit
+foreign import dragWatch
+  :: Node
+  -> (Number -> Number -> Effect Unit)
+  -> Effect Unit
+  -> Effect Unit
+  -> Effect { open :: Effect Unit, close :: Effect Unit, stop :: Effect Unit }
 foreign import onDeparture :: Node -> Effect Unit -> Effect Unit
 foreign import focusWithin :: Node -> Effect Unit
 foreign import positionNow :: forall a. ({ lat :: Number, lng :: Number } -> a) -> a -> a -> Effect a
@@ -757,8 +771,9 @@ staticText content = built do
 
 -- | Set a fixed attribute on the element being decorated, written infix as
 -- | `:=`: `"placeholder" := "you@example.com" $ input "email" $ …`. For an
--- | attribute that follows the data (a colour, a coordinate, a width), use
--- | `attrWith`.
+-- | attribute that follows the data (a colour, a style), use `attrWith`;
+-- | where a shape of a drawing is and how large is the shape's own read
+-- | function (`PUI.Web.SVG`).
 attr :: String -> String -> Decoration (PUI Web)
 attr name value (PUI w) = PUI (w <* attribute name value)
 
@@ -822,8 +837,9 @@ clWhen pred name (PUI w) = PUI do
     leg fed
 
 -- | An attribute computed from the data being shown — a swatch's colour, a
--- | circle's centre, a bar's width, a cell's inline style
--- | (`circle >>> attrWith "style" cellFace`).
+-- | circle's fill, a cell's inline style (`td >>> attrWith "style"
+-- | cellFace`, tic-tac-toe; `circle circleDisc # attrWith "fill"
+-- | circleFill`, circle-drawer).
 -- |
 -- | This is what keeps a drawing or a large grid from being rebuilt: the
 -- | element is created once and restyled in place as values arrive, so
@@ -838,7 +854,8 @@ attrWith name valueOf (PUI w) = PUI do
     leg fed
 
 -- | `attrWith` of one field set as it is stored, the field named by its
--- | label before the attribute's name: `circle >>> attrAt @"x" "cx"`.
+-- | label before the attribute's name: `# attrAt @"name" "title"`
+-- | (color-mixer).
 attrAt :: forall @l b r a. IsSymbol l => Cons l String b r => String -> PUI Web { | r } a -> PUI Web { | r } a
 attrAt name = attrWith name (Record.get (Proxy @l))
 
@@ -849,8 +866,12 @@ attrAt name = attrWith name (Record.get (Proxy @l))
 -- | `svg >>> "viewBox" := "0 0 500 300" $ onClickedXY @"Canvas clicked"
 -- | @"at" $ …`. An interaction: case `l` leaves carrying the row
 -- | the container was fed, with the point under field `p`, as a stamped
--- | button carries its time. The primary button only; a right click is
--- | `onContextMenuXY`'s.
+-- | button carries its time. The container is the element the word is
+-- | written in — the whole drawing, or one group of it, heard alone and
+-- | reporting in the drawing's coordinates all the same (`g $ onClickedXY
+-- | @"Table grabbed" @"from" $ …`, floor-plan). It reports the press, not
+-- | the release, so it is also what opens a drag (`dragged`). The primary
+-- | button only; a right click is `onContextMenuXY`'s.
 onClickedXY :: forall @l @p r rp a v. IsSymbol l => IsSymbol p => Cons p { x :: Number, y :: Number } r rp => Cons l { | rp } () v => PUI Web { | r } a -> PUI Web { | r } [ | v ]
 onClickedXY = pointedAt @l @p "pointerdown"
 
@@ -879,6 +900,79 @@ pointedAt eventType (PUI content) = PUI do
     onPointerXY eventType node \x y -> Ref.read shownRef >>= traverse_ \r ->
       prop (inj (Proxy @l) (unsafeSet (reflectSymbol (Proxy @p)) { x, y } r :: { | rp }))
     pure \r -> Ref.write (Just r) shownRef *> leg r
+
+-- | The **drag**: the confirmation a pointer gives by staying down and
+-- | letting go — `dragged @"Table grabbed" @"by" $ ghost`, between the
+-- | interactions and the actions like every confirmation, the action for
+-- | its case among the actions (floor-plan). Case `l` opens it, emitted by
+-- | a press (`onClickedXY @l`, on the container or on one shape of it).
+-- | While the pointer stays down the content stands where the word does,
+-- | fed the case's row with field `p` beside it: how far the pointer is
+-- | from where it was when the drag opened, in the container's own
+-- | coordinates — a drawing's units inside an `<svg>`, as the pointer
+-- | interactions report. The release re-emits case `l` with the row the
+-- | content last answered, so the action is handed what was pressed and
+-- | how far it was carried, and decides what that means; what is shown
+-- | meanwhile is the content's, and nothing of it is state.
+-- |
+-- | It is `PUI`'s waiting `][` leaf (`variantToVariantLeaf`) over the
+-- | pointer held down, as a dialog is that leaf over a modal: the release
+-- | is its decision, and Escape, or the platform taking the pointer away
+-- | (`pointercancel`), its cancel. Laws, beside that leaf's:
+-- |
+-- | - **opened at rest** — on case `l` the content is attached and fed
+-- |   `p` as `{ x: 0.0, y: 0.0 }`;
+-- | - **followed** — each move of the pointer feeds the content once and
+-- |   emits nothing;
+-- | - **decided once** — the release emits case `l` once, with `p` as it
+-- |   stood then, and detaches the content; a press let go where it was
+-- |   made is a drag by nothing;
+-- | - **cancelled** — Escape, or a pointer taken away, detaches the
+-- |   content and emits nothing;
+-- | - **passing** — every other case passes untouched.
+-- |
+-- | A container whose drags a touch screen must not scroll away says so
+-- | itself (`touch-action: none`). The leaf-law bench checks these with a
+-- | real mouse (scripts/smoke/tests/leaf-laws.mjs).
+dragged
+  :: forall @l @p r rp b v w
+   . IsSymbol l
+  => IsSymbol p
+  => Cons p { x :: Number, y :: Number } r rp
+  => Cons l { | r } b v
+  => Cons l { | rp } b w
+  => PUI Web { | rp } { | rp }
+  -> PUI Web [ | v ] [ | w ]
+dragged (PUI content) = focusCase @l $ PUI do
+  container <- gets _.parent
+  sc <- gets _.scope
+  { result: shown, ensureAttached, ensureDetached } <- attachableWeb content
+  pure \prop -> do
+    carriedRef <- Ref.new Nothing
+    legRef <- Ref.new Nothing
+    releasedRef <- Ref.new (pure unit)
+    cancelledRef <- Ref.new (pure unit)
+    let carried by = unsafeSet (reflectSymbol (Proxy @p)) by :: { | r } -> { | rp }
+    watch <- dragWatch container
+      ( \x y -> do
+          row <- Ref.read carriedRef
+          leg <- Ref.read legRef
+          for_ row \r -> for_ leg \feed -> void $ feed (carried { x, y } r) )
+      (join $ Ref.read releasedRef)
+      (join $ Ref.read cancelledRef)
+    onCancel sc watch.stop
+    leg <- variantToVariantLeaf
+      { open: ensureAttached *> watch.open
+      , close: watch.close *> ensureDetached *> Ref.write Nothing carriedRef
+      , content: \emit -> do
+          feed <- shown emit
+          Ref.write (Just feed) legRef
+          pure feed
+      , reports: \decide -> Ref.write (void decide) releasedRef
+      , cancels: \cancel -> Ref.write cancel cancelledRef
+      , dismissed: \_ -> pure unit
+      } prop
+    pure \r -> Ref.write (Just r) carriedRef *> leg (carried { x: 0.0, y: 0.0 } r)
 
 -- | Build a UI component per item from a function — for a list whose items
 -- | differ in *shape*, not just in value: the blocks of a rendered markdown
