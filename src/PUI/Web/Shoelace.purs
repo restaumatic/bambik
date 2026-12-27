@@ -55,7 +55,7 @@ import Effect.Class (liftEffect)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Foldable (for_)
 import Data.Newtype (un)
-import PUI (Gesture(..), gestures, Decoration, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (gestures, Decoration, Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -352,7 +352,7 @@ modalFace { title, decide, cancel } content = PUI do
     shown <- un PUI (div $ content)
     cancelNode <- for cancel \c -> chrome (el "sl-button" >>> "slot" := "footer" $ staticText c) *> gets _.sibling
     chrome (el "sl-button" >>> "slot" := "footer" >>> "variant" := "primary" $ staticText decide)
-    decided <- gestures Click
+    decided <- gestures
     pure { shown, cancelNode, decided }
   attribute "label" (fromMaybe decide title)
   when (isNothing title) $ attribute "no-header" ""

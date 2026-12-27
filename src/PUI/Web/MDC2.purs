@@ -151,10 +151,10 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (class Collected, Decoration, Registration, Gesture(..), Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, gestures, integral, modalOver, numeral, occurrencesOn, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (class Collected, Decoration, Registration, Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, gestures, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
+import PUI.Web (Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, onInputDebounced, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
@@ -396,7 +396,7 @@ outlinedTextField' { hint } = fieldLeaf @l $ hinted $ (textFieldLeaf "outlined" 
 -- | the number when the text parses and the text itself when it does not,
 -- | so an invalid entry is state a pane shows (`# inCaseAt
 -- | @"invalid" @"Amount"`) and a `provided` withholds the submit on, never
--- | a fact only the DOM holds. `PUI.numeral` states the parse and what a
+-- | a fact only the DOM holds. `PUI.Web.numeral` states the parse and what a
 -- | parsed number keeps of its text.
 filledNumberField :: forall @l @n @i r b v nr ir. IsSymbol l => IsSymbol n => IsSymbol i => Cons l [ | v ] b r => Cons n Number nr v => Cons i String ir v => PUI Web { | r } { | r }
 filledNumberField = fieldLeaf @l $ numeral @n @i (textFieldLeaf "filled" Nothing (reflectSymbol (Proxy @l)) "")
@@ -408,7 +408,7 @@ outlinedNumberField = fieldLeaf @l $ numeral @n @i (textFieldLeaf "outlined" Not
 -- | `filledTextField` read as a **whole number**: `filledIntegerField
 -- | @"Portions" @"count" @"invalid"` edits a field `[ count :: Int, invalid
 -- | :: String ]`, as `filledNumberField` does a `Number`; a fraction is
--- | invalid text. `PUI.integral` states the parse.
+-- | invalid text. `PUI.Web.integral` states the parse.
 filledIntegerField :: forall @l @n @i r b v nr ir. IsSymbol l => IsSymbol n => IsSymbol i => Cons l [ | v ] b r => Cons n Int nr v => Cons i String ir v => PUI Web { | r } { | r }
 filledIntegerField = fieldLeaf @l $ integral @n @i (textFieldLeaf "filled" Nothing (reflectSymbol (Proxy @l)) "")
 
@@ -1442,7 +1442,7 @@ modalFace { title, decide, cancel } content = PUI do
         actions <- element "div" do
           cancelNode <- for cancel \c -> chrome (dialogButton c) *> gets _.sibling
           chrome (dialogButton decide)
-          decided <- gestures Click
+          decided <- gestures
           pure { cancelNode, decided }
         clazz "mdc-dialog__actions"
         pure { shown, cancelNode: actions.cancelNode, decided: actions.decided }

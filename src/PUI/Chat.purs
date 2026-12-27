@@ -173,7 +173,7 @@ import Effect (Effect)
 import Effect.Aff (Aff, attempt, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Interacting, class Scoped, Answer, Gesture(..), Modal, PUI(..), Registration, Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, gestures, newScope, optionLeaf, recordToRecordLeaf, resumeScope, statusOver', suspendScope, variantToVariantLeaf)
+import PUI (class Hosting, class Interacting, class Scoped, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, cancelScope, confirmedOver, eventLeaf, gestures, newScope, optionLeaf, recordToRecordLeaf, resumeScope, statusOver', suspendScope, variantToVariantLeaf)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -242,14 +242,13 @@ derive newtype instance MonadState Building Chat
 instance Scoped Chat where
   scope = gets _.scope
 
--- | The move built last is the host node: a `Click` is the LLM taking
--- | it up, and withholding it takes it off the interactions listed. A
--- | document has no double click and no focus, so neither ever reports.
+-- | The move built last is what the host built: a gesture is the LLM
+-- | taking it up, and withholding it takes it off the interactions listed.
 instance Interacting Chat where
-  gestured gesture = do
+  gestured = do
     desk <- gets _.desk
-    gets _.last <#> case gesture, _ of
-      Click, Just move ->
+    gets _.last <#> case _ of
+      Just move ->
         { listen: \taken -> Ref.write (const taken) move.taken
         , withhold: \on -> do
             was <- Ref.read move.withheld
@@ -258,8 +257,7 @@ instance Interacting Chat where
               Ref.modify_ (if on then (_ + 1) else (_ - 1)) desk.withheld
               settle desk
         }
-      _, _ -> { listen: \_ -> pure unit, withhold: \_ -> pure unit }
-  focused = pure { focusInside: pure unit, onDeparture: \_ -> pure unit }
+      Nothing -> { listen: \_ -> pure unit, withhold: \_ -> pure unit }
 
 -- | A collection stands where its word does, and its item is one line
 -- | there, marked `- `, known to `PUI` by its number and built in a
@@ -669,7 +667,7 @@ confirmation { title, decide, cancel } (PUI content) = PUI do
     shown <- content
     cancelling <- for cancel (answering)
     _ <- answering decide
-    decided <- gestures Click
+    decided <- gestures
     pure { shown, cancelling, decided }
   let
     turned open = do

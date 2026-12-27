@@ -60,7 +60,7 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (Gesture(..), gestures, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (gestures, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
 import PUI.Web.HTML (div)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (onClosed, chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -428,7 +428,7 @@ modalFace { title, decide, cancel } content = PUI do
     shown <- un PUI (div $ content)
     cancelNode <- for cancel \c -> chrome (el "fluent-button" >>> "slot" := "action" $ staticText c) *> gets _.sibling
     chrome (el "fluent-button" >>> "slot" := "action" >>> "appearance" := "primary" $ staticText decide)
-    decided <- gestures Click
+    decided <- gestures
     pure { shown, cancelNode, decided }
   attribute "aria-label" (fromMaybe decide title)
   dialogNode <- gets _.sibling

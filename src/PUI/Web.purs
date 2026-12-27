@@ -105,12 +105,15 @@
 -- | and the **internals** only the vocabularies reach: the DOM builder and
 -- | FFI (`element`, `Node`, `runDomInNode`, `onFilePicked`, …), `staticHTML`
 -- | (kept off the words an application imports, L10), `statusText`, and the
--- | leaf parts
--- | over `PUI`'s host-neutral leaf protocols — `fieldLeaf`, `chrome`,
--- | `listenNode`/`listenNodeDeferred`/`listenCapture`, `ensureStyle`,
--- | `autoDismiss`, the selector-group helpers (`grouping`, `member`,
--- | `Member`, `unpickAll`, `hasClass`, `clearedByRepress`) and the
--- | presentation-option tags `OptCaption`, `OptLabelIcon`, `OptSelected`.
+-- | leaf parts over `PUI`'s host-neutral leaf protocols — `fieldLeaf`,
+-- | `chrome`, `listenNode`/`listenNodeDeferred`/`listenCapture`,
+-- | `ensureStyle`, `autoDismiss`, the selector-group helpers (`grouping`,
+-- | `member`, `Member`, `unpickAll`, `hasClass`, `clearedByRepress`), the
+-- | presentation-option tags `OptCaption`, `OptLabelIcon`, `OptSelected`,
+-- | and what `PUI`'s protocols come to on a page: which gesture an
+-- | interaction listens for (`Gesture`, `occurrencesOn`), the focus
+-- | leaving a container (`departures`), and a text input read as a number
+-- | (`numeral`, `integral`).
 module PUI.Web
   ( DOM
   , Event
@@ -123,6 +126,11 @@ module PUI.Web
   , onClosed
   , fieldLeaf
   , chrome
+  , Gesture(..)
+  , occurrencesOn
+  , departures
+  , numeral
+  , integral
   , listenNode
   , listenNodeDeferred
   , afterTask
@@ -215,7 +223,13 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Variant (inj, match)
 import Type.Proxy (Proxy(..))
-import Data.Foldable (fold, for_, traverse_)
+import Data.Array as Array
+import Data.Foldable (all, fold, for_, traverse_)
+import Data.Int (fromString) as Int
+import Data.Number (fromString) as Number
+import Data.Number.Format (toString)
+import Data.String (trim)
+import Data.String.CodeUnits (toCharArray)
 import Data.Traversable (for)
 import Data.Maybe (Maybe(..), isNothing, maybe)
 import Data.Tuple (fst)
@@ -224,7 +238,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (class Interacting, Gesture(..), cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
+import PUI (class Interacting, hearing, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Decoration, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, resumeScope, setDiagnostics, setSink, setTracing, suspendScope)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -256,19 +270,90 @@ derive newtype instance MonadState DOM Web
 instance Scoped Web where
   scope = gets _.scope
 
+-- | A gesture is a click on the node built last, unless a leaf asks for
+-- | another (`occurrencesOn`).
 instance Interacting Web where
-  gestured gesture = do
-    node <- gets _.sibling
-    pure
-      { listen: \action -> void $ addEventListener (eventName gesture) node (const action)
-      , withhold: withholdNode node
-      }
-    where
-    eventName Click = "click"
-    eventName DoubleClick = "dblclick"
-  focused = do
-    node <- gets _.parent
-    pure { focusInside: focusWithin node, onDeparture: onDeparture node }
+  gestured = gesturedOn Click
+
+-- | The gestures a gesture interaction listens for.
+data Gesture = Click | DoubleClick
+
+-- The node built last: `gesture`s on it, and its being marked unavailable.
+gesturedOn :: Gesture -> Web { listen :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit }
+gesturedOn gesture = gets _.sibling <#> \node ->
+  { listen: \action -> void $ addEventListener eventName node (const action)
+  , withhold: withholdNode node
+  }
+  where
+  eventName = case gesture of
+    Click -> "click"
+    DoubleClick -> "dblclick"
+
+-- | `PUI.occurrences` at one kind of gesture: each `gesture` on the node
+-- | the content built last leaves as a case carrying nothing, withheld as
+-- | every gesture is (`PUI.hearing`). A `Click` for most leaves, a
+-- | `DoubleClick` where a vocabulary asks for one.
+occurrencesOn :: forall a b. Gesture -> PUI Web a b -> PUI Web a [ occurred :: {} ]
+occurrencesOn gesture = occurrences (gesturedOn gesture <#> hearing)
+
+-- | The **departure** source of a container: a case each time the focus
+-- | leaves the container being built and, on every feed, the focus moved
+-- | to the container's first node unless it is already inside, so content
+-- | a pane attaches is ready at once. Nothing leaves inside a feed. Placed
+-- | after a `}{` component in its container, it is the commit of what
+-- | that component emitted: `w >>> replayed @l identity departures` (the
+-- | in-place leaves are built so).
+departures :: forall a. PUI Web a [ occurred :: {} ]
+departures = PUI do
+  container <- gets _.parent
+  pure \prop -> do
+    onDeparture container (void $ prop (inj (Proxy @"occurred") {}))
+    pure \_ -> focusWithin container $> pure unit
+
+-- | A text input read as a **number**: `PUI.parsed` at `Number`, so
+-- | `numeral @n @i leaf` is the leaf at a two-case variant, case `n`
+-- | holding the number and case `i` the string that is not one. Fed a
+-- | number, the leaf is fed its `toString`, so "12." comes back as "12"
+-- | once the change is over. The parse is strict — digits, at most one
+-- | point, a leading minus — never `parseFloat`'s prefix.
+numeral
+  :: forall @n @i m v nr ir
+   . Functor m
+  => IsSymbol n
+  => IsSymbol i
+  => Cons n Number nr v
+  => Cons i String ir v
+  => PUI m String String
+  -> PUI m [ | v ] [ | v ]
+numeral = parsed @n @i toString (strict true >=> Number.fromString)
+
+-- | `numeral` for a **whole number**: case `n` holds an `Int`, and a
+-- | string that is not one — a fraction included — stays as case `i`. Fed
+-- | a number, the leaf is fed its `show`; the parse is strict — digits
+-- | and a leading minus.
+integral
+  :: forall @n @i m v nr ir
+   . Functor m
+  => IsSymbol n
+  => IsSymbol i
+  => Cons n Int nr v
+  => Cons i String ir v
+  => PUI m String String
+  -> PUI m [ | v ] [ | v ]
+integral = parsed @n @i show (strict false >=> Int.fromString)
+
+-- The string trimmed, if it is written strictly: digits — one at least —
+-- after at most one leading minus, with at most one point among them
+-- where `fractional`.
+strict :: Boolean -> String -> Maybe String
+strict fractional s = if wellFormed then Just t else Nothing
+  where
+  t = trim s
+  chars = toCharArray t
+  digits = if Array.head chars == Just '-' then Array.drop 1 chars else chars
+  digit c = c >= '0' && c <= '9'
+  points = Array.length (Array.filter (_ == '.') digits)
+  wellFormed = Array.any digit digits && all (\c -> digit c || c == '.') digits && points <= (if fractional then 1 else 0)
 
 
 -- others

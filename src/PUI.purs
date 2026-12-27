@@ -103,9 +103,9 @@ module PUI
   , recordToRecordLeaf
   , variantToVariantLeaf
   , optionLeaf
-  , numeral
-  , integral
+  , parsed
   , replayed
+  , pickedOf
   , source
   , reading
   , stamping
@@ -113,12 +113,10 @@ module PUI
   , begun
   , class Interacting
   , gestured
-  , focused
-  , Gesture(..)
-  , occurrencesOn
-  , gesturing
   , gestures
-  , departures
+  , hearing
+  , gesturing
+  , occurrences
   , eventLeaf
   , statusOver
   , statusOver'
@@ -133,7 +131,6 @@ module PUI
   , capture
   , stepped
   , class NestedCases
-  , pickedOf
   , gatheredOf
   , gatheredAt
   , static
@@ -164,7 +161,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Either (Either(..), either)
-import Data.Foldable (all, elem, foldMap, foldl, for_)
+import Data.Foldable (elem, foldMap, foldl, for_)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Newtype (class Newtype)
 import Data.Map as Map
@@ -192,14 +189,10 @@ import Data.Profunctor.Keyed.Gathering (gatheredOf) as Keyed
 import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
 import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantResidual, recordToVariantUnit, variantToVariant)
-import Data.String (joinWith, trim)
-import Data.String.CodeUnits (toCharArray)
-import Data.Int (fromString) as Int
+import Data.String (joinWith)
 import Data.Int (floor, toNumber)
 import Data.DateTime.Instant (unInstant)
 import Effect.Now (now)
-import Data.Number (fromString) as Number
-import Data.Number.Format (toString)
 import Data.Profunctor.Coretaining (class Coretaining)
 import Data.Profunctor.Retaining (class Retaining)
 import Data.Time.Duration (Milliseconds(..))
@@ -1203,66 +1196,42 @@ optionLeaf leaf prop = do
 -- | row last fed and the case is renamed from the source's to `l`. Replay
 -- | is the `}{` strength's retention and nothing else — the primed
 -- | strength law: a case emitted before any feed is withheld, a feed never
--- | emits. With `occurrencesOn` this is how a vocabulary builds a pick
--- | that carries a field of the row it was fed: `replayed @l (Record.get
--- | (Proxy @k)) (occurrencesOn Click content)`. Plumbing.
+-- | emits. With `occurrences` this is how a vocabulary builds a pick that
+-- | carries a field of the row it was fed: `replayed @l (Record.get (Proxy
+-- | @k)) (occurrences gestures content)`. Plumbing.
 replayed :: forall @l m r k v. Applicative m => IsSymbol l => Cons l k () v => ({ | r } -> k) -> PUI m { | r } [ occurred :: {} ] -> PUI m { | r } [ | v ]
 replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") (inj (Proxy @l) <<< f <<< _.fed) case_)
 
--- | What a host reports about gestures on what it built, for the
--- | interactions that read nothing else: a **gesture** on the host
--- | node built last (`occurrencesOn`), and the **focus** of the container
--- | being built (`departures`). Each method is read at build time and
--- | hands back the registration, so the place it speaks of is fixed where
--- | the source is written. A platform answers from its host; the
--- | `Effect` probe has no gestures and never emits on its own.
+-- | What a host reports about **gestures** on what it built last, for
+-- | the interactions that read nothing else: the other party taking it
+-- | up. The method is read at build time and hands back the
+-- | registration, so the place it speaks of is fixed where the source is
+-- | written: `listen` registers an action run on each gesture, and
+-- | `withhold` marks what was built unavailable or available again. A
+-- | platform answers from its host, which gesture counts being its own to
+-- | say; the `Effect` probe has no gestures and never emits on its own.
 class MonadEffect m <= Interacting m where
-  -- | The host node built last: register an action run on each `gesture`
-  -- | on it, and mark it unavailable or available again (`withhold`).
-  gestured :: Gesture -> m { listen :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit }
-  -- | The container being built: move the focus inside it (unless it is
-  -- | there already), and register an action run each time it leaves.
-  focused :: m { focusInside :: Effect Unit, onDeparture :: Effect Unit -> Effect Unit }
-
--- | The gestures a gesture interaction listens for.
-data Gesture = Click | DoubleClick
+  gestured :: m { listen :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit }
 
 instance Interacting Effect where
-  gestured _ = pure { listen: \_ -> pure unit, withhold: \_ -> pure unit }
-  focused = pure { focusInside: pure unit, onDeparture: \_ -> pure unit }
+  gestured = pure { listen: \_ -> pure unit, withhold: \_ -> pure unit }
 
--- | The source a vocabulary's gesture interactions are built from:
--- | each `gesture` on the host node built last (the content's own) — a
--- | `Click` for most, a `DoubleClick` where a vocabulary asks for one —
--- | leaves as a case carrying nothing; the content is fed the row
--- | and its output written off. At the closed empty row,
--- | `occurrencesOn Click c :: PUI m {} [ occurred :: {} ]` is `announce`'s
--- | dual, a case out of the terminal record (`ticks` is its timer
--- | sibling). One fixed case: the label is the leaf's to state, and
--- | `replayed @l` relabels while it attaches the row. Law: **one emission
--- | at a time** — after a gesture the node is marked unavailable, a
--- | further gesture on it dropped, for 300 ms and for as long as what its
--- | emission started is still running (an `action`). Plumbing.
-occurrencesOn :: forall m a b. Interacting m => Gesture -> PUI m a b -> PUI m a [ occurred :: {} ]
-occurrencesOn gesture (PUI content) = PUI do
-  reg <- content
-  occurred <- gestures gesture
-  pure \prop -> do
-    -- the content's output is not used: give it a sink so echoes flow
-    leg <- reg \_ -> pure (pure unit)
-    occurred (prop (inj (Proxy @"occurred") {}))
-    pure leg
+-- | The gestures on what the host built last, as an interaction hears
+-- | them: `gestured`, heard (`hearing`). For a leaf with a part of its own
+-- | that emits — the decision of a `][` leaf (`variantToVariantLeaf`'s
+-- | `reports`). Plumbing.
+gestures :: forall m. Interacting m => m (Step -> Effect Unit)
+gestures = gestured <#> hearing
 
--- | The gestures of the host node built last, as an interaction hears them:
--- | each runs `emit` and withholds the node as `gesturing` says. For a
--- | leaf with a part of its own that emits — the decision of a `][` leaf
--- | (`variantToVariantLeaf`'s `reports`). Plumbing.
-gestures :: forall m. Interacting m => Gesture -> m (Step -> Effect Unit)
-gestures gesture = gestured gesture <#> \{ listen, withhold } emit ->
-  gesturing doubleClickQuantum withhold emit >>= listen
+-- | What `gestured` hands back, as an interaction hears it: each gesture
+-- | runs `emit` and withholds what was built as `gesturing` says, for
+-- | `PUI`'s repeat quantum. A platform with a second kind of gesture
+-- | hears it through this, so every gesture is withheld alike. Plumbing.
+hearing :: { listen :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit } -> Step -> Effect Unit
+hearing { listen, withhold } emit = gesturing repeatQuantum withhold emit >>= listen
 
 -- | What a source does on each gesture: emit, and withhold itself — the
--- | host made to mark the node unavailable, every further gesture
+-- | host made to mark what it built unavailable, every further gesture
 -- | dropped — until `quantum` has passed and what the emission started is
 -- | over: the `Aff` the emission returned, joined with the wait. The
 -- | quantum is what makes the second of two gestures in quick succession
@@ -1284,34 +1253,40 @@ gesturing quantum withhold emit = do
           Ref.write false withheldRef
           withhold false
 
--- | How long after a gesture a further one on the same node emits
--- | no case: `PUI`'s repeat quantum.
-doubleClickQuantum :: Milliseconds
-doubleClickQuantum = Milliseconds 300.0
+-- | How long after a gesture a further one on the same place emits no
+-- | case: `PUI`'s repeat quantum.
+repeatQuantum :: Milliseconds
+repeatQuantum = Milliseconds 300.0
 
--- | The **departure** source of a container: a case each time the
--- | focus leaves the container and, on every feed, the focus moved to the
--- | container's first host node unless it is already inside, so content a
--- | pane attaches is ready at once. Nothing leaves inside a feed. Placed
--- | after a `}{` component in its container, it is the commit of what
--- | that component emitted: `w >>> replayed @l identity departures` (a
--- | vocabulary builds its in-place leaf so). Plumbing.
-departures :: forall m a. Interacting m => PUI m a [ occurred :: {} ]
-departures = PUI do
-  container <- focused
-  pure \prop -> do
-    container.onDeparture (void $ prop (inj (Proxy @"occurred") {}))
-    pure \_ -> container.focusInside $> pure unit
+-- | The source a vocabulary's gesture interactions are built from: each
+-- | gesture `heard` gives — `gestures`, those on what the content built
+-- | last — leaves as a case carrying nothing; the content is fed the row
+-- | and its output written off. At the closed empty row, `occurrences
+-- | gestures c :: PUI m {} [ occurred :: {} ]` is `announce`'s dual, a
+-- | case out of the terminal record (`ticks` is its timer sibling). One
+-- | fixed case: the label is the leaf's to state, and `replayed @l`
+-- | relabels while it attaches the row. Law: **one emission at a time** —
+-- | after a gesture what was built is marked unavailable, a further
+-- | gesture on it dropped, for 300 ms and for as long as what its
+-- | emission started is still running (an `action`). Plumbing.
+occurrences :: forall m a b. Apply m => m (Step -> Effect Unit) -> PUI m a b -> PUI m a [ occurred :: {} ]
+occurrences heard (PUI content) = PUI ado
+  reg <- content
+  occurred <- heard
+  in \prop -> do
+    -- the content's output is not used: give it a sink so echoes flow
+    leg <- reg \_ -> pure (pure unit)
+    occurred (prop (inj (Proxy @"occurred") {}))
+    pure leg
 
--- | The gesture-interaction protocol over any `{}`-output component built on
--- | the host: replay the row last fed on each `Click`, as case `l` (a
+-- | The gesture-interaction protocol over any `{}`-output component built
+-- | on the host: replay the row last fed on each gesture, as case `l` (a
 -- | gesture before any row arrived is withheld) — `replayed` over the
--- | component's `Click` gestures, the component placed at the row by
--- | `lcmap (const {})`, the host node built last listening. Every
--- | vocabulary's gesture interactions are this over their own host part.
--- | Plumbing.
+-- | component's gestures, the component placed at the row by `lcmap
+-- | (const {})`, what it built last listening. Every vocabulary's gesture
+-- | interactions are this over their own host part. Plumbing.
 eventLeaf :: forall @l m r v. Interacting m => IsSymbol l => Cons l { | r } () v => PUI m {} {} -> PUI m { | r } [ | v ]
-eventLeaf chrome = replayed @l identity (occurrencesOn Click (lcmap (const {}) chrome))
+eventLeaf chrome = replayed @l identity (occurrences gestures (lcmap (const {}) chrome))
 
 -- | A `]{` leaf over the leaf's drawn part, `face`, handed a function
 -- | giving case `l`'s label, adopted at case `l` — every vocabulary's
@@ -1400,47 +1375,17 @@ modalOver
 modalOver modal content = toCase @l $ atCase @l $ modal
   { title: Just (reflectSymbol (Proxy @l)), decide: "OK", cancel: Nothing } content
 
--- | A `String` leaf read as a **number**: `numeral @n @i leaf` is the leaf
--- | at a two-case variant, case `n` holding the number and case `i` the
--- | string that is not one, so an invalid string stays in the state —
--- | where a pane can read it and a `provided` can withhold on it —
--- | instead of in the host alone, where a leaf typed at a bare `Number`
--- | would leave it for the next broadcast to erase. Fed a number, the
--- | leaf is fed its `toString`, so "12." comes back as "12" once the
--- | change is over (the hold guard keeps a change under way); fed the
--- | invalid string, it is fed it verbatim; fed any other case, the empty
--- | string. The parse is strict — digits, at most one point, a leading
--- | minus — never `parseFloat`'s prefix. Plumbing: a vocabulary builds
--- | its number leaves on it.
-numeral
-  :: forall @n @i m v nr ir
-   . Functor m
-  => IsSymbol n
-  => IsSymbol i
-  => Cons n Number nr v
-  => Cons i String ir v
-  => PUI m String String
-  -> PUI m [ | v ] [ | v ]
-numeral = parsed @n @i toString (strict true >=> Number.fromString)
-
--- | `numeral` for a **whole number**: case `n` holds an `Int`, and a
--- | string that is not one — a fraction included — stays as case `i`. Fed
--- | a number, the leaf is fed its `show`; the parse is strict — digits
--- | and a leading minus. Plumbing: a vocabulary builds its integer leaves
--- | on it.
-integral
-  :: forall @n @i m v nr ir
-   . Functor m
-  => IsSymbol n
-  => IsSymbol i
-  => Cons n Int nr v
-  => Cons i String ir v
-  => PUI m String String
-  -> PUI m [ | v ] [ | v ]
-integral = parsed @n @i show (strict false >=> Int.fromString)
-
--- A `String` leaf at a two-case variant: case `n` holds what `parse`
--- reads, fed back as `render` writes it, case `i` the string it does not.
+-- | A `String` leaf **read as a value** it may not hold: `parsed @n @i
+-- | render parse leaf` is the leaf at a two-case variant, case `n` holding
+-- | what `parse` reads and case `i` the string it does not, so an invalid
+-- | string stays in the state — where a pane can read it and a `provided`
+-- | can withhold on it — instead of in the host alone, where a leaf typed
+-- | at the bare value would leave it for the next broadcast to erase. Fed
+-- | case `n`, the leaf is fed its `render`, so a string comes back as
+-- | `render` writes it once the change is over (the hold guard keeps a
+-- | change under way); fed the invalid string, it is fed it verbatim; fed
+-- | any other case, the empty string. Which strings are values is the
+-- | vocabulary's to say. Plumbing.
 parsed
   :: forall @n @i m a v nr ir
    . Functor m
@@ -1455,19 +1400,6 @@ parsed
 parsed render parse = dimap written (\s -> maybe (inj (Proxy @i) s) (inj (Proxy @n)) (parse s))
   where
   written va = maybe (fromMaybe "" (prj (Proxy @i) va)) render (prj (Proxy @n) va)
-
--- The string trimmed, if it is written strictly: digits — one at least —
--- after at most one leading minus, with at most one point among them
--- where `fractional`.
-strict :: Boolean -> String -> Maybe String
-strict fractional s = if wellFormed then Just t else Nothing
-  where
-  t = trim s
-  chars = toCharArray t
-  digits = if Array.head chars == Just '-' then Array.drop 1 chars else chars
-  digit c = c >= '0' && c <= '9'
-  points = Array.length (Array.filter (_ == '.') digits)
-  wellFormed = Array.any digit digits && all (\c -> digit c || c == '.') digits && points <= (if fractional then 1 else 0)
 
 --------------------------------------------------------------------------------
 -- What comes from outside: sources, cues, facts and time

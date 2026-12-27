@@ -45,7 +45,7 @@
 -- |   once; a seeded `looped` under a cue starts over on each; tick sources
 -- |   beat while their scope is active and skip while it is not.
 -- | - **Time and reading**: `debounced` passes the last emission of a
--- |   burst and answers once it has; `numeral` and `integral` read a
+-- |   burst and answers once it has; `PUI.Web`'s `numeral` and `integral` read a
 -- |   string strictly, whole or not at all.
 -- |
 -- | **Probes** (defined near the top): a `PUI Effect` operand that fires
@@ -86,8 +86,9 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, integral, looped, newScope, numeral, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
+import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
 import Test.Chat as ChatTest
@@ -164,7 +165,7 @@ dedupConsecutive :: forall a. Eq a => Array a -> Array a
 dedupConsecutive = foldl (\acc x -> if last acc == Just x then acc else acc <> [ x ]) []
 
 -- `PUI Effect`'s click: a case carrying nothing, whatever the feed —
--- `PUI.occurrencesOn Click` without the DOM. `joined` around it is the
+-- `PUI.occurrences gestures` without a host. `joined` around it is the
 -- derivation every vocabulary interaction is (`PUI.replayed`).
 clickSource :: forall i. Ref.Ref (Maybe (Effect Unit)) -> PUI Effect i [ clicked :: {} ]
 clickSource trigger = fromHandles $ pure

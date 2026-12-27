@@ -89,8 +89,8 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (class Collected, Gesture(..), gestures, begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, departures, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
-import PUI.Web (onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, removeAttribute, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
+import PUI (class Collected, gestures, begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, statusOver, statusOver', confirmedOver, confirmedOver', modalOver)
+import PUI.Web (departures, onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, removeAttribute, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
 
@@ -331,7 +331,7 @@ modalFace { title, decide, cancel } content = PUI do
     shown <- un PUI (div $ content)
     cancelNode <- for cancel \c -> chrome (el "button" >>> "type" := "button" $ staticText c) *> gets _.sibling
     chrome (el "button" >>> "type" := "button" $ staticText decide)
-    decided <- gestures Click
+    decided <- gestures
     pure { shown, cancelNode, decided }
   attribute "aria-label" (fromMaybe decide title)
   dialogNode <- gets _.sibling
