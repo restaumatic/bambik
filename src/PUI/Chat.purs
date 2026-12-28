@@ -173,7 +173,7 @@ import Effect (Effect)
 import Effect.Aff (Aff, attempt, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf, onResume, onSuspend, scopeSuspended)
+import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf, onResume, onSuspend, scopeSuspended, onLeave)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -295,19 +295,16 @@ instance Hosting Chat where
       apart <- newScope (Just building.scope) Suspended
       _ <- built { into: template, last: Nothing, choosing: Nothing, scope: apart, desk } item
       Ref.modify_ (_ <> [ Template template ]) building.into
-    pure do
+    pure \own -> do
       grouping <- grouped (Inline "- ") true building.desk
-      result <- built building { into = grouping.children, last = Nothing, choosing = Nothing } item
+      result <- built building { into = grouping.children, last = Nothing, choosing = Nothing, scope = own } item
       Ref.modify_ (_ <> [ Group grouping ]) building.into
       let
         it = case _ of
           Group other -> other.id == grouping.id
           _ -> false
-      pure
-        { result
-        , toEnd: Ref.modify_ (\nodes -> Array.filter (not <<< it) nodes <> Array.filter it nodes) building.into
-        , remove: Ref.modify_ (Array.filter (not <<< it)) building.into
-        }
+      onLeave own (Ref.modify_ (Array.filter (not <<< it)) building.into)
+      pure { result, toEnd: Ref.modify_ (\nodes -> Array.filter (not <<< it) nodes <> Array.filter it nodes) building.into }
 
 newDesk :: Effect Desk
 newDesk = { ids: _, refs: _, statuses: _, withheld: _, running: _, asking: _, waiting: _ }

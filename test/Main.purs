@@ -45,8 +45,9 @@
 -- |   once; a seeded `looped` under a cue starts over on each; tick sources
 -- |   beat while their scope is active and skip while it is not; a scope
 -- |   tells what follows it once per suspension and resumption, before
--- |   the change; an outcome that settles in a detached pane reaches no
--- |   conclusion inside it.
+-- |   the change, and once when it is the one cancelled, before it ends;
+-- |   an outcome that settles in a detached pane reaches no conclusion
+-- |   inside it.
 -- | - **Time and reading**: `debounced` passes the last emission of a
 -- |   burst and answers once it has; `PUI.Web`'s `numeral` and `integral` read a
 -- |   string strictly, whole or not at all.
@@ -89,7 +90,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, onResume, onSuspend, provided, reading, resumeScope, scopeSuspended, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, onCancel, onLeave, onResume, onSuspend, provided, reading, resumeScope, scopeSuspended, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -2178,6 +2179,30 @@ main = do
     resumeScope sc
     Ref.read notes >>= assertEqual "a scope's notices: one per change of state, each before the change, none after it is cancelled"
       [ "resumed, suspended", "suspended, active", "resumed, suspended" ]
+
+  -- A scope that is cancelled leaves — how a host takes a collection's
+  -- item away: what follows its leaving runs once, before the scope ends
+  -- (what is taken away is still whole), and a scope that ends with an
+  -- ancestor does not leave by itself: it goes with what its ancestor
+  -- takes away, so a run of nested items is taken once, at the top.
+  do
+    notes <- Ref.new ([] :: Array String)
+    let note what = Ref.modify_ (_ <> [ what ]) notes
+    outer <- newScope Nothing Active
+    inner <- newScope (Just outer) Active
+    alone <- newScope Nothing Active
+    onLeave outer (note "outer leaves")
+    onCancel outer (note "outer ends")
+    onLeave inner (note "inner leaves")
+    onCancel inner (note "inner ends")
+    onLeave alone (note "alone leaves")
+    onCancel alone (note "alone ends")
+    cancelScope outer
+    cancelScope outer
+    cancelScope inner
+    cancelScope alone
+    Ref.read notes >>= assertEqual "a scope's leaving: once, before it ends, and not for what ends inside it"
+      [ "outer leaves", "inner ends", "outer ends", "alone leaves", "alone ends" ]
 
   -- A tick source built in a scope beats while the scope is active, skips
   -- its beats while it is suspended (a detached pane), beats again once

@@ -78,6 +78,7 @@ module PUI
   , resumeScope
   , cancelScope
   , onCancel
+  , onLeave
   , onSuspend
   , onResume
   , scopeSuspended
@@ -821,7 +822,8 @@ instance Functor m => Coretaining (PUI m) where
 
 -- A **scope** is `PUI`'s record of whether a subtree is on the host, and
 -- the one place that is decided. A pane **suspends** its content's scope
--- and resumes it, and two things follow from that one fact. The host
+-- and resumes it, a collection **cancels** the scope of an item that
+-- leaves, and two things follow from that one fact. The host
 -- puts the content aside and back (`Scoped`: what it built within the
 -- scope follows it). And every word whose emissions have no cause in a
 -- feed — a tick, an effect settling — reads the scope it was built in,
@@ -843,8 +845,9 @@ derive instance Eq ScopeState
 
 -- | The scope of a subtree: its own state, its parent (a child is active only
 -- | while every ancestor is), its children (cancelled with it), what to
--- | do each time it is suspended or resumed, and the finalizers to run
--- | once when it is cancelled.
+-- | do each time it is suspended or resumed, what to do when it is the
+-- | one cancelled, and the finalizers to run once when it ends, cancelled
+-- | itself or with an ancestor.
 newtype Scope = Scope
   { id :: Int -- among its parent's children
   , state :: Ref.Ref ScopeState
@@ -853,6 +856,7 @@ newtype Scope = Scope
   , born :: Ref.Ref Int -- the children it has had, the last one's `id`
   , suspensions :: Ref.Ref (Array (Effect Unit))
   , resumptions :: Ref.Ref (Array (Effect Unit))
+  , leavings :: Ref.Ref (Array (Effect Unit))
   , finalizers :: Ref.Ref (Array (Effect Unit))
   }
 
@@ -860,8 +864,8 @@ newtype Scope = Scope
 newScope :: Maybe Scope -> ScopeState -> Effect Scope
 newScope parent st = do
   id <- maybe (pure 0) (\(Scope p) -> Ref.modify (_ + 1) p.born) parent
-  s <- Scope <$> ({ id, state: _, parent, children: _, born: _, suspensions: _, resumptions: _, finalizers: _ }
-    <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new 0 <*> Ref.new [] <*> Ref.new [] <*> Ref.new [])
+  s <- Scope <$> ({ id, state: _, parent, children: _, born: _, suspensions: _, resumptions: _, leavings: _, finalizers: _ }
+    <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new 0 <*> Ref.new [] <*> Ref.new [] <*> Ref.new [] <*> Ref.new [])
   for_ parent \(Scope p) -> Ref.modify_ (Map.insert id s) p.children
   pure s
 
@@ -914,24 +918,44 @@ onSuspend (Scope s) act = Ref.modify_ (_ <> [ act ]) s.suspensions
 onResume :: Scope -> Effect Unit -> Effect Unit
 onResume (Scope s) act = Ref.modify_ (_ <> [ act ]) s.resumptions
 
--- | End the subtree: its children are cancelled first, then its finalizers
--- | run once, and it leaves its parent's children.
+-- | End the subtree, for good. What was registered with `onLeave` on
+-- | this scope runs first, while it is still what it was — the host
+-- | taking away what it built within it. Then the subtree ends: the
+-- | scope is cancelled, its children end first, its finalizers run once,
+-- | and it leaves its parent's children. Only the scope that is
+-- | cancelled leaves so: what stands inside it goes with it, and its
+-- | descendants' `onLeave` is not run.
 cancelScope :: Scope -> Effect Unit
-cancelScope (Scope s) = do
+cancelScope sc@(Scope s) = do
+  st <- Ref.read s.state
+  unless (st == Cancelled) do
+    Ref.read s.leavings >>= sequence_
+    ended sc
+    for_ s.parent \(Scope p) -> Ref.modify_ (Map.delete s.id) p.children
+
+-- A scope ended, itself or with an ancestor: cancelled, its children
+-- ended first, then its finalizers run once and nothing follows it more.
+ended :: Scope -> Effect Unit
+ended (Scope s) = do
   st <- Ref.read s.state
   unless (st == Cancelled) do
     Ref.write Cancelled s.state
-    Ref.read s.children >>= traverse_ cancelScope
+    Ref.read s.children >>= traverse_ ended
     Ref.write Map.empty s.children
     fins <- Ref.read s.finalizers
-    Ref.write [] s.finalizers
-    Ref.write [] s.suspensions
-    Ref.write [] s.resumptions
+    for_ [ s.finalizers, s.suspensions, s.resumptions, s.leavings ] (Ref.write [])
     sequence_ fins
-    for_ s.parent \(Scope p) -> Ref.modify_ (Map.delete s.id) p.children
 
--- | Register what to undo when the scope is cancelled (an observer to
--- | disconnect, a timer to clear); on a scope already cancelled it runs now.
+-- | Register what to do when the scope itself is cancelled: how a host
+-- | takes away for good what it built within it (a collection's item
+-- | that leaves). It does not run when the scope ends with an ancestor,
+-- | whose own leaving takes everything inside along.
+onLeave :: Scope -> Effect Unit -> Effect Unit
+onLeave (Scope s) act = Ref.modify_ (_ <> [ act ]) s.leavings
+
+-- | Register what to undo when the scope ends, cancelled itself or with
+-- | an ancestor (an observer to disconnect, a timer to clear); on a scope
+-- | already cancelled it runs now.
 onCancel :: Scope -> Effect Unit -> Effect Unit
 onCancel sc@(Scope s) fin = do
   cancelled <- scopeCancelled sc
@@ -2211,35 +2235,37 @@ providedAt = provided @c (Record.get (Proxy @l))
 -- | one use: **a place for items**, any number of them, built after the
 -- | build is over. It places what it is handed without knowing why, and
 -- | each item's scope is `PUI`'s to open and to end (`itemsOf`), which is
--- | why a host is `Scoped`. Law: **placed** — each item `hosting` builds
--- | stands last among its collection's, `toEnd` puts it last again and
--- | `remove` takes it away, so the items stand in the order they were
--- | last put.
+-- | why a host is `Scoped`. Laws: **placed** — each item `hosting` builds
+-- | stands last among its collection's and `toEnd` puts it last again, so
+-- | the items stand in the order they were last put; **gone** — an item
+-- | is off the host for good once the scope it was built in is the one
+-- | cancelled (`onLeave`), as a pane's content is aside while its scope
+-- | is suspended.
 class Scoped m <= Hosting m where
   -- | A place for a collection's items, where the collection is built:
   -- | each run of what it hands back builds one more item there, in the
-  -- | scope the collection was built in.
-  hosting :: forall r. m r -> m (Effect { result :: r, toEnd :: Effect Unit, remove :: Effect Unit })
+  -- | scope given.
+  hosting :: forall r. m r -> m (Scope -> Effect { result :: r, toEnd :: Effect Unit })
 
 -- | `Effect` places nothing: `PUI Effect`, which the law tests run on,
 -- | has no host.
 instance Hosting Effect where
-  hosting item = scope <#> \outer -> inScope outer item <#> { result: _, toEnd: pure unit, remove: pure unit }
+  hosting item = pure \own -> inScope own item <#> { result: _, toEnd: pure unit }
 
 -- One more **item** of a collection, each run: built by the host where
--- the collection stands, in a scope of its own under the one it is built
--- in, with how to put it last again (`toEnd`) and how it leaves — taken
--- away by the host, its scope cancelled.
+-- the collection stands, in a scope of its own under the one the
+-- collection was built in, with how to put it last again (`toEnd`) and
+-- how it leaves: its scope cancelled, which takes it off the host.
 type Item a b = { register :: Registration a b, toEnd :: Effect Unit, leave :: Effect Unit }
 
 itemsOf :: forall m a b. Hosting m => PUI m a b -> m (Effect (Item a b))
-itemsOf (PUI w) = map held <$> hosting do
+itemsOf (PUI w) = ado
   outer <- scope
-  child <- liftEffect $ newScope (Just outer) Active
-  register <- within child w
-  pure { register, cancel: cancelScope child }
-  where
-  held { result, toEnd, remove } = { register: result.register, toEnd, leave: remove *> result.cancel }
+  built <- hosting w
+  in do
+    own <- newScope (Just outer) Active
+    { result: register, toEnd } <- built own
+    pure { register, toEnd, leave: cancelScope own }
 
 -- | Keyed, retaining collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Acting`'s header; the vocabulary form is `acted @l`).
@@ -2440,7 +2466,7 @@ type ActingEntry k a =
 
 -- Reconcile the entry vector against a fed array: survivors re-fed in place,
 -- entrants instantiated (their emissions wired to `onEmit` over their own
--- key), leavers taken away and their scopes cancelled, the items put in
+-- key), leavers' scopes cancelled, which takes them away, the items put in
 -- order again — each last, in turn — only when the key sequence changed. The busy guard stops an item's echo from double-building
 -- mid-reconcile.
 reconcileKeyed

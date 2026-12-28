@@ -238,7 +238,7 @@ import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (Step, hearing, onResume, onSuspend, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
+import PUI (Step, hearing, onLeave, onResume, onSuspend, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -562,7 +562,8 @@ instance Scoped Web where
 
 -- | A collection marks where it is written with two comment nodes, and its
 -- | items stand between them: each is built, put just before the closing
--- | one, and put there again by `toEnd` (moving an existing node, so
+-- | one, taken away when its scope is the one cancelled, and put there
+-- | again by `toEnd` (moving an existing node, so
 -- | identity — focus, local state — travels with it), so a collection
 -- | stands where it is written, among its siblings or alone in a
 -- | container. An item is a run of
@@ -573,20 +574,16 @@ instance Scoped Web where
 instance Hosting Web where
   hosting item = do
     parent <- gets _.parent
-    outer <- gets _.scope
     { after: end } <- placeMarked "items"
-    pure do
+    pure \own -> do
       -- an item is the run of nodes its builder appended — one for a
       -- wrapped item, several for a bare group of siblings, none for `blank`
       before <- childCount parent
-      result <- runDomInScope outer parent item
+      result <- runDomInScope own parent item
       nodes <- childrenFrom before parent
       placeLast end nodes
-      pure
-        { result
-        , toEnd: liveRun nodes >>= placeLast end
-        , remove: liveRun nodes >>= traverse_ removeNode
-        }
+      onLeave own (liveRun nodes >>= traverse_ removeNode)
+      pure { result, toEnd: liveRun nodes >>= placeLast end }
 
 -- | A static given as a raw markup string — for what a design
 -- | system only documents as markup. Like `staticText` it never changes and
