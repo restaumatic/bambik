@@ -514,6 +514,33 @@ export function liveRun(nodes) {
   };
 }
 
+// placeLast :: Node -> Array Node -> Effect Unit — a run of siblings put
+// last among a collection's items: just before the collection's closing
+// marker, wherever that marker stands now (a pane may have moved it). A
+// run that stands right after the marker — an item just built, since the
+// builder appends — stays where it is and the marker steps past it, so
+// the item's elements are connected once, where they belong.
+export function placeLast(end) {
+  return function (nodes) {
+    return function () {
+      const parent = end.parentNode;
+      if (!parent || nodes.length === 0) return;
+      if (end.nextSibling === nodes[0]) {
+        parent.insertBefore(end, nodes[nodes.length - 1].nextSibling);
+        return;
+      }
+      for (const node of nodes) parent.insertBefore(node, end);
+    };
+  };
+}
+
+// removeNode :: Node -> Effect Unit — a node taken out of wherever it stands
+export function removeNode(node) {
+  return function () {
+    node.remove();
+  };
+}
+
 // childrenFrom :: Int -> Node -> Effect (Array Node) — the children from
 // the given index on, in document order
 export function childrenFrom(index) {
@@ -544,15 +571,6 @@ export function onInputDebounced(node) {
 export function removeAllChildren(node) {
   return function () {
     while (node.firstChild) node.removeChild(node.firstChild);
-  };
-}
-
-// removeChild :: Node -> Node -> Effect Unit  (removeChild child parent)
-export function removeChild(child) {
-  return function (parent) {
-    return function () {
-      if (child.parentNode === parent) parent.removeChild(child);
-    };
   };
 }
 
