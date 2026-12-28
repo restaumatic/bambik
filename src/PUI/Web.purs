@@ -239,7 +239,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (Step, hearing, parked, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
+import PUI (Step, hearing, parked, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -540,8 +540,17 @@ runDomInNode node builder = do
 runDomInScope :: forall a. Scope -> Node -> Web a -> Effect a
 runDomInScope sc node (Web domBuilder) = fst <$> runStateT domBuilder { sibling: node, parent: node, scope: sc, group: Nothing }
 
--- | The scope of the subtree being built is in the builder's state. A
--- | collection marks where it is written with two comment nodes, and its
+-- | The scope of the subtree being built is in the builder's state.
+instance Scoped Web where
+  scope = gets _.scope
+  within sc content = do
+    outer <- gets _.scope
+    modify_ _ { scope = sc }
+    result <- content
+    modify_ _ { scope = outer }
+    pure result
+
+-- | A collection marks where it is written with two comment nodes, and its
 -- | items stand between them: each is built, put just before the closing
 -- | one, and put there again by `toEnd` (moving an existing node, so
 -- | identity — focus, local state — travels with it), so a collection
@@ -553,13 +562,6 @@ runDomInScope sc node (Web domBuilder) = fst <$> runStateT domBuilder { sibling:
 -- | places its content after the build, between two markers of the run,
 -- | and that content leaves and moves with the item.
 instance Hosting Web where
-  scope = gets _.scope
-  within sc content = do
-    outer <- gets _.scope
-    modify_ _ { scope = sc }
-    result <- content
-    modify_ _ { scope = outer }
-    pure result
   hosting item = do
     parent <- gets _.parent
     outer <- gets _.scope

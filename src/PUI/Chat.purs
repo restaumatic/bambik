@@ -1,8 +1,8 @@
 -- | `PUI Chat`: chat user interfaces. The application's other party is
 -- | an LLM, which reads what the application writes and answers by
 -- | making moves. `Chat` is the monad a chat component is built in. It
--- | implements `PUI`'s host class, `Hosting`, and gives its `gestures`,
--- | and every leaf below is one of `PUI`'s leaf protocols.
+-- | implements `PUI`'s two host classes (`Scoped`, `Hosting`) and gives
+-- | its `gestures`, and every leaf below is one of `PUI`'s leaf protocols.
 -- |
 -- | Each word is a verb whose subject is the chat: it `says` what is
 -- | so, `asks` for what it needs, `offers` what it can do, has that
@@ -173,7 +173,7 @@ import Effect (Effect)
 import Effect.Aff (Aff, attempt, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf)
+import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -257,11 +257,8 @@ gestures = do
       }
     Nothing -> { listen: \_ -> pure unit, withhold: \_ -> pure unit }
 
--- | A collection stands where its word does, and its item is one line
--- | there, marked `- `, known to `PUI` by its number and built in a
--- | scope cancelled when it leaves; a pane's content is a group present
--- | while attached.
-instance Hosting Chat where
+-- | The scope of the subtree being built is in the builder's state.
+instance Scoped Chat where
   scope = gets _.scope
   within sc content = do
     outer <- gets _.scope
@@ -269,6 +266,11 @@ instance Hosting Chat where
     result <- content
     modify_ _ { scope = outer }
     pure result
+
+-- | A collection stands where its word does, and its item is one line
+-- | there, marked `- `; a pane's content is a group present while
+-- | attached.
+instance Hosting Chat where
   hosting item = do
     outer <- get
     place <- liftEffect $ grouped Block true outer.desk

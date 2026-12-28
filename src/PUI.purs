@@ -41,9 +41,9 @@
 -- | pair, a re-entry cell — in the registration `Effect`, allocated once per
 -- | instantiation, and asks of `m` only the structure it composes with:
 -- | `Functor` for one operand, `Apply` for two, `Applicative` for none.
--- | `MonadEffect m` is left to what genuinely builds in `m`, and that is
--- | one class, `Hosting`: the scope a word reads, and the host placing
--- | panes and collection items. The six laws — two on
+-- | `MonadEffect m` is left to what genuinely builds in `m`, two classes
+-- | with one use each: the scope a word reads (`Scoped`), and the host
+-- | placing panes and collection items (`Hosting`). The six laws — two on
 -- | components, four on merges — are stated once in `Data.Profunctor.Row`
 -- | ("The laws") and read per shape in the four `Data.Profunctor.Row.*`
 -- | headers; nothing of them is restated here. How applications are
@@ -80,9 +80,10 @@ module PUI
   , scopeActive
   , scopeCancelled
   , inScope
-  , class Hosting
+  , class Scoped
   , scope
   , within
+  , class Hosting
   , attachable
   , hosting
   , parked
@@ -898,43 +899,30 @@ onCancel sc@(Scope s) fin = do
   cancelled <- scopeCancelled sc
   if cancelled then fin else Ref.modify_ (_ <> [ fin ]) s.finalizers
 
--- | What a host `m` contributes to `PUI m`: which scope it is building
--- | in, and a place for what is built or placed after the build is over —
--- | a pane's content, a collection's items. Everything else of a host is
--- | its vocabulary's leaves. The scopes are `PUI`'s to open and to end
--- | (`parked`, `itemsOf`): a host only says which one it is building in
--- | (`scope`), builds in another when told (`within`), and places what it
--- | is handed without knowing why. Laws: **within** — `within s scope =
--- | pure s`, and the scope is as it was once `within` is over;
--- | **parked** — what `attachable` builds is placed nowhere until
--- | `attach`, and `attach` and `detach` are idempotent; **placed** — each
--- | item `hosting` builds stands last among its collection's, `toEnd`
--- | puts it last again and `remove` takes it away, so the items stand in
--- | the order they were last put.
-class MonadEffect m <= Hosting m where
+-- | A construction monad that knows **the scope of the subtree being
+-- | built**, and nothing else: `scope` asks for it and `within` builds
+-- | under another. It is the reader of the scope — `ask` and `local` of
+-- | `MonadReader Scope` — under names of its own only because `Effect`,
+-- | the monad the laws are tested on, can be given no instance of that
+-- | class outside its own module. The words that originate emissions
+-- | with no cause in a feed ask for it (`ticks`, `action`, `source`,
+-- | `cue`), and `PUI` uses `within` where it opens a scope (`parked`,
+-- | `itemsOf`); no host opens or ends one. Law: **within** — `within s
+-- | scope = pure s`, and the scope is as it was once `within` is over.
+class MonadEffect m <= Scoped m where
   -- | The scope of the subtree being built.
   scope :: m Scope
   -- | Build under another scope.
   within :: forall a. Scope -> m a -> m a
-  -- | Build content parked, and hand back how to place it where it was
-  -- | built and how to take it away again.
-  attachable :: forall r. m r -> m { result :: r, attach :: Effect Unit, detach :: Effect Unit }
-  -- | A place for a collection's items, where the collection is built:
-  -- | each run of what it hands back builds one more item there, in the
-  -- | scope the collection was built in.
-  hosting :: forall r. m r -> m (Effect { result :: r, toEnd :: Effect Unit, remove :: Effect Unit })
 
 ambientScopeRef :: Ref.Ref Scope
 ambientScopeRef = unsafePerformEffect (newScope Nothing Active >>= Ref.new)
 
--- | `Effect`, `PUI Effect`'s monad, places nothing and reads an ambient
--- | scope, the root by default, so the law tests run without a host, in
--- | an always-active scope.
-instance Hosting Effect where
+-- | `Effect`, `PUI Effect`'s monad, reads an ambient scope, the root by
+-- | default, so the law tests run in an always-active scope.
+instance Scoped Effect where
   scope = Ref.read ambientScopeRef
   within = inScope
-  attachable build = build <#> { result: _, attach: pure unit, detach: pure unit }
-  hosting item = scope <#> \outer -> inScope outer item <#> { result: _, toEnd: pure unit, remove: pure unit }
 
 -- | Build in `Effect`, for `PUI Effect`, under a scope of the test's choosing.
 inScope :: forall a. Scope -> Effect a -> Effect a
@@ -1428,7 +1416,7 @@ parsed render parse = dimap written (\s -> maybe (inj (Proxy @i) s) (inj (Proxy 
 -- | lifted by `focusField @l` owns the whole row.
 source
   :: forall @l m a r
-   . Hosting m
+   . Scoped m
   => IsSymbol l
   => Cons l a () r
   => Effect a
@@ -1453,7 +1441,7 @@ source now watch = PUI do
 -- | payload. A vocabulary's cues are this at one occasion each. `watch`
 -- | is started at registration and ended with the scope; a cue in a
 -- | suspended scope is not passed on. Plumbing.
-cue :: forall m. Hosting m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
+cue :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
 cue watch = PUI do
   sc <- scope
   pure \prop -> do
@@ -1480,7 +1468,7 @@ cue watch = PUI do
 -- | Plumbing.
 reading
   :: forall @l m a r t
-   . Hosting m
+   . Scoped m
   => IsSymbol l
   => Cons l a r t
   => Effect a
@@ -1518,7 +1506,7 @@ reading now follow (PUI inner) = PUI ado
 -- | moment of the emission. Plumbing.
 stamping
   :: forall @l @c m a b t v w i
-   . Hosting m
+   . Scoped m
   => IsSymbol l
   => IsSymbol c
   => Cons c { | a } () v
@@ -1543,7 +1531,7 @@ stamping now follow (PUI inner) = PUI ado
 
 -- What `reading` and `stamping` follow, as a source: one `change` per
 -- report, quiet while the scope is suspended and ended with it.
-followed :: forall m. Hosting m => (Effect Unit -> Effect (Effect Unit)) -> PUI m {} { change :: Unit }
+followed :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m {} { change :: Unit }
 followed follow = source @"change" (pure unit) \tell -> follow (tell unit)
 
 -- | The **tick interaction**: the `}[` component owning case `l`
@@ -1557,7 +1545,7 @@ followed follow = source @"change" (pure unit) \tell -> follow (tell unit)
 -- | for the transaction answering its case to decide.
 ticks
   :: forall @l m r v
-   . Hosting m
+   . Scoped m
   => IsSymbol l
   => Cons l { | r } () v
   => { ms :: Number }
@@ -1870,7 +1858,7 @@ action
   :: forall @l w a v v1 m
    . IsSymbol l
   => Cons l a () v
-  => Hosting m
+  => Scoped m
   => Contractable ( started :: {}, ended :: {} ) v1
   => (a -> Aff [ | w ])
   -> PUI m [ | v1 ] {}
@@ -2056,6 +2044,32 @@ static o = o identity
 --------------------------------------------------------------------------------
 -- Panes
 --------------------------------------------------------------------------------
+
+-- | What a host `m` contributes to `PUI m`: **a place** for what is put
+-- | there after the build is over — a pane's content, a collection's
+-- | items. It places what it is handed without knowing why, and that is
+-- | its one use: everything else of a host is its vocabulary's leaves,
+-- | and the scopes of what it places are `PUI`'s to open and to end
+-- | (`parked`, `itemsOf`), which is why a host is `Scoped`. Laws:
+-- | **parked** — what `attachable` builds is placed nowhere until
+-- | `attach`, and `attach` and `detach` are idempotent; **placed** — each
+-- | item `hosting` builds stands last among its collection's, `toEnd`
+-- | puts it last again and `remove` takes it away, so the items stand in
+-- | the order they were last put.
+class Scoped m <= Hosting m where
+  -- | Build content parked, and hand back how to place it where it was
+  -- | built and how to take it away again.
+  attachable :: forall r. m r -> m { result :: r, attach :: Effect Unit, detach :: Effect Unit }
+  -- | A place for a collection's items, where the collection is built:
+  -- | each run of what it hands back builds one more item there, in the
+  -- | scope the collection was built in.
+  hosting :: forall r. m r -> m (Effect { result :: r, toEnd :: Effect Unit, remove :: Effect Unit })
+
+-- | `Effect` places nothing: `PUI Effect`, which the law tests run on,
+-- | has no host.
+instance Hosting Effect where
+  attachable build = build <#> { result: _, attach: pure unit, detach: pure unit }
+  hosting item = scope <#> \outer -> inScope outer item <#> { result: _, toEnd: pure unit, remove: pure unit }
 
 -- | A pane's content, **parked**: built by the host, placed nowhere, in a
 -- | scope of its own that starts suspended. `ensureAttached` places it and
