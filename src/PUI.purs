@@ -42,9 +42,10 @@
 -- | instantiation, and asks of `m` only the structure it composes with:
 -- | `Functor` for one operand, `Apply` for two, `Applicative` for none.
 -- | `MonadEffect m` is left to what genuinely builds in `m`, two classes
--- | with one use each: the scope a subtree is built in, which says
--- | whether it is on the host (`Scoped`), and the host placing collection
--- | items (`Hosting`). The six laws — two on
+-- | with one use each: the **scope** a subtree is built in — `PUI`'s
+-- | record of whether the subtree is on the host, put aside or gone, and
+-- | the one place that is decided (`Scoped`) — and the host placing
+-- | collection items (`Hosting`). The six laws — two on
 -- | components, four on merges — are stated once in `Data.Profunctor.Row`
 -- | ("The laws") and read per shape in the four `Data.Profunctor.Row.*`
 -- | headers; nothing of them is restated here. How applications are
