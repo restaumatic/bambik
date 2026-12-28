@@ -237,7 +237,6 @@ import Data.Tuple (fst)
 import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
 import PUI (Step, hearing, onResume, onSuspend, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
@@ -361,14 +360,8 @@ strict fractional s = if wellFormed then Just t else Nothing
 parkedWeb :: forall r. Scope -> Web r -> Web r
 parkedWeb sc dom = do
   parent <- gets _.parent
-  slotNo <- liftEffect $ Ref.modify (_ + 1) slotCounter
+  { before: placeholderBefore, after: placeholderAfter } <- placeMarked "pane"
   { attach, detach, initialDocumentFragment } <- liftEffect do
-    placeholderBefore <- placeholderBeforeSlot slotNo
-    placeholderAfter <- placeholderAfterSlot slotNo
-
-    appendChild placeholderBefore parent
-    appendChild placeholderAfter parent
-
     -- parked under the parent's namespace, so a pane in a drawing builds shapes
     initialDocumentFragment <- parkedFragment parent
     detachedDocumentFragmentRef <- Ref.new $ Just initialDocumentFragment
@@ -396,11 +389,20 @@ parkedWeb sc dom = do
   newSibling <- liftEffect $ lastChild initialDocumentFragment
   modify_ _ { parent = parent, sibling = newSibling }
   pure result
-placeholderBeforeSlot :: Int -> Effect Node
-placeholderBeforeSlot slotNo = createCommentNode $ "begin slot " <> show slotNo
 
-placeholderAfterSlot :: Int -> Effect Node
-placeholderAfterSlot slotNo = createCommentNode $ "end slot " <> show slotNo
+-- Where something that comes and goes is written: two comment nodes
+-- appended to the element being built, what belongs there standing
+-- between them — a pane's content while its scope is active, a
+-- collection's items.
+placeMarked :: String -> Web { before :: Node, after :: Node }
+placeMarked name = do
+  parent <- gets _.parent
+  liftEffect do
+    before <- createCommentNode name
+    after <- createCommentNode ("/" <> name)
+    appendChild before parent
+    appendChild after parent
+    pure { before, after }
 
 --- private
 
@@ -572,11 +574,7 @@ instance Hosting Web where
   hosting item = do
     parent <- gets _.parent
     outer <- gets _.scope
-    end <- liftEffect do
-      createCommentNode "items" >>= (_ `appendChild` parent)
-      end <- createCommentNode "/items"
-      appendChild end parent
-      pure end
+    { after: end } <- placeMarked "items"
     pure do
       -- an item is the run of nodes its builder appended — one for a
       -- wrapped item, several for a bare group of siblings, none for `blank`
@@ -604,8 +602,6 @@ staticHTML html = built do
   newNode <- liftEffect $ appendRawHtml html parent
   modify_ _ { sibling = newNode }
 
-slotCounter :: Ref.Ref Int
-slotCounter = unsafePerformEffect $ Ref.new 0
 
 -- | Marks a leaf's caption field (`label`/`floatingLabel`) as optional —
 -- | left out, it defaults to the row label **verbatim**; nothing derives a

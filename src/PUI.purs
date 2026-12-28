@@ -81,8 +81,6 @@ module PUI
   , onSuspend
   , onResume
   , scopeSuspended
-  , scopeActive
-  , scopeCancelled
   , inScope
   , class Scoped
   , scope
@@ -159,7 +157,7 @@ import Prelude
 import Data.Array as Array
 import Data.Either (Either(..), either)
 import Data.Foldable (elem, foldMap, foldl, for_)
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.Newtype (class Newtype)
 import Data.Map as Map
 import Data.Set as Set
@@ -2108,6 +2106,21 @@ parked content = do
   result <- within child content
   pure { result, ensureAttached: resumeScope child, ensureDetached: suspendScope child }
 
+-- The one body of every pane: the content parked, put in place and fed
+-- while `holds` says so of what is fed, put aside otherwise, `absent`
+-- answering the feed in its stead. In place before it is fed: a
+-- component that measures what it built on a feed measures it where it
+-- stands.
+paned :: forall m a b. Scoped m => (a -> Boolean) -> (Emit b -> a -> Step) -> PUI m a b -> PUI m a b
+paned holds absent (PUI content) = PUI do
+  { result: reg, ensureAttached, ensureDetached } <- parked content
+  pure \prop -> reg prop <#> \leg a ->
+    if holds a then ensureAttached *> leg a else ensureDetached *> absent prop a
+
+-- An absent pane that answers nothing: an interaction is owed no answer.
+silently :: forall a b. Emit b -> a -> Step
+silently _ _ = pure (pure unit)
+
 -- | `inCase`, the pane over a `}{` component at the whole row — a leaf, or a
 -- | pipeline of them — that *exists* only while the function it takes yields
 -- | case `l`: attached and fed the whole row on that case, detached on
@@ -2126,16 +2139,9 @@ inCase
   :: forall @l m v r a b
    . Scoped m => IsSymbol l => Cons l a b v
   => ({ | r } -> [ | v ]) -> PUI m { | r } { | r } -> PUI m { | r } { | r }
-inCase f (PUI content) = PUI do
-  { result: reg, ensureAttached, ensureDetached } <- parked content
-  pure \prop -> do
-    editor <- reg prop
-    pure \row -> case prj (Proxy @l) (f row) of
-      -- `identity` speaks only for the absent content: attached, the
-      -- content's own answer is the emission (one feed, one emission)
-      Nothing -> ensureDetached *> prop row
-      -- attach before feeding, as `provided` does
-      Just _ -> ensureAttached *> editor row
+-- `identity` speaks only for the absent content: attached, the content's
+-- own answer is the emission (one feed, one emission)
+inCase f = paned (isJust <<< prj (Proxy @l) <<< f) identity
 
 -- | Content **awaited**: built parked and attached at its first feed, for
 -- | good — the pane with no case to name, for content with nothing to do
@@ -2144,9 +2150,7 @@ inCase f (PUI content) = PUI do
 -- | and whatever it emits leaves. Until then nothing of it is attached
 -- | and its scope is suspended, so it is silent as a detached pane is.
 awaited :: forall m a b. Scoped m => PUI m a b -> PUI m a b
-awaited (PUI content) = PUI do
-  { result: reg, ensureAttached } <- parked content
-  pure \prop -> reg prop <#> \leg a -> ensureAttached *> leg a
+awaited = paned (const true) silently
 
 -- | `inCase` over a variant the state stores: the content exists in case
 -- | `c` of field `l`, both named by label (`# inCaseAt @c @l`).
@@ -2163,11 +2167,11 @@ inCaseAt = inCase @c (Record.get (Proxy @l))
 -- | makes the pane lawful: a variant output is owed nothing, and a
 -- | vocabulary's interaction arms, emitting nothing on a feed, so a
 -- | detached one emitting nothing is the same answer — an interaction
--- | removed by `provided` *is* silent. For a gesture source that is the host's doing (a parked
--- | node gets no gestures); for a `ticks` or an `action` inside, whose
--- | emissions have no cause in a feed, it is the pane's **scope**:
--- | the content is built in a scope the pane suspends while detached, so
--- | a tick skips its beat and an outcome that settles meanwhile is
+-- | removed by `provided` *is* silent. It is silent for one reason, its
+-- | scope: the content is built in a scope the pane suspends while the
+-- | case does not hold, so the host has put it aside, where the other
+-- | party cannot reach it, and what originates inside reads the same
+-- | scope — a tick skips its beat and an outcome that settles meanwhile is
 -- | dropped ("Scope", above). The pane family is indexed by the shape of
 -- | what the pane holds: `provided` for interactions, `inCase` for `}{`
 -- | components (`identity` while detached). An absent pane contributes
@@ -2179,13 +2183,7 @@ inCaseAt = inCase @c (Record.get (Proxy @l))
 -- | attached. The pane names only its case (guardrails L18); a variant
 -- | the state stores is named by its label instead, `providedAt`.
 provided :: forall @l m v r a b o. Scoped m => IsSymbol l => Cons l a b v => ({ | r } -> [ | v ]) -> PUI m { | r } o -> PUI m { | r } o
-provided f (PUI content) = PUI do
-  { result: reg, ensureAttached, ensureDetached } <- parked content
-  pure \prop -> reg prop <#> \leg fed -> case prj (Proxy @l) (f fed) of
-    Nothing -> ensureDetached $> pure unit
-    -- attach before feeding: a component that measures its host node on
-    -- a feed needs it attached first, or it measures a detached node
-    Just _ -> ensureAttached *> leg fed
+provided f = paned (isJust <<< prj (Proxy @l) <<< f) silently
 
 -- | `provided` over a variant the state stores: the interaction exists in case
 -- | `c` of field `l`, both named by label (`# providedAt @c @l`).
