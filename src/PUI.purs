@@ -42,10 +42,12 @@
 -- | instantiation, and asks of `m` only the structure it composes with:
 -- | `Functor` for one operand, `Apply` for two, `Applicative` for none.
 -- | `MonadEffect m` is left to what genuinely builds in `m`, two classes
--- | with one use each: the **scope** a subtree is built in — `PUI`'s
--- | record of whether the subtree is on the host, put aside or gone, and
--- | the one place that is decided (`Scoped`) — and the host placing
--- | collection items (`Hosting`). The six laws — two on
+-- | with one use each, divided by when. `Scoped` is building now: the
+-- | **scope** a subtree is built in — `PUI`'s record of whether the
+-- | subtree is on the host, put aside or gone, and the one place that is
+-- | decided. `Hosting` is building after the build is over: a place for
+-- | a part rebuilt whole and for a collection's items, whose number and
+-- | kind are not known when the component is built. The six laws — two on
 -- | components, four on merges — are stated once in `Data.Profunctor.Row`
 -- | ("The laws") and read per shape in the four `Data.Profunctor.Row.*`
 -- | headers; nothing of them is restated here. How applications are
@@ -87,8 +89,8 @@ module PUI
   , class Scoped
   , scope
   , within
-  , later
   , class Hosting
+  , later
   , hosting
   , parked
   , setSink
@@ -968,17 +970,13 @@ onCancel sc@(Scope s) fin = do
 -- | A construction monad that knows **the scope of the subtree being
 -- | built**: `scope` asks for it and `within` builds under another. The
 -- | words that originate emissions with no cause in a feed ask for it
--- | (`ticks`, `action`, `source`, `cue`), and `PUI` opens every scope
--- | there is with `within` (`parked`, `itemsOf`); no host opens, suspends
--- | or ends one. What a host owes is to follow: whether a subtree is on
+-- | (`ticks`, `action`, `source`, `cue`), and `PUI` opens a pane's scope
+-- | with `within` (`parked`); no host opens, suspends or ends one. What a host owes is to follow: whether a subtree is on
 -- | the host is its scope's to say. Laws: **within** — `within s scope =
 -- | pure s`, and the scope is as it was once `within` is over;
 -- | **parked** — what is built within a scope that is suspended is placed
 -- | nowhere; **present** — it stands where it was built from when the
--- | scope is resumed until it is suspended again, as it was left;
--- | **later** — what `later` builds stands where `later` was written,
--- | after what was built there before, in the scope it is given, and is
--- | off the host for good once that scope is the one cancelled.
+-- | scope is resumed until it is suspended again, as it was left.
 -- |
 -- | `scope` and `within` are the reader of the scope, `ask` and `local`
 -- | of `MonadReader Scope`, under names of their own for two reasons:
@@ -990,9 +988,6 @@ class MonadEffect m <= Scoped m where
   scope :: m Scope
   -- | Build under another scope, what is built following that scope.
   within :: forall a. Scope -> m a -> m a
-  -- | A place, where this is written, for what is built after the build
-  -- | is over: what it hands back builds there, under the scope given.
-  later :: forall a. m (Scope -> m a -> Effect a)
 
 ambientScopeRef :: Ref.Ref Scope
 ambientScopeRef = unsafePerformEffect (newScope Nothing Active >>= Ref.new)
@@ -1003,7 +998,6 @@ ambientScopeRef = unsafePerformEffect (newScope Nothing Active >>= Ref.new)
 instance Scoped Effect where
   scope = Ref.read ambientScopeRef
   within = inScope
-  later = pure inScope
 
 -- | Build in `Effect`, for `PUI Effect`, under a scope of the test's choosing.
 inScope :: forall a. Scope -> Effect a -> Effect a
@@ -2252,10 +2246,13 @@ each items build = PUI $ traverse (\item -> case build item of PUI w -> w) items
 -- | read function updates them in place (guardrails L10). Each build has
 -- | a scope of its own, cancelled before the next, so what originates in
 -- | the one replaced is quiet and let go; the component built is fed its
--- | one `{}` and what it emits is written off. Laws: **rebuilt** — a
+-- | one `{}` and what it emits is written off. It asks for a host that
+-- | builds after the build is over (`Hosting`'s `later`), as a collection
+-- | does: what stands there is not known until a row arrives. Laws:
+-- | **rebuilt** — a
 -- | feed ends the build before it, then builds `build row` in its place;
 -- | **passing** — every feed leaves as it was fed, once.
-dynamic :: forall m r. Scoped m => ({ | r } -> PUI m {} {}) -> PUI m { | r } { | r }
+dynamic :: forall m r. Hosting m => ({ | r } -> PUI m {} {}) -> PUI m { | r } { | r }
 dynamic build = PUI ado
   outer <- scope
   rebuilt <- later
@@ -2286,25 +2283,32 @@ dynamic build = PUI ado
 -- `dispatchedWith`). The key rides beside the item, out of its reach, so
 -- identity is unforgeable (guardrails L9).
 
--- | What a host `m` contributes to `PUI m`'s keyed collections, and its
--- | one use: **a place for items**, any number of them, built after the
--- | build is over. It places what it is handed without knowing why, and
--- | each item's scope is `PUI`'s to open and to end (`itemsOf`), which is
--- | why a host is `Scoped`. Laws: **placed** — each item `hosting` builds
--- | stands last among its collection's and `toEnd` puts it last again, so
--- | the items stand in the order they were last put; **gone** — an item
--- | is off the host for good once the scope it was built in is the one
--- | cancelled (`onLeave`), as a pane's content is aside while its scope
--- | is suspended.
+-- | What a host `m` contributes to `PUI m` for **building after the
+-- | build is over**, its one use: a place, where a word is written, for
+-- | what is not known when the component is built — a part rebuilt whole
+-- | for each row (`later`, for `dynamic`), a collection's items, any
+-- | number of them (`hosting`, for the keyed instances). It builds and
+-- | places what it is handed without knowing why, in a scope `PUI` opens
+-- | and ends (`dynamic`, `itemsOf`), which is why a host is `Scoped`.
+-- | Laws: **placed** — what is built at a place stands where the place
+-- | was written, after what was built there before, and an item's `toEnd`
+-- | puts it last again, so items stand in the order they were last put;
+-- | **gone** — what was built is off the host for good once the scope it
+-- | was built in is the one cancelled (`onLeave`), as a pane's content is
+-- | aside while its scope is suspended.
 class Scoped m <= Hosting m where
-  -- | A place for a collection's items, where the collection is built:
-  -- | each run of what it hands back builds one more item there, in the
-  -- | scope given.
+  -- | A place for one part at a time: what it hands back builds a
+  -- | component there, in the scope given.
+  later :: forall a. m (Scope -> m a -> Effect a)
+  -- | A place for a collection's items: each run of what it hands back
+  -- | builds one more item there, in the scope given, with how to put it
+  -- | last again.
   hosting :: forall r. m r -> m (Scope -> Effect { result :: r, toEnd :: Effect Unit })
 
 -- | `Effect` places nothing: `PUI Effect`, which the law tests run on,
 -- | has no host.
 instance Hosting Effect where
+  later = pure inScope
   hosting item = pure \own -> inScope own item <#> { result: _, toEnd: pure unit }
 
 -- One more **item** of a collection, each run: built by the host where

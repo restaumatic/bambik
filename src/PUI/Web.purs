@@ -557,7 +557,6 @@ instance Scoped Web where
     result <- if parked then parkedWeb sc content else content
     modify_ _ { scope = outer }
     pure result
-  later = laterWeb "later" <#> \place own content -> _.result <$> place own content
 
 -- | A collection marks where it is written with two comment nodes, and its
 -- | items stand between them: each is built, put just before the closing
@@ -571,6 +570,7 @@ instance Scoped Web where
 -- | places its content after the build, between two markers of the run,
 -- | and that content leaves and moves with the item.
 instance Hosting Web where
+  later = laterWeb "later" <#> \place own content -> _.result <$> place own content
   hosting item = laterWeb "items" <#> \place own -> place own item
 
 -- A place for what is built after the build is over, where this is

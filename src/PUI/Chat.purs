@@ -262,10 +262,7 @@ gestures = do
 
 -- | The scope of the subtree being built is in the builder's state. What
 -- | is built within a suspended scope — a pane's content — is a group
--- | where it is written, present while its scope is active. What is built
--- | later — a part rebuilt whole — is a group in a place of its own,
--- | lines as they are, gone when its scope leaves; the outline shows the
--- | place as a line yet to come.
+-- | where it is written, present while its scope is active.
 instance Scoped Chat where
   scope = gets _.scope
   within sc content = do
@@ -284,6 +281,12 @@ instance Scoped Chat where
       result <- content
       modify_ _ { into = building.into, scope = building.scope }
       pure result
+
+-- | What is built later — a part rebuilt whole — is a group in a place
+-- | of its own, lines as they are, gone when its scope leaves; the
+-- | outline shows the place as a line yet to come. A collection stands
+-- | where its word does, and its item is one line there, marked `- `.
+instance Hosting Chat where
   later = do
     outer <- get
     place <- liftEffect $ grouped Block true outer.desk
@@ -302,10 +305,6 @@ instance Scoped Chat where
           _ -> false
       onLeave own (Ref.modify_ (Array.filter (not <<< it)) building.into)
       pure result
-
--- | A collection stands where its word does, and its item is one line
--- | there, marked `- `.
-instance Hosting Chat where
   hosting item = do
     outer <- get
     place <- liftEffect $ grouped Block true outer.desk

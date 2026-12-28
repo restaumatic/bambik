@@ -1,6 +1,6 @@
 // A collection stands where it is written (`Hosting`'s *placed* law on the
 // web; L10: code order is the host's order), and so does a part rebuilt
-// whole (`PUI.dynamic`, `Scoped`'s *later* law). On the HTML law bench
+// whole (`PUI.dynamic`, the same law at `later`). On the HTML law bench
 // two rows hold a collection with no element of its own: one between two
 // sibling lines, one as the whole content of a pane between the same two;
 // a third holds a rebuilt part between the same two lines.
