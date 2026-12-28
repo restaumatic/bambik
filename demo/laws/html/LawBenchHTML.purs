@@ -6,7 +6,7 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import LawBench (bench, runBench)
 import PUI (acknowledged, actedAt, closed, PUI)
-import PUI.Web (Web, cl, dragged, dynamic, each, inCase, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, provided, providedAt, staticText, text, textAt)
+import PUI.Web (Web, cl, dragged, each, inCase, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, provided, providedAt, staticText, text, textAt)
 import PUI.Web.HTML (confirmed, body, button, div, filePicked, group, inPlaceInput, indeterminateLinearProgress, input, output, option, progress, rangeInput, select, selectOptional, selectUnpicked, textArea, modal)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import PUI.Web.SVG (circle, g, polyline, rect, staticCircle, staticRect, svg, translated, translatedAt)
@@ -26,7 +26,6 @@ lawBenchHTML = do
     , bench "selectOptional" "}{" picks (selectOptional @"Pick" @"chosen" @"unchosen" options)
     , bench "text" "}{" titled (text titleOf)
     , bench "textAt" "}{" titled (textAt @"title")
-    , bench "dynamic" "}{" titled (dynamic \r -> staticText r.title)
     , bench "each" "}{" units (each [ "a", "b" ] staticText)
     , bench "inCase" "}{" gated (inCase @"on" modeOf (input @"Name" "text"))
     , bench "inCaseAt" "}{" gated (inCaseAt @"on" @"mode" (input @"Name" "text"))
@@ -47,9 +46,8 @@ lawBenchHTML = do
     , bench "staticRect" "}{" units (svg (staticRect { x: 5.0, y: 6.0, width: 70.0, height: 8.0 }))
     , bench "translated" "}{" drawn (svg (translated spotOf (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))
     , bench "translatedAt" "}{" drawn (svg (translatedAt @"at" (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))
-    -- placement: a collection and a part rebuilt whole stand where they
-    -- are written, with no element of their own — among their siblings,
-    -- and a collection as a pane's whole content
+    -- placement: a collection stands where it is written, with no element
+    -- of its own — among its siblings, and as a pane's whole content
     , bench "actedAt among siblings" "}{" setlists $ Semigroupoid.do
         div (staticText "before")
         div (textAt @"name") # actedAt @"name" @"rows"
@@ -57,10 +55,6 @@ lawBenchHTML = do
     , bench "actedAt in a pane" "}{" setlists $ Semigroupoid.do
         div (staticText "before")
         ( div (textAt @"name") # actedAt @"name" @"rows" ) # inCaseAt @"on" @"mode"
-        div (staticText "after")
-    , bench "dynamic among siblings" "}{" setlists $ Semigroupoid.do
-        div (staticText "before")
-        dynamic \r -> each r.rows \row -> div (staticText row.name)
         div (staticText "after")
     , bench "inCaseAt drawing" "}{" gated (svg (inCaseAt @"on" @"mode" (staticCircle { x: 30.0, y: 20.0, r: 10.0 })))
     , bench "dragged" "][" grabs (svg (dragged @"grabbed" @"by" (translatedAt @"by" (cl "ghost" (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))))

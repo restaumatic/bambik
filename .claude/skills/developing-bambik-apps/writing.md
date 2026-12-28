@@ -513,9 +513,12 @@ confirmation stands in the `svg` with the shapes that open it, and the
   where it is written, its items between the lines before and after it;
   an element of its own is for what the design wants around them (`g $
   ( … ) # gatheredOf @"number" @"table" hallTables`, floor-plan).
-  **Structure that varies with the data** is `dynamic`, which rebuilds
-  its part whole for each row, where it stands, with `each` for a
-  constant list built once (markdown-previewer).
+  **Structure that varies with the data** is data too: a projection
+  gives each part a kind, a variant, and a pane per case shows it (`( h1
+  $ … ) # inCaseAt @"h1" @"kind"`, markdown-previewer: a document
+  projected to blocks and runs), so an edit re-feeds what changed and
+  rebuilds nothing. A constant list written by a function is `each`,
+  built once (photo-gallery).
 - **Editing in place and joint choice** are one word, `acted @"id"`,
   under the labelled group of its field, its container between them
   (`group @"Guests" $ list $ listItem (…) # acted @"name"`, potluck): a
@@ -538,7 +541,7 @@ confirmation stands in the `svg` with the shapes that open it, and the
 
 - **The view module** (`<Suffix>.purs`, module `<App>.<Suffix>`) exports
   the one entry function and keeps UI functions that span several lines
-  (a `dynamic`/`each` builder, a reusable sub-form). It imports the
+  (an `each` builder, a reusable sub-form). It imports the
   design system, the library's words and the business module. A view
   too long to read as one declaration splits into submodules
   `<App>.<Suffix>.<Part>` in `<Suffix>/<Part>.purs` (diner's

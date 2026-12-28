@@ -40,9 +40,9 @@
 -- | - **identity** (L9) — never a DOM annotation, a render index or
 -- |   anything read back from an element;
 -- | - **wiring** (L10) — no virtual DOM, no tree diffing, no
--- |   re-rendering to reconcile; code order is DOM order; a part
--- |   rebuilt whole is `PUI`'s `dynamic`, its nodes replaced where it
--- |   stands; no markup DSL, template language or HTML strings;
+-- |   re-rendering to reconcile; code order is DOM order; structure
+-- |   that varies is a variant with a pane per case, never a part
+-- |   rebuilt whole; no markup DSL, template language or HTML strings;
 -- | - **no handle on the host** (L11) — no context provider, portal or
 -- |   ref escape hatch;
 -- | - **copy** (L17) — `text` and `textAt @l`; the numeric displays
@@ -85,9 +85,8 @@
 -- | - **panes** (re-exported from `PUI`) — `provided`, `inCase`,
 -- |   `providedAt`, `inCaseAt`, and `awaited`, content absent until its
 -- |   first feed;
--- | - **structure from data** (re-exported from `PUI`) — `dynamic`, a
--- |   part rebuilt whole for each row, and `each`, a list given up front;
--- |   and the web's own `el`, for a computed tag;
+-- | - **a list given up front** (`each`, re-exported from `PUI`), and
+-- |   the web's own `el`, for a tag no vocabulary names;
 -- | - **facts of the host beside the state**, never in it — each a line
 -- |   that reads the fact under field `l` of its row and follows it
 -- |   (`PUI.reading` at one fact): `geolocated`, `online`, `colorScheme`,
@@ -235,7 +234,7 @@ import Data.Tuple (fst)
 import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (awaited, dynamic, each, inCase, inCaseAt, provided, providedAt) as Shared
+import PUI (awaited, each, inCase, inCaseAt, provided, providedAt) as Shared
 import PUI (Step, hearing, onLeave, onResume, onSuspend, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
@@ -540,7 +539,7 @@ runDomInNode node builder = do
   root <- newScope Nothing Active
   runDomInScope root node builder
 
--- a build under a given scope — a collection's item, a part built later
+-- a build under a given scope — a collection's item
 runDomInScope :: forall a. Scope -> Node -> Web a -> Effect a
 runDomInScope sc node (Web domBuilder) = fst <$> runStateT domBuilder { sibling: node, parent: node, scope: sc, group: Nothing }
 
@@ -570,26 +569,18 @@ instance Scoped Web where
 -- | places its content after the build, between two markers of the run,
 -- | and that content leaves and moves with the item.
 instance Hosting Web where
-  later = laterWeb "later" <#> \place own content -> _.result <$> place own content
-  hosting item = laterWeb "items" <#> \place own -> place own item
-
--- A place for what is built after the build is over, where this is
--- written: each build is put just before the closing marker, after
--- those before it, taken away when its scope is the one cancelled, and
--- put last again by `toEnd`.
-laterWeb :: forall a. String -> Web (Scope -> Web a -> Effect { result :: a, toEnd :: Effect Unit })
-laterWeb name = do
-  parent <- gets _.parent
-  { after: end } <- placeMarked name
-  pure \own content -> do
-    -- what is built is the run of nodes its builder appended — one for a
-    -- wrapped item, several for a bare group of siblings, none for `blank`
-    before <- childCount parent
-    result <- runDomInScope own parent content
-    nodes <- childrenFrom before parent
-    placeLast end nodes
-    onLeave own (liveRun nodes >>= traverse_ removeNode)
-    pure { result, toEnd: liveRun nodes >>= placeLast end }
+  hosting item = do
+    parent <- gets _.parent
+    { after: end } <- placeMarked "items"
+    pure \own -> do
+      -- an item is the run of nodes its builder appended — one for a
+      -- wrapped item, several for a bare group of siblings, none for `blank`
+      before <- childCount parent
+      result <- runDomInScope own parent item
+      nodes <- childrenFrom before parent
+      placeLast end nodes
+      onLeave own (liveRun nodes >>= traverse_ removeNode)
+      pure { result, toEnd: liveRun nodes >>= placeLast end }
 
 -- | A static given as a raw markup string — for what a design
 -- | system only documents as markup. Like `staticText` it never changes and
@@ -1344,8 +1335,7 @@ foreign import sentinelWatch :: Node -> Effect Unit -> Effect (Effect Unit)
 
 -- Any element by name
 
--- | Any element by name — for a tag no vocabulary names, and
--- | for a tag computed at runtime (`el ("h" <> show level)`).
+-- | Any element by name — for a tag no vocabulary names.
 
 el :: String -> Ocular (PUI Web)
 el tagName (PUI w) = PUI (element tagName w)

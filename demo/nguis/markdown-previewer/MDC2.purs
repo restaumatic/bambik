@@ -1,13 +1,12 @@
 module MarkdownPreviewer.MDC2 (markdownPreviewer) where
 
-import Prelude (Unit, show, (#), ($), (<>), (>>>))
+import Prelude (Unit, (#), ($), (>>>))
 
-import Data.Variant (match)
 import Effect (Effect)
-import MarkdownPreviewer (parseMarkdown, welcomeDocument)
-import PUI (closed, looped, PUI, with)
-import PUI.Web (Web, dynamic, each, el, staticText, (:=))
-import PUI.Web.HTML (blockquote, code, em, li, p, strong, ul)
+import MarkdownPreviewer (Run, documentBlocks, welcomeDocument)
+import PUI (PUI, actedAt, actedOf, closed, looped, with)
+import PUI.Web (Web, inCaseAt, textAt, (:=))
+import PUI.Web.HTML (blockquote, code, em, h1, h2, h3, li, p, strong, ul)
 import PUI.Web.MDC2 (body, filledTextArea, layoutCell, layoutGrid)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
@@ -15,24 +14,20 @@ markdownPreviewer :: Effect Unit
 markdownPreviewer =
   body $ layoutGrid $ Semigroupoid.do
     layoutCell 6 $ filledTextArea @"Source" { columns: 60, rows: 24 }
-    layoutCell 6 $ dynamic documentView
+    layoutCell 6 $
+      ( Semigroupoid.do
+        ( h1 $ run # actedAt @"at" @"runs" ) # inCaseAt @"h1" @"kind"
+        ( h2 $ run # actedAt @"at" @"runs" ) # inCaseAt @"h2" @"kind"
+        ( h3 $ run # actedAt @"at" @"runs" ) # inCaseAt @"h3" @"kind"
+        ( p $ run # actedAt @"at" @"runs" ) # inCaseAt @"paragraph" @"kind"
+        ( ul $ ( li $ run # actedAt @"at" @"runs" ) # actedAt @"at" @"items" ) # inCaseAt @"bullets" @"kind"
+        ( blockquote >>> "style" := "border-left: 4px solid #ccc; margin-left: 0; padding-left: 12px; color: #555;" $ run # actedAt @"at" @"runs" ) # inCaseAt @"quote" @"kind"
+      ) # actedOf @"at" documentBlocks
   # looped # with welcomeDocument # closed
 
-documentView :: { "Source" :: String } -> PUI Web {} {}
-documentView document = each (parseMarkdown document) blockView
-
-blockView :: [ heading :: { level :: Int, inlines :: Array [ plain :: String, bold :: String, italic :: String, code :: String ] }, paragraph :: Array [ plain :: String, bold :: String, italic :: String, code :: String ], bullets :: Array (Array [ plain :: String, bold :: String, italic :: String, code :: String ]), quote :: Array [ plain :: String, bold :: String, italic :: String, code :: String ] ] -> PUI Web {} {}
-blockView = match
-  { heading: \h -> el ("h" <> show h.level) $ inlineViews h.inlines
-  , paragraph: \is -> p $ inlineViews is
-  , bullets: \items -> ul $ each items \is -> li $ inlineViews is
-  , quote: \is -> blockquote >>> "style" := "border-left: 4px solid #ccc; margin-left: 0; padding-left: 12px; color: #555;" $ inlineViews is
-  }
-
-inlineViews :: Array [ plain :: String, bold :: String, italic :: String, code :: String ] -> PUI Web {} {}
-inlineViews is = each is $ match
-  { plain: staticText
-  , bold: \s -> strong $ staticText s
-  , italic: \s -> em $ staticText s
-  , code: \s -> code >>> "style" := "background: #f0f0f0; padding: 1px 4px; border-radius: 3px;" $ staticText s
-  }
+run :: PUI Web Run Run
+run = Semigroupoid.do
+  textAt @"text" # inCaseAt @"plain" @"style"
+  ( strong $ textAt @"text" ) # inCaseAt @"bold" @"style"
+  ( em $ textAt @"text" ) # inCaseAt @"italic" @"style"
+  ( code >>> "style" := "background: #f0f0f0; padding: 1px 4px; border-radius: 3px;" $ textAt @"text" ) # inCaseAt @"code" @"style"

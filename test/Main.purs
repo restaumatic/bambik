@@ -48,9 +48,8 @@
 -- |   the change, and once when it is the one cancelled, before it ends;
 -- |   an outcome that settles in a detached pane reaches no conclusion
 -- |   inside it.
--- | - **Structure from data**: `each` lays out one component per
--- |   element, once, and passes its row; `dynamic` ends the build before
--- |   it and builds the row's part in its place.
+-- | - **A list given up front**: `each` lays out one component per
+-- |   element, once, and passes its row.
 -- | - **Time and reading**: `debounced` passes the last emission of a
 -- |   burst and answers once it has; `PUI.Web`'s `numeral` and `integral` read a
 -- |   string strictly, whole or not at all.
@@ -93,7 +92,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, dynamic, each, inScope, looped, newScope, onCancel, onLeave, onResume, onSuspend, provided, reading, resumeScope, scope, scopeSuspended, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, each, inScope, looped, newScope, onCancel, onLeave, onResume, onSuspend, provided, reading, resumeScope, scope, scopeSuspended, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -2161,8 +2160,7 @@ main = do
         Ref.read concluded >>= assertEqual "a pane attached while its action runs: the outcome is concluded" [ 2 ]
         Ref.read left >>= assertEqual "a pane attached while its action runs: and leaves" [ 2 ]
 
-  -- == Structure from data: `each` lays a list out once, where it is ==
-  -- == written; `dynamic` rebuilds a part whole for each row. ==
+  -- == A list given up front: `each` lays it out once, where it is written. ==
   do
     notes <- Ref.new ([] :: Array String)
     let
@@ -2182,17 +2180,6 @@ main = do
     Ref.read notes >>= assertEqual "each: every component is fed its one {} and nothing after"
       [ "built a", "built b", "fed a", "fed b" ]
     Ref.read laid >>= assertEqual "each: every feed leaves as it was fed" [ 1, 2 ]
-
-    Ref.write [] notes
-    drawn <- Ref.new ([] :: Array Int)
-    d <- handles (dynamic (\r -> part (show r.n)) :: PUI Effect { n :: Int } { n :: Int })
-    d.fromUser \r -> Ref.modify_ (_ <> [ r.n ]) drawn
-    Ref.read notes >>= assertEqual "dynamic: nothing is built before a row arrives" []
-    d.toUser { n: 1 }
-    d.toUser { n: 2 }
-    Ref.read notes >>= assertEqual "dynamic: a feed ends the build before it, then builds the row's part and feeds it once"
-      [ "built 1", "fed 1", "ended 1", "built 2", "fed 2" ]
-    Ref.read drawn >>= assertEqual "dynamic: every feed leaves as it was fed, once" [ 1, 2 ]
 
   -- A scope tells what follows it — how a host keeps a pane's content in
   -- step: once on each suspension and each resumption, never on a repeat,
@@ -2242,7 +2229,7 @@ main = do
 
   -- A tick source built in a scope beats while the scope is active, skips
   -- its beats while it is suspended (a detached pane), beats again once
-  -- resumed, and ends its loop once cancelled (a leaver, a rebuild).
+  -- resumed, and ends its loop once cancelled (a leaver).
   do
     sc <- newScope Nothing Active
     beats <- Ref.new 0
