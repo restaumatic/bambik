@@ -43,7 +43,10 @@
 -- |   echo-total operands.
 -- | - **Cues, ticks and scopes**: a cue at the head of a chain feeds it
 -- |   once; a seeded `looped` under a cue starts over on each; tick sources
--- |   beat while their scope is active and skip while it is not.
+-- |   beat while their scope is active and skip while it is not; a scope
+-- |   tells what follows it once per suspension and resumption, before
+-- |   the change; an outcome that settles in a detached pane reaches no
+-- |   conclusion inside it.
 -- | - **Time and reading**: `debounced` passes the last emission of a
 -- |   burst and answers once it has; `PUI.Web`'s `numeral` and `integral` read a
 -- |   string strictly, whole or not at all.
@@ -86,7 +89,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, provided, reading, resumeScope, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, onResume, onSuspend, provided, reading, resumeScope, scopeSuspended, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -2153,6 +2156,28 @@ main = do
       liftEffect do
         Ref.read concluded >>= assertEqual "a pane attached while its action runs: the outcome is concluded" [ 2 ]
         Ref.read left >>= assertEqual "a pane attached while its action runs: and leaves" [ 2 ]
+
+  -- A scope tells what follows it — how a host keeps a pane's content in
+  -- step: once on each suspension and each resumption, never on a repeat,
+  -- the notice before the state changes (a subtree is in place before it
+  -- may speak, and still silent while it is taken away), and no more once
+  -- the scope is cancelled.
+  do
+    notes <- Ref.new ([] :: Array String)
+    sc <- newScope Nothing Suspended
+    let note what = scopeSuspended sc >>= \was -> Ref.modify_ (_ <> [ what <> if was then ", suspended" else ", active" ]) notes
+    onResume sc (note "resumed")
+    onSuspend sc (note "suspended")
+    suspendScope sc
+    resumeScope sc
+    resumeScope sc
+    suspendScope sc
+    resumeScope sc
+    cancelScope sc
+    suspendScope sc
+    resumeScope sc
+    Ref.read notes >>= assertEqual "a scope's notices: one per change of state, each before the change, none after it is cancelled"
+      [ "resumed, suspended", "suspended, active", "resumed, suspended" ]
 
   -- A tick source built in a scope beats while the scope is active, skips
   -- its beats while it is suspended (a detached pane), beats again once

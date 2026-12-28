@@ -173,7 +173,7 @@ import Effect (Effect)
 import Effect.Aff (Aff, attempt, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf)
+import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf, onResume, onSuspend, scopeSuspended)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -257,19 +257,30 @@ gestures = do
       }
     Nothing -> { listen: \_ -> pure unit, withhold: \_ -> pure unit }
 
--- | The scope of the subtree being built is in the builder's state.
+-- | The scope of the subtree being built is in the builder's state. What
+-- | is built within a suspended scope — a pane's content — is a group
+-- | where it is written, present while its scope is active.
 instance Scoped Chat where
   scope = gets _.scope
   within sc content = do
-    outer <- gets _.scope
-    modify_ _ { scope = sc }
-    result <- content
-    modify_ _ { scope = outer }
-    pure result
+    building <- get
+    parked <- liftEffect $ scopeSuspended sc
+    if not parked then do
+      modify_ _ { scope = sc }
+      result <- content
+      modify_ _ { scope = building.scope }
+      pure result
+    else do
+      grouping <- liftEffect $ grouped Block false building.desk
+      placed (Group grouping)
+      liftEffect $ onResume sc (Ref.write true grouping.present) *> onSuspend sc (Ref.write false grouping.present)
+      modify_ _ { into = grouping.children, scope = sc }
+      result <- content
+      modify_ _ { into = building.into, scope = building.scope }
+      pure result
 
 -- | A collection stands where its word does, and its item is one line
--- | there, marked `- `; a pane's content is a group present while
--- | attached.
+-- | there, marked `- `.
 instance Hosting Chat where
   hosting item = do
     outer <- get
@@ -297,14 +308,6 @@ instance Hosting Chat where
         , toEnd: Ref.modify_ (\nodes -> Array.filter (not <<< it) nodes <> Array.filter it nodes) building.into
         , remove: Ref.modify_ (Array.filter (not <<< it)) building.into
         }
-  attachable content = do
-    building <- get
-    grouping <- liftEffect $ grouped Block false building.desk
-    placed (Group grouping)
-    modify_ _ { into = grouping.children }
-    result <- content
-    modify_ _ { into = building.into }
-    pure { result, attach: Ref.write true grouping.present, detach: Ref.write false grouping.present }
 
 newDesk :: Effect Desk
 newDesk = { ids: _, refs: _, statuses: _, withheld: _, running: _, asking: _, waiting: _ }

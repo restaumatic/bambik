@@ -239,7 +239,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
 import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (Step, hearing, parked, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
+import PUI (Step, hearing, onResume, onSuspend, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -355,8 +355,11 @@ strict fractional s = if wellFormed then Just t else Nothing
 
 -- others
 
-attachableWeb :: forall r. Web r -> Web { result :: r, attach :: Effect Unit, detach :: Effect Unit }
-attachableWeb dom = do
+-- What is built within a suspended scope: built into a parked fragment,
+-- its place marked by two placeholders, put between them each time the
+-- scope is resumed and taken back out each time it is suspended.
+parkedWeb :: forall r. Scope -> Web r -> Web r
+parkedWeb sc dom = do
   parent <- gets _.parent
   slotNo <- liftEffect $ Ref.modify (_ + 1) slotCounter
   { attach, detach, initialDocumentFragment } <- liftEffect do
@@ -387,11 +390,12 @@ attachableWeb dom = do
           Ref.write (Just documentFragment) detachedDocumentFragmentRef
 
     pure $ { attach, detach, initialDocumentFragment }
+  liftEffect $ onResume sc attach *> onSuspend sc detach
   modify_ _ { parent = initialDocumentFragment }
   result <- dom
   newSibling <- liftEffect $ lastChild initialDocumentFragment
   modify_ _ { parent = parent, sibling = newSibling }
-  pure { attach, detach, result }
+  pure result
 placeholderBeforeSlot :: Int -> Effect Node
 placeholderBeforeSlot slotNo = createCommentNode $ "begin slot " <> show slotNo
 
@@ -540,13 +544,17 @@ runDomInNode node builder = do
 runDomInScope :: forall a. Scope -> Node -> Web a -> Effect a
 runDomInScope sc node (Web domBuilder) = fst <$> runStateT domBuilder { sibling: node, parent: node, scope: sc, group: Nothing }
 
--- | The scope of the subtree being built is in the builder's state.
+-- | The scope of the subtree being built is in the builder's state. What
+-- | is built within a suspended scope — a pane's content — is built into
+-- | a parked fragment and stands between two placeholders while its scope
+-- | is active; within any other scope it is built where it is written.
 instance Scoped Web where
   scope = gets _.scope
   within sc content = do
     outer <- gets _.scope
+    parked <- liftEffect $ scopeSuspended sc
     modify_ _ { scope = sc }
-    result <- content
+    result <- if parked then parkedWeb sc content else content
     modify_ _ { scope = outer }
     pure result
 
@@ -555,8 +563,7 @@ instance Scoped Web where
 -- | one, and put there again by `toEnd` (moving an existing node, so
 -- | identity — focus, local state — travels with it), so a collection
 -- | stands where it is written, among its siblings or alone in a
--- | container. A pane's content is built into a parked fragment and
--- | stands between two placeholders while attached. An item is a run of
+-- | container. An item is a run of
 -- | siblings, and the run is read when it is moved or removed, from its
 -- | first node to its last: a pane or a collection standing among them
 -- | places its content after the build, between two markers of the run,
@@ -582,7 +589,6 @@ instance Hosting Web where
         , toEnd: liveRun nodes >>= placeLast end
         , remove: liveRun nodes >>= traverse_ removeNode
         }
-  attachable = attachableWeb
 
 -- | A static given as a raw markup string — for what a design
 -- | system only documents as markup. Like `staticText` it never changes and

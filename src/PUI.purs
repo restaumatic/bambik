@@ -42,8 +42,9 @@
 -- | instantiation, and asks of `m` only the structure it composes with:
 -- | `Functor` for one operand, `Apply` for two, `Applicative` for none.
 -- | `MonadEffect m` is left to what genuinely builds in `m`, two classes
--- | with one use each: the scope a word reads (`Scoped`), and the host
--- | placing panes and collection items (`Hosting`). The six laws — two on
+-- | with one use each: the scope a subtree is built in, which says
+-- | whether it is on the host (`Scoped`), and the host placing collection
+-- | items (`Hosting`). The six laws — two on
 -- | components, four on merges — are stated once in `Data.Profunctor.Row`
 -- | ("The laws") and read per shape in the four `Data.Profunctor.Row.*`
 -- | headers; nothing of them is restated here. How applications are
@@ -77,6 +78,9 @@ module PUI
   , resumeScope
   , cancelScope
   , onCancel
+  , onSuspend
+  , onResume
+  , scopeSuspended
   , scopeActive
   , scopeCancelled
   , inScope
@@ -84,7 +88,6 @@ module PUI
   , scope
   , within
   , class Hosting
-  , attachable
   , hosting
   , parked
   , setSink
@@ -818,14 +821,16 @@ instance Functor m => Coretaining (PUI m) where
 -- Scope: a subtree that is out
 --------------------------------------------------------------------------------
 
--- Every word whose emissions have no cause in a feed — a tick, an
--- effect settling — runs in a **scope**, `PUI`'s record of whether the
--- subtree it was built in is attached. A pane parks its content and
--- **suspends** its scope, so a `ticks` inside skips its beats and an
--- `action` that settles inside posts nothing: the pane law — a detached
--- interaction *is* silent — holds for interactions that originate their
--- cases themselves, not only for those whose cases come from a host node
--- no longer attached. A collection's leaver and a vocabulary's rebuild
+-- A **scope** is `PUI`'s record of whether a subtree is on the host, and
+-- the one place that is decided. A pane **suspends** its content's scope
+-- and resumes it, and two things follow from that one fact. The host
+-- puts the content aside and back (`Scoped`: what it built within the
+-- scope follows it). And every word whose emissions have no cause in a
+-- feed — a tick, an effect settling — reads the scope it was built in,
+-- so a `ticks` inside skips its beats and an `action` that settles
+-- inside posts nothing: the pane law — a detached interaction *is*
+-- silent — holds for interactions that originate their cases themselves,
+-- not only for those the host no longer shows. A collection's leaver and a vocabulary's rebuild
 -- **cancel** their scope: a cancelled `ticks` ends its loop and the
 -- finalizers registered on the scope run (an observer disconnects). Scopes
 -- nest, a child active only while every ancestor is. Retention is untouched:
@@ -839,14 +844,17 @@ data ScopeState = Active | Suspended | Cancelled
 derive instance Eq ScopeState
 
 -- | The scope of a subtree: its own state, its parent (a child is active only
--- | while every ancestor is), its children (cancelled with it) and the
--- | finalizers to run once when it is cancelled.
+-- | while every ancestor is), its children (cancelled with it), what to
+-- | do each time it is suspended or resumed, and the finalizers to run
+-- | once when it is cancelled.
 newtype Scope = Scope
   { id :: Int -- among its parent's children
   , state :: Ref.Ref ScopeState
   , parent :: Maybe Scope
   , children :: Ref.Ref (Map.Map Int Scope)
   , born :: Ref.Ref Int -- the children it has had, the last one's `id`
+  , suspensions :: Ref.Ref (Array (Effect Unit))
+  , resumptions :: Ref.Ref (Array (Effect Unit))
   , finalizers :: Ref.Ref (Array (Effect Unit))
   }
 
@@ -854,7 +862,8 @@ newtype Scope = Scope
 newScope :: Maybe Scope -> ScopeState -> Effect Scope
 newScope parent st = do
   id <- maybe (pure 0) (\(Scope p) -> Ref.modify (_ + 1) p.born) parent
-  s <- Scope <$> ({ id, state: _, parent, children: _, born: _, finalizers: _ } <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new 0 <*> Ref.new [])
+  s <- Scope <$> ({ id, state: _, parent, children: _, born: _, suspensions: _, resumptions: _, finalizers: _ }
+    <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new 0 <*> Ref.new [] <*> Ref.new [] <*> Ref.new [])
   for_ parent \(Scope p) -> Ref.modify_ (Map.insert id s) p.children
   pure s
 
@@ -870,13 +879,42 @@ scopeCancelled (Scope s) = do
   st <- Ref.read s.state
   if st == Cancelled then pure true else maybe (pure false) scopeCancelled s.parent
 
--- | Park the subtree (a pane detaching its content); a cancelled scope stays cancelled.
-suspendScope :: Scope -> Effect Unit
-suspendScope (Scope s) = Ref.modify_ (\st -> if st == Cancelled then st else Suspended) s.state
+-- | Put aside: this scope itself is `Suspended`, whatever its ancestors
+-- | are. What a host builds within such a scope it builds parked (`Scoped`).
+scopeSuspended :: Scope -> Effect Boolean
+scopeSuspended (Scope s) = Ref.read s.state <#> (_ == Suspended)
 
--- | Put the subtree back (a pane attaching its content); a cancelled scope stays cancelled.
+-- | Put the subtree aside (a pane whose case no longer holds): what was
+-- | registered with `onSuspend` runs, then the scope is suspended. Nothing
+-- | happens to a scope that is not active, so it is idempotent, and a
+-- | cancelled scope stays cancelled.
+suspendScope :: Scope -> Effect Unit
+suspendScope (Scope s) = do
+  st <- Ref.read s.state
+  when (st == Active) do
+    Ref.read s.suspensions >>= sequence_
+    Ref.write Suspended s.state
+
+-- | Put the subtree back (a pane whose case holds again): what was
+-- | registered with `onResume` runs, then the scope is active, so the
+-- | subtree is in place before anything in it may speak. Nothing happens
+-- | to a scope that is not suspended.
 resumeScope :: Scope -> Effect Unit
-resumeScope (Scope s) = Ref.modify_ (\st -> if st == Cancelled then st else Active) s.state
+resumeScope (Scope s) = do
+  st <- Ref.read s.state
+  when (st == Suspended) do
+    Ref.read s.resumptions >>= sequence_
+    Ref.write Active s.state
+
+-- | Register what to do each time the scope itself is suspended: how a
+-- | host puts aside what it built within it.
+onSuspend :: Scope -> Effect Unit -> Effect Unit
+onSuspend (Scope s) act = Ref.modify_ (_ <> [ act ]) s.suspensions
+
+-- | Register what to do each time the scope itself is resumed: how a
+-- | host puts back what it built within it.
+onResume :: Scope -> Effect Unit -> Effect Unit
+onResume (Scope s) act = Ref.modify_ (_ <> [ act ]) s.resumptions
 
 -- | End the subtree: its children are cancelled first, then its finalizers
 -- | run once, and it leaves its parent's children.
@@ -889,6 +927,8 @@ cancelScope (Scope s) = do
     Ref.write Map.empty s.children
     fins <- Ref.read s.finalizers
     Ref.write [] s.finalizers
+    Ref.write [] s.suspensions
+    Ref.write [] s.resumptions
     sequence_ fins
     for_ s.parent \(Scope p) -> Ref.modify_ (Map.delete s.id) p.children
 
@@ -900,26 +940,34 @@ onCancel sc@(Scope s) fin = do
   if cancelled then fin else Ref.modify_ (_ <> [ fin ]) s.finalizers
 
 -- | A construction monad that knows **the scope of the subtree being
--- | built**, and nothing else: `scope` asks for it and `within` builds
--- | under another. It is the reader of the scope — `ask` and `local` of
--- | `MonadReader Scope` — under names of its own only because `Effect`,
--- | the monad the laws are tested on, can be given no instance of that
--- | class outside its own module. The words that originate emissions
--- | with no cause in a feed ask for it (`ticks`, `action`, `source`,
--- | `cue`), and `PUI` uses `within` where it opens a scope (`parked`,
--- | `itemsOf`); no host opens or ends one. Law: **within** — `within s
--- | scope = pure s`, and the scope is as it was once `within` is over.
+-- | built**: `scope` asks for it and `within` builds under another. The
+-- | words that originate emissions with no cause in a feed ask for it
+-- | (`ticks`, `action`, `source`, `cue`), and `PUI` opens every scope
+-- | there is with `within` (`parked`, `itemsOf`); no host opens, suspends
+-- | or ends one. What a host owes is to follow: whether a subtree is on
+-- | the host is its scope's to say. Laws: **within** — `within s scope =
+-- | pure s`, and the scope is as it was once `within` is over;
+-- | **parked** — what is built within a scope that is suspended is placed
+-- | nowhere; **present** — it stands where it was built from when the
+-- | scope is resumed until it is suspended again, as it was left.
+-- |
+-- | `scope` and `within` are the reader of the scope, `ask` and `local`
+-- | of `MonadReader Scope`, under names of their own for two reasons:
+-- | `Effect`, the monad the laws are tested on, can be given no instance
+-- | of that class outside its own module, and `local` owes the host
+-- | nothing, where `within` owes it the two laws above.
 class MonadEffect m <= Scoped m where
   -- | The scope of the subtree being built.
   scope :: m Scope
-  -- | Build under another scope.
+  -- | Build under another scope, what is built following that scope.
   within :: forall a. Scope -> m a -> m a
 
 ambientScopeRef :: Ref.Ref Scope
 ambientScopeRef = unsafePerformEffect (newScope Nothing Active >>= Ref.new)
 
 -- | `Effect`, `PUI Effect`'s monad, reads an ambient scope, the root by
--- | default, so the law tests run in an always-active scope.
+-- | default, so the law tests run in an always-active scope; it has no
+-- | host, so nothing is placed or put aside.
 instance Scoped Effect where
   scope = Ref.read ambientScopeRef
   within = inScope
@@ -2045,44 +2093,20 @@ static o = o identity
 -- Panes
 --------------------------------------------------------------------------------
 
--- | What a host `m` contributes to `PUI m`: **a place** for what is put
--- | there after the build is over — a pane's content, a collection's
--- | items. It places what it is handed without knowing why, and that is
--- | its one use: everything else of a host is its vocabulary's leaves,
--- | and the scopes of what it places are `PUI`'s to open and to end
--- | (`parked`, `itemsOf`), which is why a host is `Scoped`. Laws:
--- | **parked** — what `attachable` builds is placed nowhere until
--- | `attach`, and `attach` and `detach` are idempotent; **placed** — each
--- | item `hosting` builds stands last among its collection's, `toEnd`
--- | puts it last again and `remove` takes it away, so the items stand in
--- | the order they were last put.
-class Scoped m <= Hosting m where
-  -- | Build content parked, and hand back how to place it where it was
-  -- | built and how to take it away again.
-  attachable :: forall r. m r -> m { result :: r, attach :: Effect Unit, detach :: Effect Unit }
-  -- | A place for a collection's items, where the collection is built:
-  -- | each run of what it hands back builds one more item there, in the
-  -- | scope the collection was built in.
-  hosting :: forall r. m r -> m (Effect { result :: r, toEnd :: Effect Unit, remove :: Effect Unit })
-
--- | `Effect` places nothing: `PUI Effect`, which the law tests run on,
--- | has no host.
-instance Hosting Effect where
-  attachable build = build <#> { result: _, attach: pure unit, detach: pure unit }
-  hosting item = scope <#> \outer -> inScope outer item <#> { result: _, toEnd: pure unit, remove: pure unit }
-
--- | A pane's content, **parked**: built by the host, placed nowhere, in a
--- | scope of its own that starts suspended. `ensureAttached` places it and
--- | resumes the scope, `ensureDetached` takes it away and suspends it; both
--- | are idempotent. The panes (`inCase`, `provided`, `awaited`) are this
--- | and nothing else of the host, and so is a leaf of a vocabulary that
--- | holds content only for a while. Plumbing.
-parked :: forall m r. Hosting m => m r -> m { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
+-- | A pane's content, **parked**: built within a scope of its own that
+-- | starts suspended, so the host builds it placed nowhere (`Scoped`).
+-- | `ensureAttached` resumes the scope and `ensureDetached` suspends it,
+-- | and that is all a pane does to the host: the content is put back and
+-- | aside by following its scope. Both are idempotent. The panes
+-- | (`inCase`, `provided`, `awaited`) are this and nothing else, and so
+-- | is a leaf of a vocabulary that holds content only for a while.
+-- | Plumbing.
+parked :: forall m r. Scoped m => m r -> m { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
 parked content = do
   outer <- scope
   child <- liftEffect $ newScope (Just outer) Suspended
-  { result, attach, detach } <- attachable (within child content)
-  pure { result, ensureAttached: attach *> resumeScope child, ensureDetached: detach *> suspendScope child }
+  result <- within child content
+  pure { result, ensureAttached: resumeScope child, ensureDetached: suspendScope child }
 
 -- | `inCase`, the pane over a `}{` component at the whole row — a leaf, or a
 -- | pipeline of them — that *exists* only while the function it takes yields
@@ -2100,7 +2124,7 @@ parked content = do
 -- | state stores is named by its label instead, `inCaseAt`.
 inCase
   :: forall @l m v r a b
-   . Hosting m => IsSymbol l => Cons l a b v
+   . Scoped m => IsSymbol l => Cons l a b v
   => ({ | r } -> [ | v ]) -> PUI m { | r } { | r } -> PUI m { | r } { | r }
 inCase f (PUI content) = PUI do
   { result: reg, ensureAttached, ensureDetached } <- parked content
@@ -2119,7 +2143,7 @@ inCase f (PUI content) = PUI do
 -- | looped # awaited`). Fed, it is the content: every feed passes to it
 -- | and whatever it emits leaves. Until then nothing of it is attached
 -- | and its scope is suspended, so it is silent as a detached pane is.
-awaited :: forall m a b. Hosting m => PUI m a b -> PUI m a b
+awaited :: forall m a b. Scoped m => PUI m a b -> PUI m a b
 awaited (PUI content) = PUI do
   { result: reg, ensureAttached } <- parked content
   pure \prop -> reg prop <#> \leg a -> ensureAttached *> leg a
@@ -2128,7 +2152,7 @@ awaited (PUI content) = PUI do
 -- | `c` of field `l`, both named by label (`# inCaseAt @c @l`).
 inCaseAt
   :: forall @c @l m r a v b1 b2
-   . Hosting m => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r
+   . Scoped m => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r
   => PUI m { | r } { | r } -> PUI m { | r } { | r }
 inCaseAt = inCase @c (Record.get (Proxy @l))
 
@@ -2154,7 +2178,7 @@ inCaseAt = inCase @c (Record.get (Proxy @l))
 -- | and each pane adopts its own case, so two panes can never both be
 -- | attached. The pane names only its case (guardrails L18); a variant
 -- | the state stores is named by its label instead, `providedAt`.
-provided :: forall @l m v r a b o. Hosting m => IsSymbol l => Cons l a b v => ({ | r } -> [ | v ]) -> PUI m { | r } o -> PUI m { | r } o
+provided :: forall @l m v r a b o. Scoped m => IsSymbol l => Cons l a b v => ({ | r } -> [ | v ]) -> PUI m { | r } o -> PUI m { | r } o
 provided f (PUI content) = PUI do
   { result: reg, ensureAttached, ensureDetached } <- parked content
   pure \prop -> reg prop <#> \leg fed -> case prj (Proxy @l) (f fed) of
@@ -2165,7 +2189,7 @@ provided f (PUI content) = PUI do
 
 -- | `provided` over a variant the state stores: the interaction exists in case
 -- | `c` of field `l`, both named by label (`# providedAt @c @l`).
-providedAt :: forall @c @l m r a v o b1 b2. Hosting m => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r => PUI m { | r } o -> PUI m { | r } o
+providedAt :: forall @c @l m r a v o b1 b2. Scoped m => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r => PUI m { | r } o -> PUI m { | r } o
 providedAt = provided @c (Record.get (Proxy @l))
 
 --------------------------------------------------------------------------------
@@ -2184,6 +2208,25 @@ providedAt = provided @c (Record.get (Proxy @l))
 -- output passes each emission as it comes (`collapsedWith`,
 -- `dispatchedWith`). The key rides beside the item, out of its reach, so
 -- identity is unforgeable (guardrails L9).
+
+-- | What a host `m` contributes to `PUI m`'s keyed collections, and its
+-- | one use: **a place for items**, any number of them, built after the
+-- | build is over. It places what it is handed without knowing why, and
+-- | each item's scope is `PUI`'s to open and to end (`itemsOf`), which is
+-- | why a host is `Scoped`. Law: **placed** — each item `hosting` builds
+-- | stands last among its collection's, `toEnd` puts it last again and
+-- | `remove` takes it away, so the items stand in the order they were
+-- | last put.
+class Scoped m <= Hosting m where
+  -- | A place for a collection's items, where the collection is built:
+  -- | each run of what it hands back builds one more item there, in the
+  -- | scope the collection was built in.
+  hosting :: forall r. m r -> m (Effect { result :: r, toEnd :: Effect Unit, remove :: Effect Unit })
+
+-- | `Effect` places nothing: `PUI Effect`, which the law tests run on,
+-- | has no host.
+instance Hosting Effect where
+  hosting item = scope <#> \outer -> inScope outer item <#> { result: _, toEnd: pure unit, remove: pure unit }
 
 -- One more **item** of a collection, each run: built by the host where
 -- the collection stands, in a scope of its own under the one it is built
