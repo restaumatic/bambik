@@ -1,7 +1,9 @@
 // A collection stands where it is written (`Hosting`'s *placed* law on the
-// web; L10: code order is the host's order). On the HTML law bench two
-// rows hold a collection with no element of its own: one between two
-// sibling lines, one as the whole content of a pane between the same two.
+// web; L10: code order is the host's order), and so does a part rebuilt
+// whole (`PUI.dynamic`, `Scoped`'s *later* law). On the HTML law bench
+// two rows hold a collection with no element of its own: one between two
+// sibling lines, one as the whole content of a pane between the same two;
+// a third holds a rebuilt part between the same two lines.
 // Its items are built at each feed, long after the lines around it, and
 // must stand between them all the same — in the order last fed, an item
 // that stays keeping its node, and all of them going and coming back with
@@ -44,4 +46,14 @@ export const run = async ({ ev, assertEq, sleep, page }) => {
   assertEq(await ev(lines(pane)), ['before', 'after'], `[${page}] ${pane}: detached, its items go with it`)
   await ev(feed(pane, 2))
   assertEq(await ev(lines(pane)), ['before', 'b', 'c', 'after'], `[${page}] ${pane}: attached again, the items as last fed, in their place`)
+
+  const rebuilt = 'dynamic among siblings'
+  await ev(feed(rebuilt, 0))
+  assertEq(await ev(lines(rebuilt)), ['before', 'a', 'b', 'after'], `[${page}] ${rebuilt}: the part stands where it is written, between its siblings`)
+  await ev(tag(rebuilt, 'a'))
+  await ev(feed(rebuilt, 1))
+  assertEq(await ev(lines(rebuilt)), ['before', 'c', 'a', 'b', 'after'], `[${page}] ${rebuilt}: the next row's part stands in its place`)
+  assertEq(await ev(tagged(rebuilt)), [], `[${page}] ${rebuilt}: rebuilt whole — nothing of the build before is kept`)
+  await ev(feed(rebuilt, 2))
+  assertEq(await ev(lines(rebuilt)), ['before', 'b', 'c', 'after'], `[${page}] ${rebuilt}: and again, nothing left behind`)
 }

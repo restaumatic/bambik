@@ -1,7 +1,7 @@
 -- | The laws of `PUI.Chat`'s session, checked on `PUI Chat` itself: a
--- | document needs no browser, so they run under `spago test`. Four
+-- | document needs no browser, so they run under `spago test`. Five
 -- | applications
--- | written as a view is, a form, a shelf, a ledger and a fitter, are mounted and
+-- | written as a view is, a form, a shelf, a ledger, a fitter and a jotter, are mounted and
 -- | taken through a script of `present` and `perform`; each assertion
 -- | names its law (`PUI.Chat`'s header).
 -- |
@@ -29,6 +29,9 @@
 -- | - **asked about**: what `asksAbout` holds stands under its title in
 -- |   the outline and the narration, and an answer inside it lands in
 -- |   its field.
+-- | - **rebuilt**: a part rebuilt whole (`PUI.dynamic` over `PUI.each`)
+-- |   stands where it is written, as last built, in place of the one
+-- |   before; the outline shows its place as a line yet to come.
 module Test.Chat (run) where
 
 import Prelude
@@ -47,8 +50,8 @@ import Effect.Aff (Aff, delay, launchAff_, makeAff, nonCanceler)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (actedAt, action, capture, closed, edits, looped, providedAt, stepped, with)
-import PUI.Chat (Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, offers, option, reports, says, saysAt, topic, working)
+import PUI (actedAt, action, capture, closed, dynamic, each, edits, looped, providedAt, PUI, stepped, with)
+import PUI.Chat (Chat, Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, offers, option, reports, says, saysAt, topic, working)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Aff Unit
@@ -98,6 +101,17 @@ send order = do
 
 startOver :: Order -> Aff Done
 startOver _ = pure $ ."Start over" blankOrder
+
+wordLines :: { "Words" :: String } -> PUI Chat {} {}
+wordLines jotted = each (split (Pattern " ") jotted."Words") \word -> says \_ -> "word: " <> word
+
+jotter :: Effect Session
+jotter =
+  chat $ Semigroupoid.do
+    asks @"Words"
+    dynamic wordLines
+    says \_ -> "end"
+  # looped # with { "Words": "tea milk" } # closed
 
 form :: Effect Session
 form =
@@ -400,6 +414,21 @@ run = launchAff_ do
     liftEffect (Ref.read observed) >>= assertEqual "settled: while the run a choice started is out, `perform` has not continued" false
     liftEffect (Ref.read atContinuation) >>= assertEqual "settled: the reading `perform` continues on is the one a choice's run left"
       "fitted 1\n[e1] asks \"Size\": Large (one of Small, Large)"
+
+  -- A part rebuilt whole (`PUI.dynamic`) and a list given up front
+  -- (`PUI.each`) mean in a document what they mean on a page: the part
+  -- stands where it is written, as last built, in place of the one
+  -- before; the outline, read before any row arrives, holds none of it.
+  do
+    session <- liftEffect jotter
+    assertEqual "rebuilt: the outline holds what is fixed, and a line yet to come where the part will stand"
+      "asks \"Words\"\n…\n…"
+      session.outline
+    narration session >>= assertEqual "rebuilt: the part stands where it is written, one line per element, in order"
+      "[e1] asks \"Words\": \"tea milk\"\nword: tea\nword: milk\nend"
+    _ <- perform session "e1" "rice"
+    narration session >>= assertEqual "rebuilt: a new row's part stands in place of the one before"
+      "[e1] asks \"Words\": \"rice\"\nword: rice\nend"
   where
   orderLine' = fromMaybe "" <<< (_ !! 4) <<< split (Pattern "\n")
   lastLines n = takeEnd n <<< split (Pattern "\n")

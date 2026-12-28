@@ -106,7 +106,10 @@
 -- | - **identity** (L9) — never a ref;
 -- | - **wiring** (L10) — each document is read off the wiring whole
 -- |   and current, never as a change to an earlier one; code order is
--- |   document order; no document or prompt templates;
+-- |   document order; no document or prompt templates; a part rebuilt
+-- |   whole (`PUI.dynamic`) is in the document as last built, and in the
+-- |   outline, which is read before any row arrives, as a line yet to
+-- |   come (`…`);
 -- | - **copy** (L17) — `says` and `saysAt @l`; `reports @l line` has
 -- |   the line form alone, so it carries no prime (L21);
 -- | - **labels** (L21) — a `Boolean` enters through `asksWhether`;
@@ -259,7 +262,10 @@ gestures = do
 
 -- | The scope of the subtree being built is in the builder's state. What
 -- | is built within a suspended scope — a pane's content — is a group
--- | where it is written, present while its scope is active.
+-- | where it is written, present while its scope is active. What is built
+-- | later — a part rebuilt whole — is a group in a place of its own,
+-- | lines as they are, gone when its scope leaves; the outline shows the
+-- | place as a line yet to come.
 instance Scoped Chat where
   scope = gets _.scope
   within sc content = do
@@ -277,6 +283,24 @@ instance Scoped Chat where
       modify_ _ { into = grouping.children, scope = sc }
       result <- content
       modify_ _ { into = building.into, scope = building.scope }
+      pure result
+  later = do
+    outer <- get
+    place <- liftEffect $ grouped Block true outer.desk
+    placed (Group place)
+    -- a line with no copy: nothing in a document, `…` in the outline,
+    -- which is read before anything is built here
+    liftEffect $ Ref.new "" >>= \yet -> Ref.write [ Line yet ] place.children
+    let building = outer { into = place.children }
+    pure \own content -> do
+      grouping <- grouped Block true building.desk
+      result <- built building { into = grouping.children, last = Nothing, choosing = Nothing, scope = own } content
+      Ref.modify_ (_ <> [ Group grouping ]) building.into
+      let
+        it = case _ of
+          Group other -> other.id == grouping.id
+          _ -> false
+      onLeave own (Ref.modify_ (Array.filter (not <<< it)) building.into)
       pure result
 
 -- | A collection stands where its word does, and its item is one line

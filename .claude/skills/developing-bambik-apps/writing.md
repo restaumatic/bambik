@@ -509,13 +509,13 @@ confirmation stands in the `svg` with the shapes that open it, and the
   holding its `cell`; diner's `ticket` holding its `line`).
 - **Fixed structure** (grids, canvases) is fed as data through
   `actedOf`, each item's attributes computed with `attrWith` and a
-  drawing's shapes drawn by their read functions. A collection's items
-  are placed at the end of the element it is written in, so a
-  collection with anything after it has an element of its own (`g $ ( …
-  ) # gatheredOf @"number" @"table" hallTables`, floor-plan).
+  drawing's shapes drawn by their read functions. A collection stands
+  where it is written, its items between the lines before and after it;
+  an element of its own is for what the design wants around them (`g $
+  ( … ) # gatheredOf @"number" @"table" hallTables`, floor-plan).
   **Structure that varies with the data** is `dynamic`, which rebuilds
-  per value, with `each` for a constant list built once
-  (markdown-previewer).
+  its part whole for each row, where it stands, with `each` for a
+  constant list built once (markdown-previewer).
 - **Editing in place and joint choice** are one word, `acted @"id"`,
   under the labelled group of its field, its container between them
   (`group @"Guests" $ list $ listItem (…) # acted @"name"`, potluck): a

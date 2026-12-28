@@ -87,6 +87,7 @@ module PUI
   , class Scoped
   , scope
   , within
+  , later
   , class Hosting
   , hosting
   , parked
@@ -141,6 +142,8 @@ module PUI
   , inCase
   , inCaseAt
   , awaited
+  , each
+  , dynamic
   , provided
   , providedAt
   , introduced
@@ -972,7 +975,10 @@ onCancel sc@(Scope s) fin = do
 -- | pure s`, and the scope is as it was once `within` is over;
 -- | **parked** — what is built within a scope that is suspended is placed
 -- | nowhere; **present** — it stands where it was built from when the
--- | scope is resumed until it is suspended again, as it was left.
+-- | scope is resumed until it is suspended again, as it was left;
+-- | **later** — what `later` builds stands where `later` was written,
+-- | after what was built there before, in the scope it is given, and is
+-- | off the host for good once that scope is the one cancelled.
 -- |
 -- | `scope` and `within` are the reader of the scope, `ask` and `local`
 -- | of `MonadReader Scope`, under names of their own for two reasons:
@@ -984,6 +990,9 @@ class MonadEffect m <= Scoped m where
   scope :: m Scope
   -- | Build under another scope, what is built following that scope.
   within :: forall a. Scope -> m a -> m a
+  -- | A place, where this is written, for what is built after the build
+  -- | is over: what it hands back builds there, under the scope given.
+  later :: forall a. m (Scope -> m a -> Effect a)
 
 ambientScopeRef :: Ref.Ref Scope
 ambientScopeRef = unsafePerformEffect (newScope Nothing Active >>= Ref.new)
@@ -994,6 +1003,7 @@ ambientScopeRef = unsafePerformEffect (newScope Nothing Active >>= Ref.new)
 instance Scoped Effect where
   scope = Ref.read ambientScopeRef
   within = inScope
+  later = pure inScope
 
 -- | Build in `Effect`, for `PUI Effect`, under a scope of the test's choosing.
 inScope :: forall a. Scope -> Effect a -> Effect a
@@ -2214,6 +2224,50 @@ provided f = paned (isJust <<< prj (Proxy @l) <<< f) silently
 -- | `c` of field `l`, both named by label (`# providedAt @c @l`).
 providedAt :: forall @c @l m r a v o b1 b2. Scoped m => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r => PUI m { | r } o -> PUI m { | r } o
 providedAt = provided @c (Record.get (Proxy @l))
+
+--------------------------------------------------------------------------------
+-- Structure from data
+--------------------------------------------------------------------------------
+
+-- | A list **given up front**: one component for each element, built
+-- | once, in order, where the word stands — the courses on a menu, a row
+-- | of presets (`each courses courseLine`). It is fixed structure written
+-- | by a function instead of by hand: each component is fed its one `{}`
+-- | at registration and nothing after, and the word is `identity` at its
+-- | row. A list the state holds is a collection's (`acted`); a list that
+-- | depends on the row is `dynamic`'s to build. Laws: **laid out** — one
+-- | component per element, in the list's order, built before any feed;
+-- | **passing** — every feed leaves as it was fed.
+each :: forall m a r. Applicative m => Array a -> (a -> PUI m {} {}) -> PUI m { | r } { | r }
+each items build = PUI $ traverse (\item -> case build item of PUI w -> w) items <#> \regs prop -> do
+  for_ regs \reg -> reg (\_ -> pure (pure unit)) >>= \leg -> void (leg {})
+  pure prop
+
+-- | A part **rebuilt whole** for each row: `build` makes a component of
+-- | the row fed, and it stands where the word does in place of the one
+-- | before — for a part whose composition depends on the data, not only
+-- | its values: the blocks of a document, one a heading and the next a
+-- | list (`dynamic documentView`). What is rebuilt keeps nothing: where
+-- | the parts are fixed and only their values move, a collection or a
+-- | read function updates them in place (guardrails L10). Each build has
+-- | a scope of its own, cancelled before the next, so what originates in
+-- | the one replaced is quiet and let go; the component built is fed its
+-- | one `{}` and what it emits is written off. Laws: **rebuilt** — a
+-- | feed ends the build before it, then builds `build row` in its place;
+-- | **passing** — every feed leaves as it was fed, once.
+dynamic :: forall m r. Scoped m => ({ | r } -> PUI m {} {}) -> PUI m { | r } { | r }
+dynamic build = PUI ado
+  outer <- scope
+  rebuilt <- later
+  in \prop -> do
+    builtRef <- Ref.new Nothing
+    pure \row -> do
+      Ref.read builtRef >>= traverse_ cancelScope
+      own <- newScope (Just outer) Active
+      Ref.write (Just own) builtRef
+      reg <- rebuilt own (case build row of PUI w -> w)
+      leg <- reg \_ -> pure (pure unit)
+      (<>) <$> leg {} <*> prop row
 
 --------------------------------------------------------------------------------
 -- Collections

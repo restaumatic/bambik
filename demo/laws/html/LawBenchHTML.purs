@@ -47,8 +47,9 @@ lawBenchHTML = do
     , bench "staticRect" "}{" units (svg (staticRect { x: 5.0, y: 6.0, width: 70.0, height: 8.0 }))
     , bench "translated" "}{" drawn (svg (translated spotOf (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))
     , bench "translatedAt" "}{" drawn (svg (translatedAt @"at" (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))
-    -- placement: a collection stands where it is written, with no element
-    -- of its own — among its siblings, and as a pane's whole content
+    -- placement: a collection and a part rebuilt whole stand where they
+    -- are written, with no element of their own — among their siblings,
+    -- and a collection as a pane's whole content
     , bench "actedAt among siblings" "}{" setlists $ Semigroupoid.do
         div (staticText "before")
         div (textAt @"name") # actedAt @"name" @"rows"
@@ -56,6 +57,10 @@ lawBenchHTML = do
     , bench "actedAt in a pane" "}{" setlists $ Semigroupoid.do
         div (staticText "before")
         ( div (textAt @"name") # actedAt @"name" @"rows" ) # inCaseAt @"on" @"mode"
+        div (staticText "after")
+    , bench "dynamic among siblings" "}{" setlists $ Semigroupoid.do
+        div (staticText "before")
+        dynamic \r -> each r.rows \row -> div (staticText row.name)
         div (staticText "after")
     , bench "inCaseAt drawing" "}{" gated (svg (inCaseAt @"on" @"mode" (staticCircle { x: 30.0, y: 20.0, r: 10.0 })))
     , bench "dragged" "][" grabs (svg (dragged @"grabbed" @"by" (translatedAt @"by" (cl "ghost" (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))))

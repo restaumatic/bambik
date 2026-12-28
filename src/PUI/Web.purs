@@ -40,9 +40,9 @@
 -- | - **identity** (L9) — never a DOM annotation, a render index or
 -- |   anything read back from an element;
 -- | - **wiring** (L10) — no virtual DOM, no tree diffing, no
--- |   re-rendering to reconcile; code order is DOM order; wholesale
--- |   rebuild is `dynamic` and `each`; no markup DSL, template language
--- |   or HTML strings;
+-- |   re-rendering to reconcile; code order is DOM order; a part
+-- |   rebuilt whole is `PUI`'s `dynamic`, its nodes replaced where it
+-- |   stands; no markup DSL, template language or HTML strings;
 -- | - **no handle on the host** (L11) — no context provider, portal or
 -- |   ref escape hatch;
 -- | - **copy** (L17) — `text` and `textAt @l`; the numeric displays
@@ -85,6 +85,9 @@
 -- | - **panes** (re-exported from `PUI`) — `provided`, `inCase`,
 -- |   `providedAt`, `inCaseAt`, and `awaited`, content absent until its
 -- |   first feed;
+-- | - **structure from data** (re-exported from `PUI`) — `dynamic`, a
+-- |   part rebuilt whole for each row, and `each`, a list given up front;
+-- |   and the web's own `el`, for a computed tag;
 -- | - **facts of the host beside the state**, never in it — each a line
 -- |   that reads the fact under field `l` of its row and follows it
 -- |   (`PUI.reading` at one fact): `geolocated`, `online`, `colorScheme`,
@@ -98,9 +101,7 @@
 -- |   last given;
 -- | - **cues**, `[] → {}`, each starting what follows at one occasion of
 -- |   the page — `pageReady`, `pageShown`, `windowFocused`, `sentinel`;
--- | - `captioned`, a run's slot under a line saying what is under way;
--- | - **structure from data** — `dynamic`, `each`, and `el` for a computed
--- |   tag —
+-- | - `captioned`, a run's slot under a line saying what is under way —
 -- |
 -- | and the **internals** only the vocabularies reach: the DOM builder and
 -- | FFI (`element`, `Node`, `runDomInNode`, `onFilePicked`, …), `staticHTML`
@@ -192,7 +193,7 @@ module PUI.Web
   , timing
   , colorScheme
   , onFilePicked
-  , module Panes
+  , module Shared
   , text
   , textAt
   , statusText
@@ -210,8 +211,6 @@ module PUI.Web
   , onContextMenuXY
   , onHoveredXY
   , dragged
-  , dynamic
-  , each
   , el
   )
   where
@@ -225,20 +224,19 @@ import Data.Profunctor.Row (focusCase, focusField)
 import Data.Variant (inj, match)
 import Type.Proxy (Proxy(..))
 import Data.Array as Array
-import Data.Foldable (all, fold, for_, traverse_)
+import Data.Foldable (all, for_, traverse_)
 import Data.Int (fromString) as Int
 import Data.Number (fromString) as Number
 import Data.Number.Format (toString)
 import Data.String (trim)
 import Data.String.CodeUnits (toCharArray)
-import Data.Traversable (for)
 import Data.Maybe (Maybe(..), isNothing, maybe)
 import Data.Tuple (fst)
 import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (awaited, inCase, inCaseAt, provided, providedAt) as Panes
-import PUI (Step, hearing, onLeave, onResume, onSuspend, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), cancelScope, diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
+import PUI (awaited, dynamic, each, inCase, inCaseAt, provided, providedAt) as Shared
+import PUI (Step, hearing, onLeave, onResume, onSuspend, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -542,7 +540,7 @@ runDomInNode node builder = do
   root <- newScope Nothing Active
   runDomInScope root node builder
 
--- a build under a given scope — a collection's item, a `dynamic` rebuild
+-- a build under a given scope — a collection's item, a part built later
 runDomInScope :: forall a. Scope -> Node -> Web a -> Effect a
 runDomInScope sc node (Web domBuilder) = fst <$> runStateT domBuilder { sibling: node, parent: node, scope: sc, group: Nothing }
 
@@ -559,6 +557,7 @@ instance Scoped Web where
     result <- if parked then parkedWeb sc content else content
     modify_ _ { scope = outer }
     pure result
+  later = laterWeb "later" <#> \place own content -> _.result <$> place own content
 
 -- | A collection marks where it is written with two comment nodes, and its
 -- | items stand between them: each is built, put just before the closing
@@ -572,18 +571,25 @@ instance Scoped Web where
 -- | places its content after the build, between two markers of the run,
 -- | and that content leaves and moves with the item.
 instance Hosting Web where
-  hosting item = do
-    parent <- gets _.parent
-    { after: end } <- placeMarked "items"
-    pure \own -> do
-      -- an item is the run of nodes its builder appended — one for a
-      -- wrapped item, several for a bare group of siblings, none for `blank`
-      before <- childCount parent
-      result <- runDomInScope own parent item
-      nodes <- childrenFrom before parent
-      placeLast end nodes
-      onLeave own (liveRun nodes >>= traverse_ removeNode)
-      pure { result, toEnd: liveRun nodes >>= placeLast end }
+  hosting item = laterWeb "items" <#> \place own -> place own item
+
+-- A place for what is built after the build is over, where this is
+-- written: each build is put just before the closing marker, after
+-- those before it, taken away when its scope is the one cancelled, and
+-- put last again by `toEnd`.
+laterWeb :: forall a. String -> Web (Scope -> Web a -> Effect { result :: a, toEnd :: Effect Unit })
+laterWeb name = do
+  parent <- gets _.parent
+  { after: end } <- placeMarked name
+  pure \own content -> do
+    -- what is built is the run of nodes its builder appended — one for a
+    -- wrapped item, several for a bare group of siblings, none for `blank`
+    before <- childCount parent
+    result <- runDomInScope own parent content
+    nodes <- childrenFrom before parent
+    placeLast end nodes
+    onLeave own (liveRun nodes >>= traverse_ removeNode)
+    pure { result, toEnd: liveRun nodes >>= placeLast end }
 
 -- | A static given as a raw markup string — for what a design
 -- | system only documents as markup. Like `staticText` it never changes and
@@ -1065,58 +1071,6 @@ dragged (PUI content) = focusCase @l $ PUI do
       , dismissed: \_ -> pure unit
       } prop
     pure \r -> Ref.write (Just r) carriedRef *> leg (carried { x: 0.0, y: 0.0 } r)
-
--- | Build a UI component per item from a function — for a list whose items
--- | differ in *shape*, not just in value: the blocks of a rendered markdown
--- | document, where one is a heading and the next a list
--- | (`el ("h" <> show level)`).
--- |
--- | The container is redrawn whenever the list arrives, so use it only when
--- | the shape really does vary. When the shape is fixed and only the values
--- | move, `actedOf` with `text` and `attrWith` updates the same elements in
--- | place instead — no flicker, nothing losing focus. It owns the element it
--- | sits in, so give it its own container rather than a shared one.
-foreachWith :: forall a b. (a -> PUI Web {} b) -> PUI Web (Array a) b
-foreachWith build = PUI do
-  parent <- gets _.parent
-  outer <- gets _.scope
-  -- each feed's build has a scope of its own, cancelled by the next feed
-  -- with the elements it rebuilt
-  builtRef <- liftEffect $ Ref.new Nothing
-  pure \prop -> pure \items -> do
-    Ref.read builtRef >>= traverse_ cancelScope
-    child <- newScope (Just outer) Active
-    Ref.write (Just child) builtRef
-    removeAllChildren parent
-    fold <$> for items \item -> do
-      let PUI element = build item
-      leg <- runDomInScope child parent element >>= (_ $ prop)
-      leg {}
-
--- | Draw a UI component from a function for a single value and
--- | redraw when the value changes — the scene whose whole composition
--- | depends on the data. `div $ dynamic renderSwatch`. Owns the element it
--- | sits in.
-dynamic :: forall r. ({ | r } -> PUI Web {} {}) -> PUI Web { | r } { | r }
-dynamic build = PUI do
-  let PUI drawn = foreachWith build
-  reg <- drawn
-  pure \prop -> do
-    leg <- reg \_ -> pure (pure unit)
-    pure \value -> (<>) <$> leg [ value ] <*> prop value
-
--- | Lay out a list that is given up front and never changes — the courses
--- | on a menu, a row of preset swatches: `ul $ each courses renderCourse`.
--- | Like every static it is built once, at registration, on screen before
--- | any feed, and is `identity` at its row: the items are fed nothing, and
--- | the row passes.
-each :: forall a r. Array a -> (a -> PUI Web {} {}) -> PUI Web { | r } { | r }
-each items build = built do
-  let PUI laid = foreachWith build
-  reg <- laid
-  liftEffect do
-    leg <- reg \_ -> pure (pure unit)
-    void $ leg items
 
 -- A static is `identity` with something built at registration: what `built`
 -- builds is on screen before any feed, and every feed passes through it.

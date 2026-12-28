@@ -48,6 +48,9 @@
 -- |   the change, and once when it is the one cancelled, before it ends;
 -- |   an outcome that settles in a detached pane reaches no conclusion
 -- |   inside it.
+-- | - **Structure from data**: `each` lays out one component per
+-- |   element, once, and passes its row; `dynamic` ends the build before
+-- |   it and builds the row's part in its place.
 -- | - **Time and reading**: `debounced` passes the last emission of a
 -- |   burst and answers once it has; `PUI.Web`'s `numeral` and `integral` read a
 -- |   string strictly, whole or not at all.
@@ -90,7 +93,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, inScope, looped, newScope, onCancel, onLeave, onResume, onSuspend, provided, reading, resumeScope, scopeSuspended, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, dynamic, each, inScope, looped, newScope, onCancel, onLeave, onResume, onSuspend, provided, reading, resumeScope, scope, scopeSuspended, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -2157,6 +2160,39 @@ main = do
       liftEffect do
         Ref.read concluded >>= assertEqual "a pane attached while its action runs: the outcome is concluded" [ 2 ]
         Ref.read left >>= assertEqual "a pane attached while its action runs: and leaves" [ 2 ]
+
+  -- == Structure from data: `each` lays a list out once, where it is ==
+  -- == written; `dynamic` rebuilds a part whole for each row. ==
+  do
+    notes <- Ref.new ([] :: Array String)
+    let
+      note what = Ref.modify_ (_ <> [ what ]) notes
+      part :: String -> PUI Effect {} {}
+      part name = PUI do
+        sc <- scope
+        note ("built " <> name)
+        onCancel sc (note ("ended " <> name))
+        pure \_ -> pure \_ -> note ("fed " <> name) $> pure unit
+    laid <- Ref.new ([] :: Array Int)
+    e <- handles (each [ "a", "b" ] part :: PUI Effect { n :: Int } { n :: Int })
+    Ref.read notes >>= assertEqual "each: one component per element, in order, built before any feed" [ "built a", "built b" ]
+    e.fromUser \r -> Ref.modify_ (_ <> [ r.n ]) laid
+    e.toUser { n: 1 }
+    e.toUser { n: 2 }
+    Ref.read notes >>= assertEqual "each: every component is fed its one {} and nothing after"
+      [ "built a", "built b", "fed a", "fed b" ]
+    Ref.read laid >>= assertEqual "each: every feed leaves as it was fed" [ 1, 2 ]
+
+    Ref.write [] notes
+    drawn <- Ref.new ([] :: Array Int)
+    d <- handles (dynamic (\r -> part (show r.n)) :: PUI Effect { n :: Int } { n :: Int })
+    d.fromUser \r -> Ref.modify_ (_ <> [ r.n ]) drawn
+    Ref.read notes >>= assertEqual "dynamic: nothing is built before a row arrives" []
+    d.toUser { n: 1 }
+    d.toUser { n: 2 }
+    Ref.read notes >>= assertEqual "dynamic: a feed ends the build before it, then builds the row's part and feeds it once"
+      [ "built 1", "fed 1", "ended 1", "built 2", "fed 2" ]
+    Ref.read drawn >>= assertEqual "dynamic: every feed leaves as it was fed, once" [ 1, 2 ]
 
   -- A scope tells what follows it — how a host keeps a pane's content in
   -- step: once on each suspension and each resumption, never on a repeat,
