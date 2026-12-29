@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import PUI (acted, actedAt, actedOf, closed, looped, with)
+import PUI (focusArray, focusArrayAt, focusArrayOf, closed, looped, with)
 import PUI.Web (inCaseAt, text, textAt)
 import PUI.Web.MDC2 (body, body2, card, columnHeader, dataCell, dataRow, dataTable, filledTextField, group, headline6, list, listItem, option, segment, segmentedButton, select, sliderLive, subtitle2)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -33,7 +33,7 @@ venue =
           segment @"Open"
           segment @"Closed"
         dataCell $ filledTextField @"Opens" # inCaseAt @"Open" @"Trading"
-        dataCell $ filledTextField @"Closes" # inCaseAt @"Open" @"Trading" ) # acted @"day" )
+        dataCell $ filledTextField @"Closes" # inCaseAt @"Open" @"Trading" ) # focusArray @"day" )
     group @"Delivery" $ Semigroupoid.do
       segmentedButton @"Service" $ OneOf.do
         segment @"None"
@@ -43,10 +43,10 @@ venue =
       ( list $
         ( listItem $ Semigroupoid.do
           subtitle2 $ text zoneLine
-          sliderLive @"Fee" ) # actedAt @"zone" @"zones" ) # inCaseAt @"Own couriers" @"Service"
+          sliderLive @"Fee" ) # focusArrayAt @"zone" @"zones" ) # inCaseAt @"Own couriers" @"Service"
     card $ Semigroupoid.do
       headline6 $ text signLine
       body2 $ text addressLine
-      list $ ( listItem $ text dayLine ) # actedOf @"day" tradingDays
+      list $ ( listItem $ text dayLine ) # focusArrayOf @"day" tradingDays
       body2 $ text deliveryLine
   # looped # with trattoria # closed

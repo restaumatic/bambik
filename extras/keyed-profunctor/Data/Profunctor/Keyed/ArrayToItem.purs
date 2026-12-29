@@ -28,7 +28,7 @@
 -- |
 -- | ## Forms
 -- |
--- | `gathered @l`, `gatheredAt @l @t @n` and `gatheredOf @l @n proj`
+-- | `atArray @l`, `atArrayAt @l @t @n` and `atArrayOf @l @n proj`
 -- | (`Data.Profunctor.Keyed`, *The forms*), each described at its
 -- | definition. The last two nest an item's payload in the record fed,
 -- | under field `n`.
@@ -41,9 +41,9 @@
 module Data.Profunctor.Keyed.ArrayToItem
   ( class ArrayToItem
   , arrayToItem
-  , gathered
-  , gatheredOf
-  , gatheredAt
+  , atArray
+  , atArrayOf
+  , atArrayAt
   ) where
 
 import Prelude
@@ -61,25 +61,25 @@ import Type.Proxy (Proxy(..))
 
 -- | The class primitive: the keyed array in, each item's emission out
 -- | beside its item's key. Instances implement this; the label form
--- | is `gathered @l`.
+-- | is `atArray @l`.
 class Profunctor p <= ArrayToItem p where
   arrayToItem :: forall k a b. Ord k => p a b -> p (Array (Tuple k a)) (Tuple k b)
 
 -- | The gathering collection keyed by the item's identity field `l`.
-gathered :: forall @l r p k b v. ArrayToItem p => IsSymbol l => Cons l k b r => p { | r } [ | v ] -> p (Array { | r }) [ | v ]
-gathered w = withStructuralOrd @k (dimap (map (keyed @l)) snd (arrayToItem w))
+atArray :: forall @l r p k b v. ArrayToItem p => IsSymbol l => Cons l k b r => p { | r } [ | v ] -> p (Array { | r }) [ | v ]
+atArray w = withStructuralOrd @k (dimap (map (keyed @l)) snd (arrayToItem w))
 
--- | `gathered` over a function of the fed record to the array, keyed by
+-- | `atArray` over a function of the fed record to the array, keyed by
 -- | field `l` of its items: each case an item emits leaves under its own
 -- | label, carrying the record the collection was fed with the item's
--- | payload under field `n` (`w # gatheredOf @"id" @"item" items`: a case
+-- | payload under field `n` (`w # atArrayOf @"id" @"item" items`: a case
 -- | `c` that `w` emits with its own row leaves as `[ c :: { item :: { | e }
 -- | | r } ]`). An item is fed its own row and emits with it; the
 -- | collection is where the record the whole collection was fed joins it
 -- | (`Data.Profunctor.Row`'s `nested`, the record merge beside
 -- | `identity`), so what follows reads the item and has the whole record.
 -- | Collections inside collections nest.
-gatheredOf
+atArrayOf
   :: forall @l @n p r e k b v vl w
    . ArrayToItem p
   => RecordToRecord p
@@ -91,14 +91,14 @@ gatheredOf
   => ({ | r } -> Array { | e })
   -> p { | e } [ | v ]
   -> p { | r } [ | w ]
-gatheredOf f w = nested @n (lcmap f (gathered @l w))
+atArrayOf f w = nested @n (lcmap f (atArray @l w))
 
--- | `gatheredOf` over an array the fed record holds: keyed by field `l`
+-- | `atArrayOf` over an array the fed record holds: keyed by field `l`
 -- | of each item, the array field `t` of the fed record and the field
 -- | `n` an item's payload leaves under, all named by label
--- | (`w # gatheredAt @"key" @"cells" @"cell"`). An array derived from
--- | the record is a function's, `gatheredOf`.
-gatheredAt
+-- | (`w # atArrayAt @"key" @"cells" @"cell"`). An array derived from
+-- | the record is a function's, `atArrayOf`.
+atArrayAt
   :: forall @l @t @n p r e k b b1 v vl w
    . ArrayToItem p
   => RecordToRecord p
@@ -111,4 +111,4 @@ gatheredAt
   => NestedCases n r vl w
   => p { | e } [ | v ]
   -> p { | r } [ | w ]
-gatheredAt = gatheredOf @l @n (Record.get (Proxy @t))
+atArrayAt = atArrayOf @l @n (Record.get (Proxy @t))

@@ -4,7 +4,7 @@ import Prelude ((#), ($), (<>), (>>>), Unit, const, identity)
 
 import ColorMixer (applyPreset, duskViolet, hexLine, mixedColor, palette, rgb, rgbLine)
 import Effect (Effect)
-import PUI (action, capture, closed, gatheredOf, looped, stepped, with)
+import PUI (action, capture, closed, atArrayOf, looped, stepped, with)
 import PUI.Web (attrAt, attrWith, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body, bodyMedium, indeterminateLinearProgress, sliderLive, tile)
@@ -21,7 +21,7 @@ colorMixer =
     div >>> attrWith "style" swatchStyle $ identity
     ( Semigroupoid.do
       div >>> "style" := "display: flex; gap: 8px; margin-top: 10px;" $
-        tile @"Preset applied" identity # attrAt @"name" "aria-label" # attrAt @"name" "title" # attrWith "style" chipFace # gatheredOf @"name" @"preset" (const palette)
+        tile @"Preset applied" identity # attrAt @"name" "aria-label" # attrAt @"name" "title" # attrWith "style" chipFace # atArrayOf @"name" @"preset" (const palette)
       indeterminateLinearProgress # action @"Preset applied" applyPreset
       capture @"Colour mixed" ) # stepped
   # looped # with duskViolet # closed

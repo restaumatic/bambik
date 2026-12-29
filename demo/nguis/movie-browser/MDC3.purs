@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import MovieBrowser (favoritesLine, listingLine, movieCatalogue, visibleMovies)
-import PUI (actedWithin, closed, looped, with)
+import PUI (focusArrayWithin, closed, looped, with)
 import PUI.Web (text)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC3 (body, chipSet, elevation1, filterChip, iconToggle, list, listItem, tab, tabBar, titleMedium)
@@ -27,5 +27,5 @@ movieBrowser =
     list $
       ( listItem $ Semigroupoid.do
         span $ text listingLine
-        iconToggle @"Favorite" { onIcon: "star", offIcon: "star_border" } ) # actedWithin @"title" @"movies" visibleMovies
+        iconToggle @"Favorite" { onIcon: "star", offIcon: "star_border" } ) # focusArrayWithin @"title" @"movies" visibleMovies
   # looped # with movieCatalogue # closed

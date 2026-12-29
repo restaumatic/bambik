@@ -5,7 +5,7 @@ import Prelude ((#), ($), (>>>), Unit)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import PUI (acted, action, capture, closed, looped, static, stepped, with)
+import PUI (focusArray, action, capture, closed, looped, static, stepped, with)
 import PUI.Web (el, (:=))
 import PUI.Web.MDC2 (body, button', filledTextField, group, indeterminateLinearProgress, list, listItem)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -17,7 +17,7 @@ reorder =
     group @"Setlist" $ list $
       ( listItem $ Semigroupoid.do
         static (el "input" >>> "type" := "checkbox" >>> "aria-label" := "Mark track")
-        filledTextField @"Title" ) # acted @"id"
+        filledTextField @"Title" ) # focusArray @"id"
     ( Semigroupoid.do
       AnyOf.do
         button' @"Rotate" { icon: "sync" }

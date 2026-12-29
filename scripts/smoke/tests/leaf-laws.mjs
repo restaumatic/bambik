@@ -143,7 +143,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const displays = new Set(['progress', 'linearProgress', 'progressBar', 'ratingDisplay', 'imagePane',
   'text', 'textAt', 'each', 'inCase', 'inCaseAt', 'inCase display', 'inCaseAt display',
   'filePicked', 'circle', 'rect', 'polyline', 'staticCircle', 'staticRect', 'translated', 'translatedAt',
-  'inCaseAt drawing', 'actedAt among siblings', 'actedAt in a pane'])
+  'inCaseAt drawing', 'focusArrayAt among siblings', 'focusArrayAt in a pane'])
 
 // What each of the drawing's words leaves on its element once the bench's
 // last sample was fed ({ at: { x: 60, y: 40 }, size: 15 }; a fixed shape

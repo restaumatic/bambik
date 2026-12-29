@@ -4,7 +4,7 @@ import Prelude (const, (#), ($), (<>), (>>>), Unit)
 
 import Calculator (blankTally, isFunctionKey, isOperatorKey, keyPad, pressKey)
 import Effect (Effect)
-import PUI (action, capture, closed, gatheredOf, looped, stepped, with)
+import PUI (action, capture, closed, atArrayOf, looped, stepped, with)
 import PUI.Web (attrWith, inCaseAt, staticText, textAt, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body, indeterminateLinearProgress, tile)
@@ -18,7 +18,7 @@ calculator =
       textAt @"entry" # inCaseAt @"sound" @"condition"
     ( Semigroupoid.do
       div >>> "style" := "display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;" $
-        ( tile @"Key entered" $ textAt @"key" ) # attrWith "style" keyFace # gatheredOf @"key" @"pressed" (const keyPad)
+        ( tile @"Key entered" $ textAt @"key" ) # attrWith "style" keyFace # atArrayOf @"key" @"pressed" (const keyPad)
       indeterminateLinearProgress # action @"Key entered" pressKey
       capture @"Key pressed" ) # stepped
   # looped # with blankTally # closed

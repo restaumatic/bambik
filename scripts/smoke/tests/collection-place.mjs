@@ -27,7 +27,7 @@ export const run = async ({ ev, assertEq, sleep, page }) => {
   await sleep(300)
 
   // samples: 0 = on, [a, b]; 1 = off, [c, a, b]; 2 = on, [b, c]
-  const among = 'actedAt among siblings'
+  const among = 'focusArrayAt among siblings'
   await ev(feed(among, 0))
   assertEq(await ev(lines(among)), ['before', 'a', 'b', 'after'], `[${page}] ${among}: the items stand where the collection is written, between its siblings`)
   await ev(tag(among, 'a'))
@@ -37,7 +37,7 @@ export const run = async ({ ev, assertEq, sleep, page }) => {
   await ev(feed(among, 2))
   assertEq(await ev(lines(among)), ['before', 'b', 'c', 'after'], `[${page}] ${among}: a leaver gone, the rest in the order fed`)
 
-  const pane = 'actedAt in a pane'
+  const pane = 'focusArrayAt in a pane'
   await ev(feed(pane, 0))
   assertEq(await ev(lines(pane)), ['before', 'a', 'b', 'after'], `[${page}] ${pane}: a pane's collection stands where the pane is written`)
   await ev(feed(pane, 1))

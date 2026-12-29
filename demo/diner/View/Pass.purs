@@ -4,7 +4,7 @@ import Prelude ((#), ($))
 
 import Diner (Bill, Diner, DinerRow, billLine, billTotalLine, billsPage, billsState, clockPeriod, isFirstPage, isLastPage, nextPage, paceFace, pageLine, paymentLine, previousPage, settle, waitLine)
 import Diner.Design (amountCell, amountHeader, note, pager, station)
-import PUI (PUI, action, capture, gatheredOf, stepped)
+import PUI (PUI, action, capture, atArrayOf, stepped)
 import PUI.Web (Web, attrWith, inCase, provided, text, timestamped)
 import PUI.Web.MDC3 (bodyMedium, columnHeader, confirmed', dataCell, dataRow, dataTable', iconButton, indeterminateLinearProgress)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -28,7 +28,7 @@ billTable =
       columnHeader "Czeka"
       amountHeader "Kwota"
       columnHeader "Zapłata" )
-    ( billRow # gatheredOf @"number" @"bill" billsPage )
+    ( billRow # atArrayOf @"number" @"bill" billsPage )
 
 billRow :: PUI Web Bill [ "Zapłacono" :: Bill ]
 billRow =

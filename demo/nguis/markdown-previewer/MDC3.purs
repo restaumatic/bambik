@@ -4,7 +4,7 @@ import Prelude (Unit, (#), ($), (>>>))
 
 import Effect (Effect)
 import MarkdownPreviewer (Run, documentBlocks, welcomeDocument)
-import PUI (PUI, actedAt, actedOf, closed, looped, with)
+import PUI (PUI, focusArrayAt, focusArrayOf, closed, looped, with)
 import PUI.Web (Web, inCaseAt, textAt, (:=))
 import PUI.Web.HTML (blockquote, code, em, h1, h2, h3, li, p, strong, ul)
 import PUI.Web.MDC3 (body, filledTextArea, layoutCell, layoutGrid)
@@ -16,13 +16,13 @@ markdownPreviewer =
     layoutCell 6 $ filledTextArea @"Source" { columns: 60, rows: 24 }
     layoutCell 6 $
       ( Semigroupoid.do
-        ( h1 $ run # actedAt @"at" @"runs" ) # inCaseAt @"h1" @"kind"
-        ( h2 $ run # actedAt @"at" @"runs" ) # inCaseAt @"h2" @"kind"
-        ( h3 $ run # actedAt @"at" @"runs" ) # inCaseAt @"h3" @"kind"
-        ( p $ run # actedAt @"at" @"runs" ) # inCaseAt @"paragraph" @"kind"
-        ( ul $ ( li $ run # actedAt @"at" @"runs" ) # actedAt @"at" @"items" ) # inCaseAt @"bullets" @"kind"
-        ( blockquote >>> "style" := "border-left: 4px solid #ccc; margin-left: 0; padding-left: 12px; color: #555;" $ run # actedAt @"at" @"runs" ) # inCaseAt @"quote" @"kind"
-      ) # actedOf @"at" documentBlocks
+        ( h1 $ run # focusArrayAt @"at" @"runs" ) # inCaseAt @"h1" @"kind"
+        ( h2 $ run # focusArrayAt @"at" @"runs" ) # inCaseAt @"h2" @"kind"
+        ( h3 $ run # focusArrayAt @"at" @"runs" ) # inCaseAt @"h3" @"kind"
+        ( p $ run # focusArrayAt @"at" @"runs" ) # inCaseAt @"paragraph" @"kind"
+        ( ul $ ( li $ run # focusArrayAt @"at" @"runs" ) # focusArrayAt @"at" @"items" ) # inCaseAt @"bullets" @"kind"
+        ( blockquote >>> "style" := "border-left: 4px solid #ccc; margin-left: 0; padding-left: 12px; color: #555;" $ run # focusArrayAt @"at" @"runs" ) # inCaseAt @"quote" @"kind"
+      ) # focusArrayOf @"at" documentBlocks
   # looped # with welcomeDocument # closed
 
 run :: PUI Web Run Run

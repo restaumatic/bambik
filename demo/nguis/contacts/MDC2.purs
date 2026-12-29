@@ -6,7 +6,7 @@ import Contacts (addContact, addressBook, entries, entryLine, isPicked, pick, pi
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import PUI (actedWithin, action, capture, closed, looped, stepped, with)
+import PUI (focusArrayWithin, action, capture, closed, looped, stepped, with)
 import PUI.Web (inCaseAt, providedAt, text)
 import PUI.Web.HTML (div)
 import PUI.Web.MDC2 (body, button', caption, filledTextField, indeterminateLinearProgress, listOf', segment, segmentedButton)
@@ -27,7 +27,7 @@ contacts =
           segment @"Company"
         filledTextField @"Name"
         filledTextField @"Phone"
-        filledTextField @"Tax number" # inCaseAt @"Company" @"Kind" ) # actedWithin @"id" @"contacts" pickedContact
+        filledTextField @"Tax number" # inCaseAt @"Company" @"Kind" ) # focusArrayWithin @"id" @"contacts" pickedContact
     ( Semigroupoid.do
       AnyOf.do
         button' @"New contact" { icon: "person_add" }

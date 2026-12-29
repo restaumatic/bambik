@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import Potluck (guestCountLine, invitation, menuLine, menuState, waitingLine)
-import PUI (acted, closed, with)
+import PUI (focusArray, closed, with)
 import PUI.Web (inCase, text, textAt)
 import PUI.Web.MDC2 (body, body2, group, headline6, list, listItem, segment, segmentedButtonUnpicked, subtitle1)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -20,7 +20,7 @@ potluck =
         segmentedButtonUnpicked @"Dish" @"chosen" $ OneOf.do
           segment @"Salad"
           segment @"Lasagna"
-          segment @"Pavlova" ) # acted @"name"
+          segment @"Pavlova" ) # focusArray @"name"
     ( headline6 $ text menuLine ) # inCase @"complete" menuState
     ( body2 $ text waitingLine ) # inCase @"waiting" menuState
   # with invitation # closed

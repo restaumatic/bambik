@@ -6,7 +6,7 @@ import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Diner (Diner, Dish, browseState, isFirstPage, isLastPage, isSoldOut, isZeroed, nextPage, pageLine, portionAdded, portionRemoved, portionsZeroed, previousPage, searchState, stockPage, zeroingLine)
 import Diner.Design (controls, note, pager, pair, priceField, station)
-import PUI (PUI, actedWithin, action, capture, stepped)
+import PUI (PUI, focusArrayWithin, action, capture, stepped)
 import PUI.Web (Web, inCase, text, textAt)
 import PUI.Web.MDC3 (bodyMedium, columnHeader, confirmed', dataCell, dataRow, dataTable', filledIntegerField, filledTextField', iconButton, iconButton', indeterminateLinearProgress, tab, tabBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -28,7 +28,7 @@ stock =
         ( Semigroupoid.do
           columnHeader "Danie"
           columnHeader "Zmiana" )
-        ( stockRow # actedWithin @"name" @"dishes" stockPage )
+        ( stockRow # focusArrayWithin @"name" @"dishes" stockPage )
       pager pageLine { isFirst: isFirstPage, isLast: isLastPage, next: nextPage, previous: previousPage } ) # inCase @"found" searchState
 
 stockRow :: PUI Web Dish Dish

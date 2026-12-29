@@ -1348,7 +1348,7 @@ listOf' provided f item = withStructuralOrd @key $ PUI do
 -- | it has its role, its tab stop and Enter/Space without ARIA, and its
 -- | content is its accessible name (a wordless swatch names itself with
 -- | `attrAt @"name" "aria-label"`). In a grid of them the collection says
--- | which one (`# gatheredOf @"key" @"pressed" keyPad`).
+-- | which one (`# atArrayOf @"key" @"pressed" keyPad`).
 tile
   :: forall @l r o v
    . IsSymbol l
@@ -1613,8 +1613,8 @@ imageListItem config = PUI do
 
 -- | One picture in an `imageList`, **fed through the row**: like any
 -- | display it takes a function of the row, the row in and the picture's
--- | `{ src, alt }` out, so a gallery is `actedOf` over the pictures
--- | (`imagePane developedShot # actedOf @"shot" albumShots`), each item
+-- | `{ src, alt }` out, so a gallery is `focusArrayOf` over the pictures
+-- | (`imagePane developedShot # focusArrayOf @"shot" albumShots`), each item
 -- | built once and updated in place. `imageListItem` is its static
 -- | sibling.
 imagePane :: forall r. ({ | r } -> { src :: String, alt :: String }) -> PUI Web { | r } { | r }

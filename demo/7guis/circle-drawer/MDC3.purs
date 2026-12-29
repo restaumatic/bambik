@@ -7,7 +7,7 @@ import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
-import PUI (actedOf, action, capture, closed, edits, looped, stepped, with)
+import PUI (focusArrayOf, action, capture, closed, edits, looped, stepped, with)
 import PUI.Web (attrWith, onClickedXY, onContextMenuXY, onHoveredXY, providedAt, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body, button', card, cardActions, indeterminateLinearProgress, sliderLive, textButton, titleMedium)
@@ -29,7 +29,7 @@ circleDrawer =
         ( div >>> "style" := "position: relative; max-width: 500px;" $ AnyOf.do
           ( svg >>> "viewBox" := "0 0 500 300" >>> "style" := canvasFace $ AnyOf.do
             ( onClickedXY @"Canvas clicked" @"at" $
-              ( circle circleDisc # "stroke" := "#333" # attrWith "fill" circleFill ) # actedOf @"key" canvasCircles )
+              ( circle circleDisc # "stroke" := "#333" # attrWith "fill" circleFill ) # focusArrayOf @"key" canvasCircles )
             onHoveredXY @"Canvas hovered" @"at" identity
             onContextMenuXY @"Canvas context menu" @"at" identity )
           ( div >>> attrWith "style" menuPlacement $ div >>> "style" := menuFace $ textButton @"Adjust diameter.." ) # providedAt @"menu" @"mode" )

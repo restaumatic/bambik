@@ -1,4 +1,4 @@
-// The `acted` laws of `PUI Web` (Data.Profunctor.Keyed.ArrayToArray header), on the
+// The `focusArray` laws of `PUI Web` (Data.Profunctor.Keyed.ArrayToArray header), on the
 // reorder demo — the keyed-reconciliation showcase. The decisive assertion
 // is the retraction law: feeding a reordered array must REUSE the item's DOM
 // element per surviving key, so DOM-node identity (and DOM-local state,

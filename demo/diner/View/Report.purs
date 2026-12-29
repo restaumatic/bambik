@@ -4,7 +4,7 @@ import Prelude ((#), ($))
 
 import Diner (Diner, Receipt, clockPeriod, isFirstPage, isLastPage, nextPage, orderItemsLine, pageLine, paidPage, paidState, paidTotalLine, previousPage, receiptLine, takingsLine)
 import Diner.Design (amountCell, amountHeader, note, pager, station, totalAmountCell)
-import PUI (actedOf, PUI)
+import PUI (focusArrayOf, PUI)
 import PUI.Web (Web, inCase, text, timestamped)
 import PUI.Web.MDC3 (bodyMedium, bodySmall, columnHeader, dataCell, dataRow, dataTable', rowHeader)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -27,7 +27,7 @@ paidTable =
       dataRow $ Semigroupoid.do
         rowHeader "Łącznie"
         totalAmountCell takingsLine
-      paidRow # actedOf @"number" paidPage )
+      paidRow # focusArrayOf @"number" paidPage )
 
 paidRow :: PUI Web Receipt Receipt
 paidRow =

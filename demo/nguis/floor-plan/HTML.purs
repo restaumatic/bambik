@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
 import FloorPlan (carriedTop, clearTable, dropTable, eveningHall, hallTables, isBlocked, isPicked, isSeated, landingSpot, occupancyBar, occupancyLine, pickedLine, pickedState, seatGuests, tableTop)
-import PUI (action, capture, closed, gatheredOf, looped, stepped, with)
+import PUI (action, capture, closed, atArrayOf, looped, stepped, with)
 import PUI.Web (cl, clWhen, dragged, onClickedXY, provided, text, textAt, (:=))
 import PUI.Web.HTML (body, button, div, indeterminateLinearProgress, p)
 import PUI.Web.SVG (circle, g, rect, staticRect, svg, translated, translatedAt)
@@ -31,7 +31,7 @@ floorPlan =
               ( g >>> cl "table" >>> clWhen isSeated "seated" >>> clWhen isPicked "picked" >>> translatedAt @"at" $
                 onClickedXY @"Table grabbed" @"from" $ Semigroupoid.do
                   circle tableTop
-                  SVG.text $ textAt @"number" ) # gatheredOf @"number" @"table" hallTables
+                  SVG.text $ textAt @"number" ) # atArrayOf @"number" @"table" hallTables
             dragged @"Table grabbed" @"by" $
               g >>> cl "ghost" >>> clWhen isBlocked "blocked" >>> translated landingSpot $ circle carriedTop
           button @"Seat guests" # provided @"vacant" pickedState

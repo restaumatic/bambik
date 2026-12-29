@@ -26,11 +26,11 @@ read and write one field of a record. Its imports are:
 - [`extras/row-profunctor`](../row-profunctor)'s two diagonal merge classes
   (`Data.Profunctor.Row`),
   for the forms at rows that keep what they were fed: the strength is the merge
-  beside `identity` (`focusField` for `actedAt`, `focusCase` for `dispatchedOn`,
-  the record merge for `actedOf`, `actedWithin` and `dispatchedOf`), and its
-  `nested` for `gatheredOf` and `gatheredAt`;
+  beside `identity` (`focusField` for `focusArrayAt`, `focusCase` for `focusItemOn`,
+  the record merge for `focusArrayOf`, `focusArrayWithin` and `focusItemOf`), and its
+  `nested` for `atArrayOf` and `atArrayAt`;
 - the ecosystem's `profunctor`, `record`, `variant` and `ordered-collections`
-  (the `Map` by which `actedWithin` writes rows back), and for the structural
+  (the `Map` by which `focusArrayWithin` writes rows back), and for the structural
   order `foreign`, `foreign-object`, `arrays`, `strings` and `unsafe-coerce`.
 
 The `PUI` instances stay behind, as the merge instances do: `PUI` holds

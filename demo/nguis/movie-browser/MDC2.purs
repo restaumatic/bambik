@@ -5,7 +5,7 @@ import Prelude ((#), ($), (>>>), Unit)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import MovieBrowser (favoritesLine, isFavorite, listingLine, movieCatalogue, visibleMovies)
-import PUI (actedWithin, closed, looped, with)
+import PUI (focusArrayWithin, closed, looped, with)
 import PUI.Web (clWhen, text)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC2 (body, chipSet, elevation1, filterChip, iconToggle, list, listItem, subtitle1, tab, tabBar)
@@ -27,5 +27,5 @@ movieBrowser =
     list $
       ( listItem >>> clWhen isFavorite "mdc-deprecated-list-item--selected" $ Semigroupoid.do
         span $ text listingLine
-        iconToggle @"Favorite" { onIcon: "star", offIcon: "star_border" } ) # actedWithin @"title" @"movies" visibleMovies
+        iconToggle @"Favorite" { onIcon: "star", offIcon: "star_border" } ) # focusArrayWithin @"title" @"movies" visibleMovies
   # looped # with movieCatalogue # closed

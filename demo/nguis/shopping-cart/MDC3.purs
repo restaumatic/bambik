@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import PUI (action, capture, closed, edits, gatheredOf, looped, stepped, with)
+import PUI (action, capture, closed, edits, atArrayOf, looped, stepped, with)
 import PUI.Web (inCase, text, textAt)
 import PUI.Web.MDC3 (body, bodyLarge, button, columnHeader, dataCell, dataRow, dataTable, filledIntegerField, iconButton, indeterminateLinearProgress, listOf)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -31,7 +31,7 @@ shoppingCart =
               dataCell $ Semigroupoid.do
                 text lineTotalLine
                 text shortLine # inCase @"short" lineStanding ) # edits @"Quantity set"
-            dataCell $ iconButton @"Unit removed" "remove" ) # gatheredOf @"product" @"line" cartLines )
+            dataCell $ iconButton @"Unit removed" "remove" ) # atArrayOf @"product" @"line" cartLines )
         button @"Empty cart"
       OneOf.do
         indeterminateLinearProgress # action @"Unit added" addUnit

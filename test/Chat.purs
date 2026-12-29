@@ -32,9 +32,9 @@
 -- | - **laid out**: a list given up front (`PUI.each`) stands where it
 -- |   is written, one line per element, whatever the row.
 -- | - **collections, the other three members**: an item that emits
--- |   (`gatheredAt`) is listed with its move, its case carries it and a
--- |   leaver's move goes with it; an item fed as a case (`dispatchedOn`,
--- |   `accumulatedOn`) stands by its key in the order the keys first
+-- |   (`atArrayAt`) is listed with its move, its case carries it and a
+-- |   leaver's move goes with it; an item fed as a case (`focusItemOn`,
+-- |   `toArrayOn`) stands by its key in the order the keys first
 -- |   came, and the accumulated array reaches the line after it.
 -- | - **the driver's moves**: a call's `waits` and `loses`
 -- |   (`PUI.Chat.Call`) stand in the outline and the narration by word
@@ -66,7 +66,7 @@ import Effect.Aff (Aff, delay, launchAff_, makeAff, nonCanceler)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (accumulatedOn, actedAt, action, capture, closed, dispatchedOn, each, edits, gatheredAt, introduced, looped, providedAt, PUI, stepped, with)
+import PUI (toArrayOn, focusArrayAt, action, capture, closed, focusItemOn, each, edits, atArrayAt, introduced, looped, providedAt, PUI, stepped, with)
 import PUI.Chat (Chat, Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, offers, option, reports, says, saysAt, topic, working)
 import PUI.Chat.Call (loses, waits)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -169,7 +169,7 @@ shelf =
   chat $ Semigroupoid.do
     ( Semigroupoid.do
       asksWhether @"Read"
-      saysAt @"title" ) # actedAt @"id" @"books"
+      saysAt @"title" ) # focusArrayAt @"id" @"books"
     ( Semigroupoid.do
       AnyOf.do
         offers @"Turn around"
@@ -254,7 +254,7 @@ party =
     ( Semigroupoid.do
       ( Semigroupoid.do
         saysAt @"name"
-        offers @"Uninvite" ) # gatheredAt @"id" @"guests" @"guest"
+        offers @"Uninvite" ) # atArrayAt @"id" @"guests" @"guest"
       working # action @"Uninvite" uninvite
       capture @"Party changed" ) # stepped
   # looped # with twoGuests # closed
@@ -279,8 +279,8 @@ notebook =
     asks @"Word" # introduced @"Word" blankWord
     offers @"Note it"
     working # action @"Note it" noted
-    saysAt @"word" # dispatchedOn @"word" @"Noted"
-    says lettersLine # accumulatedOn @"word" @"Noted" @"notes"
+    saysAt @"word" # focusItemOn @"word" @"Noted"
+    says lettersLine # toArrayOn @"word" @"Noted" @"notes"
     says countLine
   # closed
 
@@ -580,23 +580,23 @@ run = launchAff_ do
     liftEffect (Ref.read atContinuation) >>= assertEqual "settled: the reading `perform` continues on is the one a choice's run left"
       "fitted 1\n[e1] asks \"Size\": Large (one of Small, Large)"
 
-  -- An item that emits (`gatheredAt`): its move is listed with it, the
+  -- An item that emits (`atArrayAt`): its move is listed with it, the
   -- case it emits carries the item beside the row, and a leaver's move
   -- goes with it.
   do
     session <- liftEffect party
-    assertEqual "collections/gathered: the outline shows one item, its move with it"
+    assertEqual "collections/atArray: the outline shows one item, its move with it"
       "each:\n  - … offers \"Uninvite\"" session.outline
-    narration session >>= assertEqual "collections/gathered: each item stands with its own move"
+    narration session >>= assertEqual "collections/atArray: each item stands with its own move"
       "- Ada [e1] offers \"Uninvite\"\n- Bo [e2] offers \"Uninvite\""
-    perform session "e2" "" >>= assertEqual "collections/gathered: an item's move is made" "performed"
-    narration session >>= assertEqual "collections/gathered: the case carried the item it came from"
+    perform session "e2" "" >>= assertEqual "collections/atArray: an item's move is made" "performed"
+    narration session >>= assertEqual "collections/atArray: the case carried the item it came from"
       "- Ada [e1] offers \"Uninvite\""
-    perform session "e2" "" >>= assertEqual "collections/gathered: a leaver's move is refused" "refused"
+    perform session "e2" "" >>= assertEqual "collections/atArray: a leaver's move is refused" "refused"
 
   -- The collections fed one item at a time, in a line an interaction
-  -- feeds: `dispatchedOn` shows one item per key in the order the keys
-  -- first came and passes the case on; `accumulatedOn` shows them too
+  -- feeds: `focusItemOn` shows one item per key in the order the keys
+  -- first came and passes the case on; `toArrayOn` shows them too
   -- and tells the whole array to the line after it.
   do
     session <- liftEffect notebook

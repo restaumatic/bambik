@@ -1322,7 +1322,7 @@ cardActions = div >>> cl "mdc-card__actions"
 -- | admission law): `card w # focusField @l = card (w # focusField @l)`.
 -- | The focus is any type `focusField @l` accepts — an editor ensemble
 -- | (order-form's `group @"Fulfillment"` with its case panes), a
--- | collection's array (reorder's `group @"Setlist"` over `acted`). A card
+-- | collection's array (reorder's `group @"Setlist"` over `focusArray`). A card
 -- | grouping no field stays the blind `card` (guardrails L3: the blind
 -- | `card` only for surfaces that edit nothing).
 group
@@ -1795,8 +1795,8 @@ imageListItem config = li >>> cl "mdc-image-list__item" >>> "style" := "margin-b
 
 -- | One picture in an `imageList`, **fed through the row**: like any
 -- | display it takes a function of the row, the row in and the picture's
--- | `{ src, alt }` out, so a gallery is `actedOf` over the pictures
--- | (`imagePane developedShot # actedOf @"shot" albumShots`), each item
+-- | `{ src, alt }` out, so a gallery is `focusArrayOf` over the pictures
+-- | (`imagePane developedShot # focusArrayOf @"shot" albumShots`), each item
 -- | built once and updated in place. `imageListItem` is its static
 -- | sibling.
 imagePane :: forall r. ({ | r } -> { src :: String, alt :: String }) -> PUI Web { | r } { | r }

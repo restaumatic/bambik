@@ -28,7 +28,7 @@
 -- |
 -- | ## Forms
 -- |
--- | `accumulated @l`, `accumulatedOn @l @c @t` and `accumulatedOf @l @t
+-- | `toArray @l`, `toArrayOn @l @c @t` and `toArrayOf @l @t
 -- | proj` (`Data.Profunctor.Keyed`, *The forms*), each described at its
 -- | definition.
 -- |
@@ -40,9 +40,9 @@
 module Data.Profunctor.Keyed.ItemToArray
   ( class ItemToArray
   , itemToArray
-  , accumulated
-  , accumulatedOn
-  , accumulatedOf
+  , toArray
+  , toArrayOn
+  , toArrayOf
   ) where
 
 import Prelude
@@ -59,27 +59,27 @@ import Type.Proxy (Proxy(..))
 
 -- | The class primitive: items in one at a time, each beside its key,
 -- | the keyed array of every key's latest output out. Instances implement
--- | this; the label form is `accumulated @l`.
+-- | this; the label form is `toArray @l`.
 class Profunctor p <= ItemToArray p where
   itemToArray :: forall k a b. Ord k => p a b -> p (Tuple k a) (Array (Tuple k b))
 
 -- | The accumulating collection keyed by the item's identity field `l`,
 -- | the key re-set from the input on every emission.
-accumulated :: forall @l r r1 p k b1 b2. ItemToArray p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p { | r } (Array { | r1 })
-accumulated w = withStructuralOrd @k (dimap (keyed @l) (map (keyRestored @l)) (itemToArray w))
+toArray :: forall @l r r1 p k b1 b2. ItemToArray p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p { | r } (Array { | r1 })
+toArray w = withStructuralOrd @k (dimap (keyed @l) (map (keyRestored @l)) (itemToArray w))
 
--- | `accumulated` at rows: an item arrives as case `c` of a variant and
+-- | `toArray` at rows: an item arrives as case `c` of a variant and
 -- | the array leaves as field `t` of a record — the member's `]{` form,
 -- | the `]{` operand owning that case, closed to it and to that field
 -- | like every `]{` operand of a merge
--- | (`w # accumulatedOn @"code" @"Flight announced" @"board"`).
-accumulatedOn :: forall @l @c @t r r1 p k b1 b2 v o. ItemToArray p => IsSymbol l => IsSymbol c => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => Cons t (Array { | r1 }) () o => Lacks t () => p { | r } { | r1 } -> p [ | v ] { | o }
-accumulatedOn = accumulatedOf @l @t (case_ # on (Proxy @c) identity)
+-- | (`w # toArrayOn @"code" @"Flight announced" @"board"`).
+toArrayOn :: forall @l @c @t r r1 p k b1 b2 v o. ItemToArray p => IsSymbol l => IsSymbol c => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => Cons t (Array { | r1 }) () o => Lacks t () => p { | r } { | r1 } -> p [ | v ] { | o }
+toArrayOn = toArrayOf @l @t (case_ # on (Proxy @c) identity)
 
--- | `accumulated` over a function of the fed value to one item: the item
+-- | `toArray` over a function of the fed value to one item: the item
 -- | read off what was fed, whichever case it is, and the array leaving as
--- | field `t` of a record (`w # accumulatedOf @"team" @"scores" goal`).
--- | `gatheredOf`'s sibling: what it emits was never written back, so it
+-- | field `t` of a record (`w # toArrayOf @"team" @"scores" goal`).
+-- | `atArrayOf`'s sibling: what it emits was never written back, so it
 -- | emits as the form at rows does.
-accumulatedOf :: forall @l @t r r1 p k b1 b2 a o. ItemToArray p => IsSymbol l => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons t (Array { | r1 }) () o => Lacks t () => (a -> { | r }) -> p { | r } { | r1 } -> p a { | o }
-accumulatedOf f w = dimap f (\items -> Record.insert (Proxy @t) items {}) (accumulated @l w)
+toArrayOf :: forall @l @t r r1 p k b1 b2 a o. ItemToArray p => IsSymbol l => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons t (Array { | r1 }) () o => Lacks t () => (a -> { | r }) -> p { | r } { | r1 } -> p a { | o }
+toArrayOf f w = dimap f (\items -> Record.insert (Proxy @t) items {}) (toArray @l w)

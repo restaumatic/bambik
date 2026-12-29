@@ -86,8 +86,8 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 
 ### L9. Collection identity
 - An item's identity MUST be a field `@l` of its row, never something the host assigns, holds or gives back.
-- Where `PUI` owns identity it MUST be unforgeable: in `acted` the item is typed at its whole row, key included, and `PUI` re-sets the key on every emission.
-- A collection MUST be written at rows: its array is a field of a record, or read off the row by a function, and an item fed one at a time is the payload of a case. No word an application writes is fed or emits a bare array or a bare item, except `acted` as the content of a component that holds the array's field.
+- Where `PUI` owns identity it MUST be unforgeable: in `focusArray` the item is typed at its whole row, key included, and `PUI` re-sets the key on every emission.
+- A collection MUST be written at rows: its array is a field of a record, or read off the row by a function, and an item fed one at a time is the payload of a case. No word an application writes is fed or emits a bare array or a bare item, except `focusArray` as the content of a component that holds the array's field.
 
 ### L10. Direct wiring, no reconciliation
 - There MUST be no reconciliation: no comparing what the host holds with what it should hold, no writing it out whole to find the difference, and no runtime reconstruction of what the program already states. A feed updates exactly what the wiring reaches; code order is the host's order.

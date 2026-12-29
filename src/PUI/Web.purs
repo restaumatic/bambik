@@ -60,7 +60,7 @@
 -- |   `demo/diner/`; gate steps 3 and 4 bundle and run them; the
 -- |   leaf-law bench checks each vocabulary's leaves on the real DOM;
 -- | - **checks**, over the registered web demos — `npm run
--- |   check-view-model` rejects editors inside `actedOf` items (L13), a
+-- |   check-view-model` rejects editors inside `focusArrayOf` items (L13), a
 -- |   lambda in a `text` read (L17), `_.l` (L18) and a row declared in
 -- |   a view (L21); `npm run check-determined` checks L18's holes.
 -- |   writing.md (*Formatting*, *The anchor invariant*) states L19 and
@@ -725,7 +725,7 @@ separating rule (PUI w) = PUI do
 -- | A scroller that **shows what it was last given**: the element built
 -- | last scrolls, itself and nothing around it, just far enough to bring
 -- | into view the element that last entered it or the one whose text last
--- | changed, with as much around it as fits (a row for a cell) — `( orderRow # gatheredOf @"dish" tableLines ) # scrolling #
+-- | changed, with as much around it as fits (a row for a cell) — `( orderRow # atArrayOf @"dish" tableLines ) # scrolling #
 -- | revealing` (diner: a dish added from the menu is seen on the order,
 -- | wherever the order was scrolled to). Decided on the DOM, not the data,
 -- | like `separating`: it is a decoration, reads no row and touches neither
@@ -904,7 +904,7 @@ clWhen pred name (PUI w) = PUI do
 -- | This is what keeps a drawing or a large grid from being rebuilt: the
 -- | element is created once and restyled in place as values arrive, so
 -- | selection, focus and scrolling survive every update. Pair it with
--- | `actedOf` for a collection whose items are never torn down.
+-- | `focusArrayOf` for a collection whose items are never torn down.
 attrWith :: forall r a. String -> ({ | r } -> String) -> PUI Web { | r } a -> PUI Web { | r } a
 attrWith name valueOf (PUI w) = PUI do
   reg <- w

@@ -170,14 +170,14 @@ import Data.Profunctor.Row (class OwnedFieldsOut, Ocular, joined) as Adopters
 -- at rows (`Data.Profunctor.Keyed`, *The forms*): an array is a field of a
 -- record and an item fed one at a time is the payload of a case, so
 -- each is a component of its member's shape and an operand of that
--- shape's merge. `acted` alone is given bare, for the content of a word
+-- shape's merge. `focusArray` alone is given bare, for the content of a word
 -- that holds the array's field. The other bare forms, and the forms
 -- over a function of the two members fed one item at a time, stay the
 -- algebra's: no application has a use for one.
-import Data.Profunctor.Keyed.ArrayToArray (acted, actedAt, actedOf, actedWithin) as Adopters
-import Data.Profunctor.Keyed.ItemToArray (accumulatedOn) as Adopters
-import Data.Profunctor.Keyed.ItemToItem (dispatchedOn) as Adopters
-import Data.Profunctor.Keyed.ArrayToItem (gatheredAt, gatheredOf) as Adopters
+import Data.Profunctor.Keyed.ArrayToArray (focusArray, focusArrayAt, focusArrayOf, focusArrayWithin) as Adopters
+import Data.Profunctor.Keyed.ItemToArray (toArrayOn) as Adopters
+import Data.Profunctor.Keyed.ItemToItem (focusItemOn) as Adopters
+import Data.Profunctor.Keyed.ArrayToItem (atArrayAt, atArrayOf) as Adopters
 import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantUnit, variantToVariant)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
@@ -624,7 +624,7 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
 -- where it is needed — `focusField`/`focusCase` at one label, the merge
 -- with `identity` at row granularity.
 -- The merge's refs are allocated at registration, once per
--- instantiation, which keeps every `actedOf` row on its own, and an
+-- instantiation, which keeps every `focusArrayOf` row on its own, and an
 -- emission before any feed arrived is the merge's to withhold, so the
 -- ecosystem law `lmap fst = rmap fst <<< first` would hold only as
 -- primed equivalence: a pre-feed emission is dropped, not delayed (a
@@ -1679,7 +1679,7 @@ edits editor = toCase @l (unanswering editor)
 -- | bridge between the two shapes' answers — a `}{` component must answer
 -- | every feed, a `}[` one is owed nothing and an interaction arms — so a
 -- | `}{` component under it is an interaction of its edits and of nothing
--- | else (`edits @l`; an item so wrapped is a `gatheredOf` collection's,
+-- | else (`edits @l`; an item so wrapped is an `atArrayOf` collection's,
 -- | for a projection with no way back). An answer is distinguished
 -- | from an edit by **when** it comes, so the laws hold for a component
 -- | that answers within its feed, as the leaf protocol does
@@ -2021,7 +2021,7 @@ providedAt = provided @c (Record.get (Proxy @l))
 -- | by a function instead of by hand: each component is fed its one `{}`
 -- | at registration and nothing after, and the word is `identity` at its
 -- | row. A list the state holds, or one projected from it, is a
--- | collection's (`acted`, `actedOf`). Laws: **laid out** — one
+-- | collection's (`focusArray`, `focusArrayOf`). Laws: **laid out** — one
 -- | component per element, in the list's order, built before any feed;
 -- | **passing** — every feed leaves as it was fed.
 each :: forall m a r. Applicative m => Array a -> (a -> PUI m {} {}) -> PUI m { | r } { | r }
@@ -2041,9 +2041,9 @@ each items build = PUI $ traverse (\item -> case build item of PUI w -> w) items
 -- (`reconcileKeyed`); a `+` input is one key, its item built when first
 -- seen and never removed, the absence of a key being no signal
 -- (`ensureInstance`). A `×` output gates over the keys as the record
--- merge does over its labels (`actedWith`, `accumulatedWith`); a `+`
--- output passes each emission as it comes (`collapsedWith`,
--- `dispatchedWith`). The key rides beside the item, out of its reach, so
+-- merge does over its labels (`focusArrayWith`, `toArrayWith`); a `+`
+-- output passes each emission as it comes (`atArrayWith`,
+-- `focusItemWith`). The key rides beside the item, out of its reach, so
 -- identity is unforgeable (guardrails L9).
 
 -- | What a host `m` contributes to `PUI m`'s keyed collections, and its
@@ -2078,27 +2078,27 @@ itemsOf (PUI w) = ado
     pure { register, toEnd, leave: cancelScope own }
 
 -- | Keyed, retaining collection on any `PUI m` with `Hosting m` (laws in
--- | `Data.Profunctor.Keyed.ArrayToArray`'s header; the bare label form is `acted @l`).
+-- | `Data.Profunctor.Keyed.ArrayToArray`'s header; the bare label form is `focusArray @l`).
 instance Hosting m => ArrayToArray (PUI m) where
-  arrayToArray w = PUI $ actedWith <$> itemsOf w
+  arrayToArray w = PUI $ focusArrayWith <$> itemsOf w
 
 -- | One item per key on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ItemToItem`'s header; the label forms are
--- | `dispatched @l`, `dispatchedOn @l @c`, `dispatchedOf @l proj`).
+-- | `focusItem @l`, `focusItemOn @l @c`, `focusItemOf @l proj`).
 instance Hosting m => ItemToItem (PUI m) where
-  itemToItem w = PUI $ outsideLoop "dispatched" *> (dispatchedWith <$> itemsOf w)
+  itemToItem w = PUI $ outsideLoop "focusItem" *> (focusItemWith <$> itemsOf w)
 
 -- | The emitting collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ArrayToItem`'s header; the label forms are
--- | `gathered @l`, `gatheredAt @l @t @n`, `gatheredOf @l @n proj`).
+-- | `atArray @l`, `atArrayAt @l @t @n`, `atArrayOf @l @n proj`).
 instance Hosting m => ArrayToItem (PUI m) where
-  arrayToItem w = PUI $ collapsedWith <$> itemsOf w
+  arrayToItem w = PUI $ atArrayWith <$> itemsOf w
 
 -- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ItemToArray`'s header; the label forms are
--- | `accumulated @l`, `accumulatedOn @l @c @t`, `accumulatedOf @l @t proj`).
+-- | `toArray @l`, `toArrayOn @l @c @t`, `toArrayOf @l @t proj`).
 instance Hosting m => ItemToArray (PUI m) where
-  itemToArray w = PUI $ outsideLoop "accumulated" *> (accumulatedWith <$> itemsOf w)
+  itemToArray w = PUI $ outsideLoop "toArray" *> (toArrayWith <$> itemsOf w)
 
 -- The watchdog of the rule for a collection fed one item at a time
 -- (guardrails L14): it keeps every item it was fed, which inside
@@ -2108,13 +2108,13 @@ outsideLoop :: forall m. Scoped m => String -> m Unit
 outsideLoop word = do
   sc <- scope
   when (insideLoop sc) $ liftEffect $ warn $
-    word <> ": a collection fed one item at a time stands inside `looped`. It keeps every item it was fed, beside the state the loop holds, and the two cannot be kept in step. Put it in a line an interaction feeds, outside the loop; inside one, hold the array in the state and show it with `actedAt`."
+    word <> ": a collection fed one item at a time stands inside `looped`. It keeps every item it was fed, beside the state the loop holds, and the two cannot be kept in step. Put it in a line an interaction feeds, outside the loop; inside one, hold the array in the state and show it with `focusArrayAt`."
 
 -- | The **picking collection** the vocabularies build their picking leaves
 -- | on: one item component per item of the projection, keyed by
 -- | field `k`, its case `occurred` leaving as case `l` carrying the
 -- | row the collection was fed with the picked item under field `p` —
--- | `gatheredOf @k @p f` over the item's emitted cases. Plumbing.
+-- | `atArrayOf @k @p f` over the item's emitted cases. Plumbing.
 pickedOf
   :: forall @l @k @p m r e pr key b v
    . Hosting m
@@ -2130,12 +2130,12 @@ pickedOf
 pickedOf f row = rmap (on (Proxy @"picked") (inj (Proxy @l)) case_) picked
   where
   picked :: PUI m { | r } [ picked :: { | pr } ]
-  picked = Adopters.gatheredOf @k @p f (replayed @"picked" identity row :: PUI m { | e } [ picked :: { | e } ])
+  picked = Adopters.atArrayOf @k @p f (replayed @"picked" identity row :: PUI m { | e } [ picked :: { | e } ])
 
 -- The dispatch mode: one item per key, fed on its key, its emissions
 -- forwarded as they come; nothing is ever detached.
-dispatchedWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Tuple k a) (Tuple k b)
-dispatchedWith instantiate prop = do
+focusItemWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Tuple k a) (Tuple k b)
+focusItemWith instantiate prop = do
   indexRef <- Ref.new Map.empty
   let onEmit k b = prop (Tuple k b)
   pure \(Tuple k a) -> do
@@ -2150,8 +2150,8 @@ dispatchedWith instantiate prop = do
 -- whole is emitted again, retain-last. The key is enrolled before its
 -- item is built, so an item speaking at registration finds its
 -- slot.
-accumulatedWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Tuple k a) (Array (Tuple k b))
-accumulatedWith instantiate prop = do
+toArrayWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Tuple k a) (Array (Tuple k b))
+toArrayWith instantiate prop = do
   keysRef <- Ref.new []
   knownRef <- Ref.new Map.empty
   depthRef <- Ref.new 0
@@ -2162,7 +2162,7 @@ accumulatedWith instantiate prop = do
       known <- Ref.read knownRef
       case traverse (\k -> Tuple k <$> Map.lookup k known) keys of
         Just vector -> prop vector
-        Nothing -> tr "accumulated: vector withheld (elements not heard from yet)" (Array.filter (not <<< (_ `Map.member` known)) keys) $> pure unit
+        Nothing -> tr "toArray: vector withheld (elements not heard from yet)" (Array.filter (not <<< (_ `Map.member` known)) keys) $> pure unit
     onEmit k b = do
       keys <- Ref.read keysRef
       if not (k `elem` keys) then pure (pure unit)
@@ -2279,8 +2279,8 @@ actingGuarded busyRef act = do
 -- test/Exhaustive.purs). Between feeds an item's emission takes its
 -- slot and the whole is emitted again, retain-last. The keys are set
 -- before the reconcile so that an entrant's echo finds its slot.
-actedWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Array (Tuple k a)) (Array (Tuple k b))
-actedWith instantiate prop = do
+focusArrayWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Array (Tuple k a)) (Array (Tuple k b))
+focusArrayWith instantiate prop = do
   keysRef <- Ref.new []
   membersRef <- Ref.new Set.empty
   knownRef <- Ref.new Map.empty
@@ -2293,7 +2293,7 @@ actedWith instantiate prop = do
       known <- Ref.read knownRef
       case traverse (\k -> Tuple k <$> Map.lookup k known) keys of
         Just vector -> prop vector
-        Nothing -> tr "acted: vector withheld (elements not heard from yet)" (Array.filter (not <<< (_ `Map.member` known)) keys) $> pure unit
+        Nothing -> tr "focusArray: vector withheld (elements not heard from yet)" (Array.filter (not <<< (_ `Map.member` known)) keys) $> pure unit
     onEmit k b = do
       members <- Ref.read membersRef
       if not (Set.member k members) then pure (pure unit)
@@ -2315,8 +2315,8 @@ actedWith instantiate prop = do
 
 -- The forward (collapsed) mode: each item's emission leaves on the shared
 -- output as it happens; nothing gates.
-collapsedWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Array (Tuple k a)) (Tuple k b)
-collapsedWith instantiate prop = do
+atArrayWith :: forall k a b. Ord k => Effect (Item a b) -> Registration (Array (Tuple k a)) (Tuple k b)
+atArrayWith instantiate prop = do
   entriesRef <- Ref.new []
   busyRef <- Ref.new false
   let onEmit k o = prop (Tuple k o)

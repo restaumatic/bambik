@@ -5,7 +5,7 @@ import Prelude ((#), ($))
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Diner (Diner, DishSales, Sales, browseState, isFirstSalesPage, isLastSalesPage, nextSalesPage, paidState, previousSalesPage, quantityLine, salesAmountLine, salesPage, salesPageLine, soldAmountLine, soldQuantityLine, soughtSales, soughtState)
 import Diner.Design (amountCell, amountHeader, note, pager, station, totalAmountCell, totalCell)
-import PUI (actedOf, derivation, derived, PUI)
+import PUI (focusArrayOf, derivation, derived, PUI)
 import PUI.Web (Web, inCase, text, textAt)
 import PUI.Web.MDC3 (columnHeader, dataCell, dataRow, dataTable', filledTextField', rowHeader, tab, tabBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -41,7 +41,7 @@ salesTable =
         rowHeader "Łącznie"
         totalCell soldQuantityLine
         totalAmountCell soldAmountLine
-      salesRow # actedOf @"dish" salesPage )
+      salesRow # focusArrayOf @"dish" salesPage )
 
 salesRow :: PUI Web DishSales DishSales
 salesRow =

@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row.VariantToRecord as EachOf
 import Diner (Diner, Line, Ticket, TicketRow, clockPeriod, isFirstPage, isLastPage, isPlated, itemLine, kitchenState, markReady, nextPage, paceFace, pageLine, plateDish, previousPage, readyLine, ticketLine, ticketState, ticketsPage, waitLine)
 import Diner.Design (dense, heading, headline, note, pager, station)
-import PUI (PUI, action, capture, gatheredOf, stepped)
+import PUI (PUI, action, capture, atArrayOf, stepped)
 import PUI.Web (Web, attrWith, inCase, inCaseAt, provided, text, timestamped)
 import PUI.Web.MDC3 (bodyMedium, button', card, confirmed', icon, indeterminateLinearProgress, labelLarge, layoutCell, layoutGrid, listOfAt')
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -17,7 +17,7 @@ kitchen =
   station $ Semigroupoid.do
     note "Wszystko ugotowane, kuchnia czeka na zamówienia" # inCase @"cleared" kitchenState
     ( Semigroupoid.do
-      layoutGrid $ ( layoutCell 4 $ ticket ) # gatheredOf @"number" @"ticket" ticketsPage
+      layoutGrid $ ( layoutCell 4 $ ticket ) # atArrayOf @"number" @"ticket" ticketsPage
       confirmed' @"Zamówienie gotowe" { cancel: "Nie, jeszcze nie gotowe" } $ bodyMedium $ text readyLine
       OneOf.do
         indeterminateLinearProgress # action @"Pozycja wydana" plateDish

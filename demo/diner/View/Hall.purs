@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row.VariantToRecord as EachOf
 import Diner (Diner, Offer, OnLine, Seating, Standing, TableLine, addUnit, addedLine, browseState, clockPeriod, isAdded, isFirstPage, isLastPage, isLineSoldOut, isOffMenu, isSinglePortion, lineTotalLine, menuPage, nextPage, numberLine, offerLine, offerState, orderDish, orderTotalLine, pageLine, placeOrder, previousPage, quantityLine, removalLine, removeDish, returnUnit, searchState, seatings, serveTable, servedLine, standings, swatchFace, tableAvailability, tableFace, tableLines, tableName, tableState)
 import Diner.Design (controls, entry, floor, glyph, heading, headline, legend, note, pager, scrolling, shelf, station, surfaceTile, tray)
-import PUI (PUI, actedOf, action, capture, gatheredOf, stepped)
+import PUI (PUI, focusArrayOf, action, capture, atArrayOf, stepped)
 import PUI.Web (Web, attrWith, inCase, inCaseAt, provided, revealing, staticText, text, textAt, timestamped, timestamping)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC3 (bodyMedium, bodySmall, button', columnHeader, confirmed', dataCell, dataRow, dataTable', filledTextField', iconButton, iconButton', indeterminateLinearProgress, labelLarge, labelMedium, tab, tabBar, tile)
@@ -17,10 +17,10 @@ hall :: PUI Web Diner Diner
 hall =
   station $ Semigroupoid.do
     ( Semigroupoid.do
-      floor $ tableTile # gatheredOf @"number" @"seating" seatings
+      floor $ tableTile # atArrayOf @"number" @"seating" seatings
       indeterminateLinearProgress # action @"Stolik wybrany" serveTable
       capture @"Stolik obsługiwany" ) # stepped
-    legend $ standingEntry # actedOf @"name" (const standings)
+    legend $ standingEntry # focusArrayOf @"name" (const standings)
     heading servedLine # timestamped @"time" clockPeriod
     ( Semigroupoid.do
       tray $ Semigroupoid.do
@@ -68,7 +68,7 @@ orderTable =
     ( Semigroupoid.do
       columnHeader "Danie"
       columnHeader "Ilość" )
-    ( orderRow # gatheredOf @"dish" @"line" tableLines ) # scrolling # revealing
+    ( orderRow # atArrayOf @"dish" @"line" tableLines ) # scrolling # revealing
 
 orderRow :: PUI Web TableLine [ "Dodano porcję" :: TableLine, "Usuń danie" :: TableLine, "Zwrócono porcję" :: TableLine ]
 orderRow =
@@ -96,7 +96,7 @@ menu = Semigroupoid.do
   note "Nie ma takich dań" # inCase @"none" searchState
   ( Semigroupoid.do
     ( Semigroupoid.do
-      shelf $ menuTile # gatheredOf @"name" @"offer" menuPage
+      shelf $ menuTile # atArrayOf @"name" @"offer" menuPage
       indeterminateLinearProgress # action @"Dodaj" orderDish
       capture @"Danie zamówione" ) # stepped
     pager pageLine { isFirst: isFirstPage, isLast: isLastPage, next: nextPage, previous: previousPage } ) # inCase @"found" searchState

@@ -35,7 +35,7 @@
 -- |   `looped` emits each state once.
 -- | - **`focusCase @l ≈ toCase @l <<< atCase @l`**, the two-step
 -- |   definition `PUI` honours.
--- | - **Collection vocabulary**: `select`, `actedAt`, `actedWithin`.
+-- | - **Collection vocabulary**: `select`, `focusArrayAt`, `focusArrayWithin`.
 -- | - **Tensor and interchange**: `(f ⊗ g) >>> (h ⊗ k) ≈ (f >>> h) ⊗
 -- |   (g >>> k)` on the merge beside `identity`, and its boundary form on
 -- |   echo-total operands.
@@ -62,7 +62,7 @@
 -- | records what its user-input leg received, a decoration that captures
 -- | emissions (the counter-example to the ocular admission law, which
 -- | observes what a gate drops), and an element probe for the container
--- | action (`acted` instantiates once per key). `handles` registers a
+-- | action (`focusArray` instantiates once per key). `handles` registers a
 -- | component and returns the continuation and the leg as a pair.
 module Test.Main where
 
@@ -77,9 +77,9 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
-import Data.Profunctor.Keyed.ItemToArray (accumulated, accumulatedOf, accumulatedOn)
-import Data.Profunctor.Keyed.ItemToItem (dispatched, dispatchedOf, dispatchedOn)
-import Data.Profunctor.Keyed.ArrayToItem (gathered, arrayToItem)
+import Data.Profunctor.Keyed.ItemToArray (toArray, toArrayOf, toArrayOn)
+import Data.Profunctor.Keyed.ItemToItem (focusItem, focusItemOf, focusItemOn)
+import Data.Profunctor.Keyed.ArrayToItem (atArray, arrayToItem)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
 import Prim.Row (class Cons)
@@ -91,7 +91,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, edits, gatheredAt, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, focusArray, focusArrayAt, focusArrayOf, focusArrayWithin, announce, edits, atArrayAt, atArrayOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, waitingOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -194,7 +194,7 @@ capturingDecoration seen w = fromHandles do
   w' <- Observing.handles w
   pure { toUser: w'.toUser, fromUser: \prop -> w'.fromUser \b -> Ref.modify_ (_ + 1) seen *> prop b }
 
--- An element probe for the container action: `acted` instantiates the wrapped
+-- An element probe for the container action: `focusArray` instantiates the wrapped
 -- UI component once per key, so each instantiation registers its own channel legs in
 -- the roster (build order) and bumps the build counter — making instance reuse
 -- (identity-follows-key) and per-element firing observable at the value level.
@@ -338,7 +338,7 @@ subtree (PUI w) = do
       liftEffect $ Ref.write (Just reg) built
       pure pure
     shown on = if on then inj (Proxy @"yes") {} else inj (Proxy @"no") {}
-  h <- handles (acted @"k" (inside # provided @"yes" _.inner # provided @"yes" _.outer) :: PUI Bare (Array SubtreeRow) (Array SubtreeRow))
+  h <- handles (focusArray @"k" (inside # provided @"yes" _.inner # provided @"yes" _.outer) :: PUI Bare (Array SubtreeRow) (Array SubtreeRow))
   h.fromUser \_ -> pure unit
   let place p = h.toUser [ { k: 1, outer: shown p.outer, inner: shown p.inner } ]
   place { outer: true, inner: true }
@@ -1102,11 +1102,11 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (focusArray @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    Ref.read outs >>= assertEqual "acted: registration announces nothing" []
+    Ref.read outs >>= assertEqual "focusArray: registration announces nothing" []
     m.toUser []
-    Ref.read outs >>= assertEqual "acted: fed [] emits []" [ [] ]
+    Ref.read outs >>= assertEqual "focusArray: fed [] emits []" [ [] ]
 
   -- singleton retraction: fed [a], behaves as the element fed a; an element
   -- emission b emits [b].
@@ -1114,14 +1114,14 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (focusArray @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser [ { k: "a", v: 1 } ]
     enrolled <- Ref.read roster
-    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "acted/singleton: element fed its value" [ { k: "a", v: 1 } ]
-    Ref.read outs >>= assertEqual "acted/singleton: withheld before the element speaks" []
+    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "focusArray/singleton: element fed its value" [ { k: "a", v: 1 } ]
+    Ref.read outs >>= assertEqual "focusArray/singleton: withheld before the element speaks" []
     fireElem roster 0 { txt: "b" }
-    Ref.read outs >>= assertEqual "acted/singleton: emission emits the keyed row — key from the input, unforgeable" [ [ { k: "a", txt: "b" } ] ]
+    Ref.read outs >>= assertEqual "focusArray/singleton: emission emits the keyed row — key from the input, unforgeable" [ [ { k: "a", txt: "b" } ] ]
 
   -- gather gate: withheld until every element has spoken; thereafter any
   -- element emission re-emits the whole array from retained last outputs.
@@ -1129,15 +1129,15 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (focusArray @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser [ { k: "a", v: 1 }, { k: "b", v: 2 } ]
     fireElem roster 0 { txt: "x" }
-    Ref.read outs >>= assertEqual "acted/gate: withheld until every element spoke" []
+    Ref.read outs >>= assertEqual "focusArray/gate: withheld until every element spoke" []
     fireElem roster 1 { txt: "y" }
-    Ref.read outs >>= assertEqual "acted/gate: completes on the last voice" [ [ { k: "a", txt: "x" }, { k: "b", txt: "y" } ] ]
+    Ref.read outs >>= assertEqual "focusArray/gate: completes on the last voice" [ [ { k: "a", txt: "x" }, { k: "b", txt: "y" } ] ]
     fireElem roster 0 { txt: "x2" }
-    Ref.read outs >>= assertEqual "acted/gate: retain-last re-emits the whole array" [ [ { k: "a", txt: "x" }, { k: "b", txt: "y" } ], [ { k: "a", txt: "x2" }, { k: "b", txt: "y" } ] ]
+    Ref.read outs >>= assertEqual "focusArray/gate: retain-last re-emits the whole array" [ [ { k: "a", txt: "x" }, { k: "b", txt: "y" } ], [ { k: "a", txt: "x2" }, { k: "b", txt: "y" } ] ]
 
   -- identity follows key: re-feeding survivors builds nothing new; permuting
   -- keys reorders the gathered output without rebuilding; dropping a key
@@ -1146,51 +1146,51 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (focusArray @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser [ { k: "a", v: 1 }, { k: "b", v: 2 } ]
-    Ref.read builds >>= assertEqual "acted/keys: two entrants built" 2
+    Ref.read builds >>= assertEqual "focusArray/keys: two entrants built" 2
     fireElem roster 0 { txt: "x" }
     fireElem roster 1 { txt: "y" }
     m.toUser [ { k: "a", v: 10 }, { k: "b", v: 20 } ]
-    Ref.read builds >>= assertEqual "acted/keys: survivors re-fed, nothing rebuilt" 2
+    Ref.read builds >>= assertEqual "focusArray/keys: survivors re-fed, nothing rebuilt" 2
     enrolled <- Ref.read roster
-    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "acted/keys: survivor re-fed in place" [ { k: "a", v: 1 }, { k: "a", v: 10 } ]
+    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "focusArray/keys: survivor re-fed in place" [ { k: "a", v: 1 }, { k: "a", v: 10 } ]
     m.toUser [ { k: "b", v: 21 }, { k: "a", v: 11 } ]
-    Ref.read builds >>= assertEqual "acted/keys: permutation rebuilds nothing" 2
-    Ref.read outs >>= \os -> assertEqual "acted/keys: output order follows the fed key order" (Just [ { k: "b", txt: "y" }, { k: "a", txt: "x" } ]) (os !! (length os - 1))
+    Ref.read builds >>= assertEqual "focusArray/keys: permutation rebuilds nothing" 2
+    Ref.read outs >>= \os -> assertEqual "focusArray/keys: output order follows the fed key order" (Just [ { k: "b", txt: "y" }, { k: "a", txt: "x" } ]) (os !! (length os - 1))
     m.toUser [ { k: "a", v: 12 } ]
-    Ref.read builds >>= assertEqual "acted/keys: dropping a key rebuilds nothing" 2
-    Ref.read outs >>= \os -> assertEqual "acted/keys: after drop, gathers the survivor" (Just [ { k: "a", txt: "x" } ]) (os !! (length os - 1))
+    Ref.read builds >>= assertEqual "focusArray/keys: dropping a key rebuilds nothing" 2
+    Ref.read outs >>= \os -> assertEqual "focusArray/keys: after drop, gathers the survivor" (Just [ { k: "a", txt: "x" } ]) (os !! (length os - 1))
 
-  -- gathered / gatheredOf (the }[ member): silent on empty, forwards each
+  -- atArray / atArrayOf (the }[ member): silent on empty, forwards each
   -- element emission as it happens — ungated.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } [ z :: String ]))
     outs <- Ref.new ([] :: Array [ z :: { at :: String, rows :: Array { k :: String, v :: Int } } ])
-    m <- handles (gatheredOf @"k" @"at" _.rows (elemProbe builds roster))
+    m <- handles (atArrayOf @"k" @"at" _.rows (elemProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { rows: [] }
-    Ref.read outs >>= assertEqual "gatheredOf: silent on empty" []
+    Ref.read outs >>= assertEqual "atArrayOf: silent on empty" []
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
     fireElem roster 0 (.z "z")
-    Ref.read outs >>= assertEqual "gatheredOf: forwards immediately, the element's payload nested in the row fed"
+    Ref.read outs >>= assertEqual "atArrayOf: forwards immediately, the element's payload nested in the row fed"
       [ .z { at: "z", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] } ]
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } [ z :: String ]))
     outs <- Ref.new ([] :: Array [ z :: String ])
-    m <- handles (gathered @"k" (elemProbe builds roster))
+    m <- handles (atArray @"k" (elemProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser [ { k: "a", v: 1 } ]
-    Ref.read outs >>= assertEqual "gathered/singleton: a feed fires nothing" []
+    Ref.read outs >>= assertEqual "atArray/singleton: a feed fires nothing" []
     fireElem roster 0 (.z "z")
-    Ref.read outs >>= assertEqual "gathered/singleton: behaves as the element" [ .z "z" ]
+    Ref.read outs >>= assertEqual "atArray/singleton: behaves as the element" [ .z "z" ]
     m.toUser [ { k: "a", v: 2 } ]
-    Ref.read builds >>= assertEqual "gathered: a surviving key is re-fed, not rebuilt" 1
+    Ref.read builds >>= assertEqual "atArray: a surviving key is re-fed, not rebuilt" 1
 
-  -- actedOf (the list of displays) is `first` around `acted` with the
+  -- focusArrayOf (the list of displays) is `first` around `focusArray` with the
   -- gathered output dropped: the elements are fed their rows, their
   -- emissions stay inside, and the list emits the row it was fed once
   -- the elements answered — once per feed over displays, which answer
@@ -1200,17 +1200,17 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array { rows :: Array { k :: String, v :: Int } })
-    m <- handles (actedOf @"k" _.rows (displayProbe builds roster))
+    m <- handles (focusArrayOf @"k" _.rows (displayProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { rows: [] }
-    Ref.read outs >>= assertEqual "actedOf: the fed row passes, empty array included" [ { rows: [] } ]
+    Ref.read outs >>= assertEqual "focusArrayOf: the fed row passes, empty array included" [ { rows: [] } ]
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
-    Ref.read builds >>= assertEqual "actedOf: one element per key" 2
+    Ref.read builds >>= assertEqual "focusArrayOf: one element per key" 2
     fireElem roster 0 { k: "a", v: 99 }
-    Ref.read outs >>= assertEqual "actedOf: an element's emission stays inside; the fed row is repeated"
+    Ref.read outs >>= assertEqual "focusArrayOf: an element's emission stays inside; the fed row is repeated"
       [ { rows: [] }, { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }, { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] } ]
 
-  -- actedWithin (the updatable selection) is the same lens over `acted`
+  -- focusArrayWithin (the updatable selection) is the same lens over `focusArray`
   -- with the setter that lands rows by key: the elements are the rows
   -- `select` picks from the stored array, and an emission replaces, in the
   -- stored array, the row of its key and nothing else. Identity: rows
@@ -1220,27 +1220,27 @@ main = do
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array { note :: String, rows :: Array { k :: String, v :: Int } })
     let odd r = filter (\e -> e.v `mod` 2 == 1) r.rows
-    m <- handles (actedWithin @"k" @"rows" odd (displayProbe builds roster))
+    m <- handles (focusArrayWithin @"k" @"rows" odd (displayProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     let fed = { note: "n", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 }, { k: "c", v: 3 } ] }
     m.toUser fed
-    Ref.read builds >>= assertEqual "actedWithin: one element per selected row" 2
+    Ref.read builds >>= assertEqual "focusArrayWithin: one element per selected row" 2
     enrolled <- Ref.read roster
-    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "actedWithin: an element is fed its stored row" [ { k: "c", v: 3 } ]
-    Ref.read outs >>= assertEqual "actedWithin/identity: rows written back unchanged are the row fed, once" [ fed ]
+    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "focusArrayWithin: an element is fed its stored row" [ { k: "c", v: 3 } ]
+    Ref.read outs >>= assertEqual "focusArrayWithin/identity: rows written back unchanged are the row fed, once" [ fed ]
     fireElem roster 1 { k: "forged", v: 31 }
-    Ref.read outs >>= \os -> assertEqual "actedWithin/landing: an emission replaces the row of its key and nothing else"
+    Ref.read outs >>= \os -> assertEqual "focusArrayWithin/landing: an emission replaces the row of its key and nothing else"
       (Just { note: "n", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 }, { k: "c", v: 31 } ] }) (last os)
     m.toUser { note: "n", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 }, { k: "c", v: 4 } ] }
-    Ref.read builds >>= assertEqual "actedWithin: a row that left the selection is no rebuild of the survivors" 2
-    Ref.read outs >>= \os -> assertEqual "actedWithin: the row that left the selection keeps its stored value"
+    Ref.read builds >>= assertEqual "focusArrayWithin: a row that left the selection is no rebuild of the survivors" 2
+    Ref.read outs >>= \os -> assertEqual "focusArrayWithin: the row that left the selection keeps its stored value"
       (Just { note: "n", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 }, { k: "c", v: 4 } ] }) (last os)
     m.toUser { note: "n", rows: [ { k: "b", v: 2 } ] }
-    Ref.read outs >>= \os -> assertEqual "actedWithin: an empty selection passes the row fed"
+    Ref.read outs >>= \os -> assertEqual "focusArrayWithin: an empty selection passes the row fed"
       (Just { note: "n", rows: [ { k: "b", v: 2 } ] }) (last os)
 
   -- agreement: the whole array selected is the array stored —
-  -- `actedWithin @l @t (get t) ≈ actedAt @l @t`.
+  -- `focusArrayWithin @l @t (get t) ≈ focusArrayAt @l @t`.
   do
     let
       run lifted = do
@@ -1254,35 +1254,35 @@ main = do
         m.toUser { note: "m", rows: [ { k: "b", v: 2 }, { k: "a", v: 10 } ] }
         fireElem roster 1 { k: "b", v: 20 }
         Ref.read outs
-    whole <- run (actedWithin @"k" @"rows" _.rows)
-    stored <- run (actedAt @"k" @"rows")
-    assertEqual "actedWithin/agreement: over the whole stored array it is actedAt" stored whole
+    whole <- run (focusArrayWithin @"k" @"rows" _.rows)
+    stored <- run (focusArrayAt @"k" @"rows")
+    assertEqual "focusArrayWithin/agreement: over the whole stored array it is focusArrayAt" stored whole
 
   -- == The +-input members — one entity at a time, identity read off the ==
   -- == entity's own key field, as the ×-members read it off each row.    ==
 
-  -- dispatched (][): an unknown key instantiates (a new runtime case), a
+  -- focusItem (][): an unknown key instantiates (a new runtime case), a
   -- known key re-feeds exactly its instance, and emissions leave with the
   -- key they were fed under.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, txt :: String }))
     outs <- Ref.new ([] :: Array { k :: String, txt :: String })
-    m <- handles (dispatched @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (focusItem @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { k: "a", v: 1 }
-    Ref.read builds >>= assertEqual "dispatched: first case instantiates" 1
+    Ref.read builds >>= assertEqual "focusItem: first case instantiates" 1
     m.toUser { k: "b", v: 2 }
-    Ref.read builds >>= assertEqual "dispatched: second case instantiates" 2
+    Ref.read builds >>= assertEqual "focusItem: second case instantiates" 2
     m.toUser { k: "a", v: 3 }
-    Ref.read builds >>= assertEqual "dispatched: a known key re-feeds, no rebuild" 2
+    Ref.read builds >>= assertEqual "focusItem: a known key re-feeds, no rebuild" 2
     enrolled <- Ref.read roster
-    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "dispatched: targeted feeds reach exactly their case" [ { k: "a", v: 1 }, { k: "a", v: 3 } ]
-    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "dispatched: the other case untouched" [ { k: "b", v: 2 } ]
+    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "focusItem: targeted feeds reach exactly their case" [ { k: "a", v: 1 }, { k: "a", v: 3 } ]
+    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "focusItem: the other case untouched" [ { k: "b", v: 2 } ]
     fireElem roster 1 { k: "forged", txt: "hello" }
-    Ref.read outs >>= assertEqual "dispatched: emissions leave under the key they were fed, unforgeable" [ { k: "b", txt: "hello" } ]
+    Ref.read outs >>= assertEqual "focusItem: emissions leave under the key they were fed, unforgeable" [ { k: "b", txt: "hello" } ]
 
-  -- accumulated (]{): the keyed Mealy — grows per new key, updates per
+  -- toArray (]{): the keyed Mealy — grows per new key, updates per
   -- known key, emits the whole array once per entity over elements that
   -- answer their feed (the }{ law); element emissions fold back into their
   -- slot; order is first appearance.
@@ -1290,44 +1290,44 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array (Array { k :: String, v :: Int }))
-    m <- handles (accumulated @"k" (displayProbe builds roster))
+    m <- handles (toArray @"k" (displayProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { k: "a", v: 1 }
-    Ref.read outs >>= assertEqual "accumulated: first case emits the singleton immediately" [ [ { k: "a", v: 1 } ] ]
+    Ref.read outs >>= assertEqual "toArray: first case emits the singleton immediately" [ [ { k: "a", v: 1 } ] ]
     m.toUser { k: "b", v: 2 }
-    Ref.read outs >>= assertEqual "accumulated: a new key grows the array in first-appearance order" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
+    Ref.read outs >>= assertEqual "toArray: a new key grows the array in first-appearance order" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
     m.toUser { k: "a", v: 10 }
-    Ref.read outs >>= assertEqual "accumulated: a known key updated its slot in place" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ], [ { k: "a", v: 10 }, { k: "b", v: 2 } ] ]
-    Ref.read builds >>= assertEqual "accumulated: two keys, two instances" 2
+    Ref.read outs >>= assertEqual "toArray: a known key updated its slot in place" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ], [ { k: "a", v: 10 }, { k: "b", v: 2 } ] ]
+    Ref.read builds >>= assertEqual "toArray: two keys, two instances" 2
     fireElem roster 1 { k: "forged", v: 20 }
-    Ref.read outs >>= \os -> assertEqual "accumulated: an element emission folds into its slot, key re-set" (Just [ { k: "a", v: 10 }, { k: "b", v: 20 } ]) (os !! (length os - 1))
+    Ref.read outs >>= \os -> assertEqual "toArray: an element emission folds into its slot, key re-set" (Just [ { k: "a", v: 10 }, { k: "b", v: 20 } ]) (os !! (length os - 1))
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array (Array { k :: String, v :: Int }))
-    m <- handles (accumulatedOn @"k" @"c" @"rows" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int } ] { rows :: Array { k :: String, v :: Int } })
+    m <- handles (toArrayOn @"k" @"c" @"rows" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int } ] { rows :: Array { k :: String, v :: Int } })
     m.fromUser \o -> Ref.modify_ (_ <> [ o.rows ]) outs
     m.toUser (.c { k: "a", v: 1 })
     m.toUser (.c { k: "b", v: 2 })
-    Ref.read outs >>= assertEqual "accumulatedOn: an item arrives as its case, the array leaves as its field" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
-  -- dispatchedOn (][), the member at rows: an item arrives as its case and
+    Ref.read outs >>= assertEqual "toArrayOn: an item arrives as its case, the array leaves as its field" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
+  -- focusItemOn (][), the member at rows: an item arrives as its case and
   -- leaves as that case, one item per key; every other case passes.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array String)
-    m <- handles (dispatchedOn @"k" @"c" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int }, other :: Int ] [ c :: { k :: String, v :: Int }, other :: Int ])
+    m <- handles (focusItemOn @"k" @"c" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int }, other :: Int ] [ c :: { k :: String, v :: Int }, other :: Int ])
     m.fromUser \o -> Ref.modify_ (_ <> [ match { c: \r -> r.k <> show r.v, other: \n -> "other " <> show n } o ]) outs
     m.toUser (.c { k: "a", v: 1 })
     m.toUser (.other 7)
     m.toUser (.c { k: "b", v: 2 })
     m.toUser (.c { k: "a", v: 3 })
-    Ref.read outs >>= assertEqual "dispatchedOn: each item leaves as its case, another case passes" [ "a1", "other 7", "b2", "a3" ]
-    Ref.read builds >>= assertEqual "dispatchedOn: one item per key, a known key re-fed" 2
+    Ref.read outs >>= assertEqual "focusItemOn: each item leaves as its case, another case passes" [ "a1", "other 7", "b2", "a3" ]
+    Ref.read builds >>= assertEqual "focusItemOn: one item per key, a known key re-fed" 2
   -- The two members fed one item at a time, over a function: the item is
   -- read off whatever is fed, whichever case it is. The diagonal one,
-  -- `dispatchedOf`, has nowhere to write back to and passes what it was
-  -- fed, as `actedOf` does; the mixed one, `accumulatedOf`, emits the
+  -- `focusItemOf`, has nowhere to write back to and passes what it was
+  -- fed, as `focusArrayOf` does; the mixed one, `toArrayOf`, emits the
   -- array as its field, as its form at rows does.
   do
     let
@@ -1337,51 +1337,51 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     passed <- Ref.new ([] :: Array String)
-    m <- handles (dispatchedOf @"k" itemOf (displayProbe builds roster))
+    m <- handles (focusItemOf @"k" itemOf (displayProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ told o ]) passed
     m.toUser (.c { k: "a", v: 1 })
     m.toUser (.d 4)
     m.toUser (.c { k: "a", v: 5 })
-    Ref.read passed >>= assertEqual "dispatchedOf: what was fed passes on, once per feed" [ "c a1", "d 4", "c a5" ]
-    Ref.read builds >>= assertEqual "dispatchedOf: one item per key the function gives" 2
+    Ref.read passed >>= assertEqual "focusItemOf: what was fed passes on, once per feed" [ "c a1", "d 4", "c a5" ]
+    Ref.read builds >>= assertEqual "focusItemOf: one item per key the function gives" 2
     enrolled <- Ref.read roster
-    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: an item is fed what the function read" [ { k: "a", v: 1 }, { k: "a", v: 5 } ]
-    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: whichever case it came as" [ { k: "d", v: 4 } ]
+    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "focusItemOf: an item is fed what the function read" [ { k: "a", v: 1 }, { k: "a", v: 5 } ]
+    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "focusItemOf: whichever case it came as" [ { k: "d", v: 4 } ]
     builds' <- Ref.new 0
     roster' <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     boards <- Ref.new ([] :: Array (Array Int))
-    n <- handles (accumulatedOf @"k" @"rows" itemOf (displayProbe builds' roster') :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] { rows :: Array { k :: String, v :: Int } })
+    n <- handles (toArrayOf @"k" @"rows" itemOf (displayProbe builds' roster') :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] { rows :: Array { k :: String, v :: Int } })
     n.fromUser \o -> Ref.modify_ (_ <> [ map _.v o.rows ]) boards
     n.toUser (.c { k: "a", v: 1 })
     n.toUser (.d 4)
     n.toUser (.c { k: "a", v: 5 })
-    Ref.read boards >>= assertEqual "accumulatedOf: the array of what the function read, as its field" [ [ 1 ], [ 1, 4 ], [ 5, 4 ] ]
+    Ref.read boards >>= assertEqual "toArrayOf: the array of what the function read, as its field" [ [ 1 ], [ 1, 4 ], [ 5, 4 ] ]
   -- A collection fed one item at a time fails by name inside `looped`
   -- (guardrails L14): it keeps what it was fed, beside the state the loop
   -- holds. Outside the loop it says nothing, and neither do the
   -- collections fed the whole array, which follow the state.
   do
     warned <- Ref.new ([] :: Array String)
-    setSink { trace: \_ _ -> pure unit, warn: \msg _ -> Ref.modify_ (_ <> [ String.take 11 msg ]) warned }
+    setSink { trace: \_ _ -> pure unit, warn: \msg _ -> Ref.modify_ (_ <> [ String.takeWhile (_ /= String.codePointFromChar ':') msg ]) warned }
     let
       item :: PUI Bare { k :: String, v :: Int } { k :: String, v :: Int }
       item = identity
       built :: forall i o. PUI Bare i o -> Effect Unit
       built w = void (handles w)
-    built (looped (dispatched @"k" item))
-    built (looped (rmap (const { k: "a", v: 1 }) (accumulated @"k" item)))
-    Ref.read warned >>= assertEqual "outside the loop: each case-fed collection built inside `looped` is named" [ "dispatched:", "accumulated" ]
+    built (looped (focusItem @"k" item))
+    built (looped (rmap (const { k: "a", v: 1 }) (toArray @"k" item)))
+    Ref.read warned >>= assertEqual "outside the loop: each case-fed collection built inside `looped` is named" [ "focusItem", "toArray" ]
     Ref.write [] warned
-    built (dispatched @"k" item)
-    built (accumulated @"k" item)
-    built (looped (focusField @"rows" (acted @"k" item) :: PUI Bare { rows :: Array { k :: String, v :: Int } } { rows :: Array { k :: String, v :: Int } }))
-    built (looped (rmap (match { c: \r -> { rows: r.rows } }) (gatheredAt @"k" @"rows" @"row" (rmap (inj (Proxy :: Proxy "c")) item :: PUI Bare { k :: String, v :: Int } [ c :: { k :: String, v :: Int } ])) :: PUI Bare { rows :: Array { k :: String, v :: Int } } { rows :: Array { k :: String, v :: Int } }))
+    built (focusItem @"k" item)
+    built (toArray @"k" item)
+    built (looped (focusField @"rows" (focusArray @"k" item) :: PUI Bare { rows :: Array { k :: String, v :: Int } } { rows :: Array { k :: String, v :: Int } }))
+    built (looped (rmap (match { c: \r -> { rows: r.rows } }) (atArrayAt @"k" @"rows" @"row" (rmap (inj (Proxy :: Proxy "c")) item :: PUI Bare { k :: String, v :: Int } [ c :: { k :: String, v :: Int } ])) :: PUI Bare { rows :: Array { k :: String, v :: Int } } { rows :: Array { k :: String, v :: Int } }))
     Ref.read warned >>= assertEqual "outside the loop: nothing is said outside it, nor of the collections fed the whole array" []
     setSink { trace: \_ _ -> pure unit, warn: \_ _ -> pure unit }
 
   -- The two members fed a case are operands of their shapes' merges, as
-  -- any component of those shapes is: `dispatchedOn` of the `][` merge,
-  -- beside another transaction, and `accumulatedOn` of the `]{` merge,
+  -- any component of those shapes is: `focusItemOn` of the `][` merge,
+  -- beside another transaction, and `toArrayOn` of the `]{` merge,
   -- beside another conclusion of the same row.
   do
     builds <- Ref.new 0
@@ -1393,35 +1393,35 @@ main = do
       cleared :: PUI Bare [ reset :: {} ] { rows :: Array { k :: String, v :: Int } }
       cleared = dimap (match { reset: \{} -> { rows: [] } }) identity identity
       transactions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] [ c :: { k :: String, v :: Int } ]
-      transactions = variantToVariant (dispatchedOn @"k" @"c" (displayProbe builds roster)) doubled
+      transactions = variantToVariant (focusItemOn @"k" @"c" (displayProbe builds roster)) doubled
       conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, reset :: {} ] { rows :: Array { k :: String, v :: Int } }
-      conclusions = variantToRecord (accumulatedOn @"k" @"c" @"rows" identity) cleared
+      conclusions = variantToRecord (toArrayOn @"k" @"c" @"rows" identity) cleared
     m <- handles (lcmap (match { c: inj (Proxy :: Proxy "c"), d: inj (Proxy :: Proxy "d") }) transactions >>> lcmap expand conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] { rows :: Array { k :: String, v :: Int } })
     m.fromUser \o -> Ref.modify_ (_ <> [ map _.v o.rows ]) outs
     m.toUser (.c { k: "a", v: 1 })
     m.toUser (.d 4)
     m.toUser (.c { k: "a", v: 5 })
-    Ref.read outs >>= assertEqual "keyed operands of the ][ and ]{ merges: dispatched beside a transaction, accumulated beside a conclusion"
+    Ref.read outs >>= assertEqual "keyed operands of the ][ and ]{ merges: focusItem beside a transaction, toArray beside a conclusion"
       [ [ 1 ], [ 1, 8 ], [ 5, 8 ] ]
-  -- accumulated over an element that does not answer its feed: the gather
+  -- toArray over an element that does not answer its feed: the gather
   -- gate withholds the vector until every key's element has spoken, and the
   -- element's output row is its own (no `p a a`).
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (accumulated @"k" (elemProbe builds roster))
+    m <- handles (toArray @"k" (elemProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { k: "a", v: 1 }
     m.toUser { k: "b", v: 2 }
-    Ref.read outs >>= assertEqual "accumulated: withheld while no element has spoken" []
+    Ref.read outs >>= assertEqual "toArray: withheld while no element has spoken" []
     fireElem roster 0 { k: "a", txt: "one" }
-    Ref.read outs >>= assertEqual "accumulated: withheld while one key is unheard" []
+    Ref.read outs >>= assertEqual "toArray: withheld while one key is unheard" []
     fireElem roster 1 { k: "forged", txt: "two" }
-    Ref.read outs >>= assertEqual "accumulated: emitted whole once every key has spoken, key re-set"
+    Ref.read outs >>= assertEqual "toArray: emitted whole once every key has spoken, key re-set"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
     m.toUser { k: "a", v: 3 }
-    Ref.read outs >>= assertEqual "accumulated: a known key re-fed re-emits from retained slots"
+    Ref.read outs >>= assertEqual "toArray: a known key re-fed re-emits from retained slots"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ], [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
 
   -- The ]{ merge itself (`variantToRecord`): cases owned in, the row
@@ -1695,7 +1695,7 @@ main = do
     assertEqual "unanswering: silence and passage" [ 7, 8 ] once
     assertEqual "unanswering: idempotence" once twice
 
-  -- == The editing list: `gatheredOf` over an editor under `edits` — the ==
+  -- == The editing list: `atArrayOf` over an editor under `edits` — the ==
   -- == elements are fed and answer, the list fires nothing on a feed    ==
   -- == (arming), and a user's edit of one element leaves as the case,   ==
   -- == its row nested in the row fed.                                   ==
@@ -1703,7 +1703,7 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array { k :: String, v :: Int })
-    m <- handles (displayProbe builds roster # edits @"Edited" # gatheredOf @"k" @"row" _.rows :: PUI Bare { rows :: Array { k :: String, v :: Int } } [ "Edited" :: { row :: { k :: String, v :: Int }, rows :: Array { k :: String, v :: Int } } ])
+    m <- handles (displayProbe builds roster # edits @"Edited" # atArrayOf @"k" @"row" _.rows :: PUI Bare { rows :: Array { k :: String, v :: Int } } [ "Edited" :: { row :: { k :: String, v :: Int }, rows :: Array { k :: String, v :: Int } } ])
     m.fromUser \o -> Ref.modify_ (_ <> [ match { "Edited": _.row } o ]) outs
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 3 } ] }
@@ -1712,9 +1712,9 @@ main = do
     Ref.read outs >>= assertEqual "editing list: a user's edit leaves as the case, carrying its row" [ { k: "b", v: 30 } ]
     Ref.read builds >>= assertEqual "editing list: a surviving key is re-fed, not rebuilt" 2
 
-  -- gatheredAt, the form at rows by label: over the array the fed record
-  -- holds it is gatheredOf reading that field — `gatheredAt @l @t @n ≈
-  -- gatheredOf @l @n (get t)` — and what a case carries is the record fed
+  -- atArrayAt, the form at rows by label: over the array the fed record
+  -- holds it is atArrayOf reading that field — `atArrayAt @l @t @n ≈
+  -- atArrayOf @l @n (get t)` — and what a case carries is the record fed
   -- with the item under its field.
   do
     let
@@ -1736,10 +1736,10 @@ main = do
         built <- Ref.read builds
         told <- Ref.read outs
         pure (told <> [ show built ])
-    stored <- run (gatheredAt @"k" @"rows" @"row")
-    read <- run (gatheredOf @"k" @"row" _.rows)
-    assertEqual "gatheredAt/agreement: over the stored array it is gatheredOf reading that field" read stored
-    assertEqual "gatheredAt: a case carries the record fed, the item under its field"
+    stored <- run (atArrayAt @"k" @"rows" @"row")
+    read <- run (atArrayOf @"k" @"row" _.rows)
+    assertEqual "atArrayAt/agreement: over the stored array it is atArrayOf reading that field" read stored
+    assertEqual "atArrayAt: a case carries the record fed, the item under its field"
       [ "{ note: \"n\", row: { k: \"a\", v: 10 }, rows: [{ k: \"a\", v: 1 },{ k: \"b\", v: 2 }] }"
       , "{ note: \"m\", row: { k: \"c\", v: 40 }, rows: [{ k: \"b\", v: 3 },{ k: \"c\", v: 4 }] }"
       , "3"
@@ -2040,13 +2040,13 @@ main = do
         fireElem qRoster 1 { k: "b", v: 200 }
         os <- Ref.read outs
         pure { q1Ins, os }
-    twoStage <- run \p q -> acted @"k" p >>> acted @"k" q
-    oneStage <- run \p q -> acted @"k" (p >>> q)
-    assertEqual "acted laxity: the two-stage form re-feeds the untouched q-element on every gather"
+    twoStage <- run \p q -> focusArray @"k" p >>> focusArray @"k" q
+    oneStage <- run \p q -> focusArray @"k" (p >>> q)
+    assertEqual "focusArray laxity: the two-stage form re-feeds the untouched q-element on every gather"
       [ { k: "b", v: 20 }, { k: "b", v: 20 } ] twoStage.q1Ins
-    assertEqual "acted laxity: the one-stage form feeds only the element that spoke"
+    assertEqual "focusArray laxity: the one-stage form feeds only the element that spoke"
       [ { k: "b", v: 20 } ] oneStage.q1Ins
-    assertEqual "acted laxity: the boundary agrees" oneStage.os twoStage.os
+    assertEqual "focusArray laxity: the boundary agrees" oneStage.os twoStage.os
 
   -- == The ocular admission law (PUI's header): ocular (merge w v) = ==
   -- == merge (ocular w) v for a faceless v, at each shape's merge. A ==
@@ -2200,7 +2200,7 @@ main = do
         liftEffect $ onCancel sc (note (name <> " ends"))
         w
     h <- handles
-      ( acted @"k" (marked "outer" (actedAt @"k" @"inner" (marked "inner" identity)))
+      ( focusArray @"k" (marked "outer" (focusArrayAt @"k" @"inner" (marked "inner" identity)))
           :: PUI Bare (Array { k :: Int, inner :: Array { k :: Int } }) (Array { k :: Int, inner :: Array { k :: Int } })
       )
     h.fromUser \_ -> pure unit
@@ -2495,11 +2495,11 @@ main = do
         Ref.read over'
       row = PUI (pure \prop -> Ref.write (Just prop) laterRow $> \i -> prop i) :: PUI Bare { k :: String, v :: Int } { k :: String, v :: Int }
       slow = PUI (pure \_ -> pure \_ -> pure (delay (Milliseconds 40.0))) :: PUI Bare (Array { k :: String, v :: Int }) {}
-      PUI built = acted @"k" row >>> slow
+      PUI built = focusArray @"k" row >>> slow
     reg <- bare built
     leg <- reg \_ -> pure (pure unit)
-    (leg [ { k: "a", v: 1 } ] >>= complete) >>= assertEqual "completion/acted: a feed answers with what the vector it gathered left running" false
-    (Ref.read laterRow >>= foldMap (_ $ { k: "a", v: 2 }) >>= complete) >>= assertEqual "completion/acted: and so does an element's edit" false
+    (leg [ { k: "a", v: 1 } ] >>= complete) >>= assertEqual "completion/focusArray: a feed answers with what the vector it gathered left running" false
+    (Ref.read laterRow >>= foldMap (_ $ { k: "a", v: 2 }) >>= complete) >>= assertEqual "completion/focusArray: and so does an element's edit" false
 
   -- a dialog's answer is the whole of the dialog: over when it has been
   -- decided, cancelled or dismissed and what its emission started is over

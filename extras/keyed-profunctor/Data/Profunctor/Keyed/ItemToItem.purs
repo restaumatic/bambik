@@ -23,7 +23,7 @@
 -- |
 -- | ## Forms
 -- |
--- | `dispatched @l`, `dispatchedOn @l @c` and `dispatchedOf @l proj`
+-- | `focusItem @l`, `focusItemOn @l @c` and `focusItemOf @l proj`
 -- | (`Data.Profunctor.Keyed`, *The forms*), each described at its
 -- | definition.
 -- |
@@ -35,9 +35,9 @@
 module Data.Profunctor.Keyed.ItemToItem
   ( class ItemToItem
   , itemToItem
-  , dispatched
-  , dispatchedOn
-  , dispatchedOf
+  , focusItem
+  , focusItemOn
+  , focusItemOf
   ) where
 
 import Prelude
@@ -52,27 +52,27 @@ import Prim.Row (class Cons)
 
 -- | The class primitive: one item per key value, riding beside its key,
 -- | and each emission leaving beside the key it was fed under. Instances
--- | implement this; the label form is `dispatched @l`.
+-- | implement this; the label form is `focusItem @l`.
 class Profunctor p <= ItemToItem p where
   itemToItem :: forall k a b. Ord k => p a b -> p (Tuple k a) (Tuple k b)
 
 -- | One item per value of the item's identity field `l`, the item
 -- | typed at its whole row on both sides and the key re-set from the input
 -- | on every emission.
-dispatched :: forall @l r r1 p k b1 b2. ItemToItem p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p { | r } { | r1 }
-dispatched w = withStructuralOrd @k (dimap (keyed @l) (keyRestored @l) (itemToItem w))
+focusItem :: forall @l r r1 p k b1 b2. ItemToItem p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p { | r } { | r1 }
+focusItem w = withStructuralOrd @k (dimap (keyed @l) (keyRestored @l) (itemToItem w))
 
--- | `dispatched` for an item arriving as case `c` of a variant, every
+-- | `focusItem` for an item arriving as case `c` of a variant, every
 -- | other case passing: the case prism `focusCase @c`, the `][` merge
 -- | beside `identity`, over the bare form.
-dispatchedOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. ItemToItem p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
-dispatchedOn w = focusCase @c (dispatched @l w)
+focusItemOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. ItemToItem p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
+focusItemOn w = focusCase @c (focusItem @l w)
 
--- | `dispatched` over a function of the fed value to one item: the item
+-- | `focusItem` over a function of the fed value to one item: the item
 -- | read off what was fed, whichever case it is, and what was fed passing
 -- | on once its item has answered — the items' emissions stay inside,
 -- | since an item a function made has no case to leave as
--- | (`w # dispatchedOf @"code" arrival`). `actedOf`'s sibling: the record
+-- | (`w # focusItemOf @"code" arrival`). `focusArrayOf`'s sibling: the record
 -- | merge beside `identity` carrying the fed value.
-dispatchedOf :: forall @l r r1 p k b1 b2 a. ItemToItem p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a a
-dispatchedOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (dispatched @l w))
+focusItemOf :: forall @l r r1 p k b1 b2 a. ItemToItem p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a a
+focusItemOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (focusItem @l w))

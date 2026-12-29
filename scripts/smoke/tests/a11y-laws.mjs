@@ -7,7 +7,7 @@
 // the flagship order-form and both espresso-bar twins (the widest catalogue
 // walk: tabs, segments, select, radios, slider, chips, switch, icon toggle,
 // checkbox, menu), and the three labelled groups over a keyed collection
-// (potluck, reorder, venue: `group @l $ list $ item # acted @k`), so a
+// (potluck, reorder, venue: `group @l $ list $ item # focusArray @k`), so a
 // vocabulary that drops a stamp fails here with the offending element
 // named by axe, and a page whose labelled group lost its role fails the
 // group check below. The rule set is deliberately the

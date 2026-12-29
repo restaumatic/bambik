@@ -42,7 +42,7 @@
 -- | ## The key
 -- |
 -- | **A materialized identity field of the row** (guardrails L9): a label
--- | form names the field (`acted @"id"`) and no envelope is written. `Ord
+-- | form names the field (`focusArray @"id"`) and no envelope is written. `Ord
 -- | k` is an instance's Map-indexing requirement — identity semantics
 -- | remain equality — supplied structurally by the label forms
 -- | (`Data.Profunctor.Keyed.Structural`), so no instance is demanded of the
@@ -66,10 +66,10 @@
 -- |
 -- | | Member | Bare | At rows, by label | Over a function |
 -- | | --- | --- | --- | --- |
--- | | `ArrayToArray` `}{` | `acted @l` | `actedAt @l @t` | `actedOf @l proj` |
--- | | `ArrayToItem` `}[` | `gathered @l` | `gatheredAt @l @t @n` | `gatheredOf @l @n proj` |
--- | | `ItemToItem` `][` | `dispatched @l` | `dispatchedOn @l @c` | `dispatchedOf @l proj` |
--- | | `ItemToArray` `]{` | `accumulated @l` | `accumulatedOn @l @c @t` | `accumulatedOf @l @t proj` |
+-- | | `ArrayToArray` `}{` | `focusArray @l` | `focusArrayAt @l @t` | `focusArrayOf @l proj` |
+-- | | `ArrayToItem` `}[` | `atArray @l` | `atArrayAt @l @t @n` | `atArrayOf @l @n proj` |
+-- | | `ItemToItem` `][` | `focusItem @l` | `focusItemOn @l @c` | `focusItemOf @l proj` |
+-- | | `ItemToArray` `]{` | `toArray @l` | `toArrayOn @l @c @t` | `toArrayOf @l @t proj` |
 -- |
 -- | The **bare** form is over the primitive, the item typed at its whole
 -- | row; its array or item is on the wire itself, so it is at no row.
@@ -95,17 +95,17 @@
 -- | as its form at rows does**: an item's case, the array as field `t`.
 -- |
 -- | `ArrayToArray` alone has a fourth, since only an array output can be
--- | written back row by row: `actedWithin @l @t select`, the form at rows
+-- | written back row by row: `focusArrayWithin @l @t select`, the form at rows
 -- | over a selection of the stored array, each emission landed where its
--- | key is stored (`actedWithin @l @t (get t) ≈ actedAt @l @t`).
+-- | key is stored (`focusArrayWithin @l @t (get t) ≈ focusArrayAt @l @t`).
 -- |
 -- | Each member's module carries its class, its laws and its forms; the
 -- | instances are `PUI`'s. A form that keeps the rest of what it was fed
 -- | is its strength over the bare form, and the strength is the diagonal
 -- | merge beside `identity`, so those forms ask for the merge class
--- | (`actedAt` is `focusField`, `dispatchedOn` `focusCase`, `actedOf`,
--- | `actedWithin` and `dispatchedOf` the record merge carrying the fed
--- | value, and `gatheredOf` and `gatheredAt` `nested`); every other one
+-- | (`focusArrayAt` is `focusField`, `focusItemOn` `focusCase`, `focusArrayOf`,
+-- | `focusArrayWithin` and `focusItemOf` the record merge carrying the fed
+-- | value, and `atArrayOf` and `atArrayAt` `nested`); every other one
 -- | is a plain `dimap`, and no keyed module asks for `Strong` or
 -- | `Choice`.
 module Data.Profunctor.Keyed

@@ -49,7 +49,7 @@
 -- |      emits on a case is the operand's; an operand owes the
 -- |      merge nothing. What is emitted is a `{ | r }` — whole by
 -- |      type, the operand's own — and where an emission needs a value
--- |      kept from earlier cases (`accumulated`) it is withheld, not
+-- |      kept from earlier cases (`toArray`) it is withheld, not
 -- |      invented, until that value exists.
 -- |   3. **Symmetry and associativity** — up to `≈`. A loop's `]{`
 -- |      operands merge here one per case, each emitting the next row

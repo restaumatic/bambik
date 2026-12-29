@@ -47,7 +47,7 @@ the library on it.
       (`turned`, one entry per station, valid for the search it was turned
       at); every station lists a derived slice and ends in the shared
       `pager` of `Diner.Design`; stock is edited through its slice
-      (`actedWithin`); one search field narrows the stockroom and the menu.
+      (`focusArrayWithin`); one search field narrows the stockroom and the menu.
 - [x] Dishes in groups: every dish belongs to a course (five of them); the
       stockroom and the menu are each browsed by group (a tab bar, "all"
       first) or searched by name across every group — the search field on
@@ -255,7 +255,7 @@ from 20.2 to 12.4 ms in the stockroom (304 rows), 96.0 to 56.9 (1 216
 rows), 12.8 to 8.5 in the hall (346 tiles), 7.6 to 2.9 in the kitchen (80
 tickets); nothing moved on the standard paged day; the 3 000-step walk and
 Diner's 39 part tests held. It breaks one law test, which pins today's
-behaviour (`acted laxity: the two-stage form re-feeds the untouched
+behaviour (`focusArray laxity: the two-stage form re-feeds the untouched
 q-element on every gather`), so adopting it restates that. A reference
 check before the structural one would make unchanged rows nearly free
 where a read returns the same records. It helps long unpaged lists only

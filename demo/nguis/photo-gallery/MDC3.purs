@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Effect (Effect)
 import PhotoGallery (albumChoices, albumShots, developedShot, favoriteShots, isOpen, landscapesOpen, openAlbum)
-import PUI (actedOf, action, capture, closed, looped, stepped, with)
+import PUI (focusArrayOf, action, capture, closed, looped, stepped, with)
 import PUI.Web (each, staticText, textAt)
 import PUI.Web.MDC3 (body, displayMedium, divider, drawer, imageList, imageListItem, imagePane, indeterminateLinearProgress, labelSmall, list, listItem, listOf', topAppBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -27,5 +27,5 @@ photoGallery =
             imageList 2 $ each favoriteShots imageListItem )
         ( Semigroupoid.do
           displayMedium $ textAt @"album"
-          imageList 3 $ imagePane developedShot # actedOf @"shot" albumShots )
+          imageList 3 $ imagePane developedShot # focusArrayOf @"shot" albumShots )
       ) # looped # with landscapesOpen # closed

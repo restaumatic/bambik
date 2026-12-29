@@ -265,15 +265,15 @@ index from the line you need to the word and a demo that writes it.
 | a shape that is part of the drawing whatever the state | `staticCircle { x: 50.0, y: 50.0, r: 47.0 } # cl "ring"`, `staticRect { … }` | restaurant-menu, floor-plan |
 | a display shown in one case | `text ticketLine # inCaseAt @"serving" @"display"` | ticket-dispenser |
 | an editor that exists in one case | `filledTextField @"Table" # inCaseAt @"Dine in" @"Mode"` | order-form |
-| a scrolling list that shows the row just added or changed | `( orderRow # gatheredOf @"dish" @"line" tableLines ) # scrolling # revealing` | diner |
+| a scrolling list that shows the row just added or changed | `( orderRow # atArrayOf @"dish" @"line" tableLines ) # scrolling # revealing` | diner |
 | a button that exists in one case | `button' @"Start" { icon: "play_arrow" } # providedAt @"halted" @"phase"`; over a case function, `# provided @"bookable" bookingState` | stopwatch; flight-booker |
 | a button drawn but not pressable while the row says so | `iconButton' @"Dodano porcję" "add" { disabled: isLineSoldOut }` | diner |
-| a list of displays rendered from the row | `ul $ ( li $ text lapLine ) # actedOf @"number" lapRows` | stopwatch |
-| a list of editors over an array the state stores | `( … ) # actedAt @"id" @"Setlist"` | reorder |
-| a list whose items emit, the case emitted carrying the list's row with the item under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # gatheredOf @"key" @"pressed" (const keyPad)`; over a stored array `# gatheredAt @"key" @"cells" @"cell"`; a pickable list `listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
-| a filter, a sort or a pick of a stored array, its rows edited in place | `( … iconToggle @"Favorite" … ) # actedWithin @"title" @"movies" visibleMovies`; the picked row's form, `( … ) # actedWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
-| a projection that joins or reshapes its rows, its items edited | `( … filledIntegerField @"Qty" @"count" @"invalid" … ) # edits @"Quantity set"`, an operand of the item, `# gatheredOf @"product" @"line" cartLines`, handled by `… # action @"Quantity set" setQuantity`, which writes the edit back by key | shopping-cart |
-| one item at a time, arriving as an emitted case, each shown by its key | `( listItem $ text flightLine ) # dispatchedOn @"code" @"Flight announced"`, the case passing on as it came, to `capture @"Flight announced"` and the line below; the array of them, `( listItem $ text scoreLine ) # accumulatedOn @"team" @"Goal scored" @"scores"`, told as a field the lines below read (`text summaryLine`). Both stand after the action that answers with the case, in a line an interaction feeds, never inside `looped` | departures, incident-report (a list of what was filed, the case passing on to its modal); scoreboard (the array) |
+| a list of displays rendered from the row | `ul $ ( li $ text lapLine ) # focusArrayOf @"number" lapRows` | stopwatch |
+| a list of editors over an array the state stores | `( … ) # focusArrayAt @"id" @"Setlist"` | reorder |
+| a list whose items emit, the case emitted carrying the list's row with the item under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # atArrayOf @"key" @"pressed" (const keyPad)`; over a stored array `# atArrayAt @"key" @"cells" @"cell"`; a pickable list `listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
+| a filter, a sort or a pick of a stored array, its rows edited in place | `( … iconToggle @"Favorite" … ) # focusArrayWithin @"title" @"movies" visibleMovies`; the picked row's form, `( … ) # focusArrayWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
+| a projection that joins or reshapes its rows, its items edited | `( … filledIntegerField @"Qty" @"count" @"invalid" … ) # edits @"Quantity set"`, an operand of the item, `# atArrayOf @"product" @"line" cartLines`, handled by `… # action @"Quantity set" setQuantity`, which writes the edit back by key | shopping-cart |
+| one item at a time, arriving as an emitted case, each shown by its key | `( listItem $ text flightLine ) # focusItemOn @"code" @"Flight announced"`, the case passing on as it came, to `capture @"Flight announced"` and the line below; the array of them, `( listItem $ text scoreLine ) # toArrayOn @"team" @"Goal scored" @"scores"`, told as a field the lines below read (`text summaryLine`). Both stand after the action that answers with the case, in a line an interaction feeds, never inside `looped` | departures, incident-report (a list of what was filed, the case passing on to its modal); scoreboard (the array) |
 | a value the host gives, owning its field: a source | `filePicked @"Photo"`, below a line `# supplied` | incident-report |
 | a line that shows a fact of the environment: no state field | `( h2 $ text whereLine ) # geolocated @"position"`; likewise `online`, `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`; `# timeZone @"zone" # timestamped @"time" clockPeriod`, the zone re-read on each beat | here-and-now, incident-report |
 | an emitted case that carries where the device was | `button @"File the report" # geolocating @"position"`, the place a field of the case | incident-report |
@@ -290,7 +290,7 @@ index from the line you need to the word and a demo that writes it.
 | something pressed, carried and let go: a drag | `dragged @"Table grabbed" @"by" $ …`, after the press that emits its case and before the actions, its content what is shown while the pointer is down (an outline at `landingSpot`), handled by `… # action @"Table grabbed" dropTable`, `dropTable :: Carried -> Aff Done`, `by` how far it was carried | floor-plan |
 | a constant replacing the state whole | `… # action @"New game" startOver`, `startOver _ = pure $ ."Game restarted" openingPosition`, then `capture @"Game restarted"` | tic-tac-toe, quiz |
 | a `stepped` line that exists in one case | `( … ) # stepped # inCaseAt @"watching" @"phase"` | ticker |
-| an interaction inside an item of a list's item | `( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem )` inside `# gatheredOf @"number" @"ticket" ticketsPage`, handled by `… # action @"Pozycja wydana" plateDish`: the case emitted carries the ticket, and in it the line | diner |
+| an interaction inside an item of a list's item | `( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem )` inside `# atArrayOf @"number" @"ticket" ticketsPage`, handled by `… # action @"Pozycja wydana" plateDish`: the case emitted carries the ticket, and in it the line | diner |
 | a line that shows time measured: what has run since a moment the state keeps | `( displaySmall $ text elapsedLine ) # timed @"time" tickPeriod`, `time :: { ms :: Number }` the time run since the page opened, `{ ms: 0.0 }` in a seed that moment | stopwatch, timer |
 | an emitted case stamped with the time run, to measure from | `button' @"Lap" { icon: "flag" } # timing @"time"`, handled by `… # action @"Lap" recordLap` | stopwatch, timer |
 | an edit with consequences: the edit leaves as a case | `( Semigroupoid.do { filledTextField @"Surname prefix" # edits @"Surname prefix edited"; indeterminateLinearProgress # action @"Surname prefix edited" filterChanged; capture @"Filter applied" } ) # stepped`; beside other interactions, in their merge, and stamped like any emitted case (`sliderLive @"Duration" # edits @"Duration changed" # timing @"time"`) | crud, temperature-converter, auction; timer, circle-drawer |
@@ -308,14 +308,14 @@ Facts the table cannot hold:
 
 - A pane's content, a list's item and `confirmed`'s content emit
   the row they are fed. An editor inside a pane edits the state; an
-  editor inside a list of displays (`actedOf`) or inside a `tile` is a
+  editor inside a list of displays (`focusArrayOf`) or inside a `tile` is a
   mistake the compiler cannot see — its edits go nowhere. An editor over
-  a selection of a stored array is `actedWithin`'s item; one whose
+  a selection of a stored array is `focusArrayWithin`'s item; one whose
   edits must leave a projection that joins or reshapes its rows stands
-  under `edits @l` in a `gatheredOf` item, its transaction writing the
+  under `edits @l` in an `atArrayOf` item, its transaction writing the
   edit back by key (shopping-cart's quantity).
 - Nothing is discarded: a chain whose output is not the state
-  (departures' board, a `dispatchedOn` stream) ends the `do` block,
+  (departures' board, a `focusItemOn` stream) ends the `do` block,
   and what feeds it is an interaction (`ticks`), not a loop.
 - An edit with consequences is an emitted case (`# edits @l`), and its
   transaction runs once, on that edit. No function runs on every change,
@@ -434,7 +434,7 @@ Semigroupoid.do
 | an action that retries until it succeeds | payment (`chargeFlaky`) |
 | a running maximum, a wizard's step, a counter: state fields | auction (`action @"Bid changed" raiseTop`), checkout (`stepper @"step"`), ticket-dispenser |
 | a reusable sub-form over a sub-record; an emitted case intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox |
-| a keyed stream of emitted cases | departures and incident-report (`dispatchedOn`), scoreboard (`accumulatedOn`) |
+| a keyed stream of emitted cases | departures and incident-report (`focusItemOn`), scoreboard (`toArrayOn`) |
 | facts read again each time the window is focused | at-a-glance (`windowFocused`) |
 | a load run again on each return (`pageShown`), with no state; landing on `looped` | fresh-on-return; back-to-saved |
 | a load run each time an element scrolls into view | back-to-top (`sentinel div`) |
@@ -499,10 +499,10 @@ confirmation stands in the `svg` with the shapes that open it, and the
   identified by a key field of the row, so rows need an id field. An
   item whose key survives a change is updated in place and keeps its
   focus and local state; a reordered list moves items with their
-  keys. An array the state stores is named, not projected (`gatheredAt
-  @"key" @"cells" @"cell"`, `actedAt @"id" @"Setlist"`, `listOfAt @l @k
+  keys. An array the state stores is named, not projected (`atArrayAt
+  @"key" @"cells" @"cell"`, `focusArrayAt @"id" @"Setlist"`, `listOfAt @l @k
   @"messages" @"message"`); a fixed catalogue is given through the
-  projection argument (`# gatheredOf @"key" @"pressed" (const keyPad)`).
+  projection argument (`# atArrayOf @"key" @"pressed" (const keyPad)`).
 - **An item's emitted case carries the item.** An emitting collection
   takes one more label, the field its item goes under: what is
   asked is the row the collection was told with that item beside it
@@ -510,27 +510,27 @@ confirmation stands in the `svg` with the shapes that open it, and the
   looks nothing up by key. Collections nest the same way (cells' `row`
   holding its `cell`; diner's `ticket` holding its `line`).
 - **Fixed structure** (grids, canvases) is fed as data through
-  `actedOf`, each item's attributes computed with `attrWith` and a
+  `focusArrayOf`, each item's attributes computed with `attrWith` and a
   drawing's shapes drawn by their read functions. A collection stands
   where it is written, its items between the lines before and after it;
   an element of its own is for what the design wants around them (`g $
-  ( … ) # gatheredOf @"number" @"table" hallTables`, floor-plan).
+  ( … ) # atArrayOf @"number" @"table" hallTables`, floor-plan).
   **Structure that varies with the data** is data too: a projection
   gives each part a kind, a variant, and a pane per case shows it (`( h1
   $ … ) # inCaseAt @"h1" @"kind"`, markdown-previewer: a document
   projected to blocks and runs), so an edit re-feeds what changed and
   rebuilds nothing. A constant list written by a function is `each`,
   built once (photo-gallery).
-- **Editing in place and joint choice** are one word, `acted @"id"`,
+- **Editing in place and joint choice** are one word, `focusArray @"id"`,
   under the labelled group of its field, its container between them
-  (`group @"Guests" $ list $ listItem (…) # acted @"name"`, potluck): a
+  (`group @"Guests" $ list $ listItem (…) # focusArray @"name"`, potluck): a
   collection's container (`list`, `dataTable`, `imageList`) wraps the
   array, every other ocular only rows. The whole array comes back once
   every item has answered — at once
   for editors, after every choice for selectors still unpicked. An
   item cannot change its own key; add, remove and reorder are
   sibling lines over the enclosing state.
-- **A selection edited in place** is `actedWithin`: the rows a
+- **A selection edited in place** is `focusArrayWithin`: the rows a
   function of the business module selects from a stored array — a filter, a sort, the
   one picked row — are the items, and every edit is written back
   where its key is stored. The function chooses and orders stored rows;
@@ -609,7 +609,7 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
 
 - **A field is named, never picked.** A line that reads a stored field
   names it by its label in the word's own slot (`textAt @"title"`,
-  `translatedAt @"at"`, `# providedAt @"halted" @"phase"`, `# gatheredAt
+  `translatedAt @"at"`, `# providedAt @"halted" @"phase"`, `# atArrayAt
   @"key" @"cells" @"cell"`);
   the function form of each `…At` word is for what is derived, named
   in the business module. No view contains `_.`.
@@ -781,7 +781,7 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
 
 - **Speak the vocabulary; never import the ecosystem's
   `Data.Profunctor`.** Every reshaping an app needs has a home in a
-  word's own argument (`actedOf @l rowsOf`, `action @l f`). A shape none fits is a gap
+  word's own argument (`focusArrayOf @l rowsOf`, `action @l f`). A shape none fits is a gap
   to report, not a reason to reach below the vocabulary.
 - **State lives in the row.** No FFI stashes, module-level mutable
   references, DOM reads, window globals or hidden loops beside `looped`: a
@@ -898,7 +898,7 @@ give you while writing:
   state does not make it emit; only the user asks. So the
   loop can feed its interactions freely, and settles instead of spinning.
 - **Waiting is safe.** Putting a component that holds things back —
-  `confirmed`, `acted`, a debounce — anywhere only delays what flows; it
+  `confirmed`, `focusArray`, a debounce — anywhere only delays what flows; it
   never produces a new or inconsistent value.
 - **A line that shows nothing is a missing seed.** Its merge is
   waiting for a field nobody has given a value; the watchdog names it

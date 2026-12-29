@@ -4,7 +4,7 @@ import Prelude ((#), ($), (>>>), Unit)
 
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import PUI (actedWithin, action, capture, closed, looped, stepped, with)
+import PUI (focusArrayWithin, action, capture, closed, looped, stepped, with)
 import PUI.Web (clWhen, text, textAt)
 import PUI.Web.HTML (span)
 import PUI.Web.MDC3 (body, bodySmall, button, filledTextField', iconToggle, indeterminateLinearProgress, list, listItem, segment, segmentedButton)
@@ -27,7 +27,7 @@ todoList =
     list $
       ( listItem $ Semigroupoid.do
         iconToggle @"Done" { onIcon: "check_circle", offIcon: "radio_button_unchecked" }
-        span >>> clWhen isCompleted "todo-done" $ textAt @"title" ) # actedWithin @"id" @"todos" visibleEntries
+        span >>> clWhen isCompleted "todo-done" $ textAt @"title" ) # focusArrayWithin @"id" @"todos" visibleEntries
     ( Semigroupoid.do
       button @"Clear completed"
       indeterminateLinearProgress # action @"Clear completed" clearCompleted

@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row.VariantToRecord as EachOf
 import Data.Variant (match)
 import Effect (Effect)
-import PUI (action, capture, closed, gatheredOf, looped, stepped, with)
+import PUI (action, capture, closed, atArrayOf, looped, stepped, with)
 import PUI.Web (attrWith, inCase, staticText, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (body, button', headlineSmall, indeterminateLinearProgress, tile)
@@ -23,7 +23,7 @@ ticTacToe =
     ( Semigroupoid.do
       AnyOf.do
         div >>> "style" := "display: grid; grid-template-columns: repeat(3, 72px); gap: 4px; width: max-content; margin-bottom: 10px;" $
-          ( tile @"Cell claimed" $ text cellMark ) # attrWith "style" cellFace # gatheredOf @"key" @"claimed" cells
+          ( tile @"Cell claimed" $ text cellMark ) # attrWith "style" cellFace # atArrayOf @"key" @"claimed" cells
         button' @"New game" { icon: "replay" }
       OneOf.do
         indeterminateLinearProgress # action @"Cell claimed" claimCell

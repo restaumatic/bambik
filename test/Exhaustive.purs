@@ -40,7 +40,7 @@ import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Class.Console (log)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (PUI, acted)
+import PUI (PUI, focusArray)
 import Test.Observing (Bare, bare, fromHandles, handles)
 import Unsafe.Coerce (unsafeCoerce)
 
@@ -475,14 +475,14 @@ echoElem = do
         }
   pure { p, fire: \k n -> Ref.read registry >>= \m -> for_ (Map.lookup k m) \emit -> emit { v: n } }
 
--- `acted @"k"` over the element (wrapped by `wrap`: identity, or the
+-- `focusArray @"k"` over the element (wrapped by `wrap`: identity, or the
 -- refinement witness), fed arrays by shape, firing elements 1 and 2.
 actedRig :: (PUI Bare Item { v :: Int } -> PUI Bare Item { v :: Int }) -> Effect Rig
 actedRig fromHandles = do
   el <- echoElem
   -- an item is typed at its whole row, key included, and the
   -- `PUI` sets the key on each emission; this element emits `{ v }` only
-  m' <- bare $ handles (acted @"k" (unsafeCoerce (fromHandles el.p) :: PUI Bare Item { k :: Int, v :: Int }) :: PUI Bare (Array Item) (Array { k :: Int, v :: Int }))
+  m' <- bare $ handles (focusArray @"k" (unsafeCoerce (fromHandles el.p) :: PUI Bare Item { k :: Int, v :: Int }) :: PUI Bare (Array Item) (Array { k :: Int, v :: Int }))
   outs <- Ref.new []
   m'.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
   pure { feed: \shape n -> m'.toUser (arrayOf shape n), fires: [ el.fire 1, el.fire 2 ], outs }
@@ -605,10 +605,10 @@ laws =
   , { name: "]{ unit (variantToRecord f variantToRecordUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
     , left: unitRig caseX vrA \f -> variantToRecord f variantToRecordUnit, right: unitRig caseX vrA identity }
   -- the container action
-  , { name: "acted monotonicity", alphabet: gatherAlphabet, len: two, rel: Refines
+  , { name: "focusArray monotonicity", alphabet: gatherAlphabet, len: two, rel: Refines
     , left: actedRig quieterP, right: actedRig identity }
-  , { name: "acted identity (acted @l identity ≈ identity)", alphabet: gatherFeeds, len: two, rel: Equal
-    , left: arrayRig (acted @"k" (identity :: PUI Bare Item Item)), right: arrayRig (identity :: PUI Bare (Array Item) (Array Item)) }
+  , { name: "focusArray identity (focusArray @l identity ≈ identity)", alphabet: gatherFeeds, len: two, rel: Equal
+    , left: arrayRig (focusArray @"k" (identity :: PUI Bare Item Item)), right: arrayRig (identity :: PUI Bare (Array Item) (Array Item)) }
   ]
 
 even :: Int -> Boolean
@@ -652,8 +652,8 @@ run = do
   checkArming "}[ arming (no feed answered within its step)" evAlphabet two (rvTwo recordToVariant) >>= count
   checkArming "}[ arming over joined interactions" evAlphabet two rjTwo >>= count
   checkRepetition "}[ repetition (leaf protocol kept by the merge, over joined interactions)" rrAlphabet two rjTwo >>= count
-  checkRepetition "acted repetition (feed-idempotence of the collection)" [ Feed, FeedAgain, FeedOnly1, Fire1, Fire2 ] two (actedRig identity) >>= count
-  checkAnswer "acted answer (one untorn emission per feed, [] included)" gatherAlphabet two (actedRig identity) >>= count
+  checkRepetition "focusArray repetition (feed-idempotence of the collection)" [ Feed, FeedAgain, FeedOnly1, Fire1, Fire2 ] two (actedRig identity) >>= count
+  checkAnswer "focusArray answer (one untorn emission per feed, [] included)" gatherAlphabet two (actedRig identity) >>= count
   for_ projections \law -> checkProjection law >>= count
   n <- Ref.read total
   log ("Exhaustive: " <> show (Array.length laws + 7 + Array.length projections) <> " laws over " <> show n <> " scripts, no distinguishing script found")

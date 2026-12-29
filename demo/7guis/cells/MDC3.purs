@@ -7,7 +7,7 @@ import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row.VariantToRecord as EachOf
 import Effect (Effect)
-import PUI (actedOf, action, capture, closed, gatheredAt, gatheredOf, looped, stepped, with)
+import PUI (focusArrayOf, action, capture, closed, atArrayAt, atArrayOf, looped, stepped, with)
 import PUI.Web (providedAt, textAt, (:=))
 import PUI.Web.HTML (div, inPlaceInput, table, td, tr)
 import PUI.Web.MDC3 (body, doubleClickTile, indeterminateLinearProgress)
@@ -18,12 +18,12 @@ cells =
   body $ Semigroupoid.do
     div >>> "style" := "overflow: auto; max-height: 420px;" $
       table >>> "style" := "border-collapse: collapse; font-size: 13px;" $ Semigroupoid.do
-        tr $ ( td >>> "style" := headerFace $ textAt @"text" ) # actedOf @"key" (const columnHeaders)
+        tr $ ( td >>> "style" := headerFace $ textAt @"text" ) # focusArrayOf @"key" (const columnHeaders)
         ( tr $ Semigroupoid.do
           td >>> "style" := headerFace $ textAt @"rowKey"
           ( td >>> "style" := cellFace $ AnyOf.do
             ( doubleClickTile @"Cell double-clicked" $ textAt @"text" ) # providedAt @"shown" @"mode"
-            inPlaceInput @"Formula entered" @"Formula" # providedAt @"editing" @"mode" ) # gatheredAt @"key" @"cells" @"cell" ) # gatheredOf @"rowKey" @"row" sheetRows
+            inPlaceInput @"Formula entered" @"Formula" # providedAt @"editing" @"mode" ) # atArrayAt @"key" @"cells" @"cell" ) # atArrayOf @"rowKey" @"row" sheetRows
     OneOf.do
       indeterminateLinearProgress # action @"Cell double-clicked" edit
       indeterminateLinearProgress # action @"Formula entered" commit

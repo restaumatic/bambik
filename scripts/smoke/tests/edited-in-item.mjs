@@ -1,5 +1,5 @@
 // An editor in an item of a collection over a projection that joins its
-// rows (`# edits @l` under `gatheredOf`), on the real DOM (shopping-cart:
+// rows (`# edits @l` under `atArrayOf`), on the real DOM (shopping-cart:
 // a line's quantity). What only the host can show: the edit leaves as a
 // case, its transaction writes it back by key and the row is re-fed in
 // place — the same row and the same field, which keeps the focus and

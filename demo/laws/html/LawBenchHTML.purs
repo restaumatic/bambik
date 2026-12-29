@@ -5,7 +5,7 @@ import Prelude hiding (div)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import LawBench (bench, runBench)
-import PUI (acknowledged, actedAt, closed, PUI)
+import PUI (acknowledged, focusArrayAt, closed, PUI)
 import PUI.Web (Web, cl, dragged, each, inCase, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, provided, providedAt, staticText, text, textAt)
 import PUI.Web.HTML (confirmed, body, button, div, filePicked, group, inPlaceInput, indeterminateLinearProgress, input, output, option, progress, rangeInput, select, selectOptional, selectUnpicked, textArea, modal)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -48,13 +48,13 @@ lawBenchHTML = do
     , bench "translatedAt" "}{" drawn (svg (translatedAt @"at" (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))
     -- placement: a collection stands where it is written, with no element
     -- of its own — among its siblings, and as a pane's whole content
-    , bench "actedAt among siblings" "}{" setlists $ Semigroupoid.do
+    , bench "focusArrayAt among siblings" "}{" setlists $ Semigroupoid.do
         div (staticText "before")
-        div (textAt @"name") # actedAt @"name" @"rows"
+        div (textAt @"name") # focusArrayAt @"name" @"rows"
         div (staticText "after")
-    , bench "actedAt in a pane" "}{" setlists $ Semigroupoid.do
+    , bench "focusArrayAt in a pane" "}{" setlists $ Semigroupoid.do
         div (staticText "before")
-        ( div (textAt @"name") # actedAt @"name" @"rows" ) # inCaseAt @"on" @"mode"
+        ( div (textAt @"name") # focusArrayAt @"name" @"rows" ) # inCaseAt @"on" @"mode"
         div (staticText "after")
     , bench "inCaseAt drawing" "}{" gated (svg (inCaseAt @"on" @"mode" (staticCircle { x: 30.0, y: 20.0, r: 10.0 })))
     , bench "dragged" "][" grabs (svg (dragged @"grabbed" @"by" (translatedAt @"by" (cl "ghost" (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))))

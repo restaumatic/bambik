@@ -79,7 +79,7 @@ if (lambdas.length) {
 }
 // A field is named by its label, never picked by a function: a view reads a
 // stored field through the word's own label slot (`textAt @"title"`,
-// `clicked @l @"key"`, `# providedAt @"halted" @"phase"`, `actedAt`, `gatheredAt`,
+// `clicked @l @"key"`, `# providedAt @"halted" @"phase"`, `focusArrayAt`, `atArrayAt`,
 // `listOfAt`, `attrAt`), so an accessor section in view code is a field read
 // that skipped its label — and anything more than one field is a named
 // function in the business module.
@@ -97,13 +97,13 @@ if (accessors.length) {
   for (const a of accessors) console.error("  " + a);
   process.exit(1);
 }
-// No silent information loss (guardrails L13): an `actedOf` item and a
+// No silent information loss (guardrails L13): a `focusArrayOf` item and a
 // `clicked` element emit into nothing — the list passes the fed row on, the
 // click reports a field — so an editor inside either loses its edits. The
 // type cannot say so (a display and an editor are both `{ | r } → { | r }`),
 // so the view is checked: an editor word must not appear in the balanced
-// expression a `# actedOf` trails or a `clicked @l @k` applies to. A list
-// of editors over a stored array is `actedAt`; one over a derived array has
+// expression a `# focusArrayOf` trails or a `clicked @l @k` applies to. A list
+// of editors over a stored array is `focusArrayAt`; one over a derived array has
 // no array to write back to.
 const editorWords = ["input", "textArea", "rangeInput", "select", "selectUnpicked", "selectOptional",
   "filledTextField", "outlinedTextField", "filledTextArea", "outlinedTextArea", "textField",
@@ -137,10 +137,10 @@ const lost = [];
 for (const file of walk("demo")) {
   if (isViewModel(file)) continue;
   const src = readFileSync(file, "utf8");
-  for (const m of src.matchAll(/# actedOf @/g)) {
+  for (const m of src.matchAll(/# focusArrayOf @/g)) {
     const el = balancedBefore(src, m.index);
     const e = el.match(editorRe);
-    if (e) lost.push(`${file}:${src.slice(0, m.index).split("\n").length}: ${e[0]} inside an actedOf element`);
+    if (e) lost.push(`${file}:${src.slice(0, m.index).split("\n").length}: ${e[0]} inside a focusArrayOf element`);
   }
   for (const m of src.matchAll(/\bclicked @"[^"]+" @"[^"]+"\s*\$?\s*/g)) {
     const el = balancedAfter(src, m.index + m[0].length);
@@ -149,7 +149,7 @@ for (const file of walk("demo")) {
   }
 }
 if (lost.length) {
-  console.error("silent-loss violations (an editor where its edits go nowhere — a stored array is `actedAt`):");
+  console.error("silent-loss violations (an editor where its edits go nowhere — a stored array is `focusArrayAt`):");
   for (const l of lost) console.error("  " + l);
   process.exit(1);
 }

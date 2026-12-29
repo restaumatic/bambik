@@ -41,7 +41,7 @@ const view = k => [
   `module Size${k}.View (app) where`, '', 'import Prelude ((#), ($), Unit)', '',
   'import Data.Profunctor.Row.RecordToVariant as AnyOf', 'import Data.Profunctor.Row.VariantToRecord as EachOf',
   'import Data.Profunctor.Row.VariantToVariant as OneOf', 'import Effect (Effect)',
-  'import PUI (actedOf, action, capture, closed, looped, PUI, stepped, ticks, with)', 'import PUI.Web (Web, inCaseAt, text, textAt)',
+  'import PUI (focusArrayOf, action, capture, closed, looped, PUI, stepped, ticks, with)', 'import PUI.Web (Web, inCaseAt, text, textAt)',
   'import PUI.Web.MDC3 (body, button, columnHeader, dataCell, dataRow, dataTable, filledTextField, headlineSmall, indeterminateLinearProgress, tab, tabBar)',
   'import QualifiedDo.Semigroupoid as Semigroupoid',
   `import Size${k} (Size, fresh, ticked, ${names(k)})`, '',
@@ -53,7 +53,7 @@ const view = k => [
   ...range(k).flatMap(i => [
     `station${i} :: PUI Web Size Size`, `station${i} = Semigroupoid.do`,
     `  headlineSmall $ text countLine${i}`, `  filledTextField @"Notatka ${i}"`,
-    `  dataTable "S${i}" ( columnHeader "Pozycja" ) ( ( dataRow $ dataCell $ textAt @"label" ) # actedOf @"id" items${i} )`,
+    `  dataTable "S${i}" ( columnHeader "Pozycja" ) ( ( dataRow $ dataCell $ textAt @"label" ) # focusArrayOf @"id" items${i} )`,
     '  ( Semigroupoid.do', '    AnyOf.do', `      button @"Dodaj ${i}"`, `      button @"Odejmij ${i}"`, `      button @"Wyzeruj ${i}"`,
     '    OneOf.do', `      indeterminateLinearProgress # action @"Dodaj ${i}" added${i}`, `      indeterminateLinearProgress # action @"Odejmij ${i}" removed${i}`,
     `      indeterminateLinearProgress # action @"Wyzeruj ${i}" zeroed${i}`,
