@@ -116,7 +116,7 @@
 -- |
 -- | `joined @l` is the record strength at `}[`: each emitted case `l`
 -- | leaves as `{ payload, fed }`, its payload beside the row fed.
--- | `nested @l` is the same strength with the payload written into the
+-- | `distributed @l` is the same strength with the payload written into the
 -- | row: every emitted case leaves as the row fed with its payload under
 -- | field `l`. `dropped @l` is the `]{` operand owning case `l` and
 -- | emitting `{}`.
@@ -224,9 +224,9 @@ module Data.Profunctor.Row
   , focusField
   , focusCase
   , joined
-  , nested
+  , distributed
   , dropped
-  , class NestedCases
+  , class Distributed
   , Ocular
   )
   where
@@ -511,7 +511,7 @@ toCase
 toCase = rmap (inj (Proxy @l))
 
 -- =====================================================================
--- Two-sided words: the strengths at one label, `joined`, `nested`, `dropped`
+-- Two-sided words: the strengths at one label, `joined`, `distributed`, `dropped`
 -- =====================================================================
 
 -- | The strength at one label: a component over field `l`'s value lifted
@@ -558,7 +558,7 @@ focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <
 -- | under the same case. The label **closes the component** to case
 -- | `l`, and the joined case leaves closed to it too, so the component
 -- | stands in a `}[` merge as the one operand emitting `l`. A component
--- | of several cases has `nested`, which reads them off its row. The
+-- | of several cases has `distributed`, which reads them off its row. The
 -- | degenerate one is a case that carries nothing of its own, `{}`:
 -- | dropping it and renaming the case is a derivation, so it has no
 -- | word here.
@@ -577,20 +577,21 @@ joined source = rmap (\o -> withFed o.fed o.emitted) $ recordToRecord
   withFed r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { payload: rep.value, fed: r } })
 
--- | `NestedCases l r vl w`: `w` holds each case of the row list `vl`, its
+-- | `Distributed l r vl w`: the record `r` distributed over the cases of
+-- | the row list `vl`, `r × Σ aᵢ → Σ (r × aᵢ)`: `w` holds each case, its
 -- | payload `a` become the row `r` with `a` under field `l`. Decided by
 -- | the cases alone.
-class NestedCases :: Symbol -> Row Type -> RowList Type -> Row Type -> Constraint
-class NestedCases l r vl w | l r vl -> w
+class Distributed :: Symbol -> Row Type -> RowList Type -> Row Type -> Constraint
+class Distributed l r vl w | l r vl -> w
 
-instance NestedCases l r RL.Nil ()
+instance Distributed l r RL.Nil ()
 
 instance
-  ( NestedCases l r tl w0
+  ( Distributed l r tl w0
   , Row.Cons l a r lr
   , Row.Cons c { | lr } w0 w
   ) =>
-  NestedCases l r (RL.Cons c a tl) w
+  Distributed l r (RL.Cons c a tl) w
 
 -- | **Every case nested in the row fed** (`}[`): `joined`'s sibling, the
 -- | payload written into the row under field `l` rather than set beside
@@ -600,20 +601,20 @@ instance
 -- | to, this one reads them off the component's row, so its one label is
 -- | the field's. The record merge of the component with `identity`, as
 -- | `joined` is; a case emitted before any feed is withheld, the merge's.
-nested
+distributed
   :: forall @l p r v vl w
    . IsSymbol l
   => RowToList v vl
-  => NestedCases l r vl w
+  => Distributed l r vl w
   => RecordToRecord p
   => p { | r } [ | v ]
   -> p { | r } [ | w ]
-nested source = rmap (\o -> nest o.fed o.emitted) $ recordToRecord
+distributed source = rmap (\o -> distribute o.fed o.emitted) $ recordToRecord
   (toField @"emitted" source)
   (toField @"fed" identity)
   where
-  nest :: { | r } -> [ | v ] -> [ | w ]
-  nest r e = case (unsafeCoerce e :: VariantRep _) of
+  distribute :: { | r } -> [ | v ] -> [ | w ]
+  distribute r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: unsafeSet (reflectSymbol (Proxy @l)) rep.value r })
 
 -- | Case `l`, **dropped**: the `]{` operand owning case `l` and emitting

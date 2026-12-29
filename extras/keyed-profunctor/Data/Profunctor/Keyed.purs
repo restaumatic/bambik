@@ -36,7 +36,7 @@
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
 -- | beside the row shapes, not under them: its own package,
 -- | `extras/keyed-profunctor`, imports from the row package only
--- | `Data.Profunctor.Row`'s two diagonal merges and its `nested`, for
+-- | `Data.Profunctor.Row`'s two diagonal merges and its `distributed`, for
 -- | the forms at rows (*The forms*, below).
 -- |
 -- | ## The key
@@ -82,7 +82,7 @@
 -- | emitted is a case. `ArrayToItem` is the one member fed a record that
 -- | emits a variant, so its cases would leave the record behind: each
 -- | carries the record fed with the item's payload under field `n`
--- | (`Data.Profunctor.Row`'s `nested`), in both of its forms at rows.
+-- | (`Data.Profunctor.Row`'s `distributed`), in both of its forms at rows.
 -- |
 -- | The form **over a function** reads the array, or the item, off
 -- | whatever is fed. A function gives nowhere to write back to, and the
@@ -105,7 +105,7 @@
 -- | merge beside `identity`, so those forms ask for the merge class
 -- | (`focusArrayField` is `focusField`, `focusItemCase` `focusCase`, `focusArrayOf`,
 -- | `focusArrayWithin` and `focusItemOf` the record merge carrying the fed
--- | value, and `atArrayOf` and `atArrayField` `nested`); every other one
+-- | value, and `atArrayOf` and `atArrayField` `distributed`); every other one
 -- | is a plain `dimap`, and no keyed module asks for `Strong` or
 -- | `Choice`.
 module Data.Profunctor.Keyed

@@ -50,7 +50,7 @@ import Prelude
 
 import Data.Profunctor (class Profunctor, dimap, lcmap)
 import Data.Profunctor.Keyed (keyed)
-import Data.Profunctor.Row (class NestedCases, class RecordToRecord, nested)
+import Data.Profunctor.Row (class Distributed, class RecordToRecord, distributed)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple, snd)
@@ -76,7 +76,7 @@ atArray w = withStructuralOrd @k (dimap (map (keyed @l)) snd (arrayToItem w))
 -- | `c` that `w` emits with its own row leaves as `[ c :: { item :: { | e }
 -- | | r } ]`). An item is fed its own row and emits with it; the
 -- | collection is where the record the whole collection was fed joins it
--- | (`Data.Profunctor.Row`'s `nested`, the record merge beside
+-- | (`Data.Profunctor.Row`'s `distributed`, the record merge beside
 -- | `identity`), so what follows reads the item and has the whole record.
 -- | Collections inside collections nest.
 atArrayOf
@@ -87,11 +87,11 @@ atArrayOf
   => IsSymbol n
   => Cons l k b e
   => RowToList v vl
-  => NestedCases n r vl w
+  => Distributed n r vl w
   => ({ | r } -> Array { | e })
   -> p { | e } [ | v ]
   -> p { | r } [ | w ]
-atArrayOf f w = nested @n (lcmap f (atArray @l w))
+atArrayOf f w = distributed @n (lcmap f (atArray @l w))
 
 -- | `atArrayOf` over an array the fed record holds: keyed by field `l`
 -- | of each item, the array field `t` of the fed record and the field
@@ -108,7 +108,7 @@ atArrayField
   => Cons l k b e
   => Cons t (Array { | e }) b1 r
   => RowToList v vl
-  => NestedCases n r vl w
+  => Distributed n r vl w
   => p { | e } [ | v ]
   -> p { | r } [ | w ]
 atArrayField = atArrayOf @l @n (Record.get (Proxy @t))

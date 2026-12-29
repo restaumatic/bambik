@@ -28,7 +28,7 @@ read and write one field of a record. Its imports are:
   for the forms at rows that keep what they were fed: the strength is the merge
   beside `identity` (`focusField` for `focusArrayField`, `focusCase` for `focusItemCase`,
   the record merge for `focusArrayOf`, `focusArrayWithin` and `focusItemOf`), and its
-  `nested` for `atArrayOf` and `atArrayField`;
+  `distributed` for `atArrayOf` and `atArrayField`;
 - the ecosystem's `profunctor`, `record`, `variant` and `ordered-collections`
   (the `Map` by which `focusArrayWithin` writes rows back), and for the structural
   order `foreign`, `foreign-object`, `arrays`, `strings` and `unsafe-coerce`.

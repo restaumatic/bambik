@@ -14,7 +14,7 @@ by `grep`: no module here imports `PUI`, `PUI.Web` or `Effect`.
 The algebra — the four merge classes, their units and residual operands,
 the strengths at one label (`focusField`, `focusCase`), the halves
 (`atField`/`toField`/`atCase`/`toCase`), the `}[` record strength
-`joined`, its sibling `nested` and the `]{` operand `dropped` — is stated in [`Data.Profunctor.Row`](Data/Profunctor/Row.purs)'s
+`joined`, its sibling `distributed` and the `]{` operand `dropped` — is stated in [`Data.Profunctor.Row`](Data/Profunctor/Row.purs)'s
 header. Its laws are tested case by case in `test/Main.purs` and, on
 `PUI Effect`, in `test/Exhaustive.purs` under a bound.
 
