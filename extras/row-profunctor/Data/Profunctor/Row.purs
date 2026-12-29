@@ -11,20 +11,22 @@
 -- | a module beside it holds its reading and its qualified-`do` block.
 -- |
 -- | ```
--- | shape             type         strength     unit                  residual operand
--- | ----------------  -----------  -----------  --------------------  ------------------------
--- | RecordToRecord    p {|a} {|b}  Strong       recordToRecordUnit    recordToRecordResidual
--- | VariantToVariant  p [|a] [|b]  Choice       variantToVariantUnit  variantToVariantResidual
--- | RecordToVariant   p {|a} [|b]  Resolving *  recordToVariantUnit   recordToVariantResidual
--- | VariantToRecord   p [|a] {|b}  Retaining *  variantToRecordUnit   variantToRecordResidual
+-- | shape             type         unit                  residual operand
+-- | ----------------  -----------  --------------------  ------------------------
+-- | RecordToRecord    p {|a} {|b}  recordToRecordUnit    recordToRecordResidual
+-- | VariantToVariant  p [|a] [|b]  variantToVariantUnit  variantToVariantResidual
+-- | RecordToVariant   p {|a} [|b]  recordToVariantUnit   recordToVariantResidual
+-- | VariantToRecord   p [|a] {|b}  variantToRecordUnit   variantToRecordResidual
 -- | ```
 -- |
 -- | A shape is written with the two brackets between a component's rows,
 -- | its input's closing bracket and its output's opening one: `}[` is
 -- | `RecordToVariant`, as in `p { | a } [ | b ]`. A shape's **strength**
 -- | lifts a component beside a carried `c`, as `Strong`'s
--- | `first :: p a b -> p (Tuple a c) (Tuple b c)` does; `*` marks a
--- | coined one. `}{` and `][` are the **diagonals**; `}[` and `]{` are
+-- | `first :: p a b -> p (Tuple a c) (Tuple b c)` does. Only the diagonals'
+-- | have a class in the ecosystem (`Strong`, `Choice`), and no shape has
+-- | one here: a strength is written over its merge (*The residual
+-- | operand*). `}{` and `][` are the **diagonals**; `}[` and `]{` are
 -- | **mixed**.
 -- |
 -- | ## The merge
@@ -54,12 +56,12 @@
 -- | copying the record; a merge fed a variant is the copairing.
 -- |
 -- | ```
--- | shape  strength   p a b ->           merge of p a b and p c d
--- | -----  ---------  -----------------  ----------------------------
--- | }{     Strong     p (a × c) (b × c)  p (a × c) (b × d)
--- | }[     Resolving  p (a × c) (b + c)  p (a × c) (b + d)
--- | ][     Choice     p (a + c) (b + c)  p (a + c) b, where b = d
--- | ]{     Retaining  p (a + c) (b × c)  p (a + c) b, where b = d
+-- | shape  strength: p a b ->  merge of p a b and p c d
+-- | -----  -----------------  ----------------------------
+-- | }{     p (a × c) (b × c)  p (a × c) (b × d)
+-- | }[     p (a × c) (b + c)  p (a × c) (b + d)
+-- | ][     p (a + c) (b + c)  p (a + c) b, where b = d
+-- | ]{     p (a + c) (b × c)  p (a + c) b, where b = d
 -- | ```
 -- |
 -- | The free map `a → a × a` is why a record input may be shared; the
@@ -83,22 +85,15 @@
 -- | beside it a component is its shape's strength, at every shape but
 -- | `]{`. At one label a record and a variant are both their payload,
 -- | `[ rest :: c ] ≅ c ≅ { rest :: c }`, so `identity` is a residual
--- | operand at every shape. `merge f residual` is `first f`, `left f` and
--- | `resolve f` in turn. At `]{` the residual is `identity` from the
--- | one-case row holding the whole record, and beside it a component
--- | answers its own cases and lets a row it is fed pass. That is not
--- | `retain f`, whose pair of an emission and the carried `c` last fed
--- | needs memory the merge does not have. An instance gives `retain`
--- | its own body.
--- |
--- | ## Co-strengths
--- |
--- | Every co-strength retracts its strength exactly, given an initial
--- | value where the loop is dead without a starting value. Only `unleft
--- | (left g) ≈ g` holds raw. A loop through a record waits for every
--- | field, so the other three retract over any `x` that passes what it
--- | is fed and emits an initial `Right c0` before any input:
--- | `coresolve (resolve g >>> x) ≈ g`.
+-- | operand at every shape. `merge f residual` is `Strong`'s `first f`
+-- | at `}{`, `Choice`'s `left f` at `][`, and at `}[` the strength of
+-- | the table above: every `c` fed leaves as the case `rest`, every
+-- | emission of `f` as its own. At `]{` the residual is `identity` from
+-- | the one-case row holding the whole record, and beside it a
+-- | component answers its own cases and lets a row it is fed pass.
+-- | That is not the `]{` strength, whose pair of an emission and the
+-- | carried `c` last fed needs memory the merge does not have: what is
+-- | remembered between cases is a field of a row, never a merge's.
 -- |
 -- | ## The single-label grid
 -- |
@@ -129,9 +124,11 @@
 -- | ## What is deliberately not here
 -- |
 -- | A component is typed at one row, so no word narrows its input or
--- | widens its output. A mixed strength, a co-strength and a coercion
--- | therefore have no row form: a sub-row the component should see is
--- | nested in its row, and what a loop would hide is a field of it.
+-- | widens its output, and there is no coercion: a sub-row the
+-- | component should see is nested in its row. There is no strength
+-- | class and no co-strength: a strength is its merge beside the
+-- | residual operand, and what a loop would hide is a field of the row
+-- | (on `PUI`, the one loop is `looped`, over the whole row).
 -- |
 -- | ## Definiteness
 -- |

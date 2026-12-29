@@ -92,11 +92,9 @@ module PUI
   , setDiagnostics
   , diagnosticsOn
   -- `PUI` plumbing the vocabularies and the law tests build on, not
-  -- application vocabulary: no application writes one (`begun` and
-  -- `seeded` are built on `announce`; the retraction laws prime their
-  -- loops with `seeded`)
+  -- application vocabulary: no application writes one (`begun` is built
+  -- on `announce`)
   , announce
-  , seeded
   , concluding
   , recordToRecordLeaf
   , variantToVariantLeaf
@@ -163,8 +161,6 @@ import Data.Profunctor.Keyed.Acting (class Acting)
 import Data.Profunctor.Keyed.Accumulating (class Accumulating)
 import Data.Profunctor.Keyed.Dispatching (class Dispatching)
 import Data.Profunctor.Keyed.Gathering (class Gathering)
-import Data.Profunctor.Cochoice (class Cochoice, unleft)
-import Data.Profunctor.Costrong (class Costrong, unfirst)
 -- the words an application writes beside the vocabularies' leaves,
 -- re-exported so it needs the row modules only for the `.do` merges. The
 -- one-label strengths `focusField`/`focusCase` and the adopters
@@ -185,18 +181,14 @@ import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Ad
 import Data.Profunctor.Keyed.Accumulating (accumulatedOn) as Adopters
 import Data.Profunctor.Keyed.Dispatching (dispatchedOn) as Adopters
 import Data.Profunctor.Keyed.Gathering (gatheredAt, gatheredOf) as Adopters
-import Data.Profunctor.Coresolving (class Coresolving)
-import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantResidual, recordToVariantUnit, variantToVariant)
+import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantUnit, variantToVariant)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
 import Data.DateTime.Instant (unInstant)
 import Effect.Now (now)
-import Data.Profunctor.Coretaining (class Coretaining)
-import Data.Profunctor.Retaining (class Retaining)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Traversable (for, sequence_, traverse, traverse_)
-import Data.Tuple (Tuple(..), fst, snd, swap)
+import Data.Tuple (Tuple(..), fst, snd)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (class Contractable, Variant, case_, contract, inj, on, prj)
 import Data.Variant.Internal (VariantRep(..))
@@ -282,7 +274,7 @@ instance Applicative m => Category (PUI m) where
 -- | value from its start; a case of a variant row is merely emitted.
 -- | `announce a :: p {} a` is how `PUI` supplies that first value: one
 -- | emission of `a` at registration, then nothing — the `{}` it is fed is
--- | ignored. `begun` and `seeded` are derived from it. An application's
+-- | ignored. `begun` is derived from it. An application's
 -- | seed is no `announce`: `with` answers every feed, the law's
 -- | right-hand side below.
 -- |
@@ -297,27 +289,14 @@ instance Applicative m => Category (PUI m) where
 -- |     and (by Repetition) never again: feeding it `{}` changes nothing.
 -- |
 -- | The earliness is `PUI`'s structure, not algebra, so this is a word
--- | and no class (`(->)` has no registration moment, guardrails L2): a
--- | seeded retraction composes `seeded` into a positional loop no feed
--- | can reach, and primes it only because the answer precedes the first
--- | input. The merge units do *not* announce — the record gates ignore a
+-- | and no class (`(->)` has no registration moment, guardrails L2).
+-- | The merge units do *not* announce — the record gates ignore a
 -- | contribution of zero fields — so emitting at registration is this
 -- | word's work alone (L5).
 announce :: forall m a. Applicative m => a -> PUI m {} a
 announce a = PUI $ pure \prop -> do
     _ <- prop a
     pure mempty
-
--- | The **seeded `identity`**: `identity`'s pass-through plus `announce`,
--- | derived through the `][` merge — `announce` owns one case, `identity`
--- | the other, and both answer into the one row they share — so the
--- | announcing `identity` needs no second primitive. It is the first-value
--- | supply a seeded value-level trace builds on: the seeded retractions
--- | prime their loops by composing one into the traced chain.
-seeded :: forall m a. Applicative m => a -> PUI m a a
-seeded a = dimap (inj (Proxy @"passing")) (on (Proxy @"seeded") identity case_) $ variantToVariant
-  (dimap (const {}) (inj (Proxy @"seeded")) (announce a) :: PUI m [ start :: {} ] [ seeded :: a ])
-  (dimap (on (Proxy @"passing") identity case_) (inj (Proxy @"seeded")) identity :: PUI m [ passing :: a ] [ seeded :: a ])
 
 -- | The cue of **having begun**: one `{}` at registration and none
 -- | after — `announce` of the terminal record entered from the empty
@@ -386,17 +365,17 @@ silent = PUI $ pure \_ -> pure mempty
 -- | profunctor lacks. The `}{` **self-trace**: feed a
 -- | component its own emissions, re-entrancy-guarded — leaves echo on a
 -- | feed, and the guard swallows the echoes the re-feed provokes. A
--- | primitive because no ecosystem class reaches it: on gated
--- | `PUI`, `Costrong`'s `unfirst` cannot self-feed (no `c` before the
--- | first emission, no emission before the first input — the gate
--- | deadlocks). The looped value is the state row, stated by the seed's
+-- | primitive because no ecosystem class reaches it: on a gated
+-- | carrier a positional trace (`Costrong`'s `unfirst`) cannot
+-- | self-feed (no `c` before the first emission, no emission before the
+-- | first input — the gate deadlocks), so `PUI` instantiates no
+-- | co-strength. The looped value is the state row, stated by the seed's
 -- | signature, not on `looped` (`w # looped # with seed`,
 -- | `seed :: { n :: Int }`); a pipeline has only one, cut at the
 -- | record junction where the state is held, an emitted case re-entering
 -- | through the `]{` component answering its case — so every component
--- | of its body passes the row it is fed (guardrails L7). The variant
--- | side needs no primitive (`Cochoice`'s `unleft` holds raw) and a
--- | one-field record `looped` would be a seeded `unfirst`; neither has a word
+-- | of its body passes the row it is fed (guardrails L7). A loop
+-- | through a variant, or through one field of the row, has no word
 -- | (`Data.Profunctor.Row`, *What is deliberately not here*).
 -- |
 -- | Laws — the trace axioms restricted to the diagonal, stated up to
@@ -417,8 +396,8 @@ silent = PUI $ pure \_ -> pure mempty
 -- | emission of the wrapped component is fed back to it exactly once,
 -- | before propagating; the echoes that re-feed provokes are swallowed.
 -- | The re-entry guard is the Repetition law of a record input made
--- | operational, and `looped` does not deadlock where positional
--- | `unfirst` does because a record input is **shared** — the loop-back
+-- | operational, and `looped` does not deadlock where a positional
+-- | trace would because a record input is **shared** — the loop-back
 -- | and the outside are two feeders of one input row; what is not a row
 -- | consequence is the cycle itself, an emission becoming a feed.
 -- | `looped` hides nothing and takes no seed of its own: it exposes the
@@ -639,7 +618,7 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
     <> " have never been heard from, so the merged record cannot complete. Nothing gives those fields a value: seed them (`with`), put a source on them, or close a line of interactions and transactions left open (`# stepped`)."
 
 --------------------------------------------------------------------------------
--- Strengths and their retractions
+-- Strengths
 --------------------------------------------------------------------------------
 
 -- `PUI` has no `Strong` or `Choice` instance: what a strength does is
@@ -653,181 +632,6 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
 -- ecosystem law `lmap fst = rmap fst <<< first` would hold only as
 -- primed equivalence: a pre-feed emission is dropped, not delayed (a
 -- permanent prefix difference, tested as such in test/Main.purs).
-
--- | One step of a loop, **the `}[` merge beside the residual operand**:
--- | `f` reads the field `fresh` and owns the case `done`, `identity`
--- | (`recordToVariantResidual`) reads `rest` and owns the case `rest`,
--- | echoing every `c` it is fed. Every `Right c` is that `c` as it is
--- | fed, every `Left b` an emission of `f`, each passed at once.
-instance Applicative m => Resolving (PUI m) where
-  resolve :: forall a b c. PUI m a b -> PUI m (Tuple a c) (Either b c)
-  resolve f = dimap split resolved $ recordToVariant
-    (dimap _.fresh (inj (Proxy @"done")) f :: PUI m { fresh :: a, rest :: c } [ done :: b ])
-    (lcmap (\{ rest } -> { rest }) recordToVariantResidual :: PUI m { fresh :: a, rest :: c } [ rest :: c ])
-    where
-    split (Tuple fresh rest) = { fresh, rest }
-    resolved = on (Proxy @"done") Left (on (Proxy @"rest") Right case_)
-
--- | The Mealy step: a `Left a` is fed to `f`, a `Right c` replaces the
--- | retained `c`, and each emission `b` of `f` and each new `c` emits
--- | `Tuple b c` with the other half last held — withheld until both
--- | have been heard from (a `Tuple` with a missing half would be a
--- | fabrication). A resume provoked by the emission itself is only kept,
--- | which is what makes the seeded retraction exact. It is **not** the
--- | `]{` merge beside `identity`: that merge shares its output and
--- | remembers nothing, so the halves a `Tuple b c` retains are this
--- | instance's own.
-instance Functor m => Retaining (PUI m) where
-  retain (PUI p) = PUI $ p <#> \reg prop -> do
-    bRef <- Ref.new Nothing
-    cRef <- Ref.new Nothing
-    emittingRef <- Ref.new false
-    let
-      emitRow = do
-        emitting <- Ref.read emittingRef
-        b <- Ref.read bRef
-        c <- Ref.read cRef
-        if emitting then pure (pure unit) else (Tuple <$> b <*> c) # foldMap \known -> do
-          Ref.write true emittingRef
-          sent <- prop known
-          Ref.write false emittingRef
-          pure sent
-    leg <- reg \b -> Ref.write (Just b) bRef *> emitRow
-    pure $ either leg \c -> Ref.write (Just c) cRef *> emitRow
-
--- | Register with the input leg in scope of the continuation: a feedback
--- | re-entering the component from its own emission. A re-entry emitted
--- | during registration is held and delivered once the leg exists.
-registeredSelf :: forall i o. Registration i o -> (Feed i -> Emit o) -> Effect (Feed i)
-registeredSelf reg continuation = do
-  legRef <- Ref.new (Left [])
-  let
-    self i = Ref.read legRef >>= case _ of
-      Right leg -> leg i
-      Left held -> Ref.write (Left (held <> [ i ])) legRef $> pure unit
-  leg <- reg (continuation self)
-  held <- Ref.read legRef
-  Ref.write (Right leg) legRef
-  either (traverse_ (void <<< leg)) (const (pure unit)) held
-  pure leg
-
--- | The `×`-diagonal **trace** (dual of `Strong`): the `c` a component emits is
--- | retained and paired with its next input — feedback of a retained value.
--- | Gated like every stateful instance: inputs are withheld until a
--- | first `c` exists, so the loop needs priming — route the first `c` in
--- | through the component's input where possible, or use `looped` for the
--- | self-feeding diagonal special case, which has no gate.
--- |
--- | The raw retraction composite `unfirst (first g)` is **dead** on
--- | `PUI`: `unfirst`'s input gate waits on an emission that `first`'s own
--- | gate withholds until fed, and no outside input breaks the circle. So
--- | the retraction law is stated (and tested) in **seeded** form, for `g`
--- | honoring the `}{` leaf protocol (every feed echoed):
--- |
--- | ```
--- | unfirst (seeded (Tuple a0 c0) >>> first g) ≈ seeded a0 >>> g
--- | ```
--- |
--- | — which is why the loop at a record junction is `looped`
--- | (the self-feeding diagonal, ungated) rather than a derivation from
--- | this class. Contrast `Cochoice` below, whose retraction holds raw:
--- | `PUI` is genuinely traced over `+` and over `×` only once
--- | seeded.
-instance Functor m => Costrong (PUI m) where
-  unfirst (PUI p) = PUI $ p <#> \reg prop -> do
-    cRef <- Ref.new Nothing
-    guard <- gateGuard
-    leg <- reg \(Tuple b c) -> do
-      guard.fed
-      Ref.write (Just c) cRef
-      prop b
-    pure \a -> Ref.read cRef >>= case _ of
-      Nothing -> do
-        guard.blocked "Costrong.unfirst: inputs dropped for 3s — the state feedback channel was never primed (the traced component never emitted). Loop state through `looped` instead (seeded by `with`), or seed a raw `unfirst` chain from inside (`seeded`)." []
-        tr "Costrong.unfirst: input withheld (state unprimed)" a $> pure unit
-      Just c -> leg $ Tuple a c
-  unsecond p = unfirst (dimap swap swap p)
-
--- | The `+`-diagonal **trace** (dual of `Choice`): a looped-branch emission
--- | re-enters the component as input — feedback of a case, i.e. iteration —
--- | until an exit-branch emission passes through. The re-entry is a feed,
--- | so in `PUI` the loop is an *emission* loop: it advances on the component's next
--- | emission (variant-output components do not echo, so the leaf protocol cannot
--- | provoke a synchronous spin — that no case is echoed synchronously is this
--- | instance's termination argument). Retraction law: `unleft (left g) = g`,
--- | holding **raw** — no seed: the one trace whose yanking needs no `seeded`
--- | (the `+`/`×` asymmetry).
-instance Functor m => Cochoice (PUI m) where
-  unleft (PUI p) = PUI $ p <#> \reg prop -> (_ <<< Left) <$> registeredSelf reg \self -> case _ of
-    Left b -> prop b
-    Right c -> do
-      tr "Cochoice.unleft: looping back" c
-      self $ Right c
-  unright p = unleft (dimap mirrored mirrored p)
-    where
-    mirrored :: forall x y. Either x y -> Either y x
-    mirrored = either Right Left
-
--- | The `}[` **co-strength** (retraction of `Resolving`): a `Right c`
--- | emission is the retained `c` and a `Left b` exits. A `Right
--- | c` emitted between feeds is a fold step, re-fed **eagerly** with the
--- | last input, so the component is fed again at it; one answered within
--- | a feed is that feed's own retained `c` and is only kept — no feed is
--- | re-entered, as the record merges hold an answer for the feed it
--- | answers. Gated like `Costrong` (a first `c` must arrive before inputs
--- | pass). The raw composite `coresolve (resolve g)` is input-dead (each
--- | gate waits on the other), so the retraction is stated seeded:
--- | `coresolve (resolve g >>> seeded (Right c0)) ≈ g`.
-instance Functor m => Coresolving (PUI m) where
-  coresolve (PUI p) = PUI $ p <#> \reg prop -> do
-    aRef <- Ref.new Nothing
-    cRef <- Ref.new Nothing
-    feedingRef <- Ref.new false
-    guard <- gateGuard
-    let
-      feeding into a c = do
-        Ref.write true feedingRef
-        answered <- into (Tuple a c)
-        Ref.write false feedingRef
-        pure answered
-    leg <- registeredSelf reg \self -> case _ of
-      Left b -> prop b
-      Right c -> do
-        guard.fed
-        Ref.write (Just c) cRef
-        inFeed <- Ref.read feedingRef
-        if inFeed then tr "Coresolving.coresolve: the feed's own state, kept" c $> pure unit else do
-          tr "Coresolving.coresolve: fold step, re-feeding" c
-          Ref.read aRef >>= foldMap \a -> feeding self a c
-    pure \a -> do
-      Ref.write (Just a) aRef
-      Ref.read cRef >>= case _ of
-        Nothing -> do
-          guard.blocked "Coresolving.coresolve: inputs dropped for 3s — the loop state was never primed (no loop-branch emission arrived). Seed the loop branch (`seeded`); an application loop closes at its record junction instead (`looped`)." []
-          tr "Coresolving.coresolve: input withheld (loop state unprimed)" a $> pure unit
-        Just c -> feeding leg a c
-
--- | The `]{` **co-strength** (retraction of `Retaining`): every emission
--- | `Tuple b c` yields `b` and immediately re-enters the component as a
--- | `Right c` resume — a **productive unfold**/generator.
--- | The raw composite `coretain (retain g)` is output-dead (`retain`'s gate
--- | waits on a resume only emissions can trigger), so the retraction is
--- | stated seeded: `coretain (seeded (Right c0) >>> retain g) ≈ g`.
-instance Functor m => Coretaining (PUI m) where
-  coretain (PUI p) = PUI $ p <#> \reg prop -> do
-    -- the resume re-entry is guarded: a record-output component echoes on
-    -- its input, and an unguarded re-feed would loop on its own echo
-    busyRef <- Ref.new false
-    leg <- registeredSelf reg \self (Tuple b c) -> do
-      out <- prop b
-      busy <- Ref.read busyRef
-      if busy then pure out else do
-        tr "Coretaining.coretain: resuming with state" c
-        Ref.write true busyRef
-        resumed <- self $ Right c
-        Ref.write false busyRef
-        pure (out <> resumed)
-    pure \a -> leg $ Left a
 
 --------------------------------------------------------------------------------
 -- Scope: a subtree that is out

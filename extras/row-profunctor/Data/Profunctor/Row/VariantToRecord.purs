@@ -8,12 +8,11 @@
 -- |     owning its cases of the input and emitting the one shared row —
 -- |     the copairing `[f, g] : A + B -> R` at a record `R`.
 -- |     `VariantToRecord.do` (`bind`/`discard`) is the merge.
--- |   * **The strength**, `Retaining` (`Data.Profunctor.Retaining`, `PUI`
--- |     instances only): `p a b -> p (Either a c) (Tuple b c)`, a Mealy
--- |     machine receiving one case at a time and keeping the carried
--- |     `c`. It is **not** the merge beside `identity`: its pair needs
--- |     the carried `c` kept, and the merge remembers nothing, so an
--- |     instance gives it a body of its own.
+-- |   * **The strength**, `p a b -> p (a + c) (b × c)`: a Mealy machine
+-- |     receiving one case at a time and keeping the carried `c`. It is
+-- |     **not** the merge beside `identity`: its pair needs the carried
+-- |     `c` kept, and the merge remembers nothing. It has no class and
+-- |     no word: what is kept between cases is a field of a row.
 -- |
 -- | The `]{` operands at a loop's end share their output — each emits
 -- | the whole row the loop is fed next — and they form one merge.
@@ -28,10 +27,7 @@
 -- | class, the merge and `dropped` are stated in `Data.Profunctor.Row`;
 -- | this module is the shape's reading and its `do` form,
 -- | `VariantToRecord.do`, which an application writes `EachOf.do`: one
--- | operand is fed and each, in its turn, gives the whole row. The
--- | strength `Retaining` and the co-strength `Coretaining` are stated
--- | positionally and live outside; a row form of either is deliberately absent
--- | (`Data.Profunctor.Row`, *What is deliberately not here*).
+-- | operand is fed and each, in its turn, gives the whole row.
 -- |
 -- | ## Laws at `]{`
 -- |

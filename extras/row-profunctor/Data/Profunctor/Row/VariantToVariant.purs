@@ -29,8 +29,7 @@
 -- | `Data.Profunctor.Row`; this module is the shape's reading and its
 -- | `do` form, `VariantToVariant.do`, which an application writes
 -- | `OneOf.do`: one operand is fed, the one owning the case, and it
--- | answers. The co-strength `Cochoice` holds raw here and needs no row
--- | form.
+-- | answers.
 -- |
 -- | ## Laws at `][`
 -- |
@@ -62,9 +61,7 @@
 -- |
 -- | On `PUI`: dispatch in, each emission passed on at once — no
 -- | broadcast, no gate, nothing retained (`Applicative m` suffices; the
--- | one merge with neither feed obligation). `Cochoice`'s retraction holds raw here — `unleft (left
--- | g) = g` — the one shape where it does, which is why a loop at this
--- | shape would need no class of its own. Probes carry law and shape in
+-- | one merge with neither feed obligation). Probes carry law and shape in
 -- | test/Main.purs; 3, 4 and 6 run over every script to a bound in
 -- | test/Exhaustive.purs.
 -- |

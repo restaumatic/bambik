@@ -33,11 +33,6 @@
 -- |   was computed from (last-writer-wins when a fresher feed came between).
 -- | - **`looped`** — one `looped`: an edit above the path re-enters it,
 -- |   `looped` emits each state once.
--- | - **The coined classes' retraction laws**, each seeded: `Resolving`
--- |   / `Coresolving`, `Retaining` / `Coretaining`, `Costrong` /
--- |   `Cochoice`. Why seeded: the raw composites are dead on their
--- |   inputs; the retraction is exact only once the loop has a starting
--- |   value.
 -- | - **`focusCase @l ≈ toCase @l <<< atCase @l`**, the two-step
 -- |   definition `PUI` honours.
 -- | - **Collection vocabulary**: `select`, `actedAt`, `actedWithin`.
@@ -75,14 +70,8 @@ import Prelude
 
 import Data.Array (filter, last, length, nub, uncons, (!!))
 import Data.String as String
-import Data.Either (Either(..), either)
 import Data.Foldable (foldMap, foldl, for_, traverse_)
 import Data.Maybe (Maybe(..), isJust)
-import Data.Profunctor.Cochoice (unleft, unright)
-import Data.Profunctor.Costrong (unfirst)
-import Data.Profunctor.Coresolving (coresolve)
-import Data.Profunctor.Resolving (resolve)
-import Data.Profunctor.Coretaining (coretain)
 import Data.Tuple (Tuple(..))
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
@@ -94,7 +83,6 @@ import Data.Profunctor.Keyed.Gathering (gathered, gathering)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
 import Prim.Row (class Cons)
-import Data.Profunctor.Retaining (retain)
 import Data.Variant (Variant, case_, expand, inj, match, on)
 import Effect (Effect)
 import Effect.Aff (Aff, delay, joinFiber, launchAff, launchAff_)
@@ -103,7 +91,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, edits, gatheredAt, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, setSink, stamping, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, edits, gatheredAt, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -123,23 +111,6 @@ assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Effect Unit
 assertEqual msg expected actual =
   when (expected /= actual) $
     void $ throw (msg <> ": expected " <> show expected <> " but got " <> show actual)
-
--- The diagonal strengths at `Tuple`/`Either`, which `PUI` has no instance
--- for, kept for the co-strengths' retraction laws, which are stated at
--- them: each is its merge with `identity` as the residual operand, the
--- component boxed into one field (case) and the carried `c` into another.
-firstBeside :: forall a b c. PUI Bare a b -> PUI Bare (Tuple a c) (Tuple b c)
-firstBeside f = dimap (\(Tuple a c) -> { focus: a, rest: c }) (\r -> Tuple r.focus r.rest) $ recordToRecord
-  (dimap _.focus { focus: _ } f)
-  (dimap _.rest { rest: _ } identity)
-
-leftBeside :: forall a b c. PUI Bare a b -> PUI Bare (Either a c) (Either b c)
-leftBeside f = dimap (either (inj (Proxy @"focus")) (inj (Proxy @"rest"))) (on (Proxy @"focus") Left (on (Proxy @"rest") Right case_)) $ variantToVariant
-  (dimap (on (Proxy @"focus") identity case_ :: Variant (focus :: a) -> a) (inj (Proxy @"focus")) f)
-  (dimap (on (Proxy @"rest") identity case_ :: Variant (rest :: c) -> c) (inj (Proxy @"rest")) identity)
-
-rightBeside :: forall a b c. PUI Bare a b -> PUI Bare (Either c a) (Either c b)
-rightBeside f = dimap (either Right Left) (either Right Left) (leftBeside f)
 
 -- A PUI Bare operand whose user-output leg the test fires by hand: it ignores
 -- toUser and stores the callback the merge registers via fromUser.
@@ -170,8 +141,7 @@ logged tag logRef propRef = fromHandles $ pure
   }
 
 -- A probe that answers each feed through `f` (the record-side citizen
--- protocol: every feed echoes) and can also be fired by hand — the `g` the
--- seeded ×-retraction law quantifies over.
+-- protocol: every feed echoes) and can also be fired by hand.
 echoProbe :: forall i o. (i -> o) -> Ref.Ref (Array i) -> Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Bare i o
 echoProbe f insRef propRef = fromHandles $ pure
   { toUser: \i -> do
@@ -621,71 +591,6 @@ main = do
     fedCounts <- { first: _, second: _ } <$> (length <$> Ref.read fed1) <*> (length <$> Ref.read fed2)
     assertEqual "]{ copairing: a case neither operand owns reaches neither" { first: 0, second: 1 } fedCounts
 
-  -- == The trace quartet: each co-strength closes the loop its strength opens. ==
-
-  -- Costrong/unfirst (×-diagonal trace, state): gated until a first state
-  -- emission arrives; thereafter inputs are paired with the retained state.
-  do
-    ins <- Ref.new ([] :: Array (Tuple Int Boolean))
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array String)
-    m <- handles (unfirst (probeIO ins gProp :: PUI Bare (Tuple Int Boolean) (Tuple String Boolean)))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser 1
-    Ref.read ins >>= assertEqual "unfirst: gated before state exists" []
-    fire gProp (Tuple "x" true)
-    Ref.read outs >>= assertEqual "unfirst: value leg passes" [ "x" ]
-    m.toUser 2
-    Ref.read ins >>= assertEqual "unfirst: input paired with retained state" [ Tuple 2 true ]
-
-  -- Cochoice/unleft (+-diagonal trace, iteration): looped-branch emissions
-  -- re-enter, exit-branch emissions pass.
-  do
-    ins <- Ref.new ([] :: Array (Either Int Int))
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array String)
-    m <- handles (unleft (probeIO ins gProp :: PUI Bare (Either Int Int) (Either String Int)))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser 5
-    Ref.read ins >>= assertEqual "unleft: input enters Left" [ Left 5 ]
-    fire gProp (Right 7)
-    Ref.read outs >>= assertEqual "unleft: looped branch withheld" []
-    Ref.read ins >>= assertEqual "unleft: looped branch re-enters" [ Left 5, Right 7 ]
-    fire gProp (Left "done")
-    Ref.read outs >>= assertEqual "unleft: exit branch passes" [ "done" ]
-
-  -- Coresolving/coresolve (terminating fold): the looped branch accumulates
-  -- state silently, the exit branch passes; inputs gated until a first state.
-  do
-    ins <- Ref.new ([] :: Array (Tuple Int Boolean))
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array String)
-    m <- handles (coresolve (probeIO ins gProp :: PUI Bare (Tuple Int Boolean) (Either String Boolean)))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser 1
-    Ref.read ins >>= assertEqual "coresolve: gated before state" []
-    fire gProp (Right true)
-    Ref.read outs >>= assertEqual "coresolve: folded state withheld" []
-    Ref.read ins >>= assertEqual "coresolve: fold step re-fed eagerly" [ Tuple 1 true ]
-    m.toUser 2
-    Ref.read ins >>= assertEqual "coresolve: input paired with folded state" [ Tuple 1 true, Tuple 2 true ]
-    fire gProp (Left "done")
-    Ref.read outs >>= assertEqual "coresolve: exit passes" [ "done" ]
-
-  -- Coretaining/coretain (productive unfold): every emission yields its
-  -- value and immediately resumes the UI component with the new state.
-  do
-    ins <- Ref.new ([] :: Array (Either Int Boolean))
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array String)
-    m <- handles (coretain (probeIO ins gProp :: PUI Bare (Either Int Boolean) (Tuple String Boolean)))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser 1
-    Ref.read ins >>= assertEqual "coretain: input enters fresh" [ Left 1 ]
-    fire gProp (Tuple "out" true)
-    Ref.read outs >>= assertEqual "coretain: value leg passes" [ "out" ]
-    Ref.read ins >>= assertEqual "coretain: state resumes the UI component" [ Left 1, Right true ]
-
   -- looped (the `}{` self-trace): every emission is re-fed (guarded)
   -- and propagated.
   do
@@ -699,28 +604,6 @@ main = do
     fire gProp { n: 7 }
     Ref.read ins >>= assertEqual "looped: emission re-fed" [ { n: 5 }, { n: 7 } ]
     Ref.read outs >>= assertEqual "looped: emission propagates" [ { n: 7 } ]
-
-  -- == The co-strengths' row forms: one per shape, each a labelled channel ==
-  -- == tied by its shape's trace. ==
-
-  -- Resolving is the }[ merge beside `identity`: every fed state loops at
-  -- once (Right), an emission of g is done at once (Left); g is fed every
-  -- input's fresh half.
-  do
-    ins <- Ref.new ([] :: Array Int)
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array (Either String Int))
-    m <- handles (resolve (probeIO ins gProp :: PUI Bare Int String))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (Tuple 1 7)
-    Ref.read outs >>= assertEqual "resolve: a fed state loops at once" [ Right 7 ]
-    m.toUser (Tuple 2 7)
-    Ref.read outs >>= assertEqual "resolve: `identity` echoes every feed" [ Right 7, Right 7 ]
-    fire gProp "b"
-    Ref.read outs >>= assertEqual "resolve: an emission is done at once" [ Right 7, Right 7, Left "b" ]
-    m.toUser (Tuple 2 8)
-    Ref.read outs >>= assertEqual "resolve: a changed state loops" [ Right 7, Right 7, Left "b", Right 8 ]
-    Ref.read ins >>= assertEqual "resolve: g is fed every fresh half" [ 1, 2, 2 ]
 
   -- field (the leaf lift): a scalar control lifted under a label is a
   -- whole-row citizen — the background is retained by the merge's `identity`
@@ -828,16 +711,6 @@ main = do
     Ref.read ins >>= assertEqual "closed/transparency: every feed reaches the chain" [ { n: 3 }, { n: 4 } ]
     Ref.read heard >>= assertEqual "closed/silence: an answered feed is not emitted" 0
 
-  -- seeded (the announcing primitive): one emission of the seed at
-  -- registration, then a plain `identity`
-  do
-    outs <- Ref.new ([] :: Array Int)
-    m <- handles (seeded 1 :: PUI Bare Int Int)
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    Ref.read outs >>= assertEqual "seeded: announce — the seed emits once at registration" [ 1 ]
-    m.toUser 2
-    Ref.read outs >>= assertEqual "seeded: identity — inputs forward unchanged" [ 1, 2 ]
-
   -- == The remaining merge laws: gating on }{, and the two ungated ==
   -- == merges (}[ broadcast, ][ dispatch). ==
 
@@ -898,34 +771,6 @@ main = do
     fire p1Prop (.ok 1)
     fire p2Prop (.err "e")
     Ref.read outs >>= assertEqual "][ dispatch: outputs may overlap, both exit" [ .ok 1, .err "e" ]
-
-  -- == The retraction laws that hold outright (the ungated + channel). ==
-
-  -- Retraction law, the + channel: unleft (left g) = g — the + channel
-  -- tied back shut is the identity on g, and (unlike the gated × channel)
-  -- it holds outright, no priming needed.
-  do
-    ins <- Ref.new ([] :: Array Int)
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array String)
-    m <- handles (unleft (leftBeside (probeIO ins gProp :: PUI Bare Int String)))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser 5
-    Ref.read ins >>= assertEqual "unleft (left g) = g: input reaches g" [ 5 ]
-    fire gProp "out"
-    Ref.read outs >>= assertEqual "unleft (left g) = g: emission passes" [ "out" ]
-
-  -- and its mirror: unright (right g) = g.
-  do
-    ins <- Ref.new ([] :: Array Int)
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array String)
-    m <- handles (unright (rightBeside (probeIO ins gProp :: PUI Bare Int String)))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser 6
-    Ref.read ins >>= assertEqual "unright (right g) = g: input reaches g" [ 6 ]
-    fire gProp "ret"
-    Ref.read outs >>= assertEqual "unright (right g) = g: emission passes" [ "ret" ]
 
   -- debounced, a leaf's edits waiting for quiet. Edits wait and the last
   -- passes: what the component emits outside a feed is withheld for the
@@ -1579,107 +1424,6 @@ main = do
     Ref.read outs >>= assertEqual "accumulated: a known key re-fed re-emits from retained slots"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ], [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
 
-  -- == The seeded retraction laws: the                                  ==
-  -- == raw ×-side composites deadlock — each gate waits on the other — so ==
-  -- == the trace-quartet retractions are stated and tested seeded. Only ==
-  -- == Cochoice's `unleft (left g) = g` holds raw (tested above). ==
-
-  -- The seeded × retraction: for a record-side citizen g (echoes each feed —
-  -- the protocol), tying first's channel around a seeded chain is g behind a
-  -- seeded `identity`: unfirst (seeded (Tuple a0 c0) >>> first g) ≈ seeded a0 >>> g.
-  do
-    insL <- Ref.new ([] :: Array Int)
-    lProp <- Ref.new Nothing
-    outsL <- Ref.new ([] :: Array String)
-    l <- handles (unfirst (seeded (Tuple 0 true) >>> firstBeside (echoProbe show insL lProp)))
-    l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
-    insR <- Ref.new ([] :: Array Int)
-    rProp <- Ref.new Nothing
-    outsR <- Ref.new ([] :: Array String)
-    r <- handles (seeded 0 >>> echoProbe show insR rProp)
-    r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
-    l.toUser 1 *> r.toUser 1
-    fire lProp "manual" *> fire rProp "manual"
-    Ref.read insR >>= \expected -> Ref.read insL >>= assertEqual "seeded × retraction: g fed alike" expected
-    Ref.read outsR >>= \expected -> Ref.read outsL >>= assertEqual "seeded × retraction: boundary emits alike" expected
-    Ref.read insL >>= assertEqual "seeded × retraction: seed then input reached g" [ 0, 1 ]
-    Ref.read outsL >>= assertEqual "seeded × retraction: echoes and fires pass" [ "0", "1", "manual" ]
-
-  -- Why seeded: the raw composite unfirst (first g) is dead — unfirst's input
-  -- gate waits on an emission first's own gate withholds until fed.
-  do
-    ins <- Ref.new ([] :: Array Int)
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array String)
-    m <- handles (unfirst (firstBeside (probeIO ins gProp :: PUI Bare Int String) :: PUI Bare (Tuple Int Boolean) (Tuple String Boolean)))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser 1
-    fire gProp "x"
-    Ref.read ins >>= assertEqual "raw unfirst∘first: inputs never reach g" []
-    Ref.read outs >>= assertEqual "raw unfirst∘first: emissions never leave" []
-
-  -- The seeded }[ retraction: coresolve (resolve g >>> seeded (Right c0)) ≈ g
-  -- — exact: the loop answered within a feed is that feed's own state, kept.
-  do
-    insL <- Ref.new ([] :: Array Int)
-    lProp <- Ref.new Nothing
-    outsL <- Ref.new ([] :: Array String)
-    l <- handles (coresolve (resolve (probeIO insL lProp :: PUI Bare Int String) >>> seeded (Right true)))
-    l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
-    insR <- Ref.new ([] :: Array Int)
-    rProp <- Ref.new Nothing
-    outsR <- Ref.new ([] :: Array String)
-    r <- handles (probeIO insR rProp :: PUI Bare Int String)
-    r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
-    l.toUser 1 *> r.toUser 1
-    fire lProp "out" *> fire rProp "out"
-    l.toUser 2 *> r.toUser 2
-    fire lProp "again" *> fire rProp "again"
-    Ref.read insR >>= \expected -> Ref.read insL >>= assertEqual "seeded }[ retraction: g fed alike" expected
-    Ref.read outsR >>= \expected -> Ref.read outsL >>= assertEqual "seeded }[ retraction: boundary emits alike" expected
-    Ref.read insL >>= assertEqual "seeded }[ retraction: the script reached g" [ 1, 2 ]
-
-  -- The seeded ]{ retraction: coretain (seeded (Right c0) >>> retain g) ≈ g
-  -- (no echo needed — the seed primes retain's gate at registration).
-  do
-    insL <- Ref.new ([] :: Array Int)
-    lProp <- Ref.new Nothing
-    outsL <- Ref.new ([] :: Array String)
-    l <- handles (coretain (seeded (Right true) >>> retain (probeIO insL lProp :: PUI Bare Int String)))
-    l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
-    insR <- Ref.new ([] :: Array Int)
-    rProp <- Ref.new Nothing
-    outsR <- Ref.new ([] :: Array String)
-    r <- handles (probeIO insR rProp :: PUI Bare Int String)
-    r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
-    l.toUser 1 *> r.toUser 1
-    fire lProp "out" *> fire rProp "out"
-    l.toUser 2 *> r.toUser 2
-    Ref.read insR >>= \expected -> Ref.read insL >>= assertEqual "seeded ]{ retraction: g fed alike" expected
-    Ref.read outsR >>= \expected -> Ref.read outsL >>= assertEqual "seeded ]{ retraction: boundary emits alike" expected
-    Ref.read insL >>= assertEqual "seeded ]{ retraction: the script reached g" [ 1, 2 ]
-
-  -- Retaining pairs an emission with the state last resumed: each half
-  -- is withheld until the other has been heard from, the first emission
-  -- remembered; a resume after an emission emits it with the new
-  -- state, and each emission leaves with the state last resumed.
-  do
-    ins <- Ref.new ([] :: Array Int)
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array (Tuple String Boolean))
-    m <- handles (retain (probeIO ins gProp :: PUI Bare Int String))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (Left 1)
-    fire gProp "early"
-    Ref.read outs >>= assertEqual "retain: an emission before any state is withheld" []
-    m.toUser (Right true)
-    Ref.read outs >>= assertEqual "retain: the first resume emits what was held" [ Tuple "early" true ]
-    fire gProp "b"
-    Ref.read outs >>= assertEqual "retain: each emission leaves with the state last resumed" [ Tuple "early" true, Tuple "b" true ]
-    m.toUser (Right false)
-    Ref.read outs >>= assertEqual "retain: a resume emits the last emission with the new state" [ Tuple "early" true, Tuple "b" true, Tuple "b" false ]
-    Ref.read ins >>= assertEqual "retain: only a fresh input reaches the component" [ 1 ]
-
   -- The ]{ merge itself (`variantToRecord`): cases owned in, the row
   -- shared out. A case fed reaches the one operand owning its case,
   -- and each emission is the whole row, passed as it is: nothing is
@@ -1701,32 +1445,6 @@ main = do
     Ref.read outs >>= assertEqual "variantToRecord: an emission leaves at once, whole" [ { x: 10, y: "a" } ]
     fire propB { x: 0, y: "p" }
     Ref.read outs >>= assertEqual "variantToRecord: the other operand's emission replaces the row" [ { x: 10, y: "a" }, { x: 0, y: "p" } ]
-
-  -- Why seeded, the ]{ raw half: coretain (retain g) passes feeds but
-  -- retain's gate withholds every emission — the resume only emissions could
-  -- trigger never arrives.
-  do
-    ins <- Ref.new ([] :: Array Int)
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array String)
-    m <- handles (coretain (retain (probeIO ins gProp :: PUI Bare Int String) :: PUI Bare (Either Int Boolean) (Tuple String Boolean)))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser 1
-    fire gProp "x"
-    Ref.read ins >>= assertEqual "raw coretain∘retain: feeds pass" [ 1 ]
-    Ref.read outs >>= assertEqual "raw coretain∘retain: emissions never leave" []
-
-  -- And the }[ raw half: coresolve (resolve g) is input-dead — coresolve's
-  -- gate needs a Right that resolve gives only to a feed. (The seeded form
-  -- is the }[ retraction, above.)
-  do
-    ins <- Ref.new ([] :: Array Int)
-    gProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array String)
-    m <- handles (coresolve (resolve (probeIO ins gProp :: PUI Bare Int String) :: PUI Bare (Tuple Int Boolean) (Either String Boolean)))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser 1
-    Ref.read ins >>= assertEqual "raw coresolve∘resolve: inputs never reach g" []
 
   -- == `PUI.looped`'s laws: yanking, conjugation ==
   -- == (the corrected dinaturality), idempotence — and the counterexample ==

@@ -1,5 +1,5 @@
 -- | The **gathering collection**: the `}[` member of the keyed square,
--- | `Resolving`'s analogue over a runtime key — the array fed whole, each
+-- | the `}[` strength's analogue over a runtime key — the array fed whole, each
 -- | item fed its own row, every item's emission leaving on the one
 -- | shared output as it happens. It shares `Acting`'s keyed, retaining
 -- | reconciliation (survivors re-fed in place, entrants built, leavers

@@ -29,8 +29,8 @@
 -- | the words are stated in `Data.Profunctor.Row`; this module is the
 -- | shape's reading and its `do` form, `RecordToRecord.do`, which an
 -- | application writes `AllOf.do`: every operand is fed and all give
--- | their fields together. The co-strength `Costrong` closes a loop,
--- | which at this shape is `PUI`'s whole-row `looped`.
+-- | their fields together. A loop at this shape is `PUI`'s whole-row
+-- | `looped`.
 -- |
 -- | ## What the shape carries
 -- |

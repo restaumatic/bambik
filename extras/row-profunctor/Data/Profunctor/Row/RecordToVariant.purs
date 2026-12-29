@@ -11,12 +11,11 @@
 -- |     one shared input row, each emitting its own cases — the record
 -- |     copied, the cases owned. `RecordToVariant.do` (`bind`/`discard`)
 -- |     is the merge, which lists the cases that can be emitted.
--- |   * **The strength**, `Resolving` (`Data.Profunctor.Resolving`, `PUI`
--- |     instances only): `p a b -> p (Tuple a c) (Either b c)`, one round
--- |     of a loop answering with a decision. It is the merge of `f`
--- |     beside **`identity` at a one-label row**, the residual operand, as
--- |     `identity` is the diagonals': every fed `c` loops and an
--- |     emission of `f` leaves the loop.
+-- |   * **The strength**, `p a b -> p (a × c) (b + c)`: one round of a
+-- |     loop answering with a decision. It has no class: it is the merge
+-- |     of `f` beside **`identity` at a one-label row**, the residual
+-- |     operand, as `identity` is the diagonals': every fed `c` leaves as
+-- |     the case `rest` and an emission of `f` as its own.
 -- |
 -- | No function maps `{}` into `[]`, so the merge's unit is no `identity` and
 -- | the class carries it, `recordToVariant f recordToVariantUnit ≈ f`;
@@ -27,10 +26,7 @@
 -- | the merge and `joined` are stated in `Data.Profunctor.Row`; this
 -- | module is the shape's reading and its `do` form,
 -- | `RecordToVariant.do`, which an application writes `AnyOf.do`: every
--- | operand is fed and any one may answer, with its case. The strength
--- | `Resolving` and the co-strength `Coresolving` are stated
--- | positionally and live outside; a row form of either is deliberately absent
--- | (`Data.Profunctor.Row`, *What is deliberately not here*).
+-- | operand is fed and any one may answer, with its case.
 -- |
 -- | ## Laws at `}[`
 -- |

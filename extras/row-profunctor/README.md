@@ -3,9 +3,8 @@
 This package defines **row profunctors** — profunctors whose parameters are
 row types under `Record` (the product) or `Variant` (the sum). It claims
 `Data.Profunctor.Row*` for something the ecosystem has no existing home
-for. Two sibling packages, [`extras/profunctor`](../profunctor/README.md)
-and `extras/variant`, claim `Data.Profunctor.*` and `Data.Variant.*`
-names instead because they belong in those existing upstream families.
+for. A sibling package, `extras/variant`, claims a `Data.Variant.*`
+name instead because it belongs in that existing upstream family.
 
 The algebra here is general, not specific to its first client, and a
 candidate for extraction into its own standalone package with bambik as
@@ -33,9 +32,10 @@ knowing before cutting a package:
    split is already enforced (this package has no `PUI` import), so extraction is
    a move, not a disentangling.
 2. **No sibling package comes along.** The optics at one label are this
-   package's, written over the merges (`focusField`, `focusCase`), and none
-   of `extras/profunctor` or `extras/keyed-profunctor` is imported here: the row layer has no row form of the coined strengths
-   or the co-strengths. (Each package here is
+   package's, written over the merges (`focusField`, `focusCase`), and nothing
+   of `extras/keyed-profunctor` is imported here. There is no strength
+   class and no co-strength: a strength is its merge beside the
+   residual operand. (Each package here is
    named after the upstream package it belongs to or would become.)
 3. **The toolchain pins come along, shallowly.** These modules import only
    the *standard* `variant` API (`inj`/`on`/`case_`/`match`), the
@@ -46,10 +46,6 @@ knowing before cutting a package:
    compile on stock PureScript, while the surface consumers write — the
    sugar and `.label` constructors — would still want the fork until it
    lands upstream.
-
-   (Its sibling `extras/profunctor` is cleaner still: it uses no row sugar
-   at all — positional `Tuple`/`Either` only — so it is fork-independent
-   outright.)
 
 Meanwhile `src/` holds `PUI` and its vocabularies — `PUI.Web`,
 `PUI.Web.*` — so the split already reads: **`src/` is

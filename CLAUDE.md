@@ -8,7 +8,6 @@ Each module documents itself in its header: its words, their signatures and thei
 
 - **extras/row-profunctor/Data/Profunctor/Row.purs**: the algebra in brief — the four shapes, their merges, units and strengths, and the six laws; **Row/{RecordToRecord,RecordToVariant,VariantToVariant,VariantToRecord}.purs**: one shape each, its class, merge and unit.
 - **extras/keyed-profunctor/Data/Profunctor/Keyed.purs**: the keyed square's floor — the four shapes over a runtime key, for collections; **Keyed/{Acting,Gathering,Dispatching,Accumulating}.purs**: one shape each (`}{`, `}[`, `][`, `]{`), which a member has in its form at rows (the floor's *The forms*); **Keyed/Structural.purs**: structural equality and order of plain values, so no business type need close `Eq`/`Ord`.
-- **extras/profunctor/Data/Profunctor/{Resolving,Retaining}.purs**: the coined strengths at `}[` and `]{`, stated positionally beside `Strong` and `Choice`; **{Coresolving,Coretaining}.purs**: their co-strengths. doc/profunctor-upstream-plan.md plans upstreaming the four to `purescript/purescript-profunctor` in one PR.
 - **extras/variant/Data/Variant/Case.purs**: the case label of a variant value, read at runtime.
 - Each extras package but variant has a README.md.
 - **src/PUI.purs**: `PUI`, the loop `looped`, the host-neutral vocabulary, and the plumbing the vocabularies build on (its export list keeps them apart); its header is `PUI`'s contract.
@@ -41,11 +40,11 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 - Every feature MUST be an instance of a class on `PUI m`, a plain combinator over such instances, or a law relating them. There MUST be no runtime beside the type: no scheduler, store, context registry or lifecycle machine.
 - The one record kept beside the type is the **scope** of a subtree: whether the subtree is on the host, put aside, or gone. It MUST stay a record, not a machine: it has no state but those three, it schedules nothing and it decides nothing. Only what holds a subtree changes its scope: a pane suspends and resumes its content's, a collection cancels a leaver's, and a mount opens the root. `looped` opens one for its body and never changes it: a mark that the subtree stands inside the loop, read by the one watchdog that must know (L14).
 - Whether a subtree is on the host MUST be decided there and nowhere else; everything else follows the scope. A host MUST place by it: aside while it is suspended, back when it is resumed, away when it is the one cancelled (`Scoped`, `Hosting`). A word that originates emissions with no cause in a feed, or holds something of the host's, MUST go quiet while its scope is suspended and let go when it ends. An application MUST NOT be given a scope, and no word may offer it a hook on being shown or removed (L11).
-- A new class or combinator MUST first be located in standard algebra, and what is found there MUST keep its name; a new concept MUST come with a proof of irreducibility. *Model proofs:* `looped`, `Resolving`, `Retaining`.
+- A new class or combinator MUST first be located in standard algebra, and what is found there MUST keep its name; a new concept MUST come with a proof of irreducibility. *Model proof:* `looped`.
 
 ### L2. Generic in `p`, honest instances
 - `Data.Profunctor.*` MUST stay generic in `p`. Its laws MUST be testable with nothing placed: on `PUI Effect`, and where a law needs the scope or a place for items, on `PUI` over the tests' own `m`, which is the reader of the scope and nothing more.
-- A class MUST NOT get an instance a `p` cannot honestly support. A missing instance records a fact about that `p` and MUST stay missing: `(->)` has no `Retaining`, `Resolving`, `announce` or `looped`.
+- A class MUST NOT get an instance a `p` cannot honestly support. A missing instance records a fact about that `p` and MUST stay missing: `(->)` has no `announce` or `looped`.
 
 ### L3. Four component shapes
 - A row is a record `{ … }` or a variant `[ … ]`, so a component has one of four shapes: `}{`, `}[`, `][`, `]{`. There MUST be no fifth.
@@ -61,7 +60,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 - The input decides which side is shared: a record input is shared, its output owned; a variant input is owned, its output shared.
 - A `do` block MUST be exactly its shape's merge, never a second primitive: `AllOf.do` = `recordToRecord`, `AnyOf.do` = `recordToVariant`, `OneOf.do` = `variantToVariant`, `EachOf.do` = `variantToRecord`.
 - **Tensor law** (`Data.Profunctor.Row`, *The tensor law*): a record-fed merge has its strength's type with the carried `c` second (the tensor); a variant-fed merge is the copairing. A new merge MUST take one of these forms and name its shared side and the free map that allows the sharing.
-- On a diagonal the merge has `Category` as superclass and `identity` as its residual operand. `PUI` MUST NOT instantiate `Strong` or `Choice`; strengths are written over the merge. **Check:** `grep -rEn "^import Data\.Profunctor\.(Strong|Choice)\b" src/ demo/ extras/*/Data/Profunctor/` is empty, and no dependency list names `profunctor-lenses`.
+- On a diagonal the merge has `Category` as superclass and `identity` as its residual operand. `PUI` MUST NOT instantiate a strength or a co-strength (`Strong`, `Choice`, `Costrong`, `Cochoice`); a strength is written over its merge, and the one loop is `looped`. *Rejected:* classes for the mixed strengths and the co-strengths (`Resolving`, `Retaining`, `Coresolving`, `Coretaining`), which no word was written over. **Check:** `grep -rEn "^import Data\.Profunctor\.(Strong|Choice|Costrong|Cochoice)\b" src/ demo/ extras/*/Data/Profunctor/` is empty, and no dependency list names `profunctor-lenses`.
 - A merge's emissions MUST be trimmed to their declared row before the gates combine them.
 
 ### L5. Units
@@ -126,7 +125,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 
 ### L16. The import tower
 Three layers, each checkable by grep:
-- **Algebra** (`PUI`, `Data.Profunctor.Row.*`, `Data.Profunctor.Keyed.*`, the coined classes): the only layer that imports the module `Data.Profunctor` and its `.Costrong`/`.Cochoice` siblings. It MUST NOT import `.Strong` or `.Choice`.
+- **Algebra** (`PUI`, `Data.Profunctor.Row.*`, `Data.Profunctor.Keyed.*`): the only layer that imports the module `Data.Profunctor`. It MUST NOT import its `.Strong`, `.Choice`, `.Costrong` or `.Cochoice` siblings.
 - **Vocabulary** (a platform's modules under `src/PUI/`, packaged components): built from `PUI` and the row vocabulary (`Data.Profunctor.Row`, `Data.Profunctor.Keyed.Structural`). It MUST NOT import the ecosystem algebra. **Check:** `grep -r "import Data.Profunctor (" src/PUI/*/ src/PUI/Chat.purs demo/` is empty.
 - **Application**: from the library, one vocabulary and the modules of its platform that are for applications, `PUI`'s public words and the do-block merges `Data.Profunctor.Row.*` (L4), nothing else. It MUST NOT import the module `Data.Profunctor` or `PUI` internals. **Check:** `grep "focusField\|focusCase" demo/` is empty.
 - A projection MUST be an argument of the mechanism that consumes it, never a loose `lcmap`/`rmap`. A shape no word fits signals missing vocabulary, never a reason to import from a lower layer.

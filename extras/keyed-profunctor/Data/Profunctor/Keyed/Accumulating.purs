@@ -1,5 +1,5 @@
 -- | The **accumulating collection**: the `]{` member of the keyed square,
--- | `Retaining`'s analogue over a runtime key — items fed one at a time,
+-- | the `]{` strength's analogue over a runtime key — items fed one at a time,
 -- | the array of every key's latest output emitted whole. A keyed Mealy
 -- | machine: an unknown key appends an item, a known key re-feeds its
 -- | item, and each item's emission replaces its place in the array. The
