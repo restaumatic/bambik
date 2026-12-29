@@ -145,7 +145,9 @@ const main = async () => {
       const gone = new Promise(r => proc.once('exit', r))
       proc.kill()
       await Promise.race([gone, new Promise(r => setTimeout(r, 3000))])
-      rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+      // a browser that outlives the wait may still be writing its profile:
+      // a throwaway directory left in the temp folder fails no run
+      try { rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {}
     }))
     server.close()
   }

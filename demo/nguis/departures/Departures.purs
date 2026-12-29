@@ -1,14 +1,12 @@
-module Departures (Board, Departure, announce, boardLine, clockPeriod, flightLine, statusLine) where
+module Departures (Departure, announce, clockPeriod, flightLine, updateLine) where
 
-import Prelude (div, mod, pure, show, ($), (*), (+), (<>), (==))
+import Prelude (div, mod, pure, ($), (*), (+), (<>))
 
-import Data.Array (filter, index, length)
+import Data.Array (index, length)
 import Data.Maybe (fromMaybe)
 import Effect.Aff (Aff)
 
 type Departure = { code :: String, status :: String }
-
-type Board = { board :: Array Departure }
 
 clockPeriod :: { ms :: Number }
 clockPeriod = { ms: 1000.0 }
@@ -22,12 +20,8 @@ announce { time } = pure $ ."Flight announced" $ at (time.minutes * 60 + time.se
 flightLine :: Departure -> String
 flightLine { code, status } = code <> " — " <> status
 
--- | The flight last announced with a status.
-statusLine :: Departure -> String
-statusLine { code, status } = "Latest " <> status <> ": " <> code
-
-boardLine :: Board -> String
-boardLine { board } = show (length board) <> " flights on the board, " <> show (length (filter (\d -> d.status == "Departed") board)) <> " departed"
+updateLine :: Departure -> String
+updateLine { code, status } = "Last update: " <> code <> " → " <> status
 
 pick :: Array String -> Int -> String
 pick options i = fromMaybe "" (index options (i `mod` length options))

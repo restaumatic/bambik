@@ -2,9 +2,9 @@ module Departures.MDC2 (departures) where
 
 import Prelude (Unit, (#), ($))
 
-import Departures (announce, boardLine, clockPeriod, flightLine, statusLine)
+import Departures (announce, clockPeriod, flightLine, updateLine)
 import Effect (Effect)
-import PUI (accumulatedOn, action, closed, dispatchedOn, ticks)
+import PUI (action, capture, closed, dispatchedOn, ticks)
 import PUI.Web (text, timestamping)
 import PUI.Web.MDC2 (body, body2, indeterminateLinearProgress, list, listItem)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -14,7 +14,7 @@ departures =
   body $ Semigroupoid.do
     ticks @"Clock ticked" clockPeriod # timestamping @"time"
     indeterminateLinearProgress # action @"Clock ticked" announce
-    list $ ( listItem $ text statusLine ) # dispatchedOn @"status" @"Flight announced"
-    list $ ( listItem $ text flightLine ) # accumulatedOn @"code" @"Flight announced" @"board"
-    body2 $ text boardLine
+    list $ ( listItem $ text flightLine ) # dispatchedOn @"code" @"Flight announced"
+    capture @"Flight announced"
+    body2 $ text updateLine
   # closed

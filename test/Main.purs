@@ -98,7 +98,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, edits, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, edits, gatheredAt, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -1877,6 +1877,39 @@ main = do
     fireElem roster 1 { k: "b", v: 30 }
     Ref.read outs >>= assertEqual "editing list: a user's edit leaves as the case, carrying its row" [ { k: "b", v: 30 } ]
     Ref.read builds >>= assertEqual "editing list: a surviving key is re-fed, not rebuilt" 2
+
+  -- gatheredAt, the form at rows by label: over the array the fed record
+  -- holds it is gatheredOf reading that field — `gatheredAt @l @t @n ≈
+  -- gatheredOf @l @n (get t)` — and what a case carries is the record fed
+  -- with the item under its field.
+  do
+    let
+      run
+        :: ( PUI Bare { k :: String, v :: Int } [ "Edited" :: { k :: String, v :: Int } ]
+             -> PUI Bare { note :: String, rows :: Array { k :: String, v :: Int } } [ "Edited" :: { note :: String, row :: { k :: String, v :: Int }, rows :: Array { k :: String, v :: Int } } ]
+           )
+        -> Effect (Array String)
+      run lifted = do
+        builds <- Ref.new 0
+        roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
+        outs <- Ref.new ([] :: Array String)
+        m <- handles (lifted (displayProbe builds roster # edits @"Edited"))
+        m.fromUser \o -> Ref.modify_ (_ <> [ match { "Edited": show } o ]) outs
+        m.toUser { note: "n", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
+        fireElem roster 0 { k: "a", v: 10 }
+        m.toUser { note: "m", rows: [ { k: "b", v: 3 }, { k: "c", v: 4 } ] }
+        fireElem roster 2 { k: "c", v: 40 }
+        built <- Ref.read builds
+        told <- Ref.read outs
+        pure (told <> [ show built ])
+    stored <- run (gatheredAt @"k" @"rows" @"row")
+    read <- run (gatheredOf @"k" @"row" _.rows)
+    assertEqual "gatheredAt/agreement: over the stored array it is gatheredOf reading that field" read stored
+    assertEqual "gatheredAt: a case carries the record fed, the item under its field"
+      [ "{ note: \"n\", row: { k: \"a\", v: 10 }, rows: [{ k: \"a\", v: 1 },{ k: \"b\", v: 2 }] }"
+      , "{ note: \"m\", row: { k: \"c\", v: 40 }, rows: [{ k: \"b\", v: 3 },{ k: \"c\", v: 4 }] }"
+      , "3"
+      ] stored
 
   -- edits @l: one editor's edits as a request — its answer to a feed is
   -- no emitted case (silence), a user's edit leaves as the case, unchanged (passage)

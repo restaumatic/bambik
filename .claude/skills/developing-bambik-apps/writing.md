@@ -273,7 +273,7 @@ index from the line you need to the word and a demo that writes it.
 | a list whose items emit, the case emitted carrying the list's row with the item under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # gatheredOf @"key" @"pressed" (const keyPad)`; over a stored array `# gatheredAt @"key" @"cells" @"cell"`; a pickable list `listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
 | a filter, a sort or a pick of a stored array, its rows edited in place | `( … iconToggle @"Favorite" … ) # actedWithin @"title" @"movies" visibleMovies`; the picked row's form, `( … ) # actedWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
 | a projection that joins or reshapes its rows, its items edited | `( … filledIntegerField @"Qty" @"count" @"invalid" … ) # edits @"Quantity set"`, an operand of the item, `# gatheredOf @"product" @"line" cartLines`, handled by `… # action @"Quantity set" setQuantity`, which writes the edit back by key | shopping-cart |
-| one item at a time, arriving as an emitted case, each shown by its key | `( listItem $ text statusLine ) # dispatchedOn @"status" @"Flight announced"`, the case passing on as it came; the array of them, `( listItem $ text flightLine ) # accumulatedOn @"code" @"Flight announced" @"board"`, told as a field the lines below read (`text boardLine`). Both stand after the action that answers with the case, in a line an interaction feeds, never inside `looped` | departures; scoreboard (the array), incident-report (a list of what was filed, the case passing on to its modal) |
+| one item at a time, arriving as an emitted case, each shown by its key | `( listItem $ text flightLine ) # dispatchedOn @"code" @"Flight announced"`, the case passing on as it came, to `capture @"Flight announced"` and the line below; the array of them, `( listItem $ text scoreLine ) # accumulatedOn @"team" @"Goal scored" @"scores"`, told as a field the lines below read (`text summaryLine`). Both stand after the action that answers with the case, in a line an interaction feeds, never inside `looped` | departures, incident-report (a list of what was filed, the case passing on to its modal); scoreboard (the array) |
 | a value the host gives, owning its field: a source | `filePicked @"Photo"`, below a line `# supplied` | incident-report |
 | a line that shows a fact of the environment: no state field | `( h2 $ text whereLine ) # geolocated @"position"`; likewise `online`, `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`; `# timeZone @"zone" # timestamped @"time" clockPeriod`, the zone re-read on each beat | here-and-now, incident-report |
 | an emitted case that carries where the device was | `button @"File the report" # geolocating @"position"`, the place a field of the case | incident-report |
@@ -315,7 +315,7 @@ Facts the table cannot hold:
   under `edits @l` in a `gatheredOf` item, its transaction writing the
   edit back by key (shopping-cart's quantity).
 - Nothing is discarded: a chain whose output is not the state
-  (departures' board, an `accumulatedOn` stream) ends the `do` block,
+  (departures' board, a `dispatchedOn` stream) ends the `do` block,
   and what feeds it is an interaction (`ticks`), not a loop.
 - An edit with consequences is an emitted case (`# edits @l`), and its
   transaction runs once, on that edit. No function runs on every change,
@@ -434,7 +434,7 @@ Semigroupoid.do
 | an action that retries until it succeeds | payment (`chargeFlaky`) |
 | a running maximum, a wizard's step, a counter: state fields | auction (`action @"Bid changed" raiseTop`), checkout (`stepper @"step"`), ticket-dispenser |
 | a reusable sub-form over a sub-record; an emitted case intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox |
-| a keyed stream of emitted cases | departures (`dispatchedOn`, `accumulatedOn`), scoreboard (`accumulatedOn`), incident-report (`dispatchedOn`) |
+| a keyed stream of emitted cases | departures and incident-report (`dispatchedOn`), scoreboard (`accumulatedOn`) |
 | facts read again each time the window is focused | at-a-glance (`windowFocused`) |
 | a load run again on each return (`pageShown`), with no state; landing on `looped` | fresh-on-return; back-to-saved |
 | a load run each time an element scrolls into view | back-to-top (`sentinel div`) |
