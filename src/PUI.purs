@@ -172,7 +172,7 @@ import Data.Profunctor.Costrong (class Costrong, unfirst)
 -- lifts each `}{` leaf by `focusField @l` inside and nests a sub-record
 -- itself, and every leaf narrows its input and output itself, so an
 -- application places nothing at a row (guardrails L3).
-import Data.Profunctor.Row (class OwnedFieldsOut, joined, type (+)) as Adopters
+import Data.Profunctor.Row (class OwnedFieldsOut, joined) as Adopters
 -- Of the keyed square's label forms an application has the ones typed
 -- at rows (`Data.Profunctor.Keyed`, *The forms*): an array is a field of a
 -- record and an item fed one at a time is the payload of a case, so

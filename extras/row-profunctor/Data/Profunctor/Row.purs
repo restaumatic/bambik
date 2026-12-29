@@ -229,10 +229,7 @@ module Data.Profunctor.Row
   , joined
   , nested
   , dropped
-  , class JoinedCases
   , class NestedCases
-  , Or
-  , type (+)
   )
   where
 
@@ -556,50 +553,21 @@ focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <
   (dimap (match { focus: identity }) (inj (Proxy @l)) w)
   (rmap (match { rest: identity }) variantToVariantResidual)
 
--- | **The cases `joined` joins**, one label or several: an operand
--- | emitting two cases names both, `joined @(l1 + l2)`, since only every
--- | label at once says the operand has these cases and no others — two
--- | `joined`s would leave the operand's other cases open to the merge's.
--- | A variant is a sum and `+` lists its summands, in any order and to
--- | any length.
-data Or :: forall k. Symbol -> k -> Type
-data Or l ls
-
-infixr 5 type Or as +
-
--- | `JoinedCases ls r v v1`: `v` is exactly the cases `ls` names, and `v1`
--- | holds each of them joined with the row `r`. Decided by the labels
--- | alone.
-class JoinedCases :: forall k. k -> Row Type -> Row Type -> Row Type -> Constraint
-class JoinedCases ls r v v1
-
-instance
-  ( JoinedCases ls r v0 v10
-  , Row.Cons l e v0 v
-  , Row.Cons l { payload :: e, fed :: { | r } } v10 v1
-  ) =>
-  JoinedCases (Or l ls) r v v1
-else instance
-  ( Row.Cons l e () v
-  , Row.Cons l { payload :: e, fed :: { | r } } () v1
-  ) =>
-  JoinedCases l r v v1
-
-
 -- | **Case `l` joined with the row fed** (`}[`): the record merge of the
 -- | component `joined` wraps with `identity`, the fed row riding beside
 -- | the component as a field, that row then put into the emitted case,
 -- | so it leaves beside the payload as one record, `{ payload, fed }`,
 -- | under the same case. The label **closes the component** to case
 -- | `l`, and the joined case leaves closed to it too, so the component
--- | stands in a `}[` merge as the one operand emitting `l`; a component
--- | of several cases names them all, `joined @(l1 + l2)`. The degenerate
--- | one is a case that
--- | carries nothing of its own, `{}`: dropping it and renaming the case is
--- | a derivation, so it has no word here.
+-- | stands in a `}[` merge as the one operand emitting `l`. A component
+-- | of several cases has `nested`, which reads them off its row. The
+-- | degenerate one is a case that carries nothing of its own, `{}`:
+-- | dropping it and renaming the case is a derivation, so it has no
+-- | word here.
 joined
-  :: forall @ls p r v v1
-   . JoinedCases ls r v v1
+  :: forall @l p r e v v1
+   . Row.Cons l e () v
+  => Row.Cons l { payload :: e, fed :: { | r } } () v1
   => RecordToRecord p
   => p { | r } [ | v ]
   -> p { | r } [ | v1 ]
@@ -630,7 +598,7 @@ instance
 -- | payload written into the row under field `l` rather than set beside
 -- | it. Each case the component emits leaves under its own label,
 -- | carrying the row the component was last fed with the case's payload
--- | under `l`. Where `joined` is told the cases it closes the component
+-- | under `l`. Where `joined` is told the case it closes the component
 -- | to, this one reads them off the component's row, so its one label is
 -- | the field's. The record merge of the component with `identity`, as
 -- | `joined` is; a case emitted before any feed is withheld, the merge's.
