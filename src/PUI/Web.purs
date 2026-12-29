@@ -134,7 +134,6 @@ module PUI.Web
   , integral
   , listenNode
   , listenNodeDeferred
-  , afterTask
   , hasClass
   , listenCapture
   , Member
@@ -146,13 +145,10 @@ module PUI.Web
   , autoDismiss
   , Web
   , addClass
-  , addEventListener
   , appendChild
   , attribute
   , clazz
-  , createElementNS
   , createTextNode
-  , createCommentNode
   , adoptHostDiagnostics
   , pageReady
   , pageShown
@@ -163,8 +159,6 @@ module PUI.Web
   , getChecked
   , getValue
   , isFocused
-  , onPointerXY
-  , removeAllChildren
   , removeAttribute
   , removeClass
   , runDomInNode
@@ -453,7 +447,6 @@ foreign import onClosed :: String -> Node -> Effect Unit -> Effect Unit
 foreign import setAttribute :: Node -> String -> String -> Effect Unit
 foreign import removeAttribute :: Node -> String -> Effect Unit
 foreign import withholdNode :: Node -> Boolean -> Effect Unit
-foreign import removeAllChildren :: Node -> Effect Unit
 foreign import addClass :: Node -> String -> Effect Unit
 foreign import removeClass :: Node -> String -> Effect Unit
 foreign import setTextNodeValue :: Node -> String -> Effect Unit

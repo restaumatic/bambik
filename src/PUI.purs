@@ -1648,9 +1648,7 @@ debounced millis (PUI p) = PUI do
   reg <- p
   pure \prop -> do
     latestRef <- Ref.new 0
-    feeding <- Ref.new false
-    leg <- reg \b -> do
-      answering <- Ref.read feeding
+    toldApart reg \answering b ->
       if answering then prop b
       else do
         mine <- Ref.modify (_ + 1) latestRef
@@ -1661,11 +1659,6 @@ debounced millis (PUI p) = PUI do
             active <- scopeActive sc
             if latest == mine && active then prop b else pure (pure unit)
         pure $ void $ attempt $ joinFiber settled
-    pure \a -> do
-      Ref.write true feeding
-      fed <- leg a
-      Ref.write false feeding
-      pure fed
 
 --------------------------------------------------------------------------------
 -- Narration: fields beside the row
@@ -1878,13 +1871,19 @@ edits editor = toCase @l (unanswering editor)
 -- | answer passes as if it were an edit (a leaf under `debounced` is not
 -- | one: its answers pass inside the feed, only its edits wait). Plumbing, not vocabulary.
 unanswering :: forall m a b. Functor m => PUI m a b -> PUI m a b
-unanswering (PUI p) = PUI $ p <#> \reg prop -> do
+unanswering (PUI p) = PUI $ p <#> \reg prop -> toldApart reg \answering o ->
+  if answering
+    then tr "unanswering: an answer to the feed emits no case" o $> pure unit
+    else prop o
+
+-- A registration whose emissions are told apart by **when** they come:
+-- an **answer**, emitted inside the component's own feed, or an edit,
+-- emitted outside one. The one place that rule is written; `unanswering`
+-- drops the answers and `debounced` holds back the edits.
+toldApart :: forall a b. Registration a b -> (Boolean -> Emit b) -> Effect (Feed a)
+toldApart reg emit = do
   feeding <- Ref.new false
-  leg <- reg \o -> do
-    answering <- Ref.read feeding
-    if answering
-      then tr "unanswering: an answer to the feed emits no case" o $> pure unit
-      else prop o
+  leg <- reg \o -> Ref.read feeding >>= \answering -> emit answering o
   pure \i -> do
     Ref.write true feeding
     fed <- leg i

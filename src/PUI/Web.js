@@ -503,12 +503,6 @@ export function childrenFrom(index) {
   };
 }
 
-export function removeAllChildren(node) {
-  return function () {
-    while (node.firstChild) node.removeChild(node.firstChild);
-  };
-}
-
 // The point of the page at client coordinates (clientX, clientY), in the
 // node's own coordinates: inside an <svg> (the node is one, or a shape or a
 // group of one) those are the drawing's units, whatever size it is on

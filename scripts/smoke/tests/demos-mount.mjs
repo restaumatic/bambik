@@ -36,14 +36,15 @@ const animatingUnseen = `(() => {
   const roots = [document]
   const walk = r => { for (const el of r.querySelectorAll('*')) if (el.shadowRoot) { roots.push(el.shadowRoot); walk(el.shadowRoot) } }
   walk(document)
-  const unseen = new Set()
+  const unseen = []
   for (const r of roots) for (const a of r.getAnimations()) {
     if (a.playState !== 'running' || a.effect?.getComputedTiming().iterations !== Infinity) continue
     let host = a.effect.target
     while (host && host.getRootNode() !== document) host = host.getRootNode().host
-    if (host && !host.checkVisibility({ opacityProperty: true, visibilityProperty: true })) unseen.add(a)
+    if (host && !host.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      unseen.push((a.animationName ?? 'animation') + ' on ' + host.tagName.toLowerCase() + [...host.attributes].map(t => '[' + t.name + (t.value ? '="' + t.value + '"' : '') + ']').join(''))
   }
-  return unseen.size
+  return unseen
 })()`
 
 export const run = async ({ open, assertEq, sleep }) => {
@@ -56,7 +57,12 @@ export const run = async ({ open, assertEq, sleep }) => {
       const at = d.page
       assertEq(await s.ev(mounted), true, `${at} mounts`)
       assertEq(s.events, [], `${at} runs clean: no exception, warning or error`)
-      assertEq(await s.ev(animatingUnseen), 0, `${at} is still where it is not seen: no hidden indicator animates`)
+      // a tab in the background does not render, and goes on listing the
+      // animations of an indicator that has since been put away: the page
+      // is asked while it is the one in front
+      await s.send('Page.bringToFront')
+      await sleep(150)
+      assertEq(await s.ev(animatingUnseen), [], `${at} is still where it is not seen: no hidden indicator animates`)
       if (dressed[d.variant]) assertEq(await s.ev(dressed[d.variant]), true, `${at} is dressed by its vocabulary's body`)
       await s.close()
     }
