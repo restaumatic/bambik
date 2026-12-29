@@ -120,6 +120,7 @@ module PUI
   , confirmedOver'
   , modalOver
   , unanswering
+  , debounced
   -- the vocabulary: what an application writes, with the words `Adopters` re-exports
   , action
   , feeds
@@ -127,7 +128,6 @@ module PUI
   , stepped
   , static
   , ticks
-  , debounced
   , edits
   , with
   , closed
@@ -1624,24 +1624,48 @@ ticks interval = PUI do
     launchAff_ (loop 0)
     pure \r -> Ref.write (Just r) lastRef $> pure unit
 
--- | Debounce the component: values feed it live, and its emissions forward
--- | only after `millis` of quiescence — the last value of a burst passes,
--- | a newer emission superseding the pending one. An emission's answer is
--- | over once it has passed or been superseded and what it started is
--- | over. A `PUI` primitive of time, as `ticks` is: quiescence is no
--- | merge's to supply. It withholds, so it is no ocular (`Ocular`): placed
--- | inside a merge it holds back what a gate was waiting for.
-debounced :: forall m a b. Functor m => { ms :: Number } -> PUI m a b -> PUI m a b
-debounced millis (PUI p) = PUI $ p <#> \reg prop -> do
-  latestRef <- Ref.new 0
-  reg \b -> do
-    mine <- Ref.modify (_ + 1) latestRef
-    settled <- launchAff do
-      delay (Milliseconds millis.ms)
-      join $ liftEffect do
-        latest <- Ref.read latestRef
-        if latest == mine then prop b else pure (pure unit)
-    pure $ void $ attempt $ joinFiber settled
+-- | **Debounce a leaf's edits.** What the component emits inside its own
+-- | feed, its answer, passes at once: what is fed keeps flowing and a
+-- | gate waiting for the leaf opens. What it emits outside a feed, an
+-- | edit, waits out `ms` of quiet: the last of a burst passes, a newer
+-- | edit superseding the one pending. An edit's answer is over once it
+-- | has passed or been superseded and what it started is over.
+-- |
+-- | It stands **inside the field**, on the bare value a leaf holds
+-- | (`fieldLeaf @l $ debounced settle leaf`): the row is put together
+-- | when the edit passes, from what was last fed, so nothing in it is out
+-- | of date. Over a whole row it would pass the row as it was when the
+-- | edit was made, and undo what changed since; no application writes it.
+-- |
+-- | A pending edit follows its scope (L1): it is dropped when its window
+-- | closes on a scope that is suspended or over. Laws: **answers pass**,
+-- | **edits wait**, **the last passes**. A `PUI` primitive of time, as
+-- | `ticks` is: quiescence is no merge's to supply. It withholds, so it
+-- | is no ocular (`Ocular`). Plumbing.
+debounced :: forall m a b. Scoped m => { ms :: Number } -> PUI m a b -> PUI m a b
+debounced millis (PUI p) = PUI do
+  sc <- scope
+  reg <- p
+  pure \prop -> do
+    latestRef <- Ref.new 0
+    feeding <- Ref.new false
+    leg <- reg \b -> do
+      answering <- Ref.read feeding
+      if answering then prop b
+      else do
+        mine <- Ref.modify (_ + 1) latestRef
+        settled <- launchAff do
+          delay (Milliseconds millis.ms)
+          join $ liftEffect do
+            latest <- Ref.read latestRef
+            active <- scopeActive sc
+            if latest == mine && active then prop b else pure (pure unit)
+        pure $ void $ attempt $ joinFiber settled
+    pure \a -> do
+      Ref.write true feeding
+      fed <- leg a
+      Ref.write false feeding
+      pure fed
 
 --------------------------------------------------------------------------------
 -- Narration: fields beside the row
@@ -1850,9 +1874,9 @@ edits editor = toCase @l (unanswering editor)
 -- | (`recordToRecordLeaf` echoes inside its feed): **silence** — a feed
 -- | is answered by no emission; **passing** — an emission outside a feed
 -- | leaves unchanged; **idempotence** — `unanswering <<< unanswering ≈
--- | unanswering`. A component that answers later (one under `debounced`,
--- | whose every emission waits out its window) is outside them: its
--- | answer passes as if it were an edit. Plumbing, not vocabulary.
+-- | unanswering`. A component that answers later is outside them: its
+-- | answer passes as if it were an edit (a leaf under `debounced` is not
+-- | one: its answers pass inside the feed, only its edits wait). Plumbing, not vocabulary.
 unanswering :: forall m a b. Functor m => PUI m a b -> PUI m a b
 unanswering (PUI p) = PUI $ p <#> \reg prop -> do
   feeding <- Ref.new false

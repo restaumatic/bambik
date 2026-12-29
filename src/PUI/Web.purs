@@ -163,7 +163,6 @@ module PUI.Web
   , getChecked
   , getValue
   , isFocused
-  , onInputDebounced
   , onPointerXY
   , removeAllChildren
   , removeAttribute
@@ -493,7 +492,6 @@ foreign import localTime :: Effect { hours :: Int, minutes :: Int, seconds :: In
 foreign import timeRun :: Effect { ms :: Number }
 foreign import everyMs :: Number -> Effect Unit -> Effect (Effect Unit)
 foreign import onFilePicked :: Node -> ({ name :: String, size :: Number, mime :: String } -> Effect Unit) -> Effect (Effect Unit)
-foreign import onInputDebounced :: Node -> Number -> (String -> Effect Unit) -> Effect Unit
 
 foreign import hostTracing :: Effect Boolean
 foreign import hostDiagnostics :: Effect Boolean

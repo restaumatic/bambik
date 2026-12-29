@@ -50,9 +50,11 @@
 -- |   inside it.
 -- | - **A list given up front**: `each` lays out one component per
 -- |   element, once, and passes its row.
--- | - **Time and reading**: `debounced` passes the last emission of a
--- |   burst and answers once it has; `PUI.Web`'s `numeral` and `integral` read a
--- |   string strictly, whole or not at all.
+-- | - **Time and reading**: `debounced` passes a leaf's answers at once
+-- |   and the last edit of a burst after the quiet, answering once it
+-- |   has, and drops an edit pending in a subtree put aside; `PUI.Web`'s
+-- |   `numeral` and `integral` read a string strictly, whole or not at
+-- |   all.
 -- |
 -- | Every case runs on `PUI Bare`, the tests' own host (`Test.Observing`),
 -- | built under a root scope of its own.
@@ -919,8 +921,9 @@ main = do
     fire gProp "ret"
     Ref.read outs >>= assertEqual "unright (right g) = g: emission passes" [ "ret" ]
 
-  -- debounced, `PUI`'s quiescence: only the last emission of a burst
-  -- passes, after the window.
+  -- debounced, a leaf's edits waiting for quiet. Edits wait and the last
+  -- passes: what the component emits outside a feed is withheld for the
+  -- window, a newer edit superseding the one pending.
   do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
@@ -928,35 +931,119 @@ main = do
     m <- handles (debounced { ms: 40.0 } (probeIO ins gProp :: PUI Bare Int String))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
-    Ref.read ins >>= assertEqual "debounced: inputs feed it live" [ 1 ]
+    Ref.read ins >>= assertEqual "debounced: what is fed reaches the leaf at once" [ 1 ]
     fire gProp "burst1"
     fire gProp "burst2"
-    Ref.read outs >>= assertEqual "debounced: burst withheld before quiescence" []
+    Ref.read outs >>= assertEqual "debounced/edits wait: an edit is withheld for the window" []
     launchAff_ do
       delay (Milliseconds 100.0)
       liftEffect $ Ref.read outs >>= assertEqual
-        "debounced: only the last of the burst passes, after quiescence" [ "burst2" ]
+        "debounced/the last passes: only the last edit of a burst, after the quiet" [ "burst2" ]
 
-  -- debounced, the answer: an emission is over once it has passed or been
-  -- superseded and what it started is over — not when it is taken in.
+  -- debounced, answers pass: what the component emits inside its own feed
+  -- leaves in that step, so a leaf that echoes what it is fed keeps the
+  -- row flowing, and a pending edit is neither passed nor dropped by it.
+  do
+    outs <- Ref.new ([] :: Array Int)
+    editRef <- Ref.new Nothing
+    let
+      echoing :: PUI Bare Int Int
+      echoing = fromHandles $ pure
+        { toUser: \i -> fire editRef i
+        , fromUser: \prop -> Ref.write (Just prop) editRef
+        }
+    m <- handles (debounced { ms: 40.0 } echoing)
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser 1
+    Ref.read outs >>= assertEqual "debounced/answers pass: the answer to a feed leaves within the feed" [ 1 ]
+    fire editRef 70
+    m.toUser 2
+    Ref.read outs >>= assertEqual "debounced/answers pass: while an edit is pending too" [ 1, 2 ]
+    launchAff_ do
+      delay (Milliseconds 100.0)
+      liftEffect $ Ref.read outs >>= assertEqual
+        "debounced: the pending edit passes after its window, the feed between left it be" [ 1, 2, 70 ]
+
+  -- debounced, inside the field: the row is put together when the edit
+  -- passes, from what was last fed, so what changed beside the field
+  -- while the edit waited is kept. Over the whole row the edit would
+  -- carry the row as it was when it was made.
+  do
+    editA <- Ref.new Nothing
+    let
+      leaf :: PUI Bare Int Int
+      leaf = fromHandles $ pure
+        { toUser: \i -> fire editA i
+        , fromUser: \prop -> Ref.write (Just prop) editA
+        }
+      inside :: PUI Bare { a :: Int, b :: Int } { a :: Int, b :: Int }
+      inside = focusField @"a" (debounced { ms: 30.0 } leaf)
+      over :: PUI Bare { a :: Int, b :: Int } { a :: Int, b :: Int }
+      over = debounced { ms: 30.0 } (focusField @"a" leaf)
+      run w = do
+        outs <- Ref.new ([] :: Array { a :: Int, b :: Int })
+        m <- handles w
+        m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+        m.toUser { a: 1, b: 1 }
+        fire editA 9
+        m.toUser { a: 1, b: 2 }
+        pure outs
+    insideOuts <- run inside
+    overOuts <- run over
+    launchAff_ do
+      delay (Milliseconds 90.0)
+      liftEffect $ Ref.read insideOuts >>= assertEqual
+        "debounced/inside the field: the edit lands on the row last fed"
+        [ { a: 1, b: 1 }, { a: 1, b: 2 }, { a: 9, b: 2 } ]
+      liftEffect $ Ref.read overOuts >>= assertEqual
+        "debounced/over the row: the edit carries the row as it was, undoing what changed since"
+        [ { a: 1, b: 1 }, { a: 1, b: 2 }, { a: 9, b: 1 } ]
+
+  -- debounced, the answer of an edit: it is over once the edit has passed
+  -- or been superseded and what it started is over — not when it is made.
   do
     over <- Ref.new ([] :: Array String)
+    editing <- Ref.new Nothing
     let
+      leaf :: PUI Bare Unit Int
+      leaf = PUI $ pure \prop -> Ref.write (Just prop) editing $> \_ -> pure (pure unit)
       slow :: PUI Bare Int Unit
       slow = PUI $ pure \_ -> pure \k -> do
         run <- launchAff do
           delay (Milliseconds 30.0)
           liftEffect $ Ref.modify_ (_ <> [ "ran " <> show k ]) over
         pure (joinFiber run)
-    leg <- case debounced { ms: 20.0 } identity >>> slow of PUI built -> bare built >>= (_ $ \_ -> pure (pure unit))
-    first <- leg 1
-    second <- leg 2
+    _ <- case debounced { ms: 20.0 } leaf >>> slow of PUI built -> bare built >>= (_ $ \_ -> pure (pure unit))
+    edit <- Ref.read editing >>= case _ of
+      Nothing -> throw "debounced: the leaf was not registered"
+      Just prop -> pure prop
+    first <- edit 1
+    second <- edit 2
     launchAff_ (first *> liftEffect (Ref.modify_ (_ <> [ "first answered" ]) over))
     launchAff_ do
       second
       liftEffect $ Ref.read over >>= assertEqual
-        "debounced: the superseded emission is over at its window, the one that passed after what it started"
+        "debounced: the superseded edit is over at its window, the one that passed after what it started"
         [ "first answered", "ran 2" ]
+
+  -- debounced, the scope: an edit whose window closes while its subtree
+  -- is put aside is dropped, and the next one passes once it is back.
+  do
+    ins <- Ref.new ([] :: Array Int)
+    gProp <- Ref.new Nothing
+    outs <- Ref.new ([] :: Array String)
+    s <- subtree (debounced { ms: 30.0 } (probeIO ins gProp :: PUI Bare Int String))
+    s.it.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    s.it.toUser 1
+    fire gProp "aside"
+    s.place { outer: true, inner: false }
+    launchAff_ do
+      delay (Milliseconds 80.0)
+      liftEffect $ Ref.read outs >>= assertEqual "debounced/scope: an edit pending when its subtree is put aside is dropped" []
+      liftEffect $ s.place { outer: true, inner: true }
+      liftEffect $ fire gProp "back"
+      delay (Milliseconds 80.0)
+      liftEffect $ Ref.read outs >>= assertEqual "debounced/scope: and the next passes once it is back" [ "back" ]
 
   -- numeral and integral, the strict reading: a string is a number only
   -- whole — digits, one leading minus at most, one point at most (none

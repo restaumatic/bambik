@@ -503,23 +503,6 @@ export function childrenFrom(index) {
   };
 }
 
-// onInputDebounced :: Node -> Number -> (String -> Effect Unit) -> Effect Unit
-export function onInputDebounced(node) {
-  return function (millis) {
-    return function (callback) {
-      return function () {
-        let timer;
-        node.addEventListener("input", function () {
-          clearTimeout(timer);
-          timer = setTimeout(function () {
-            callback(node.value)();
-          }, millis);
-        });
-      };
-    };
-  };
-}
-
 export function removeAllChildren(node) {
   return function () {
     while (node.firstChild) node.removeChild(node.firstChild);

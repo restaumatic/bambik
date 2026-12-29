@@ -153,7 +153,7 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 -- | value, so the limits come from the data and may change while
 -- | the app runs; `step` is `.discrete n` or `.continuous {}`. It reports
 -- | on **every change**, following the drag — Fluent has no commit-only
--- | slider — so what it drives should be cheap to redo or `debounced`.
+-- | slider — so what it drives should be cheap to redo.
 -- | The current number is shown at the end of the label line, since the
 -- | editor has no readout of its own.
 slider :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }

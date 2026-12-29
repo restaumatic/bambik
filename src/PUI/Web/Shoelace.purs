@@ -152,7 +152,7 @@ rating = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $
 -- | the app runs; `step` is `.discrete n` or `.continuous {}`. It reports
 -- | on **every change**, following the drag — hence the name; the
 -- | catalogue has no commit-only slider — so what it drives should be
--- | cheap to redo or `debounced`. The current number shows in the
+-- | cheap to redo. The current number shows in the
 -- | editor's own tooltip while dragging.
 sliderLive :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
 sliderLive = fieldLeaf @l $ rangeLeaf (reflectSymbol (Proxy @l)) ""

@@ -172,10 +172,10 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf)
+import PUI (Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf, debounced)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (gestures, Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, onInputDebounced, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
+import PUI.Web (gestures, Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
@@ -378,22 +378,22 @@ menuItem = eventLeaf @l gestures $
 -- | interrupted by values arriving from elsewhere. A whole-row citizen:
 -- | fed the wide row, it edits field `l` and carries the rest.
 filledTextField :: forall @l r b. IsSymbol l => Cons l String b r => PUI Web { | r } { | r }
-filledTextField = let config = { floatingLabel: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (textFieldLeaf "md-filled-text-field" Nothing config.floatingLabel "")
+filledTextField = let config = { floatingLabel: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (textFieldLeaf "md-filled-text-field" config.floatingLabel "")
 
 -- | `filledTextField` with a `hint` under it — a format or an example the
 -- | label is not (`filledTextField' @"Start date" { hint: "DD.MM.YYYY" }`),
 -- | so the label stays the field's name. Shown as MD3's supporting text.
 filledTextField' :: forall @l r b. IsSymbol l => Cons l String b r => { hint :: String } -> PUI Web { | r } { | r }
-filledTextField' { hint } = fieldLeaf @l $ (textFieldLeaf "md-filled-text-field" Nothing (reflectSymbol (Proxy @l)) hint)
+filledTextField' { hint } = fieldLeaf @l $ (textFieldLeaf "md-filled-text-field" (reflectSymbol (Proxy @l)) hint)
 
 -- | `filledTextField` in Material's outlined variant — a border instead of
 -- | a fill. Same behaviour; pick one variant and keep to it across a form.
 outlinedTextField :: forall @l r b. IsSymbol l => Cons l String b r => PUI Web { | r } { | r }
-outlinedTextField = let config = { floatingLabel: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (textFieldLeaf "md-outlined-text-field" Nothing config.floatingLabel "")
+outlinedTextField = let config = { floatingLabel: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (textFieldLeaf "md-outlined-text-field" config.floatingLabel "")
 
 -- | `outlinedTextField` with a `hint` under it, as `filledTextField'`.
 outlinedTextField' :: forall @l r b. IsSymbol l => Cons l String b r => { hint :: String } -> PUI Web { | r } { | r }
-outlinedTextField' { hint } = fieldLeaf @l $ (textFieldLeaf "md-outlined-text-field" Nothing (reflectSymbol (Proxy @l)) hint)
+outlinedTextField' { hint } = fieldLeaf @l $ (textFieldLeaf "md-outlined-text-field" (reflectSymbol (Proxy @l)) hint)
 
 -- | `filledTextField` read as a **number**: `filledNumberField @"Amount"
 -- | @"number" @"invalid"` edits a field `[ number :: Number, invalid ::
@@ -404,38 +404,38 @@ outlinedTextField' { hint } = fieldLeaf @l $ (textFieldLeaf "md-outlined-text-fi
 -- | a fact only the DOM holds. `PUI.Web.numeral` states the parse and what a
 -- | parsed number keeps of its text.
 filledNumberField :: forall @l @n @i r b v nr ir. IsSymbol l => IsSymbol n => IsSymbol i => Cons l [ | v ] b r => Cons n Number nr v => Cons i String ir v => PUI Web { | r } { | r }
-filledNumberField = fieldLeaf @l $ numeral @n @i (textFieldLeaf "md-filled-text-field" Nothing (reflectSymbol (Proxy @l)) "")
+filledNumberField = fieldLeaf @l $ numeral @n @i (textFieldLeaf "md-filled-text-field" (reflectSymbol (Proxy @l)) "")
 
 -- | `outlinedTextField` read as a number, as `filledNumberField`.
 outlinedNumberField :: forall @l @n @i r b v nr ir. IsSymbol l => IsSymbol n => IsSymbol i => Cons l [ | v ] b r => Cons n Number nr v => Cons i String ir v => PUI Web { | r } { | r }
-outlinedNumberField = fieldLeaf @l $ numeral @n @i (textFieldLeaf "md-outlined-text-field" Nothing (reflectSymbol (Proxy @l)) "")
+outlinedNumberField = fieldLeaf @l $ numeral @n @i (textFieldLeaf "md-outlined-text-field" (reflectSymbol (Proxy @l)) "")
 
 -- | `filledTextField` read as a **whole number**: `filledIntegerField
 -- | @"Portions" @"count" @"invalid"` edits a field `[ count :: Int, invalid
 -- | :: String ]`, as `filledNumberField` does a `Number`; a fraction is
 -- | invalid text. `PUI.Web.integral` states the parse.
 filledIntegerField :: forall @l @n @i r b v nr ir. IsSymbol l => IsSymbol n => IsSymbol i => Cons l [ | v ] b r => Cons n Int nr v => Cons i String ir v => PUI Web { | r } { | r }
-filledIntegerField = fieldLeaf @l $ integral @n @i (textFieldLeaf "md-filled-text-field" Nothing (reflectSymbol (Proxy @l)) "")
+filledIntegerField = fieldLeaf @l $ integral @n @i (textFieldLeaf "md-filled-text-field" (reflectSymbol (Proxy @l)) "")
 
 -- | `outlinedTextField` read as a whole number, as `filledIntegerField`.
 outlinedIntegerField :: forall @l @n @i r b v nr ir. IsSymbol l => IsSymbol n => IsSymbol i => Cons l [ | v ] b r => Cons n Int nr v => Cons i String ir v => PUI Web { | r } { | r }
-outlinedIntegerField = fieldLeaf @l $ integral @n @i (textFieldLeaf "md-outlined-text-field" Nothing (reflectSymbol (Proxy @l)) "")
+outlinedIntegerField = fieldLeaf @l $ integral @n @i (textFieldLeaf "md-outlined-text-field" (reflectSymbol (Proxy @l)) "")
 
 -- | `filledTextField` that waits `ms` after the last keystroke before
 -- | reporting — for a field that drives expensive work (a search, a
 -- | recomputed preview) and should not fire once per character.
 debouncedTextField :: forall @l r b. IsSymbol l => Cons l String b r => { ms :: Number } -> PUI Web { | r } { | r }
-debouncedTextField settleTime = let config = { floatingLabel: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (textFieldLeaf "md-filled-text-field" (Just settleTime.ms) config.floatingLabel "")
+debouncedTextField settleTime = fieldLeaf @l $ debounced settleTime (textFieldLeaf "md-filled-text-field" (reflectSymbol (Proxy @l)) "")
 
 -- the raw MD3 text field — scalar, so private; the custom element carries
 -- its own label and ripple, so the leaf is property/event wiring only.
 -- Focus-guarded like `Web.input`: feeds never clobber the field
 -- being typed in (the element delegates focus, so the host is the
--- activeElement), but still echo so the row keeps flowing. Debouncing
--- sits at the DOM listener (`Web.onInputDebounced`), before the value
--- enters the component, so the field stays loop-safe.
-textFieldLeaf :: String -> Maybe Number -> String -> String -> PUI Web String String
-textFieldLeaf tag mDebounce floatingLabel hint = PUI do
+-- activeElement), but still echo so the row keeps flowing. A field that
+-- waits for the typing to settle is this leaf under `PUI`'s `debounced`,
+-- inside its field (`debouncedTextField`).
+textFieldLeaf :: String -> String -> String -> PUI Web String String
+textFieldLeaf tag floatingLabel hint = PUI do
   element tag (pure unit)
   attribute "label" floatingLabel
   when (hint /= "") $ attribute "supporting-text" hint
@@ -443,9 +443,7 @@ textFieldLeaf tag mDebounce floatingLabel hint = PUI do
   pure $ recordToRecordLeaf
     { show: setValue node
     , held: isFocused node
-    , reports: case mDebounce of
-        Nothing -> listenNode node "input"
-        Just millis -> \report -> onInputDebounced node millis (const report)
+    , reports: listenNode node "input"
     , read: \_ -> getValue node
     }
 
@@ -619,7 +617,7 @@ slider' config = fieldLeaf @l $ (sliderLeaf false (reflectSymbol (Proxy @l)) con
 -- | `slider` reporting continuously while the thumb moves — for a live
 -- | readout or preview that has to follow the drag. Whatever it drives
 -- | should be cheap to redo; a drag that should land in the history as one
--- | change needs the plain `slider`, or a `debounced` line downstream.
+-- | change needs the plain `slider`.
 sliderLive :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
 sliderLive = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l $ (sliderLeaf true config.label "")
 

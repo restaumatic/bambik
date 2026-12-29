@@ -117,9 +117,9 @@ inputLeaf lbl hint = el "div" >>> "style" := "width: 100%;" $ PUI do
 -- | value, so the limits come from the data and may change while
 -- | the app runs; `step` is `.discrete n` or `.continuous {}`. It reports
 -- | on **every drag step** — the native range input has no commit-only
--- | behaviour, hence the name — so what it drives should be cheap to redo
--- | or `debounced`. The current number is shown at the end of the label
--- | line, since the editor has no readout of its own.
+-- | behaviour, hence the name — so what it drives should be cheap to redo.
+-- | The current number is shown at the end of the label line, since the
+-- | editor has no readout of its own.
 sliderLive :: forall @l r b. IsSymbol l => Cons l { current :: Number, min :: Number, max :: Number, step :: [ discrete :: Number, continuous :: {} ] } b r => PUI Web { | r } { | r }
 sliderLive = fieldLeaf @l $ rangeLeaf (reflectSymbol (Proxy @l)) ""
 
