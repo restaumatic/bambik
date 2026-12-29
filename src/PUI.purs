@@ -971,34 +971,16 @@ onCancel sc@(Scope s) fin = do
 -- | scope is resumed until it is suspended again, as it was left.
 -- |
 -- | `scope` and `within` are the reader of the scope, `ask` and `local`
--- | of `MonadReader Scope`, under names of their own for two reasons:
--- | `Effect`, the monad the laws are tested on, can be given no instance
--- | of that class outside its own module, and `local` owes the host
--- | nothing, where `within` owes it the two laws above.
+-- | of `MonadReader Scope`, under names of their own because `local`
+-- | owes the host nothing, where `within` owes it the two laws above.
+-- | `Effect` carries no scope and has no instance: the law tests have a
+-- | host of their own that is this reader and nothing more
+-- | (`Test.Observing`'s `Bare`).
 class MonadEffect m <= Scoped m where
   -- | The scope of the subtree being built.
   scope :: m Scope
   -- | Build under another scope, what is built following that scope.
   within :: forall a. Scope -> m a -> m a
-
-ambientScopeRef :: Ref.Ref Scope
-ambientScopeRef = unsafePerformEffect (newScope Nothing Active >>= Ref.new)
-
--- | `Effect`, `PUI Effect`'s monad, reads an ambient scope, the root by
--- | default, so the law tests run in an always-active scope; it has no
--- | host, so nothing is placed or put aside.
-instance Scoped Effect where
-  scope = Ref.read ambientScopeRef
-  within = inScope
-
--- `Effect`'s `within`: the ambient scope set for the build, then put back.
-inScope :: forall a. Scope -> Effect a -> Effect a
-inScope sc act = do
-  prev <- Ref.read ambientScopeRef
-  Ref.write sc ambientScopeRef
-  r <- act
-  Ref.write prev ambientScopeRef
-  pure r
 
 --------------------------------------------------------------------------------
 -- Development diagnostics
@@ -1008,7 +990,7 @@ inScope sc act = do
 -- pointed at the combinators, not part of the algebra they state. Both
 -- switches and the log sink are parameters, so this has no JavaScript of
 -- its own and both are no-ops until a platform installs a sink at its
--- mount, so a headless `spago test` over `PUI Effect` probes is silent.
+-- mount, so a headless `spago test` over its probes is silent.
 
 -- | Whatever a trace line carries, seen opaquely: `tr` is polymorphic in the
 -- | logged value but a `Ref` cannot hold a `forall`, so the value crosses to
@@ -1047,8 +1029,7 @@ setTracing :: Boolean -> Effect Unit
 setTracing on = Ref.write on tracingRef
 
 -- | Turn starvation warnings on or off. Off at startup, so a `PUI m` that
--- | never opts in — `PUI Effect`, which the law tests run on — stays
--- | silent.
+-- | never opts in — the law tests' — stays silent.
 setDiagnostics :: Boolean -> Effect Unit
 setDiagnostics on = Ref.write on diagnosticsRef
 
@@ -2261,11 +2242,6 @@ class Scoped m <= Hosting m where
   -- | each run of what it hands back builds one more item there, in the
   -- | scope given, with how to put it last again.
   hosting :: forall r. m r -> m (Scope -> Effect { result :: r, toEnd :: Effect Unit })
-
--- | `Effect` places nothing: `PUI Effect`, which the law tests run on,
--- | has no host.
-instance Hosting Effect where
-  hosting item = pure \own -> inScope own item <#> { result: _, toEnd: pure unit }
 
 -- One more **item** of a collection, each run: built by the host where
 -- the collection stands, in a scope of its own under the one the

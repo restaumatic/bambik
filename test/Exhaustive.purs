@@ -1,6 +1,7 @@
 -- | Bounded exhaustive checking of the merge laws — every script up to a
--- | stated length, with a fresh token per feed or `fire` — on
--- | `PUI Effect`, at the four merges and at the container action.
+-- | stated length, with a fresh token per feed or `fire` — at the four
+-- | merges on `PUI Effect`, and at the container action on `PUI Bare`,
+-- | the tests' host that places nothing (`Test.Observing`).
 -- | Why a bound and not a sample: what a merge keeps between feeds and
 -- | `fire`s is finite (which owned labels, or fed keys, have spoken) and it
 -- | never inspects a payload, so two terms that differ at all differ on a
@@ -35,11 +36,12 @@ import Data.Profunctor.Row (joined, recordToRecord, recordToRecordUnit, recordTo
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
 import Effect (Effect, foreachE)
+import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Class.Console (log)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import PUI (PUI, acted)
-import Test.Observing (fromHandles, handles)
+import Test.Observing (Bare, bare, fromHandles, handles)
 import Unsafe.Coerce (unsafeCoerce)
 
 data Event = Feed | FeedAgain | FeedOnly1 | FeedNone | Fire1 | Fire2 | Fire3
@@ -132,10 +134,10 @@ quieter op = pure { p: quieterP op.p, fire: op.fire }
 
 -- The same on a bare component, per instance — so a collection element
 -- lifted with it drops the first emission of each of its instances.
-quieterP :: forall i o. PUI Effect i o -> PUI Effect i o
+quieterP :: forall m i o. MonadEffect m => PUI m i o -> PUI m i o
 quieterP w = fromHandles do
   inner <- handles w
-  spoken <- Ref.new false
+  spoken <- liftEffect $ Ref.new false
   pure
     { toUser: inner.toUser
     , fromUser: \prop -> inner.fromUser \o -> do
@@ -459,14 +461,14 @@ arrayOf shape n = case shape of
 -- An echo element, firable per key: each instance enrols its emit leg under
 -- the key it is fed, so `fire k` reaches the instance currently holding `k`
 -- (a leaver's stale instance still fires — and is enrolled no more).
-type Elem = { p :: PUI Effect Item { v :: Int }, fire :: Int -> Int -> Effect Unit }
+type Elem = { p :: PUI Bare Item { v :: Int }, fire :: Int -> Int -> Effect Unit }
 
 echoElem :: Effect Elem
 echoElem = do
   registry <- Ref.new Map.empty
   let
     p = fromHandles do
-      e <- emitter
+      e <- liftEffect emitter
       pure
         { toUser: \r -> Ref.modify_ (Map.insert r.k e.emit) registry *> e.emit { v: r.s }
         , fromUser: e.register
@@ -475,20 +477,20 @@ echoElem = do
 
 -- `acted @"k"` over the element (wrapped by `wrap`: identity, or the
 -- refinement witness), fed arrays by shape, firing elements 1 and 2.
-actedRig :: (PUI Effect Item { v :: Int } -> PUI Effect Item { v :: Int }) -> Effect Rig
+actedRig :: (PUI Bare Item { v :: Int } -> PUI Bare Item { v :: Int }) -> Effect Rig
 actedRig fromHandles = do
   el <- echoElem
   -- an item is typed at its whole row, key included, and the
   -- `PUI` sets the key on each emission; this element emits `{ v }` only
-  m' <- handles (acted @"k" (unsafeCoerce (fromHandles el.p) :: PUI Effect Item { k :: Int, v :: Int }) :: PUI Effect (Array Item) (Array { k :: Int, v :: Int }))
+  m' <- bare $ handles (acted @"k" (unsafeCoerce (fromHandles el.p) :: PUI Bare Item { k :: Int, v :: Int }) :: PUI Bare (Array Item) (Array { k :: Int, v :: Int }))
   outs <- Ref.new []
   m'.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
   pure { feed: \shape n -> m'.toUser (arrayOf shape n), fires: [ el.fire 1, el.fire 2 ], outs }
 
 -- A term over the fed array itself, no elements to fire: the identity law's rig.
-arrayRig :: forall o. Show o => PUI Effect (Array Item) o -> Effect Rig
+arrayRig :: forall o. Show o => PUI Bare (Array Item) o -> Effect Rig
 arrayRig m = do
-  m' <- handles m
+  m' <- bare $ handles m
   outs <- Ref.new []
   m'.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
   pure { feed: \shape n -> m'.toUser (arrayOf shape n), fires: [], outs }
@@ -606,7 +608,7 @@ laws =
   , { name: "acted monotonicity", alphabet: gatherAlphabet, len: two, rel: Refines
     , left: actedRig quieterP, right: actedRig identity }
   , { name: "acted identity (acted @l identity ≈ identity)", alphabet: gatherFeeds, len: two, rel: Equal
-    , left: arrayRig (acted @"k" (identity :: PUI Effect Item Item)), right: arrayRig (identity :: PUI Effect (Array Item) (Array Item)) }
+    , left: arrayRig (acted @"k" (identity :: PUI Bare Item Item)), right: arrayRig (identity :: PUI Bare (Array Item) (Array Item)) }
   ]
 
 even :: Int -> Boolean

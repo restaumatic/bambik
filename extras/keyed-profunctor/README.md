@@ -12,8 +12,8 @@ Four classes, one per shape, each the strength's analogue over a key — each
 a minimal unary class primitive of the formula `p a b -> p (⊗ₖ a) (⊕ₖ b)`.
 Their formula, the three forms per shape, the key discipline and the
 structural key order are in the module headers under
-[`Data/Profunctor/Keyed/`](Data/Profunctor/Keyed/). The laws are tested on
-`PUI Effect` in `test/Main.purs`; what needs no `PUI` (the
+[`Data/Profunctor/Keyed/`](Data/Profunctor/Keyed/). The laws are tested in `test/Main.purs` on `PUI` over the tests' own
+host, which places nothing (`Test.Observing`); what needs no `PUI` (the
 halves of the label forms, the structural order) is tested in this package's
 own `test/`, run from `test/Main.purs` by `spago test`.
 

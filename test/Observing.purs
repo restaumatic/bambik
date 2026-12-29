@@ -2,17 +2,48 @@
 -- | only observes what is fed and what is emitted: `toUser` and `fromUser`
 -- | at `Unit`. The library has no such form: a component is registered,
 -- | and each leg passes the answer back.
-module Test.Observing (Handles, fromHandles, handles) where
+-- |
+-- | And the tests' own host, `Bare`: it knows the scope being built in
+-- | and places nothing, so what needs the scope or a place for items
+-- | (`Scoped`, `Hosting`: panes, collections, the words that originate
+-- | emissions) is tested without a page or a session. `PUI` gives `Effect`
+-- | neither class: a monad that carries no scope could only read one
+-- | kept beside it.
+module Test.Observing (Bare, Handles, bare, fromHandles, handles) where
 
 import Prelude
 
 import Data.Either (Either(..), either)
 import Data.Foldable (for_, traverse_)
+import Control.Monad.Reader.Trans (ReaderT, ask, local, runReaderT)
 import Data.Maybe (Maybe(..))
 import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (PUI(..))
+import PUI (class Hosting, class Scoped, PUI(..), Scope, ScopeState(..), newScope)
+
+-- | The reader of the scope, and nothing else. **within** holds as it
+-- | does of any reader; **parked**, **present**, **placed** and **gone**
+-- | hold of a host that places nothing.
+newtype Bare a = Bare (ReaderT Scope Effect a)
+
+derive newtype instance Functor Bare
+derive newtype instance Apply Bare
+derive newtype instance Applicative Bare
+derive newtype instance Bind Bare
+derive newtype instance Monad Bare
+derive newtype instance MonadEffect Bare
+
+instance Scoped Bare where
+  scope = Bare ask
+  within sc (Bare build) = Bare (local (const sc) build)
+
+instance Hosting Bare where
+  hosting (Bare item) = pure \own -> runReaderT item own <#> { result: _, toEnd: pure unit }
+
+-- | Build under a root scope of its own, as a mount does.
+bare :: forall a. Bare a -> Effect a
+bare (Bare build) = newScope Nothing Active >>= runReaderT build
 
 type Handles i o =
   { toUser :: i -> Effect Unit

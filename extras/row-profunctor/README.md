@@ -16,8 +16,8 @@ The algebra — the four merge classes, their units and residual operands,
 the strengths at one label (`focusField`, `focusCase`), the halves
 (`atField`/`toField`/`atCase`/`toCase`), the `}[` record strength
 `joined`, its sibling `nested` and the `]{` operand `dropped` — is stated in [`Data.Profunctor.Row`](Data/Profunctor/Row.purs)'s
-header. Its laws are tested on `PUI Effect` in `test/Main.purs`
-case by case and in `test/Exhaustive.purs` under a bound.
+header. Its laws are tested case by case in `test/Main.purs` and, on
+`PUI Effect`, in `test/Exhaustive.purs` under a bound.
 
 The same four shapes over a runtime key — the keyed square, one `μ` past
 the rows — are a sibling package,

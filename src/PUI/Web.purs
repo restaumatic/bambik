@@ -506,7 +506,7 @@ foreign import warnSink :: String -> Array String -> Effect Unit
 -- | (or `localStorage.setItem("bambik-trace", "true")`) turns the emission
 -- | trace on, and `window.__bambikNoWarn = true` silences the starvation
 -- | watchdog. Called at the mount entries, so a `PUI m` that never mounts —
--- | `PUI Effect`, which the law tests run on — leaves both off.
+-- | the law tests' — leaves both off.
 adoptHostDiagnostics :: Effect Unit
 adoptHostDiagnostics = do
   setSink { trace: traceSink, warn: warnSink }

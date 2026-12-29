@@ -93,8 +93,8 @@
 -- | absence is **not a copairing**: routing the input away from `w`
 -- | leaves `w`'s own emissions connected, so `lcmap f' (left w >>>
 -- | right silent)` still emits when `w` emits in the "absent" case
--- | (checked on `PUI Effect`). Only removing the component silences
--- | it, and removal is `PUI`'s (`Hosting`), not the algebra's. So
+-- | (checked in `test/Main.purs`). Only putting the component aside
+-- | silences it, and that is `PUI`'s (`Scoped`), not the algebra's. So
 -- | `provided` stays a `PUI` primitive, and the silent component is the
 -- | *value* of what it removes, not an operand it is built from.
 module Data.Profunctor.Row.RecordToVariant

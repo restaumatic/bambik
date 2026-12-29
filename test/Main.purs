@@ -1,4 +1,4 @@
--- | Value-level tests of the laws on `PUI Effect`,
+-- | Value-level tests of the laws on `PUI Bare`,
 -- | without a DOM. The complement to `test/Exhaustive.purs`: that file
 -- | runs the merge laws (passage, emission, repetition, projection's input
 -- | half, the answer-per-feed law) against every script up to a bound;
@@ -54,7 +54,10 @@
 -- |   burst and answers once it has; `PUI.Web`'s `numeral` and `integral` read a
 -- |   string strictly, whole or not at all.
 -- |
--- | **Probes** (defined near the top): a `PUI Effect` operand that fires
+-- | Every case runs on `PUI Bare`, the tests' own host (`Test.Observing`),
+-- | built under a root scope of its own.
+-- |
+-- | **Probes** (defined near the top): an operand that fires
 -- | its user-output leg by hand (`probeIO`), a logging variant that
 -- | records what its user-input leg received, a decoration that captures
 -- | emissions (the counter-example to the ocular admission law, which
@@ -91,7 +94,8 @@ import Effect.Aff (Aff, delay, joinFiber, launchAff, launchAff_)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import Test.Observing (Handles, fromHandles, handles)
+import Test.Observing (Bare, Handles, bare, fromHandles)
+import Test.Observing as Observing
 import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
@@ -103,6 +107,10 @@ import Test.Data.Profunctor.Keyed as KeyedTest
 import Test.Data.Profunctor.Keyed.Structural as StructuralTest
 import Test.Data.Variant.Case as CaseTest
 
+-- A component registered for a probe, built under a root scope of its own.
+handles :: forall i o. PUI Bare i o -> Effect (Handles i o)
+handles = bare <<< Observing.handles
+
 assertEqual :: forall a. Eq a => Show a => String -> a -> a -> Effect Unit
 assertEqual msg expected actual =
   when (expected /= actual) $
@@ -112,22 +120,22 @@ assertEqual msg expected actual =
 -- for, kept for the co-strengths' retraction laws, which are stated at
 -- them: each is its merge with `identity` as the residual operand, the
 -- component boxed into one field (case) and the carried `c` into another.
-firstBeside :: forall a b c. PUI Effect a b -> PUI Effect (Tuple a c) (Tuple b c)
+firstBeside :: forall a b c. PUI Bare a b -> PUI Bare (Tuple a c) (Tuple b c)
 firstBeside f = dimap (\(Tuple a c) -> { focus: a, rest: c }) (\r -> Tuple r.focus r.rest) $ recordToRecord
   (dimap _.focus { focus: _ } f)
   (dimap _.rest { rest: _ } identity)
 
-leftBeside :: forall a b c. PUI Effect a b -> PUI Effect (Either a c) (Either b c)
+leftBeside :: forall a b c. PUI Bare a b -> PUI Bare (Either a c) (Either b c)
 leftBeside f = dimap (either (inj (Proxy @"focus")) (inj (Proxy @"rest"))) (on (Proxy @"focus") Left (on (Proxy @"rest") Right case_)) $ variantToVariant
   (dimap (on (Proxy @"focus") identity case_ :: Variant (focus :: a) -> a) (inj (Proxy @"focus")) f)
   (dimap (on (Proxy @"rest") identity case_ :: Variant (rest :: c) -> c) (inj (Proxy @"rest")) identity)
 
-rightBeside :: forall a b c. PUI Effect a b -> PUI Effect (Either c a) (Either c b)
+rightBeside :: forall a b c. PUI Bare a b -> PUI Bare (Either c a) (Either c b)
 rightBeside f = dimap (either Right Left) (either Right Left) (leftBeside f)
 
--- A PUI Effect operand whose user-output leg the test fires by hand: it ignores
+-- A PUI Bare operand whose user-output leg the test fires by hand: it ignores
 -- toUser and stores the callback the merge registers via fromUser.
-probe :: forall i o. Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Effect i o
+probe :: forall i o. Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Bare i o
 probe propRef = fromHandles $ pure
   { toUser: \_ -> pure unit
   , fromUser: \prop -> Ref.write (Just prop) propRef
@@ -139,7 +147,7 @@ fire propRef o = do
   for_ mProp \prop -> prop o
 
 -- A probe that additionally records what its user-input leg receives.
-probeIO :: forall i o. Ref.Ref (Array i) -> Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Effect i o
+probeIO :: forall i o. Ref.Ref (Array i) -> Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Bare i o
 probeIO insRef propRef = fromHandles $ pure
   { toUser: \i -> Ref.modify_ (_ <> [ i ]) insRef
   , fromUser: \prop -> Ref.write (Just prop) propRef
@@ -147,7 +155,7 @@ probeIO insRef propRef = fromHandles $ pure
 
 -- A probe that logs each feed under a tag into a shared log (so the order of
 -- feeds across operands is observable) and can be fired by hand.
-logged :: forall i o. Show i => String -> Ref.Ref (Array String) -> Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Effect i o
+logged :: forall i o. Show i => String -> Ref.Ref (Array String) -> Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Bare i o
 logged tag logRef propRef = fromHandles $ pure
   { toUser: \i -> Ref.modify_ (_ <> [ tag <> show i ]) logRef
   , fromUser: \prop -> Ref.write (Just prop) propRef
@@ -156,7 +164,7 @@ logged tag logRef propRef = fromHandles $ pure
 -- A probe that answers each feed through `f` (the record-side citizen
 -- protocol: every feed echoes) and can also be fired by hand — the `g` the
 -- seeded ×-retraction law quantifies over.
-echoProbe :: forall i o. (i -> o) -> Ref.Ref (Array i) -> Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Effect i o
+echoProbe :: forall i o. (i -> o) -> Ref.Ref (Array i) -> Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Bare i o
 echoProbe f insRef propRef = fromHandles $ pure
   { toUser: \i -> do
       Ref.modify_ (_ <> [ i ]) insRef
@@ -170,10 +178,10 @@ echoProbe f insRef propRef = fromHandles $ pure
 dedupConsecutive :: forall a. Eq a => Array a -> Array a
 dedupConsecutive = foldl (\acc x -> if last acc == Just x then acc else acc <> [ x ]) []
 
--- `PUI Effect`'s click: a case carrying nothing, whatever the feed —
+-- `PUI Bare`'s click: a case carrying nothing, whatever the feed —
 -- `PUI.occurrences gestures` without a host. `joined` around it is the
 -- derivation every vocabulary interaction is (`PUI.replayed`).
-clickSource :: forall i. Ref.Ref (Maybe (Effect Unit)) -> PUI Effect i [ clicked :: {} ]
+clickSource :: forall i. Ref.Ref (Maybe (Effect Unit)) -> PUI Bare i [ clicked :: {} ]
 clickSource trigger = fromHandles $ pure
   { toUser: \_ -> pure unit
   , fromUser: \prop -> Ref.write (Just (prop (.clicked {}))) trigger
@@ -194,18 +202,18 @@ isSubsequence xs ys = case uncons xs, uncons ys of
 -- and untouched channels — the shape of every design-system decoration. The
 -- admission law `ocular (first w) = first (ocular w)` holds for exactly this
 -- shape.
-wrappingOcular :: forall a b. Ref.Ref Int -> PUI Effect a b -> PUI Effect a b
+wrappingOcular :: forall a b. Ref.Ref Int -> PUI Bare a b -> PUI Bare a b
 wrappingOcular builds w = fromHandles do
-  Ref.modify_ (_ + 1) builds
-  handles w
+  liftEffect $ Ref.modify_ (_ + 1) builds
+  Observing.handles w
 
 -- A **capturing** decoration: observes the emission channel (here, counts it).
 -- Still a natural transformation, but not an ocular — it sees what a gate
 -- drops, so the admission law fails before priming (the module header's
 -- "the counter-example to the ocular admission law").
-capturingDecoration :: forall a b. Ref.Ref Int -> PUI Effect a b -> PUI Effect a b
+capturingDecoration :: forall a b. Ref.Ref Int -> PUI Bare a b -> PUI Bare a b
 capturingDecoration seen w = fromHandles do
-  w' <- handles w
+  w' <- Observing.handles w
   pure { toUser: w'.toUser, fromUser: \prop -> w'.fromUser \b -> Ref.modify_ (_ + 1) seen *> prop b }
 
 -- An element probe for the container action: `acted` instantiates the wrapped
@@ -214,8 +222,8 @@ capturingDecoration seen w = fromHandles do
 -- (identity-follows-key) and per-element firing observable at the value level.
 type ElemHandle i o = { ins :: Ref.Ref (Array i), prop :: Ref.Ref (Maybe (o -> Effect Unit)) }
 
-elemProbe :: forall i o. Ref.Ref Int -> Ref.Ref (Array (ElemHandle i o)) -> PUI Effect i o
-elemProbe builds roster = fromHandles do
+elemProbe :: forall i o. Ref.Ref Int -> Ref.Ref (Array (ElemHandle i o)) -> PUI Bare i o
+elemProbe builds roster = fromHandles $ liftEffect do
   Ref.modify_ (_ + 1) builds
   ins <- Ref.new []
   propR <- Ref.new Nothing
@@ -226,8 +234,8 @@ elemProbe builds roster = fromHandles do
     }
 
 -- a display probe: echoes every feed (the }{ law), re-emits on fireElem
-displayProbe :: forall i. Ref.Ref Int -> Ref.Ref (Array (ElemHandle i i)) -> PUI Effect i i
-displayProbe builds roster = fromHandles do
+displayProbe :: forall i. Ref.Ref Int -> Ref.Ref (Array (ElemHandle i i)) -> PUI Bare i i
+displayProbe builds roster = fromHandles $ liftEffect do
   Ref.modify_ (_ + 1) builds
   ins <- Ref.new []
   propR <- Ref.new Nothing
@@ -246,14 +254,14 @@ type Placement = { outs :: Ref.Ref (Array String), n :: Ref.Ref Int }
 
 type Placements = { inside :: Placement, outside :: Placement }
 
-type Ocularity = forall a b. Ref.Ref Int -> PUI Effect a b -> PUI Effect a b
+type Ocularity = forall a b. Ref.Ref Int -> PUI Bare a b -> PUI Bare a b
 
 type Prop e = Ref.Ref (Maybe (e -> Effect Unit))
 
 placed
   :: forall i o e f
    . Show o
-  => (Ref.Ref Int -> Prop e -> Prop f -> PUI Effect i o)
+  => (Ref.Ref Int -> Prop e -> Prop f -> PUI Bare i o)
   -> (Handles i o -> Prop e -> Prop f -> Effect Unit)
   -> Effect Placement
 placed build script = do
@@ -274,7 +282,7 @@ placements
   :: forall i o e f
    . Show o
   => Ocularity
-  -> ((forall a b. PUI Effect a b -> PUI Effect a b) -> Prop e -> Prop f -> PUI Effect i o)
+  -> ((forall a b. PUI Bare a b -> PUI Bare a b) -> Prop e -> Prop f -> PUI Bare i o)
   -> (Handles i o -> Prop e -> Prop f -> Effect Unit)
   -> Effect Placements
 placements o merged script = do
@@ -287,7 +295,7 @@ type Shown = Variant (s :: String, t :: Boolean)
 -- }{: w's emission before v is heard is what the record gate withholds.
 narrationPlacements :: Ocularity -> Effect Placements
 narrationPlacements o = placements o
-  (\inner w v -> recordToRecord (inner (probe w :: PUI Effect { n :: Int } { s :: String })) (probe v :: PUI Effect { n :: Int } { t :: Boolean }))
+  (\inner w v -> recordToRecord (inner (probe w :: PUI Bare { n :: Int } { s :: String })) (probe v :: PUI Bare { n :: Int } { t :: Boolean }))
   \m w v -> do
     m.toUser { n: 1 }
     fire w { s: "a" }
@@ -297,7 +305,7 @@ narrationPlacements o = placements o
 -- }[: v's cases are what the merge passes by w.
 interactionPlacements :: Ocularity -> Effect Placements
 interactionPlacements o = placements o
-  (\inner w v -> recordToVariant (inner (probe w :: PUI Effect { n :: Int } [ s :: String ])) (probe v :: PUI Effect { n :: Int } [ t :: Boolean ]) :: PUI Effect { n :: Int } Shown)
+  (\inner w v -> recordToVariant (inner (probe w :: PUI Bare { n :: Int } [ s :: String ])) (probe v :: PUI Bare { n :: Int } [ t :: Boolean ]) :: PUI Bare { n :: Int } Shown)
   \m w v -> do
     m.toUser { n: 1 }
     fire w (inj (Proxy @"s") "a")
@@ -307,7 +315,7 @@ interactionPlacements o = placements o
 -- ][: likewise, v owning its own case of the input.
 transactionPlacements :: Ocularity -> Effect Placements
 transactionPlacements o = placements o
-  (\inner w v -> variantToVariant (inner (probe w :: PUI Effect (Variant (n :: Int)) Shown)) (probe v :: PUI Effect (Variant (m :: Int)) Shown))
+  (\inner w v -> variantToVariant (inner (probe w :: PUI Bare (Variant (n :: Int)) Shown)) (probe v :: PUI Bare (Variant (m :: Int)) Shown))
   \m w v -> do
     m.toUser (inj (Proxy @"m") 1)
     fire w (inj (Proxy @"s") "a")
@@ -318,7 +326,7 @@ transactionPlacements o = placements o
 -- as it is.
 conclusionPlacements :: Ocularity -> Effect Placements
 conclusionPlacements o = placements o
-  (\inner w v -> variantToRecord (inner (probe w :: PUI Effect (Variant (n :: Int)) { s :: String })) (probe v :: PUI Effect (Variant (m :: Int)) { s :: String }))
+  (\inner w v -> variantToRecord (inner (probe w :: PUI Bare (Variant (n :: Int)) { s :: String })) (probe v :: PUI Bare (Variant (m :: Int)) { s :: String }))
   \_ w v -> do
     fire w { s: "a" }
     fire v { s: "v" }
@@ -326,8 +334,8 @@ conclusionPlacements o = placements o
 
 fireElem :: forall i o. Ref.Ref (Array (ElemHandle i o)) -> Int -> o -> Effect Unit
 fireElem roster n o = do
-  handles <- Ref.read roster
-  for_ (handles !! n) \h -> fire h.prop o
+  enrolled <- Ref.read roster
+  for_ (enrolled !! n) \h -> fire h.prop o
 
 -- A component built in a subtree of its own, which the test puts aside,
 -- back and away the only ways a scope changes: through a pane (two here,
@@ -342,17 +350,17 @@ type Subtree a b =
 
 type SubtreeRow = { k :: Int, outer :: [ yes :: {}, no :: {} ], inner :: [ yes :: {}, no :: {} ] }
 
-subtree :: forall a b. PUI Effect a b -> Effect (Subtree a b)
+subtree :: forall a b. PUI Bare a b -> Effect (Subtree a b)
 subtree (PUI w) = do
   built <- Ref.new Nothing
   let
-    inside :: PUI Effect SubtreeRow SubtreeRow
+    inside :: PUI Bare SubtreeRow SubtreeRow
     inside = PUI do
       reg <- w
-      Ref.write (Just reg) built
+      liftEffect $ Ref.write (Just reg) built
       pure pure
     shown on = if on then inj (Proxy @"yes") {} else inj (Proxy @"no") {}
-  h <- handles (acted @"k" (inside # provided @"yes" _.inner # provided @"yes" _.outer) :: PUI Effect (Array SubtreeRow) (Array SubtreeRow))
+  h <- handles (acted @"k" (inside # provided @"yes" _.inner # provided @"yes" _.outer) :: PUI Bare (Array SubtreeRow) (Array SubtreeRow))
   h.fromUser \_ -> pure unit
   let place p = h.toUser [ { k: 1, outer: shown p.outer, inner: shown p.inner } ]
   place { outer: true, inner: true }
@@ -378,7 +386,7 @@ main = do
   -- `Record.union d r`.
   do
     outs <- Ref.new ([] :: Array { x :: Int, n :: Int })
-    m <- handles (recordToRecord (rmap (\r -> { n: r.x + 1 }) identity) identity :: PUI Effect { x :: Int } { x :: Int, n :: Int })
+    m <- handles (recordToRecord (rmap (\r -> { n: r.x + 1 }) identity) identity :: PUI Bare { x :: Int } { x :: Int, n :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { x: 1 }
     Ref.read outs >>= assertEqual "}{ merge beside `identity`: the row plus the operand's fields" [ { x: 1, n: 2 } ]
@@ -391,7 +399,7 @@ main = do
       settledBy :: [ ok :: Int, warn :: Int ] -> [ err :: String, note :: String ]
       settledBy = match { ok: \n -> .err (show n), warn: \n -> .note (show n) }
     outs <- Ref.new ([] :: Array [ err :: String, note :: String ])
-    m <- handles (variantToVariant (rmap settledBy identity) identity :: PUI Effect [ ok :: Int, warn :: Int, err :: String, note :: String ] [ err :: String, note :: String ])
+    m <- handles (variantToVariant (rmap settledBy identity) identity :: PUI Bare [ ok :: Int, warn :: Int, err :: String, note :: String ] [ err :: String, note :: String ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.ok 5)
     m.toUser (.warn 6)
@@ -408,7 +416,7 @@ main = do
   do
     outs <- Ref.new ([] :: Array { count :: Int })
     slotLog <- Ref.new ([] :: Array String)
-    m <- handles ((action @"Count" (\r -> pure (."Counted" r { count = r.count + 1 })) (lifecycle slotLog) >>> capture @"Counted") :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
+    m <- handles ((action @"Count" (\r -> pure (."Counted" r { count = r.count + 1 })) (lifecycle slotLog) >>> capture @"Counted") :: PUI Bare [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3 })
     Ref.read outs >>= assertEqual "action/pure: what the transaction answers is emitted within the step that asked" [ { count: 4 } ]
@@ -417,7 +425,7 @@ main = do
   -- and let go
   do
     outs <- Ref.new ([] :: Array { count :: Int })
-    m <- handles ((answering @"Count" (\r -> ."Counted" { count: r.count + r.by }) >>> capture @"Counted") :: PUI Effect [ "Count" :: { count :: Int, by :: Int } ] { count :: Int })
+    m <- handles ((answering @"Count" (\r -> ."Counted" { count: r.count + r.by }) >>> capture @"Counted") :: PUI Bare [ "Count" :: { count :: Int, by :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3, by: 10 })
     Ref.read outs >>= assertEqual "action: a field the view added is read and let go" [ { count: 13 } ]
@@ -426,26 +434,26 @@ main = do
     ins <- Ref.new ([] :: Array [ "Count" :: { count :: Int } ])
     outs <- Ref.new ([] :: Array { count :: Int })
     propRef <- Ref.new Nothing
-    m <- handles (concluding @"Count" (probeIO ins propRef) :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
+    m <- handles (concluding @"Count" (probeIO ins propRef) :: PUI Bare [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3 })
     Ref.read outs >>= assertEqual "concluding: the payload is the emitted row" [ { count: 3 } ]
     Ref.read ins >>= assertEqual "concluding: the status is fed the case" [ ."Count" { count: 3 } ]
   do
     outs <- Ref.new ([] :: Array { count :: Int })
-    m <- handles (capture @"Count" :: PUI Effect [ "Count" :: { count :: Int } ] { count :: Int })
+    m <- handles (capture @"Count" :: PUI Bare [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 5 })
     Ref.read outs >>= assertEqual "capture/identity: the closed singleton unwrapped to its row" [ { count: 5 } ]
   do
     outs <- Ref.new ([] :: Array { count :: Int })
-    m <- handles (toCase @"Count" identity >>> capture @"Count" :: PUI Effect { count :: Int } { count :: Int })
+    m <- handles (toCase @"Count" identity >>> capture @"Count" :: PUI Bare { count :: Int } { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { count: 5 }
     Ref.read outs >>= assertEqual "capture/section" [ { count: 5 } ]
   do
     outs <- Ref.new ([] :: Array [ "Count" :: { count :: Int } ])
-    m <- handles (capture @"Count" >>> toCase @"Count" identity :: PUI Effect [ "Count" :: { count :: Int } ] [ "Count" :: { count :: Int } ])
+    m <- handles (capture @"Count" >>> toCase @"Count" identity :: PUI Bare [ "Count" :: { count :: Int } ] [ "Count" :: { count :: Int } ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 5 })
     Ref.read outs >>= assertEqual "capture/retraction" [ ."Count" { count: 5 } ]
@@ -454,8 +462,8 @@ main = do
   do
     outs <- Ref.new ([] :: Array { n :: Int })
     m <- handles (variantToRecord
-      ((answering @"A" (\r -> ."A" r { n = r.n + 1 }) >>> capture @"A") :: PUI Effect [ "A" :: { n :: Int } ] { n :: Int })
-      ((answering @"B" (\r -> ."B" r { n = r.n * 2 }) >>> capture @"B") :: PUI Effect [ "B" :: { n :: Int } ] { n :: Int }))
+      ((answering @"A" (\r -> ."A" r { n = r.n + 1 }) >>> capture @"A") :: PUI Bare [ "A" :: { n :: Int } ] { n :: Int })
+      ((answering @"B" (\r -> ."B" r { n = r.n * 2 }) >>> capture @"B") :: PUI Bare [ "B" :: { n :: Int } ] { n :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."A" { n: 5 })
     m.toUser (."B" { n: 5 })
@@ -466,7 +474,7 @@ main = do
   do
     outs <- Ref.new ([] :: Array [ "A" :: { n :: Int }, "Halved" :: { n :: Int }, "Odd" :: { n :: Int } ])
     m <- handles (OneOf.do
-      (answering @"A" (\r -> ."A" r { n = r.n + 1 }) :: PUI Effect [ "A" :: { n :: Int } ] [ "A" :: { n :: Int }, "Halved" :: { n :: Int }, "Odd" :: { n :: Int } ])
+      (answering @"A" (\r -> ."A" r { n = r.n + 1 }) :: PUI Bare [ "A" :: { n :: Int } ] [ "A" :: { n :: Int }, "Halved" :: { n :: Int }, "Odd" :: { n :: Int } ])
       (dimap (on (Proxy :: Proxy "B") identity case_) (\r -> if r.n `mod` 2 == 0 then ."Halved" { n: r.n / 2 } else ."Odd" r) identity)
       (dimap (on (Proxy :: Proxy "C") identity case_) (."Odd") identity))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -486,7 +494,7 @@ main = do
     propRef <- Ref.new Nothing
     ins <- Ref.new ([] :: Array { count :: Int })
     outs <- Ref.new ([] :: Array { count :: Int })
-    m <- handles (stepped (probeIO ins propRef >>> (answering @"Count" (\r -> ."Count" r { count = r.count + 1 }) >>> capture @"Count")) :: PUI Effect { count :: Int } { count :: Int })
+    m <- handles (stepped (probeIO ins propRef >>> (answering @"Count" (\r -> ."Count" r { count = r.count + 1 }) >>> capture @"Count")) :: PUI Bare { count :: Int } { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { count: 3 }
     Ref.read outs >>= assertEqual "stepped/passage: a feed is answered with the row fed, once" [ { count: 3 } ]
@@ -507,12 +515,12 @@ main = do
     shown <- Ref.new ([] :: Array { n :: Int })
     outs <- Ref.new ([] :: Array { n :: Int })
     let
-      editor :: PUI Effect { n :: Int } { n :: Int }
+      editor :: PUI Bare { n :: Int } { n :: Int }
       editor = fromHandles $ pure
         { toUser: \i -> fire editRef i
         , fromUser: \prop -> Ref.write (Just prop) editRef
         }
-    m <- handles (looped (editor >>> stepped (probeIO shown eventRef >>> (answering @"Bump" (\r -> ."Bump" r { n = r.n + 1 }) >>> capture @"Bump"))) :: PUI Effect { n :: Int } { n :: Int })
+    m <- handles (looped (editor >>> stepped (probeIO shown eventRef >>> (answering @"Bump" (\r -> ."Bump" r { n = r.n + 1 }) >>> capture @"Bump"))) :: PUI Bare { n :: Int } { n :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { n: 1 }
     fire editRef { n: 5 }
@@ -534,7 +542,7 @@ main = do
     gProp <- Ref.new Nothing
     silentProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int })
-    m <- handles (recordToRecord (probe silentProp :: PUI Effect {} {}) (probe gProp :: PUI Effect {} { a :: Int }))
+    m <- handles (recordToRecord (probe silentProp :: PUI Bare {} {}) (probe gProp :: PUI Bare {} { a :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire gProp { a: 3 }
     Ref.read outs >>= assertEqual "zero-field law }{: a zero-field operand never starves the gate" [ { a: 3 } ]
@@ -546,9 +554,9 @@ main = do
   -- no feed.
   do
     let
-      zeroFieldMerge :: PUI Effect { a :: Int } {} -> PUI Effect { a :: Int } {} -> Effect { registered :: Array {}, fed :: Array {} }
+      zeroFieldMerge :: PUI Bare { a :: Int } {} -> PUI Bare { a :: Int } {} -> Effect { registered :: Array {}, fed :: Array {} }
       zeroFieldMerge l r = do
-        m <- handles (recordToRecord l r :: PUI Effect { a :: Int } {})
+        m <- handles (recordToRecord l r :: PUI Bare { a :: Int } {})
         outs <- Ref.new ([] :: Array {})
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
         registered <- Ref.read outs
@@ -569,7 +577,7 @@ main = do
     p1 <- Ref.new Nothing
     p2 <- Ref.new Nothing
     outs <- Ref.new ([] :: Array {})
-    m <- handles (variantToRecord (probe p1 :: PUI Effect [ x :: Unit ] {}) (probe p2 :: PUI Effect [ y :: Unit ] {}))
+    m <- handles (variantToRecord (probe p1 :: PUI Bare [ x :: Unit ] {}) (probe p2 :: PUI Bare [ y :: Unit ] {}))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.x unit)
     m.toUser (.y unit)
@@ -582,8 +590,8 @@ main = do
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int, b :: String })
     m <- handles (variantToRecord
-      (probe p1Prop :: PUI Effect [ x :: Unit ] { a :: Int, b :: String })
-      (probe p2Prop :: PUI Effect [ y :: Unit ] { a :: Int, b :: String }))
+      (probe p1Prop :: PUI Bare [ x :: Unit ] { a :: Int, b :: String })
+      (probe p2Prop :: PUI Bare [ y :: Unit ] { a :: Int, b :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire p2Prop { a: 0, b: "fresh" }
     fire p1Prop { a: 4, b: "fresh" }
@@ -596,8 +604,8 @@ main = do
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
     m <- handles (variantToRecord
-      (probeIO fed1 p1Prop :: PUI Effect [ x :: Unit ] {})
-      (probeIO fed2 p2Prop :: PUI Effect [ y :: Unit ] {}))
+      (probeIO fed1 p1Prop :: PUI Bare [ x :: Unit ] {})
+      (probeIO fed2 p2Prop :: PUI Bare [ y :: Unit ] {}))
     m.toUser (unsafeCoerce { type: "z", value: unit })
     m.toUser (.y unit)
     fedCounts <- { first: _, second: _ } <$> (length <$> Ref.read fed1) <*> (length <$> Ref.read fed2)
@@ -611,7 +619,7 @@ main = do
     ins <- Ref.new ([] :: Array (Tuple Int Boolean))
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (unfirst (probeIO ins gProp :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
+    m <- handles (unfirst (probeIO ins gProp :: PUI Bare (Tuple Int Boolean) (Tuple String Boolean)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
     Ref.read ins >>= assertEqual "unfirst: gated before state exists" []
@@ -626,7 +634,7 @@ main = do
     ins <- Ref.new ([] :: Array (Either Int Int))
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (unleft (probeIO ins gProp :: PUI Effect (Either Int Int) (Either String Int)))
+    m <- handles (unleft (probeIO ins gProp :: PUI Bare (Either Int Int) (Either String Int)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 5
     Ref.read ins >>= assertEqual "unleft: input enters Left" [ Left 5 ]
@@ -642,7 +650,7 @@ main = do
     ins <- Ref.new ([] :: Array (Tuple Int Boolean))
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (coresolve (probeIO ins gProp :: PUI Effect (Tuple Int Boolean) (Either String Boolean)))
+    m <- handles (coresolve (probeIO ins gProp :: PUI Bare (Tuple Int Boolean) (Either String Boolean)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
     Ref.read ins >>= assertEqual "coresolve: gated before state" []
@@ -660,7 +668,7 @@ main = do
     ins <- Ref.new ([] :: Array (Either Int Boolean))
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (coretain (probeIO ins gProp :: PUI Effect (Either Int Boolean) (Tuple String Boolean)))
+    m <- handles (coretain (probeIO ins gProp :: PUI Bare (Either Int Boolean) (Tuple String Boolean)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
     Ref.read ins >>= assertEqual "coretain: input enters fresh" [ Left 1 ]
@@ -674,7 +682,7 @@ main = do
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { n :: Int })
-    m <- handles (looped (probeIO ins gProp :: PUI Effect { n :: Int } { n :: Int }))
+    m <- handles (looped (probeIO ins gProp :: PUI Bare { n :: Int } { n :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { n: 5 }
     Ref.read ins >>= assertEqual "looped: input feeds through" [ { n: 5 } ]
@@ -692,7 +700,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array (Either String Int))
-    m <- handles (resolve (probeIO ins gProp :: PUI Effect Int String))
+    m <- handles (resolve (probeIO ins gProp :: PUI Bare Int String))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (Tuple 1 7)
     Ref.read outs >>= assertEqual "resolve: a fed state loops at once" [ Right 7 ]
@@ -711,7 +719,7 @@ main = do
   do
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-    m <- handles (focusField @"a" (probe gProp :: PUI Effect Int Int))
+    m <- handles (focusField @"a" (probe gProp :: PUI Bare Int Int))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire gProp 1
     Ref.read outs >>= assertEqual "focusField: gated before input" []
@@ -731,7 +739,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ a :: String, b :: Boolean ])
-    m <- handles (focusCase @"a" (probeIO ins gProp :: PUI Effect Int String) :: PUI Effect [ a :: Int, b :: Boolean ] [ a :: String, b :: Boolean ])
+    m <- handles (focusCase @"a" (probeIO ins gProp :: PUI Bare Int String) :: PUI Bare [ a :: Int, b :: Boolean ] [ a :: String, b :: Boolean ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire gProp "early"
     m.toUser (.a 1)
@@ -746,7 +754,7 @@ main = do
   -- `focusCase @l ≈ toCase @l <<< atCase @l`.
   do
     let
-      double = rmap (_ * 2) identity :: PUI Effect Int Int
+      double = rmap (_ * 2) identity :: PUI Bare Int Int
       feeds = [ { n: 4 }, { n: 4 }, { n: 5 } ]
     focused <- Ref.new ([] :: Array { n :: Int })
     halves <- Ref.new ([] :: Array { n :: Int })
@@ -759,7 +767,7 @@ main = do
     Ref.read focused >>= assertEqual "focusField ≈ toField <<< atField at the closed singleton" expected
   do
     let
-      double = rmap (_ * 2) identity :: PUI Effect Int Int
+      double = rmap (_ * 2) identity :: PUI Bare Int Int
       cases = [ .n 4, .n 5 ] :: Array [ n :: Int ]
     focused <- Ref.new ([] :: Array [ n :: Int ])
     halves <- Ref.new ([] :: Array [ n :: Int ])
@@ -777,7 +785,7 @@ main = do
   do
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
-    m <- handles (with { n: 1 } (probeIO ins gProp :: PUI Effect { n :: Int } { n :: Int }))
+    m <- handles (with { n: 1 } (probeIO ins gProp :: PUI Bare { n :: Int } { n :: Int }))
     m.fromUser \_ -> pure unit
     Ref.read ins >>= assertEqual "with: nothing is fed at registration" []
     m.toUser {}
@@ -792,7 +800,7 @@ main = do
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
     heard <- Ref.new 0
-    m <- handles (closed (with { n: 1 } (echoProbe identity ins gProp :: PUI Effect { n :: Int } { n :: Int })) :: PUI Effect {} [])
+    m <- handles (closed (with { n: 1 } (echoProbe identity ins gProp :: PUI Bare { n :: Int } { n :: Int })) :: PUI Bare {} [])
     m.fromUser \_ -> Ref.modify_ (_ + 1) heard
     m.toUser {}
     Ref.read ins >>= assertEqual "closed/transparency: the seed reaches the chain on the feed" [ { n: 1 } ]
@@ -803,7 +811,7 @@ main = do
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
     heard <- Ref.new 0
-    m <- handles (closed (echoProbe identity ins gProp :: PUI Effect { n :: Int } { n :: Int }))
+    m <- handles (closed (echoProbe identity ins gProp :: PUI Bare { n :: Int } { n :: Int }))
     m.fromUser \_ -> Ref.modify_ (_ + 1) heard
     m.toUser { n: 3 }
     m.toUser { n: 4 }
@@ -814,7 +822,7 @@ main = do
   -- registration, then a plain `identity`
   do
     outs <- Ref.new ([] :: Array Int)
-    m <- handles (seeded 1 :: PUI Effect Int Int)
+    m <- handles (seeded 1 :: PUI Bare Int Int)
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     Ref.read outs >>= assertEqual "seeded: announce — the seed emits once at registration" [ 1 ]
     m.toUser 2
@@ -831,8 +839,8 @@ main = do
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int, b :: String })
     m <- handles (recordToRecord
-      (probe p1Prop :: PUI Effect {} { a :: Int })
-      (probe p2Prop :: PUI Effect {} { b :: String }))
+      (probe p1Prop :: PUI Bare {} { a :: Int })
+      (probe p2Prop :: PUI Bare {} { b :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire p1Prop { a: 1 }
     Ref.read outs >>= assertEqual "}{ gating: incomplete record withheld" []
@@ -850,8 +858,8 @@ main = do
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ x :: Int, y :: String ])
     m <- handles (recordToVariant
-      (probeIO ins1 p1Prop :: PUI Effect { a :: Int } [ x :: Int ])
-      (probeIO ins2 p2Prop :: PUI Effect { a :: Int } [ y :: String ]))
+      (probeIO ins1 p1Prop :: PUI Bare { a :: Int } [ x :: Int ])
+      (probeIO ins2 p2Prop :: PUI Bare { a :: Int } [ y :: String ]))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { a: 1 }
     Ref.read ins1 >>= assertEqual "}[ broadcast: left operand sees the record" [ { a: 1 } ]
@@ -869,8 +877,8 @@ main = do
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ ok :: Int, err :: String ])
     m <- handles (variantToVariant
-      (probeIO ins1 p1Prop :: PUI Effect [ x :: Int ] [ ok :: Int, err :: String ])
-      (probeIO ins2 p2Prop :: PUI Effect [ y :: String ] [ ok :: Int, err :: String ]))
+      (probeIO ins1 p1Prop :: PUI Bare [ x :: Int ] [ ok :: Int, err :: String ])
+      (probeIO ins2 p2Prop :: PUI Bare [ y :: String ] [ ok :: Int, err :: String ]))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.x 5)
     Ref.read ins1 >>= assertEqual "][ dispatch: case routed to its one transaction" [ .x 5 ]
@@ -890,7 +898,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (unleft (leftBeside (probeIO ins gProp :: PUI Effect Int String)))
+    m <- handles (unleft (leftBeside (probeIO ins gProp :: PUI Bare Int String)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 5
     Ref.read ins >>= assertEqual "unleft (left g) = g: input reaches g" [ 5 ]
@@ -902,7 +910,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (unright (rightBeside (probeIO ins gProp :: PUI Effect Int String)))
+    m <- handles (unright (rightBeside (probeIO ins gProp :: PUI Bare Int String)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 6
     Ref.read ins >>= assertEqual "unright (right g) = g: input reaches g" [ 6 ]
@@ -915,7 +923,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (debounced { ms: 40.0 } (probeIO ins gProp :: PUI Effect Int String))
+    m <- handles (debounced { ms: 40.0 } (probeIO ins gProp :: PUI Bare Int String))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
     Ref.read ins >>= assertEqual "debounced: inputs feed it live" [ 1 ]
@@ -932,13 +940,13 @@ main = do
   do
     over <- Ref.new ([] :: Array String)
     let
-      slow :: PUI Effect Int Unit
+      slow :: PUI Bare Int Unit
       slow = PUI $ pure \_ -> pure \k -> do
         run <- launchAff do
           delay (Milliseconds 30.0)
           liftEffect $ Ref.modify_ (_ <> [ "ran " <> show k ]) over
         pure (joinFiber run)
-    leg <- case debounced { ms: 20.0 } identity >>> slow of PUI built -> built >>= (_ $ \_ -> pure (pure unit))
+    leg <- case debounced { ms: 20.0 } identity >>> slow of PUI built -> bare built >>= (_ $ \_ -> pure (pure unit))
     first <- leg 1
     second <- leg 2
     launchAff_ (first *> liftEffect (Ref.modify_ (_ <> [ "first answered" ]) over))
@@ -956,7 +964,7 @@ main = do
       n = inj (Proxy :: Proxy "n")
       i = inj (Proxy :: Proxy "i")
     numbers <- Ref.new ([] :: Array [ n :: Number, i :: String ])
-    m <- handles (numeral @"n" @"i" identity :: PUI Effect [ n :: Number, i :: String ] [ n :: Number, i :: String ])
+    m <- handles (numeral @"n" @"i" identity :: PUI Bare [ n :: Number, i :: String ] [ n :: Number, i :: String ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) numbers
     for_ [ " 12. ", "-1.5", ".5", "-1-2", "1.2.3", "1e3", "12px", "-.", "" ] (m.toUser <<< i)
     m.toUser (n 2.5)
@@ -967,7 +975,7 @@ main = do
       n = inj (Proxy :: Proxy "n")
       i = inj (Proxy :: Proxy "i")
     ints <- Ref.new ([] :: Array [ n :: Int, i :: String ])
-    m <- handles (integral @"n" @"i" identity :: PUI Effect [ n :: Int, i :: String ] [ n :: Int, i :: String ])
+    m <- handles (integral @"n" @"i" identity :: PUI Bare [ n :: Int, i :: String ] [ n :: Int, i :: String ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) ints
     for_ [ "-7", "007", "1.0", "1-", "--1", "99999999999" ] (m.toUser <<< i)
     Ref.read ints >>= assertEqual "integral: a fraction, a stray minus and a number no Int holds stay strings"
@@ -979,7 +987,7 @@ main = do
   -- announce: exactly one registration-time emission, then silence.
   do
     outs <- Ref.new ([] :: Array { n :: Int })
-    m <- handles (announce { n: 42 } :: PUI Effect {} { n :: Int })
+    m <- handles (announce { n: 42 } :: PUI Bare {} { n :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser {}
     Ref.read outs >>= assertEqual "announce: exactly one registration emission" [ { n: 42 } ]
@@ -990,7 +998,7 @@ main = do
   -- further {} feed differs only by stutter (Repetition at {}).
   do
     let
-      stream :: PUI Effect {} { n :: Int } -> Effect (Array { n :: Int })
+      stream :: PUI Bare {} { n :: Int } -> Effect (Array { n :: Int })
       stream w = do
         outs <- Ref.new []
         m <- handles w
@@ -1010,14 +1018,14 @@ main = do
   do
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
-    m <- handles ((announce { n: 5 } :: PUI Effect {} { n :: Int }) >>> probeIO ins gProp)
+    m <- handles ((announce { n: 5 } :: PUI Bare {} { n :: Int }) >>> probeIO ins gProp)
     m.fromUser \_ -> pure unit
     Ref.read ins >>= assertEqual "compose: registration announcement reaches downstream" [ { n: 5 } ]
 
   -- identity: whatever comes in goes straight back out.
   do
     outs <- Ref.new ([] :: Array Int)
-    m <- handles (identity :: PUI Effect Int Int)
+    m <- handles (identity :: PUI Bare Int Int)
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 3
     Ref.read outs >>= assertEqual "identity: what is fed goes back out" [ 3 ]
@@ -1036,8 +1044,8 @@ main = do
     lProp <- Ref.new Nothing
     outsG <- Ref.new ([] :: Array String)
     outsL <- Ref.new ([] :: Array String)
-    g <- handles (probeIO insG gProp :: PUI Effect Int String)
-    l <- handles (identity >>> probeIO insL lProp :: PUI Effect Int String)
+    g <- handles (probeIO insG gProp :: PUI Bare Int String)
+    l <- handles (identity >>> probeIO insL lProp :: PUI Bare Int String)
     g.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsG
     l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
     g.toUser 1 *> g.toUser 2
@@ -1057,8 +1065,8 @@ main = do
     rProp <- Ref.new Nothing
     outsG <- Ref.new ([] :: Array String)
     outsR <- Ref.new ([] :: Array String)
-    g <- handles (probeIO insG gProp :: PUI Effect Int String)
-    r <- handles (probeIO insR rProp >>> identity :: PUI Effect Int String)
+    g <- handles (probeIO insG gProp :: PUI Bare Int String)
+    r <- handles (probeIO insR rProp >>> identity :: PUI Bare Int String)
     g.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsG
     r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
     g.toUser 1 *> g.toUser 2
@@ -1083,7 +1091,7 @@ main = do
         gProp <- Ref.new Nothing
         hProp <- Ref.new Nothing
         outs <- Ref.new ([] :: Array Number)
-        m <- handles (grouping (probeIO fIns fProp) (probeIO gIns gProp) (probeIO hIns hProp) :: PUI Effect Int Number)
+        m <- handles (grouping (probeIO fIns fProp) (probeIO gIns gProp) (probeIO hIns hProp) :: PUI Bare Int Number)
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
         m.toUser 1 *> m.toUser 2
         fire fProp "f1" *> fire fProp "f2"
@@ -1110,7 +1118,7 @@ main = do
   do
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { v :: Int })
-    m <- handles (recordToRecord (probe gProp :: PUI Effect { v :: Int } {}) identity)
+    m <- handles (recordToRecord (probe gProp :: PUI Bare { v :: Int } {}) identity)
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { v: 1 }
     Ref.read outs >>= assertEqual "zero-field operand beside `identity`: every value forwarded, no echo needed" [ { v: 1 } ]
@@ -1129,7 +1137,7 @@ main = do
         bProp <- Ref.new Nothing
         cProp <- Ref.new Nothing
         outs <- Ref.new ([] :: Array { a :: Int, b :: String, c :: Boolean })
-        m <- handles (grouping (probeIO aIns aProp :: PUI Effect { s :: Int } { a :: Int }) (probeIO bIns bProp :: PUI Effect { s :: Int } { b :: String }) (probeIO cIns cProp :: PUI Effect { s :: Int } { c :: Boolean }))
+        m <- handles (grouping (probeIO aIns aProp :: PUI Bare { s :: Int } { a :: Int }) (probeIO bIns bProp :: PUI Bare { s :: Int } { b :: String }) (probeIO cIns cProp :: PUI Bare { s :: Int } { c :: Boolean }))
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
         m.toUser { s: 1 } *> m.toUser { s: 2 }
         fire cProp { c: true } *> fire aProp { a: 1 } *> fire bProp { b: "x" } *> fire aProp { a: 2 } *> fire cProp { c: false }
@@ -1154,7 +1162,7 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Effect { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     Ref.read outs >>= assertEqual "acted: registration announces nothing" []
     m.toUser []
@@ -1166,11 +1174,11 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Effect { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser [ { k: "a", v: 1 } ]
-    handles <- Ref.read roster
-    for_ (handles !! 0) \h -> Ref.read h.ins >>= assertEqual "acted/singleton: element fed its value" [ { k: "a", v: 1 } ]
+    enrolled <- Ref.read roster
+    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "acted/singleton: element fed its value" [ { k: "a", v: 1 } ]
     Ref.read outs >>= assertEqual "acted/singleton: withheld before the element speaks" []
     fireElem roster 0 { txt: "b" }
     Ref.read outs >>= assertEqual "acted/singleton: emission emits the keyed row — key from the input, unforgeable" [ [ { k: "a", txt: "b" } ] ]
@@ -1181,7 +1189,7 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Effect { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser [ { k: "a", v: 1 }, { k: "b", v: 2 } ]
     fireElem roster 0 { txt: "x" }
@@ -1198,7 +1206,7 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Effect { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (acted @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser [ { k: "a", v: 1 }, { k: "b", v: 2 } ]
     Ref.read builds >>= assertEqual "acted/keys: two entrants built" 2
@@ -1206,8 +1214,8 @@ main = do
     fireElem roster 1 { txt: "y" }
     m.toUser [ { k: "a", v: 10 }, { k: "b", v: 20 } ]
     Ref.read builds >>= assertEqual "acted/keys: survivors re-fed, nothing rebuilt" 2
-    handles <- Ref.read roster
-    for_ (handles !! 0) \h -> Ref.read h.ins >>= assertEqual "acted/keys: survivor re-fed in place" [ { k: "a", v: 1 }, { k: "a", v: 10 } ]
+    enrolled <- Ref.read roster
+    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "acted/keys: survivor re-fed in place" [ { k: "a", v: 1 }, { k: "a", v: 10 } ]
     m.toUser [ { k: "b", v: 21 }, { k: "a", v: 11 } ]
     Ref.read builds >>= assertEqual "acted/keys: permutation rebuilds nothing" 2
     Ref.read outs >>= \os -> assertEqual "acted/keys: output order follows the fed key order" (Just [ { k: "b", txt: "y" }, { k: "a", txt: "x" } ]) (os !! (length os - 1))
@@ -1277,8 +1285,8 @@ main = do
     let fed = { note: "n", rows: [ { k: "a", v: 1 }, { k: "b", v: 2 }, { k: "c", v: 3 } ] }
     m.toUser fed
     Ref.read builds >>= assertEqual "actedWithin: one element per selected row" 2
-    handles <- Ref.read roster
-    for_ (handles !! 1) \h -> Ref.read h.ins >>= assertEqual "actedWithin: an element is fed its stored row" [ { k: "c", v: 3 } ]
+    enrolled <- Ref.read roster
+    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "actedWithin: an element is fed its stored row" [ { k: "c", v: 3 } ]
     Ref.read outs >>= assertEqual "actedWithin/identity: rows written back unchanged are the row fed, once" [ fed ]
     fireElem roster 1 { k: "forged", v: 31 }
     Ref.read outs >>= \os -> assertEqual "actedWithin/landing: an emission replaces the row of its key and nothing else"
@@ -1320,7 +1328,7 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, txt :: String }))
     outs <- Ref.new ([] :: Array { k :: String, txt :: String })
-    m <- handles (dispatchedOf @"k" identity (unsafeCoerce (elemProbe builds roster) :: PUI Effect { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (dispatchedOf @"k" identity (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { k: "a", v: 1 }
     Ref.read builds >>= assertEqual "dispatchedOf: first case instantiates" 1
@@ -1328,9 +1336,9 @@ main = do
     Ref.read builds >>= assertEqual "dispatchedOf: second case instantiates" 2
     m.toUser { k: "a", v: 3 }
     Ref.read builds >>= assertEqual "dispatchedOf: a known key re-feeds, no rebuild" 2
-    handles <- Ref.read roster
-    for_ (handles !! 0) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: targeted feeds reach exactly their case" [ { k: "a", v: 1 }, { k: "a", v: 3 } ]
-    for_ (handles !! 1) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: the other case untouched" [ { k: "b", v: 2 } ]
+    enrolled <- Ref.read roster
+    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: targeted feeds reach exactly their case" [ { k: "a", v: 1 }, { k: "a", v: 3 } ]
+    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: the other case untouched" [ { k: "b", v: 2 } ]
     fireElem roster 1 { k: "forged", txt: "hello" }
     Ref.read outs >>= assertEqual "dispatchedOf: emissions leave under the key they were fed, unforgeable" [ { k: "b", txt: "hello" } ]
 
@@ -1357,7 +1365,7 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array (Array { k :: String, v :: Int }))
-    m <- handles (accumulatedOn @"k" @"c" (displayProbe builds roster) :: PUI Effect [ c :: { k :: String, v :: Int } ] (Array { k :: String, v :: Int }))
+    m <- handles (accumulatedOn @"k" @"c" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int } ] (Array { k :: String, v :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.c { k: "a", v: 1 })
     Ref.read outs >>= assertEqual "accumulatedOn: the operand owning case c accumulates it" [ [ { k: "a", v: 1 } ] ]
@@ -1414,7 +1422,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (unfirst (firstBeside (probeIO ins gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Tuple String Boolean)))
+    m <- handles (unfirst (firstBeside (probeIO ins gProp :: PUI Bare Int String) :: PUI Bare (Tuple Int Boolean) (Tuple String Boolean)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
     fire gProp "x"
@@ -1427,12 +1435,12 @@ main = do
     insL <- Ref.new ([] :: Array Int)
     lProp <- Ref.new Nothing
     outsL <- Ref.new ([] :: Array String)
-    l <- handles (coresolve (resolve (probeIO insL lProp :: PUI Effect Int String) >>> seeded (Right true)))
+    l <- handles (coresolve (resolve (probeIO insL lProp :: PUI Bare Int String) >>> seeded (Right true)))
     l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
     insR <- Ref.new ([] :: Array Int)
     rProp <- Ref.new Nothing
     outsR <- Ref.new ([] :: Array String)
-    r <- handles (probeIO insR rProp :: PUI Effect Int String)
+    r <- handles (probeIO insR rProp :: PUI Bare Int String)
     r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
     l.toUser 1 *> r.toUser 1
     fire lProp "out" *> fire rProp "out"
@@ -1448,12 +1456,12 @@ main = do
     insL <- Ref.new ([] :: Array Int)
     lProp <- Ref.new Nothing
     outsL <- Ref.new ([] :: Array String)
-    l <- handles (coretain (seeded (Right true) >>> retain (probeIO insL lProp :: PUI Effect Int String)))
+    l <- handles (coretain (seeded (Right true) >>> retain (probeIO insL lProp :: PUI Bare Int String)))
     l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
     insR <- Ref.new ([] :: Array Int)
     rProp <- Ref.new Nothing
     outsR <- Ref.new ([] :: Array String)
-    r <- handles (probeIO insR rProp :: PUI Effect Int String)
+    r <- handles (probeIO insR rProp :: PUI Bare Int String)
     r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
     l.toUser 1 *> r.toUser 1
     fire lProp "out" *> fire rProp "out"
@@ -1470,7 +1478,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array (Tuple String Boolean))
-    m <- handles (retain (probeIO ins gProp :: PUI Effect Int String))
+    m <- handles (retain (probeIO ins gProp :: PUI Bare Int String))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (Left 1)
     fire gProp "early"
@@ -1493,7 +1501,7 @@ main = do
     propA <- Ref.new Nothing
     propB <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { x :: Int, y :: String })
-    m <- handles (variantToRecord (atCase @"a" (probeIO insA propA) :: PUI Effect [ a :: Int ] { x :: Int, y :: String }) (atCase @"b" (probeIO insB propB) :: PUI Effect [ b :: String ] { x :: Int, y :: String }))
+    m <- handles (variantToRecord (atCase @"a" (probeIO insA propA) :: PUI Bare [ a :: Int ] { x :: Int, y :: String }) (atCase @"b" (probeIO insB propB) :: PUI Bare [ b :: String ] { x :: Int, y :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (inj (Proxy @"a") 1)
     m.toUser (inj (Proxy @"b") "one")
@@ -1512,7 +1520,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (coretain (retain (probeIO ins gProp :: PUI Effect Int String) :: PUI Effect (Either Int Boolean) (Tuple String Boolean)))
+    m <- handles (coretain (retain (probeIO ins gProp :: PUI Bare Int String) :: PUI Bare (Either Int Boolean) (Tuple String Boolean)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
     fire gProp "x"
@@ -1526,7 +1534,7 @@ main = do
     ins <- Ref.new ([] :: Array Int)
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array String)
-    m <- handles (coresolve (resolve (probeIO ins gProp :: PUI Effect Int String) :: PUI Effect (Tuple Int Boolean) (Either String Boolean)))
+    m <- handles (coresolve (resolve (probeIO ins gProp :: PUI Bare Int String) :: PUI Bare (Tuple Int Boolean) (Either String Boolean)))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser 1
     Ref.read ins >>= assertEqual "raw coresolve∘resolve: inputs never reach g" []
@@ -1538,7 +1546,7 @@ main = do
   -- yanking: looped identity = identity.
   do
     outs <- Ref.new ([] :: Array { n :: Int })
-    m <- handles (looped (identity :: PUI Effect { n :: Int } { n :: Int }))
+    m <- handles (looped (identity :: PUI Bare { n :: Int } { n :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { n: 3 } *> m.toUser { n: 4 }
     Ref.read outs >>= assertEqual "looped yanking: looped identity = identity" [ { n: 3 }, { n: 4 } ]
@@ -1610,11 +1618,11 @@ main = do
   do
     lProp <- Ref.new Nothing
     outsL <- Ref.new ([] :: Array String)
-    l <- handles (rmap _.s (probe lProp :: PUI Effect { n :: Int } { s :: String }))
+    l <- handles (rmap _.s (probe lProp :: PUI Bare { n :: Int } { s :: String }))
     l.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsL
     rProp <- Ref.new Nothing
     outsR <- Ref.new ([] :: Array String)
-    r <- handles (rmap _.s (recordToRecord (probe rProp :: PUI Effect { n :: Int } { s :: String }) identity))
+    r <- handles (rmap _.s (recordToRecord (probe rProp :: PUI Bare { n :: Int } { s :: String }) identity))
     r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsR
     fire lProp { s: "early" } *> fire rProp { s: "early" }
     Ref.read outsL >>= assertEqual "merge deviation: the bare operand passes the pre-feed emission" [ "early" ]
@@ -1640,10 +1648,10 @@ main = do
         kIns <- Ref.new ([] :: Array { b :: Int })
         kProp <- Ref.new Nothing
         outs <- Ref.new ([] :: Array { c :: Int, d :: Int })
-        m <- handles (grouping (probeIO fIns fProp :: PUI Effect { s :: Int } { a :: Int })
-                              (probeIO gIns gProp :: PUI Effect { s :: Int } { b :: Int })
-                              (probeIO hIns hProp :: PUI Effect { a :: Int } { c :: Int })
-                              (probeIO kIns kProp :: PUI Effect { b :: Int } { d :: Int }))
+        m <- handles (grouping (probeIO fIns fProp :: PUI Bare { s :: Int } { a :: Int })
+                              (probeIO gIns gProp :: PUI Bare { s :: Int } { b :: Int })
+                              (probeIO hIns hProp :: PUI Bare { a :: Int } { c :: Int })
+                              (probeIO kIns kProp :: PUI Bare { b :: Int } { d :: Int }))
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
         m.toUser { s: 1 }
         fire fProp { a: 10 }
@@ -1674,7 +1682,7 @@ main = do
         p1Prop <- Ref.new Nothing
         p2Prop <- Ref.new Nothing
         outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-        m <- handles (wrapper (probe p1Prop :: PUI Effect { s :: Int } { a :: Int }) (probe p2Prop :: PUI Effect { s :: Int } { b :: String }))
+        m <- handles (wrapper (probe p1Prop :: PUI Bare { s :: Int } { a :: Int }) (probe p2Prop :: PUI Bare { s :: Int } { b :: String }))
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
         m.toUser { s: 1 }
         fire p1Prop { a: 1 } *> fire p2Prop { b: "x" } *> fire p1Prop { a: 2 }
@@ -1711,7 +1719,7 @@ main = do
     shown <- Ref.new ([] :: Array { n :: Int })
     propRef <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ passed :: Int ])
-    m <- handles (PUI.acknowledged (PUI.modalOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Effect [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
+    m <- handles (PUI.acknowledged (PUI.modalOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Bare [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.told { n: 1 })
     fire propRef { n: 5 }
@@ -1719,7 +1727,7 @@ main = do
     Ref.read shown >>= assertEqual "acknowledged: its case is shown to the content" [ { n: 1 } ]
     Ref.read outs >>= assertEqual "acknowledged: its case is consumed, every other case passes" [ .passed 2 ]
     exits <- Ref.new ([] :: Array [ passed :: Int ])
-    e <- handles (variantToVariant (atCase @"told" (lcmap (\r -> .passed r.n) identity)) identity :: PUI Effect [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
+    e <- handles (variantToVariant (atCase @"told" (lcmap (\r -> .passed r.n) identity)) identity :: PUI Bare [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
     e.fromUser \o -> Ref.modify_ (_ <> [ o ]) exits
     e.toUser (.told { n: 1 })
     e.toUser (.passed 2)
@@ -1732,7 +1740,7 @@ main = do
     shown <- Ref.new ([] :: Array { n :: Int })
     propRef <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ passed :: Int ])
-    m <- handles (PUI.continued (match { told: \r -> .passed (r.n * 10) }) (PUI.modalOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Effect [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
+    m <- handles (PUI.continued (match { told: \r -> .passed (r.n * 10) }) (PUI.modalOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Bare [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.told { n: 1 })
     fire propRef { n: 5 }
@@ -1748,7 +1756,7 @@ main = do
     fed <- Ref.new ([] :: Array {})
     propRef <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { n :: Int, x :: Int })
-    m <- handles (PUI.supplied (echoProbe (\_ -> { n: 1 }) fed propRef :: PUI Effect {} { n :: Int }) :: PUI Effect { x :: Int } { n :: Int, x :: Int })
+    m <- handles (PUI.supplied (echoProbe (\_ -> { n: 1 }) fed propRef :: PUI Bare {} { n :: Int }) :: PUI Bare { x :: Int } { n :: Int, x :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     fire propRef { n: 0 }
     m.toUser { x: 1 }
@@ -1788,7 +1796,7 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array { k :: String, v :: Int })
-    m <- handles (editsOf @"Edited" @"k" @"row" _.rows (displayProbe builds roster) :: PUI Effect { rows :: Array { k :: String, v :: Int } } [ "Edited" :: { row :: { k :: String, v :: Int }, rows :: Array { k :: String, v :: Int } } ])
+    m <- handles (editsOf @"Edited" @"k" @"row" _.rows (displayProbe builds roster) :: PUI Bare { rows :: Array { k :: String, v :: Int } } [ "Edited" :: { row :: { k :: String, v :: Int }, rows :: Array { k :: String, v :: Int } } ])
     m.fromUser \o -> Ref.modify_ (_ <> [ match { "Edited": _.row } o ]) outs
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 3 } ] }
@@ -1803,7 +1811,7 @@ main = do
     editRef <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ "Edited" :: { n :: Int } ])
     let
-      editor :: PUI Effect { n :: Int } { n :: Int }
+      editor :: PUI Bare { n :: Int } { n :: Int }
       editor = fromHandles $ pure
         { toUser: \i -> fire editRef i
         , fromUser: \prop -> Ref.write (Just prop) editRef
@@ -1906,8 +1914,8 @@ main = do
         m.toUser { n: 1 }
         fire gProp { s: "b" }
         Ref.read qIns
-      gated gProp = rmap _.s (recordToRecord (probe gProp :: PUI Effect { n :: Int } { s :: String }) identity)
-      ungated gProp = rmap _.s (probe gProp :: PUI Effect { n :: Int } { s :: String })
+      gated gProp = rmap _.s (recordToRecord (probe gProp :: PUI Bare { n :: Int } { s :: String }) identity)
+      ungated gProp = rmap _.s (probe gProp :: PUI Bare { n :: Int } { s :: String })
     lower <- run gated
     upper <- run ungated
     assertEqual "monotonicity of >>>: p ⊑ p' ⇒ p >>> q ⊑ p' >>> q" true (isSubsequence lower upper)
@@ -1928,7 +1936,7 @@ main = do
       gProp <- Ref.new Nothing
       rProp <- Ref.new Nothing
       outs <- Ref.new ([] :: Array { a :: Int, b :: String, c :: Boolean })
-      m <- handles (recordToRecord (focusField @"a" (probe gProp :: PUI Effect Int Int)) (probe rProp :: PUI Effect { a :: Int, b :: String } { c :: Boolean }))
+      m <- handles (recordToRecord (focusField @"a" (probe gProp :: PUI Bare Int Int)) (probe rProp :: PUI Bare { a :: Int, b :: String } { c :: Boolean }))
       m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
       script m (\n _ -> fire gProp n) rProp
       Ref.read outs
@@ -1936,7 +1944,7 @@ main = do
       gProp <- Ref.new Nothing
       rProp <- Ref.new Nothing
       outs <- Ref.new ([] :: Array { a :: Int, b :: String, c :: Boolean })
-      m <- handles (recordToRecord (probe gProp :: PUI Effect { a :: Int, b :: String } { a :: Int, b :: String }) (probe rProp :: PUI Effect { a :: Int, b :: String } { c :: Boolean }))
+      m <- handles (recordToRecord (probe gProp :: PUI Bare { a :: Int, b :: String } { a :: Int, b :: String }) (probe rProp :: PUI Bare { a :: Int, b :: String } { c :: Boolean }))
       m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
       script m (\n b -> fire gProp { a: n, b }) rProp
       Ref.read outs
@@ -1959,7 +1967,7 @@ main = do
       run feeds = do
         pProp <- Ref.new Nothing
         outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-        m <- handles (recordToRecord (identity :: PUI Effect { a :: Int } { a :: Int }) (probe pProp :: PUI Effect { a :: Int } { b :: String }))
+        m <- handles (recordToRecord (identity :: PUI Bare { a :: Int } { a :: Int }) (probe pProp :: PUI Bare { a :: Int } { b :: String }))
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
         fire pProp { b: "x" }
         for_ feeds m.toUser
@@ -1979,7 +1987,7 @@ main = do
   do
     trigger <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ clicked :: { payload :: {}, fed :: { a :: Int, b :: String } } ])
-    m <- handles (joined @"clicked" (clickSource trigger) :: PUI Effect { a :: Int, b :: String } [ clicked :: { payload :: {}, fed :: { a :: Int, b :: String } } ])
+    m <- handles (joined @"clicked" (clickSource trigger) :: PUI Bare { a :: Int, b :: String } [ clicked :: { payload :: {}, fed :: { a :: Int, b :: String } } ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     click trigger
     Ref.read outs >>= assertEqual "emission }[: a click before any feed does nothing" []
@@ -1998,7 +2006,7 @@ main = do
   -- forwarded as two.
   do
     outs <- Ref.new ([] :: Array [ x :: Int ])
-    m <- handles (identity :: PUI Effect [ x :: Int ] [ x :: Int ])
+    m <- handles (identity :: PUI Bare [ x :: Int ] [ x :: Int ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     Ref.read outs >>= assertEqual "emission ][: nothing at registration" []
     m.toUser (.x 1)
@@ -2006,7 +2014,7 @@ main = do
     m.toUser (.x 1)
     Ref.read outs >>= assertEqual "repetition ][: twice is two" [ .x 1, .x 1 ]
     outs2 <- Ref.new ([] :: Array [ x :: Int, y :: String ])
-    m2 <- handles (variantToVariant (rmap expand identity :: PUI Effect [ x :: Int ] [ x :: Int, y :: String ]) (rmap expand identity :: PUI Effect [ y :: String ] [ x :: Int, y :: String ]))
+    m2 <- handles (variantToVariant (rmap expand identity :: PUI Bare [ x :: Int ] [ x :: Int, y :: String ]) (rmap expand identity :: PUI Bare [ y :: String ] [ x :: Int, y :: String ]))
     m2.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs2
     m2.toUser (.x 1) *> m2.toUser (.x 1) *> m2.toUser (.y "e")
     Ref.read outs2 >>= assertEqual "repetition ][: the merge coalesces nothing either" [ .x 1, .x 1, .y "e" ]
@@ -2022,8 +2030,8 @@ main = do
     bProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int })
     m <- handles (variantToRecord
-      (echoProbe (match { x: \n -> { a: n } }) aIns aProp :: PUI Effect [ x :: Int ] { a :: Int })
-      (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
+      (echoProbe (match { x: \n -> { a: n } }) aIns aProp :: PUI Bare [ x :: Int ] { a :: Int })
+      (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Bare [ y :: String ] { a :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     Ref.read outs >>= assertEqual "emission ]{: nothing at registration" []
     m.toUser (.x 1)
@@ -2036,8 +2044,8 @@ main = do
     sProp <- Ref.new Nothing
     outsS <- Ref.new ([] :: Array { a :: Int })
     mS <- handles (variantToRecord
-      (probe sProp :: PUI Effect [ z :: Unit ] { a :: Int })
-      (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Effect [ y :: String ] { a :: Int }))
+      (probe sProp :: PUI Bare [ z :: Unit ] { a :: Int })
+      (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Bare [ y :: String ] { a :: Int }))
     mS.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsS
     mS.toUser (.z unit) *> mS.toUser (.y "s")
     Ref.read outsS >>= assertEqual "answer ]{: a status beside the conclusion owes nothing — the conclusion emits without it" [ { a: 1 } ]
@@ -2051,7 +2059,7 @@ main = do
     ins2 <- Ref.new ([] :: Array { s :: Int })
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
-    m <- handles (recordToRecord (probeIO ins1 p1Prop :: PUI Effect { s :: Int } { a :: Int }) (probeIO ins2 p2Prop :: PUI Effect { s :: Int } { b :: String }))
+    m <- handles (recordToRecord (probeIO ins1 p1Prop :: PUI Bare { s :: Int } { a :: Int }) (probeIO ins2 p2Prop :: PUI Bare { s :: Int } { b :: String }))
     m.fromUser \_ -> pure unit
     m.toUser { s: 1 }
     fire p1Prop { a: 1 } *> fire p2Prop { b: "x" } *> fire p1Prop { a: 2 }
@@ -2061,7 +2069,7 @@ main = do
     lIns2 <- Ref.new ([] :: Array { a :: Int, b :: String })
     l1Prop <- Ref.new Nothing
     l2Prop <- Ref.new Nothing
-    l <- handles (looped (recordToRecord (probeIO lIns1 l1Prop :: PUI Effect { a :: Int, b :: String } { a :: Int }) (probeIO lIns2 l2Prop :: PUI Effect { a :: Int, b :: String } { b :: String })))
+    l <- handles (looped (recordToRecord (probeIO lIns1 l1Prop :: PUI Bare { a :: Int, b :: String } { a :: Int }) (probeIO lIns2 l2Prop :: PUI Bare { a :: Int, b :: String } { b :: String })))
     l.fromUser \_ -> pure unit
     l.toUser { a: 0, b: "x" }
     fire l1Prop { a: 1 } *> fire l2Prop { b: "y" } *> fire l1Prop { a: 2 }
@@ -2133,7 +2141,7 @@ main = do
     let
       run w = do
         outs <- Ref.new ([] :: Array String)
-        m <- handles (w :: PUI Effect {} String)
+        m <- handles (w :: PUI Bare {} String)
         m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
         Ref.read outs
     l <- run (rmap show (announce 42))
@@ -2171,9 +2179,9 @@ main = do
     let
       run :: { n :: Int, shown :: [ yes :: {}, no :: {} ] } -> Aff [ done :: { n :: Int, shown :: [ yes :: {}, no :: {} ] } ]
       run r = delay (Milliseconds 20.0) $> inj (Proxy :: Proxy "done") r
-      slot :: PUI Effect [ started :: {}, ended :: {} ] {}
+      slot :: PUI Bare [ started :: {}, ended :: {} ] {}
       slot = PUI $ pure \_ -> pure \_ -> pure (pure unit)
-      conclusion :: PUI Effect [ done :: { n :: Int, shown :: [ yes :: {}, no :: {} ] } ] { n :: Int, shown :: [ yes :: {}, no :: {} ] }
+      conclusion :: PUI Bare [ done :: { n :: Int, shown :: [ yes :: {}, no :: {} ] } ] { n :: Int, shown :: [ yes :: {}, no :: {} ] }
       conclusion = PUI $ pure \prop -> pure $ on (Proxy :: Proxy "done") (\r -> Ref.modify_ (_ <> [ r.n ]) concluded *> prop r) case_
       yes = inj (Proxy :: Proxy "yes") {}
       no = inj (Proxy :: Proxy "no") {}
@@ -2197,14 +2205,14 @@ main = do
     notes <- Ref.new ([] :: Array String)
     let
       note what = Ref.modify_ (_ <> [ what ]) notes
-      part :: String -> PUI Effect {} {}
+      part :: String -> PUI Bare {} {}
       part name = PUI do
         sc <- scope
-        note ("built " <> name)
-        onCancel sc (note ("ended " <> name))
+        liftEffect $ note ("built " <> name)
+        liftEffect $ onCancel sc (note ("ended " <> name))
         pure \_ -> pure \_ -> note ("fed " <> name) $> pure unit
     laid <- Ref.new ([] :: Array Int)
-    e <- handles (each [ "a", "b" ] part :: PUI Effect { n :: Int } { n :: Int })
+    e <- handles (each [ "a", "b" ] part :: PUI Bare { n :: Int } { n :: Int })
     Ref.read notes >>= assertEqual "each: one component per element, in order, built before any feed" [ "built a", "built b" ]
     e.fromUser \r -> Ref.modify_ (_ <> [ r.n ]) laid
     e.toUser { n: 1 }
@@ -2221,10 +2229,10 @@ main = do
   do
     notes <- Ref.new ([] :: Array String)
     let
-      following :: PUI Effect {} {}
+      following :: PUI Bare {} {}
       following = PUI do
         sc <- scope
-        onPresence sc \present -> scopeSuspended sc >>= \was ->
+        liftEffect $ onPresence sc \present -> scopeSuspended sc >>= \was ->
           Ref.modify_ (_ <> [ (if present then "back" else "aside") <> if was then ", suspended" else ", active" ]) notes
         pure pure
     h <- subtree following
@@ -2245,15 +2253,15 @@ main = do
     notes <- Ref.new ([] :: Array String)
     let
       note what = Ref.modify_ (_ <> [ what ]) notes
-      marked :: forall a b. String -> PUI Effect a b -> PUI Effect a b
+      marked :: forall a b. String -> PUI Bare a b -> PUI Bare a b
       marked name (PUI w) = PUI do
         sc <- scope
-        onLeave sc (note (name <> " leaves"))
-        onCancel sc (note (name <> " ends"))
+        liftEffect $ onLeave sc (note (name <> " leaves"))
+        liftEffect $ onCancel sc (note (name <> " ends"))
         w
     h <- handles
       ( acted @"k" (marked "outer" (actedAt @"k" @"inner" (marked "inner" identity)))
-          :: PUI Effect (Array { k :: Int, inner :: Array { k :: Int } }) (Array { k :: Int, inner :: Array { k :: Int } })
+          :: PUI Bare (Array { k :: Int, inner :: Array { k :: Int } }) (Array { k :: Int, inner :: Array { k :: Int } })
       )
     h.fromUser \_ -> pure unit
     h.toUser [ { k: 1, inner: [ { k: 1 } ] } ]
@@ -2270,7 +2278,7 @@ main = do
   -- resumed, and ends its loop once cancelled (a leaver).
   do
     beats <- Ref.new 0
-    t <- subtree (ticks @"tick" { ms: 10.0 } :: PUI Effect { n :: Int } [ tick :: { n :: Int } ])
+    t <- subtree (ticks @"tick" { ms: 10.0 } :: PUI Bare { n :: Int } [ tick :: { n :: Int } ])
     t.it.fromUser \_ -> Ref.modify_ (_ + 1) beats
     t.it.toUser { n: 1 }
     launchAff_ do
@@ -2306,7 +2314,7 @@ main = do
         Ref.write t tell
         Ref.modify_ (_ + 1) watching
         pure (Ref.modify_ (_ - 1) watching)
-    c <- subtree (cue watch :: PUI Effect [] {})
+    c <- subtree (cue watch :: PUI Bare [] {})
     Ref.read watching >>= assertEqual "cue: nothing is watched before registration" 0
     c.it.fromUser \{} -> Ref.modify_ (_ + 1) cues
     Ref.read watching >>= assertEqual "cue: watching starts at registration" 1
@@ -2330,7 +2338,7 @@ main = do
   do
     tell <- Ref.new (pure unit)
     outs <- Ref.new []
-    c <- handles (cue (\t -> Ref.write t tell $> pure unit) >>> rmap (const 7) (identity :: PUI Effect {} {}))
+    c <- handles (cue (\t -> Ref.write t tell $> pure unit) >>> rmap (const 7) (identity :: PUI Bare {} {}))
     c.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     join (Ref.read tell)
     join (Ref.read tell)
@@ -2341,7 +2349,7 @@ main = do
   do
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
-    c <- handles (begun >>> with { n: 1 } (probeIO ins gProp :: PUI Effect { n :: Int } { n :: Int }))
+    c <- handles (begun >>> with { n: 1 } (probeIO ins gProp :: PUI Bare { n :: Int } { n :: Int }))
     Ref.read ins >>= assertEqual "begun: nothing before registration" []
     c.fromUser \_ -> pure unit
     Ref.read ins >>= assertEqual "begun/once: the chain is fed at registration" [ { n: 1 } ]
@@ -2352,7 +2360,7 @@ main = do
     tell <- Ref.new (pure unit)
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
-    c <- handles (cue (\t -> Ref.write t tell $> pure unit) >>> with { n: 1 } (looped (probeIO ins gProp :: PUI Effect { n :: Int } { n :: Int })))
+    c <- handles (cue (\t -> Ref.write t tell $> pure unit) >>> with { n: 1 } (looped (probeIO ins gProp :: PUI Bare { n :: Int } { n :: Int })))
     c.fromUser \_ -> pure unit
     Ref.read ins >>= assertEqual "cue/with: a seeded `looped` no one has cued shows nothing" []
     join (Ref.read tell)
@@ -2364,7 +2372,7 @@ main = do
   -- parent silences the child, and cancelling the parent cancels it.
   do
     beats <- Ref.new 0
-    t <- subtree (ticks @"tick" { ms: 10.0 } :: PUI Effect { n :: Int } [ tick :: { n :: Int } ])
+    t <- subtree (ticks @"tick" { ms: 10.0 } :: PUI Bare { n :: Int } [ tick :: { n :: Int } ])
     t.it.fromUser \_ -> Ref.modify_ (_ + 1) beats
     t.it.toUser { n: 1 }
     launchAff_ do
@@ -2388,7 +2396,7 @@ main = do
   do
     slotLog <- Ref.new ([] :: Array String)
     outs <- Ref.new ([] :: Array Int)
-    a <- handles (action @"go" paced (lifecycle slotLog) :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ])
+    a <- handles (action @"go" paced (lifecycle slotLog) :: PUI Bare [ go :: Paced ] [ done :: { n :: Int } ])
     a.fromUser (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs })
     a.toUser (inj (Proxy :: Proxy "go") { ms: 60.0, n: 1 })
     a.toUser (inj (Proxy :: Proxy "go") { ms: 20.0, n: 2 })
@@ -2403,7 +2411,7 @@ main = do
   -- a repeated one included, and nothing leaves otherwise
   do
     outs <- Ref.new ([] :: Array [ opened :: Paced ])
-    f <- handles (feeds @"opened" :: PUI Effect Paced [ opened :: Paced ])
+    f <- handles (feeds @"opened" :: PUI Bare Paced [ opened :: Paced ])
     Ref.read outs >>= assertEqual "feeds/silence: nothing leaves at registration" []
     f.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     f.toUser { ms: 0.0, n: 1 }
@@ -2415,7 +2423,7 @@ main = do
   do
     slotLog <- Ref.new ([] :: Array String)
     outs <- Ref.new ([] :: Array Int)
-    l <- handles (feeds @"opened" >>> action @"opened" paced (lifecycle slotLog) :: PUI Effect Paced [ done :: { n :: Int } ])
+    l <- handles (feeds @"opened" >>> action @"opened" paced (lifecycle slotLog) :: PUI Bare Paced [ done :: { n :: Int } ])
     l.fromUser (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs })
     l.toUser { ms: 60.0, n: 1 }
     l.toUser { ms: 20.0, n: 2 }
@@ -2427,8 +2435,8 @@ main = do
   do
     withheld <- Ref.new ([] :: Array Boolean)
     outs <- Ref.new ([] :: Array Int)
-    let PUI built = action @"go" paced lifecycle' :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ]
-    reg <- built
+    let PUI built = action @"go" paced lifecycle' :: PUI Bare [ go :: Paced ] [ done :: { n :: Int } ]
+    reg <- bare built
     leg <- reg (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs $> pure unit })
     gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 30.0, n: 1 }))
     gesture
@@ -2448,8 +2456,8 @@ main = do
     withheld <- Ref.new ([] :: Array Boolean)
     let
       PUI built = action @"go" paced lifecycle' >>> action @"done" (\r -> paced { ms: 60.0, n: r.n }) lifecycle'
-        :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ]
-    reg <- built
+        :: PUI Bare [ go :: Paced ] [ done :: { n :: Int } ]
+    reg <- bare built
     leg <- reg \_ -> pure (pure unit)
     gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 20.0, n: 1 }))
     gesture
@@ -2461,8 +2469,8 @@ main = do
 
   do
     withheld <- Ref.new ([] :: Array Boolean)
-    let PUI built = action @"go" (\(_ :: Paced) -> liftEffect (throw "refused") :: Aff [ done :: { n :: Int } ]) lifecycle' :: PUI Effect [ go :: Paced ] [ done :: { n :: Int } ]
-    reg <- built
+    let PUI built = action @"go" (\(_ :: Paced) -> liftEffect (throw "refused") :: Aff [ done :: { n :: Int } ]) lifecycle' :: PUI Bare [ go :: Paced ] [ done :: { n :: Int } ]
+    reg <- bare built
     leg <- reg \_ -> pure (pure unit)
     gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 0.0, n: 1 }))
     gesture
@@ -2493,10 +2501,10 @@ main = do
     withheld <- Ref.new ([] :: Array Boolean)
     rowProp <- Ref.new Nothing
     let
-      row = PUI (pure \prop -> Ref.write (Just prop) rowProp $> \_ -> pure (pure unit)) :: PUI Effect Unit Paced
+      row = PUI (pure \prop -> Ref.write (Just prop) rowProp $> \_ -> pure (pure unit)) :: PUI Bare Unit Paced
       PUI built = rmap (\(Tuple (_ :: String) p) -> inj (Proxy :: Proxy "go") p) (gathering row) >>> action @"go" paced lifecycle'
-        :: PUI Effect (Array (Tuple String Unit)) [ done :: { n :: Int } ]
-    reg <- built
+        :: PUI Bare (Array (Tuple String Unit)) [ done :: { n :: Int } ]
+    reg <- bare built
     leg <- reg \_ -> pure (pure unit)
     _ <- leg [ Tuple "a" unit ]
     gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.read rowProp >>= foldMap (_ $ { ms: 60.0, n: 1 }))
@@ -2520,11 +2528,11 @@ main = do
         launchAff_ (aff *> liftEffect (Ref.write true over'))
         Ref.read over'
       a = PUI (pure \prop -> Ref.write (Just prop) laterA $> \i -> (prop { a: i.a } >>= complete >>= \c -> Ref.modify_ (_ <> [ c ]) held) $> pure unit)
-        :: PUI Effect { a :: Int, b :: Int } { a :: Int }
-      b = PUI (pure \prop -> pure \i -> prop { b: i.b }) :: PUI Effect { a :: Int, b :: Int } { b :: Int }
-      slow = PUI (pure \_ -> pure \_ -> pure (delay (Milliseconds 40.0))) :: PUI Effect { a :: Int, b :: Int } {}
+        :: PUI Bare { a :: Int, b :: Int } { a :: Int }
+      b = PUI (pure \prop -> pure \i -> prop { b: i.b }) :: PUI Bare { a :: Int, b :: Int } { b :: Int }
+      slow = PUI (pure \_ -> pure \_ -> pure (delay (Milliseconds 40.0))) :: PUI Bare { a :: Int, b :: Int } {}
       PUI built = recordToRecord a b >>> slow
-    reg <- built
+    reg <- bare built
     leg <- reg \_ -> pure (pure unit)
     (Ref.read laterA >>= foldMap (_ $ { a: 1 }) >>= complete) >>= assertEqual "completion/gate: a contribution the gate withholds leaves nothing running" true
     fedOver <- Ref.new false
@@ -2545,10 +2553,10 @@ main = do
         over' <- Ref.new false
         launchAff_ (aff *> liftEffect (Ref.write true over'))
         Ref.read over'
-      row = PUI (pure \prop -> Ref.write (Just prop) laterRow $> \i -> prop i) :: PUI Effect { k :: String, v :: Int } { k :: String, v :: Int }
-      slow = PUI (pure \_ -> pure \_ -> pure (delay (Milliseconds 40.0))) :: PUI Effect (Array { k :: String, v :: Int }) {}
+      row = PUI (pure \prop -> Ref.write (Just prop) laterRow $> \i -> prop i) :: PUI Bare { k :: String, v :: Int } { k :: String, v :: Int }
+      slow = PUI (pure \_ -> pure \_ -> pure (delay (Milliseconds 40.0))) :: PUI Bare (Array { k :: String, v :: Int }) {}
       PUI built = acted @"k" row >>> slow
-    reg <- built
+    reg <- bare built
     leg <- reg \_ -> pure (pure unit)
     (leg [ { k: "a", v: 1 } ] >>= complete) >>= assertEqual "completion/acted: a feed answers with what the vector it gathered left running" false
     (Ref.read laterRow >>= foldMap (_ $ { k: "a", v: 2 }) >>= complete) >>= assertEqual "completion/acted: and so does an element's edit" false
@@ -2605,7 +2613,7 @@ main = do
     d <- handles
       ( derived
           (recordToRecord (derivation @"twice" (\r -> r.n * 2)) (derivation @"thrice" (\r -> r.n * 3)))
-          (echoProbe identity ins prop) :: PUI Effect { n :: Int } { n :: Int }
+          (echoProbe identity ins prop) :: PUI Bare { n :: Int } { n :: Int }
       )
     d.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     d.toUser { n: 5 }
@@ -2629,7 +2637,7 @@ main = do
     ins <- Ref.new ([] :: Array { f :: Int, n :: Int })
     prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { n :: Int })
-    r <- handles (reading @"f" now follow (echoProbe identity ins prop) :: PUI Effect { n :: Int } { n :: Int })
+    r <- handles (reading @"f" now follow (echoProbe identity ins prop) :: PUI Bare { n :: Int } { n :: Int })
     r.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     r.toUser { n: 5 }
     Ref.read ins >>= assertEqual "reading: read at the feed" [ { f: 1, n: 5 } ]
@@ -2646,7 +2654,7 @@ main = do
     let follow tell = Ref.write (Just tell) changed $> Ref.write Nothing changed
     prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { f :: Int, n :: Int })
-    s <- handles (stamping @"f" @"go" (Ref.read fact) follow (probe prop) :: PUI Effect {} [ go :: { f :: Int, n :: Int } ])
+    s <- handles (stamping @"f" @"go" (Ref.read fact) follow (probe prop) :: PUI Bare {} [ go :: { f :: Int, n :: Int } ])
     s.fromUser \v -> Ref.modify_ (_ <> [ match { go: identity } v ]) outs
     Ref.read changed >>= assertEqual "stamping: the fact is followed from registration" true <<< isJust
     fire prop (.go { n: 1 })
@@ -2662,10 +2670,10 @@ main = do
 -- what a merge of sources is; an application
 -- merging two `focusField @l` editors cannot build it, since both would own the
 -- whole row.
-disjointOperands :: PUI Effect { s :: Int } { a :: Int, b :: Int }
+disjointOperands :: PUI Bare { s :: Int } { a :: Int, b :: Int }
 disjointOperands = recordToRecord (rmap (\r -> { a: r.s }) idProbe) (rmap (\r -> { b: r.s + 100 }) idProbe)
   where
-  idProbe :: PUI Effect { s :: Int } { s :: Int }
+  idProbe :: PUI Bare { s :: Int } { s :: Int }
   idProbe = identity
 
 type Paced = { ms :: Number, n :: Int }
@@ -2673,15 +2681,15 @@ type Paced = { ms :: Number, n :: Int }
 paced :: Paced -> Aff [ done :: { n :: Int } ]
 paced { ms, n } = delay (Milliseconds ms) $> inj (Proxy :: Proxy "done") { n }
 
-lifecycle :: Ref.Ref (Array String) -> PUI Effect [ started :: {}, ended :: {} ] {}
+lifecycle :: Ref.Ref (Array String) -> PUI Bare [ started :: {}, ended :: {} ] {}
 lifecycle logRef = fromHandles $ pure
   { toUser: \v -> Ref.modify_ (_ <> [ match { started: \_ -> "started", ended: \_ -> "ended" } v ]) logRef
   , fromUser: \_ -> pure unit
   }
 
-lifecycle' :: PUI Effect [ started :: {}, ended :: {} ] {}
+lifecycle' :: PUI Bare [ started :: {}, ended :: {} ] {}
 lifecycle' = fromHandles $ pure { toUser: \_ -> pure unit, fromUser: \_ -> pure unit }
 
 -- An action whose `Aff` is pure, under a silent indicator.
-answering :: forall @l a v w. IsSymbol l => Cons l a () v => (a -> [ | w ]) -> PUI Effect [ | v ] [ | w ]
+answering :: forall @l a v w. IsSymbol l => Cons l a () v => (a -> [ | w ]) -> PUI Bare [ | v ] [ | w ]
 answering f = action @l (pure <<< f) lifecycle'
