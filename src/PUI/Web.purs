@@ -229,13 +229,13 @@ import Data.Number (fromString) as Number
 import Data.Number.Format (toString)
 import Data.String (trim)
 import Data.String.CodeUnits (toCharArray)
-import Data.Maybe (Maybe(..), isNothing, maybe)
+import Data.Maybe (Maybe(..), maybe)
 import Data.Tuple (fst)
 import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import PUI (awaited, each, inCase, inCaseAt, provided, providedAt) as Shared
-import PUI (Step, hearing, onLeave, onResume, onSuspend, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
+import PUI (Step, hearing, onLeave, onPresence, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -351,40 +351,23 @@ strict fractional s = if wellFormed then Just t else Nothing
 
 -- others
 
--- What is built within a suspended scope: built into a parked fragment,
--- its place marked by two placeholders, put between them each time the
--- scope is resumed and taken back out each time it is suspended.
+-- What is built within a suspended scope: built aside, into a fragment,
+-- its place marked by two placeholders. It is a run of siblings, as a
+-- collection's item is, put before the closing placeholder each time the
+-- scope is resumed and back into the fragment each time it is suspended.
 parkedWeb :: forall r. Scope -> Web r -> Web r
 parkedWeb sc dom = do
   parent <- gets _.parent
-  { before: placeholderBefore, after: placeholderAfter } <- placeMarked "pane"
-  { attach, detach, initialDocumentFragment } <- liftEffect do
-    -- parked under the parent's namespace, so a pane in a drawing builds shapes
-    initialDocumentFragment <- parkedFragment parent
-    detachedDocumentFragmentRef <- Ref.new $ Just initialDocumentFragment
-
-    let
-      attach :: Effect Unit
-      attach = do
-        detachedDocumentFragment <- Ref.modify' (\documentFragment -> { state: Nothing, value: documentFragment}) detachedDocumentFragmentRef
-        for_ detachedDocumentFragment \documentFragment -> do
-          removeAllNodesBetweenSiblings placeholderBefore placeholderAfter
-          documentFragment `insertBefore` placeholderAfter
-
-      detach :: Effect Unit
-      detach = do
-        detachedDocumentFragment <- Ref.read detachedDocumentFragmentRef
-        when (isNothing detachedDocumentFragment) do
-          documentFragment <- createDocumentFragment
-          moveAllNodesBetweenSiblings placeholderBefore placeholderAfter documentFragment
-          Ref.write (Just documentFragment) detachedDocumentFragmentRef
-
-    pure $ { attach, detach, initialDocumentFragment }
-  liftEffect $ onResume sc attach *> onSuspend sc detach
-  modify_ _ { parent = initialDocumentFragment }
+  { after: end } <- placeMarked "pane"
+  -- aside under the parent's namespace, so a pane in a drawing builds shapes
+  aside <- liftEffect $ parkedFragment parent
+  modify_ _ { parent = aside }
   result <- dom
-  newSibling <- liftEffect $ lastChild initialDocumentFragment
+  newSibling <- liftEffect $ lastChild aside
   modify_ _ { parent = parent, sibling = newSibling }
+  liftEffect do
+    nodes <- childrenFrom 0 aside
+    onPresence sc \present -> liveRun nodes >>= if present then placeLast end else traverse_ (_ `appendChild` aside)
   pure result
 
 -- Where something that comes and goes is written: two comment nodes
@@ -449,16 +432,12 @@ foreign import getChecked :: Node -> Effect Boolean
 foreign import setChecked :: Node -> Boolean -> Effect Unit
 foreign import documentBody :: Effect Node
 foreign import createTextNode :: String -> Effect Node
-foreign import createDocumentFragment :: Effect Node
 foreign import parkedFragment :: Node -> Effect Node
 foreign import createElement :: String -> Effect Node
 foreign import createElementNS :: String -> String -> Effect Node
 foreign import namespaceURI :: Node -> Effect String
-foreign import insertBefore :: Node -> Node -> Effect Unit
 foreign import appendChild :: Node -> Node -> Effect Unit
-foreign import removeAllNodesBetweenSiblings :: Node -> Node -> Effect Unit
 foreign import appendRawHtml :: String -> Node -> Effect Node
-foreign import moveAllNodesBetweenSiblings :: Node -> Node -> Node -> Effect Unit
 foreign import afterTask :: Effect Unit -> Effect Unit
 foreign import hasClass :: String -> Node -> Effect Boolean
 foreign import listenCapture :: Node -> String -> Effect Unit -> Effect Unit
@@ -544,9 +523,10 @@ runDomInScope :: forall a. Scope -> Node -> Web a -> Effect a
 runDomInScope sc node (Web domBuilder) = fst <$> runStateT domBuilder { sibling: node, parent: node, scope: sc, group: Nothing }
 
 -- | The scope of the subtree being built is in the builder's state. What
--- | is built within a suspended scope — a pane's content — is built into
--- | a parked fragment and stands between two placeholders while its scope
--- | is active; within any other scope it is built where it is written.
+-- | is built within a suspended scope — a pane's content — is built
+-- | aside and stands between two placeholders while its scope is active,
+-- | a run of siblings placed as a collection's item is; within any other
+-- | scope it is built where it is written.
 instance Scoped Web where
   scope = gets _.scope
   within sc content = do

@@ -92,7 +92,7 @@ import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Handles, fromHandles, handles)
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, ScopeState(..), accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, cancelScope, begun, capture, closed, cue, debounced, concluding, each, inScope, looped, newScope, onCancel, onLeave, onResume, onSuspend, provided, reading, resumeScope, scope, scopeSuspended, seeded, stamping, suspendScope, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -328,6 +328,38 @@ fireElem :: forall i o. Ref.Ref (Array (ElemHandle i o)) -> Int -> o -> Effect U
 fireElem roster n o = do
   handles <- Ref.read roster
   for_ (handles !! n) \h -> fire h.prop o
+
+-- A component built in a subtree of its own, which the test puts aside,
+-- back and away the only ways a scope changes: through a pane (two here,
+-- one inside the other) and a collection, whose one item they are. `it`
+-- is the component itself; `place` says which panes show; `away` empties
+-- the collection.
+type Subtree a b =
+  { it :: Handles a b
+  , place :: { outer :: Boolean, inner :: Boolean } -> Effect Unit
+  , away :: Effect Unit
+  }
+
+type SubtreeRow = { k :: Int, outer :: [ yes :: {}, no :: {} ], inner :: [ yes :: {}, no :: {} ] }
+
+subtree :: forall a b. PUI Effect a b -> Effect (Subtree a b)
+subtree (PUI w) = do
+  built <- Ref.new Nothing
+  let
+    inside :: PUI Effect SubtreeRow SubtreeRow
+    inside = PUI do
+      reg <- w
+      Ref.write (Just reg) built
+      pure pure
+    shown on = if on then inj (Proxy @"yes") {} else inj (Proxy @"no") {}
+  h <- handles (acted @"k" (inside # provided @"yes" _.inner # provided @"yes" _.outer) :: PUI Effect (Array SubtreeRow) (Array SubtreeRow))
+  h.fromUser \_ -> pure unit
+  let place p = h.toUser [ { k: 1, outer: shown p.outer, inner: shown p.inner } ]
+  place { outer: true, inner: true }
+  it <- Ref.read built >>= case _ of
+    Nothing -> throw "subtree: the item was not built"
+    Just reg -> handles (PUI (pure reg))
+  pure { it, place, away: h.toUser [] }
 
 main :: Effect Unit
 main = do
@@ -2181,27 +2213,28 @@ main = do
       [ "built a", "built b", "fed a", "fed b" ]
     Ref.read laid >>= assertEqual "each: every feed leaves as it was fed" [ 1, 2 ]
 
-  -- A scope tells what follows it — how a host keeps a pane's content in
-  -- step: once on each suspension and each resumption, never on a repeat,
-  -- the notice before the state changes (a subtree is in place before it
-  -- may speak, and still silent while it is taken away), and no more once
-  -- the scope is cancelled.
+  -- A scope tells what follows its presence — how a host keeps a pane's
+  -- content in step: once each time the pane puts it back and each time
+  -- it puts it aside, never on a repeat, told before the state changes (a
+  -- subtree is in place before it may speak, and still silent while it is
+  -- taken away), and its ending is no such notice.
   do
     notes <- Ref.new ([] :: Array String)
-    sc <- newScope Nothing Suspended
-    let note what = scopeSuspended sc >>= \was -> Ref.modify_ (_ <> [ what <> if was then ", suspended" else ", active" ]) notes
-    onResume sc (note "resumed")
-    onSuspend sc (note "suspended")
-    suspendScope sc
-    resumeScope sc
-    resumeScope sc
-    suspendScope sc
-    resumeScope sc
-    cancelScope sc
-    suspendScope sc
-    resumeScope sc
-    Ref.read notes >>= assertEqual "a scope's notices: one per change of state, each before the change, none after it is cancelled"
-      [ "resumed, suspended", "suspended, active", "resumed, suspended" ]
+    let
+      following :: PUI Effect {} {}
+      following = PUI do
+        sc <- scope
+        onPresence sc \present -> scopeSuspended sc >>= \was ->
+          Ref.modify_ (_ <> [ (if present then "back" else "aside") <> if was then ", suspended" else ", active" ]) notes
+        pure pure
+    h <- subtree following
+    h.place { outer: true, inner: true }
+    h.place { outer: true, inner: false }
+    h.place { outer: true, inner: false }
+    h.place { outer: true, inner: true }
+    h.away
+    Ref.read notes >>= assertEqual "a scope's presence: one notice per change, each before the change, none for its ending"
+      [ "back, suspended", "aside, active", "back, suspended" ]
 
   -- A scope that is cancelled leaves — how a host takes a collection's
   -- item away: what follows its leaving runs once, before the scope ends
@@ -2210,47 +2243,51 @@ main = do
   -- takes away, so a run of nested items is taken once, at the top.
   do
     notes <- Ref.new ([] :: Array String)
-    let note what = Ref.modify_ (_ <> [ what ]) notes
-    outer <- newScope Nothing Active
-    inner <- newScope (Just outer) Active
-    alone <- newScope Nothing Active
-    onLeave outer (note "outer leaves")
-    onCancel outer (note "outer ends")
-    onLeave inner (note "inner leaves")
-    onCancel inner (note "inner ends")
-    onLeave alone (note "alone leaves")
-    onCancel alone (note "alone ends")
-    cancelScope outer
-    cancelScope outer
-    cancelScope inner
-    cancelScope alone
+    let
+      note what = Ref.modify_ (_ <> [ what ]) notes
+      marked :: forall a b. String -> PUI Effect a b -> PUI Effect a b
+      marked name (PUI w) = PUI do
+        sc <- scope
+        onLeave sc (note (name <> " leaves"))
+        onCancel sc (note (name <> " ends"))
+        w
+    h <- handles
+      ( acted @"k" (marked "outer" (actedAt @"k" @"inner" (marked "inner" identity)))
+          :: PUI Effect (Array { k :: Int, inner :: Array { k :: Int } }) (Array { k :: Int, inner :: Array { k :: Int } })
+      )
+    h.fromUser \_ -> pure unit
+    h.toUser [ { k: 1, inner: [ { k: 1 } ] } ]
+    h.toUser [ { k: 1, inner: [] } ]
+    Ref.read notes >>= assertEqual "a scope's leaving: an item that leaves by itself leaves, then ends" [ "inner leaves", "inner ends" ]
+    Ref.write [] notes
+    h.toUser [ { k: 1, inner: [ { k: 1 } ] } ]
+    h.toUser []
     Ref.read notes >>= assertEqual "a scope's leaving: once, before it ends, and not for what ends inside it"
-      [ "outer leaves", "inner ends", "outer ends", "alone leaves", "alone ends" ]
+      [ "outer leaves", "inner ends", "outer ends" ]
 
   -- A tick source built in a scope beats while the scope is active, skips
-  -- its beats while it is suspended (a detached pane), beats again once
+  -- its beats while it is suspended (a pane put aside), beats again once
   -- resumed, and ends its loop once cancelled (a leaver).
   do
-    sc <- newScope Nothing Active
     beats <- Ref.new 0
-    t <- inScope sc (handles (ticks @"tick" { ms: 10.0 } :: PUI Effect { n :: Int } [ tick :: { n :: Int } ]))
-    t.fromUser \_ -> Ref.modify_ (_ + 1) beats
-    t.toUser { n: 1 }
+    t <- subtree (ticks @"tick" { ms: 10.0 } :: PUI Effect { n :: Int } [ tick :: { n :: Int } ])
+    t.it.fromUser \_ -> Ref.modify_ (_ + 1) beats
+    t.it.toUser { n: 1 }
     launchAff_ do
       delay (Milliseconds 80.0)
       active <- liftEffect $ Ref.read beats
       liftEffect $ assertEqual "scope: an active scope's ticks beat" true (active > 0)
-      liftEffect $ suspendScope sc
+      liftEffect $ t.place { outer: true, inner: false }
       delay (Milliseconds 20.0)
       atSuspend <- liftEffect $ Ref.read beats
       delay (Milliseconds 80.0)
       suspended <- liftEffect $ Ref.read beats
       liftEffect $ assertEqual "scope: a suspended scope's ticks skip their beats" atSuspend suspended
-      liftEffect $ resumeScope sc
+      liftEffect $ t.place { outer: true, inner: true }
       delay (Milliseconds 80.0)
       resumed <- liftEffect $ Ref.read beats
       liftEffect $ assertEqual "scope: a resumed scope's ticks beat again" true (resumed > suspended)
-      liftEffect $ cancelScope sc
+      liftEffect t.away
       delay (Milliseconds 20.0)
       atCancel <- liftEffect $ Ref.read beats
       delay (Milliseconds 80.0)
@@ -2261,7 +2298,6 @@ main = do
   -- == starts at registration; each tell is one `{}`; a tell in a      ==
   -- == suspended scope is not passed on; the watch ends with the scope. ==
   do
-    sc <- newScope Nothing Active
     tell <- Ref.new (pure unit)
     watching <- Ref.new 0
     cues <- Ref.new 0
@@ -2270,21 +2306,21 @@ main = do
         Ref.write t tell
         Ref.modify_ (_ + 1) watching
         pure (Ref.modify_ (_ - 1) watching)
-    c <- inScope sc (handles (cue watch :: PUI Effect [] {}))
+    c <- subtree (cue watch :: PUI Effect [] {})
     Ref.read watching >>= assertEqual "cue: nothing is watched before registration" 0
-    c.fromUser \{} -> Ref.modify_ (_ + 1) cues
+    c.it.fromUser \{} -> Ref.modify_ (_ + 1) cues
     Ref.read watching >>= assertEqual "cue: watching starts at registration" 1
     Ref.read cues >>= assertEqual "cue: registration itself is no cue" 0
     join (Ref.read tell)
     join (Ref.read tell)
     Ref.read cues >>= assertEqual "cue: each tell is one {}" 2
-    suspendScope sc
+    c.place { outer: true, inner: false }
     join (Ref.read tell)
     Ref.read cues >>= assertEqual "cue: a tell in a suspended scope is not passed on" 2
-    resumeScope sc
+    c.place { outer: true, inner: true }
     join (Ref.read tell)
     Ref.read cues >>= assertEqual "cue: and is not made up for on resume; the next one passes" 3
-    cancelScope sc
+    c.away
     Ref.read watching >>= assertEqual "cue: the watch ends with the scope" 0
     join (Ref.read tell)
     Ref.read cues >>= assertEqual "cue: a tell after the end is not passed on" 3
@@ -2327,21 +2363,19 @@ main = do
   -- A child scope is active only while every ancestor is: suspending the
   -- parent silences the child, and cancelling the parent cancels it.
   do
-    parent <- newScope Nothing Active
-    child <- newScope (Just parent) Active
     beats <- Ref.new 0
-    t <- inScope child (handles (ticks @"tick" { ms: 10.0 } :: PUI Effect { n :: Int } [ tick :: { n :: Int } ]))
-    t.fromUser \_ -> Ref.modify_ (_ + 1) beats
-    t.toUser { n: 1 }
+    t <- subtree (ticks @"tick" { ms: 10.0 } :: PUI Effect { n :: Int } [ tick :: { n :: Int } ])
+    t.it.fromUser \_ -> Ref.modify_ (_ + 1) beats
+    t.it.toUser { n: 1 }
     launchAff_ do
       delay (Milliseconds 60.0)
-      liftEffect $ suspendScope parent
+      liftEffect $ t.place { outer: false, inner: true }
       delay (Milliseconds 20.0)
       atSuspend <- liftEffect $ Ref.read beats
       delay (Milliseconds 60.0)
       suspended <- liftEffect $ Ref.read beats
       liftEffect $ assertEqual "scope: a suspended parent silences the child" atSuspend suspended
-      liftEffect $ cancelScope parent
+      liftEffect t.away
       delay (Milliseconds 20.0)
       atCancel <- liftEffect $ Ref.read beats
       delay (Milliseconds 60.0)

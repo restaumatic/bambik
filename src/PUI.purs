@@ -77,15 +77,10 @@ module PUI
   , Scope
   , ScopeState(..)
   , newScope
-  , suspendScope
-  , resumeScope
-  , cancelScope
   , onCancel
   , onLeave
-  , onSuspend
-  , onResume
+  , onPresence
   , scopeSuspended
-  , inScope
   , class Scoped
   , scope
   , within
@@ -849,7 +844,7 @@ derive instance Eq ScopeState
 
 -- | The scope of a subtree: its own state, its parent (a child is active only
 -- | while every ancestor is), its children (cancelled with it), what to
--- | do each time it is suspended or resumed, what to do when it is the
+-- | do each time it is resumed or suspended, what to do when it is the
 -- | one cancelled, and the finalizers to run once when it ends, cancelled
 -- | itself or with an ancestor.
 newtype Scope = Scope
@@ -858,8 +853,7 @@ newtype Scope = Scope
   , parent :: Maybe Scope
   , children :: Ref.Ref (Map.Map Int Scope)
   , born :: Ref.Ref Int -- the children it has had, the last one's `id`
-  , suspensions :: Ref.Ref (Array (Effect Unit))
-  , resumptions :: Ref.Ref (Array (Effect Unit))
+  , presences :: Ref.Ref (Array (Boolean -> Effect Unit))
   , leavings :: Ref.Ref (Array (Effect Unit))
   , finalizers :: Ref.Ref (Array (Effect Unit))
   }
@@ -868,8 +862,8 @@ newtype Scope = Scope
 newScope :: Maybe Scope -> ScopeState -> Effect Scope
 newScope parent st = do
   id <- maybe (pure 0) (\(Scope p) -> Ref.modify (_ + 1) p.born) parent
-  s <- Scope <$> ({ id, state: _, parent, children: _, born: _, suspensions: _, resumptions: _, leavings: _, finalizers: _ }
-    <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new 0 <*> Ref.new [] <*> Ref.new [] <*> Ref.new [] <*> Ref.new [])
+  s <- Scope <$> ({ id, state: _, parent, children: _, born: _, presences: _, leavings: _, finalizers: _ }
+    <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new 0 <*> Ref.new [] <*> Ref.new [] <*> Ref.new [])
   for_ parent \(Scope p) -> Ref.modify_ (Map.insert id s) p.children
   pure s
 
@@ -890,45 +884,41 @@ scopeCancelled (Scope s) = do
 scopeSuspended :: Scope -> Effect Boolean
 scopeSuspended (Scope s) = Ref.read s.state <#> (_ == Suspended)
 
--- | Put the subtree aside (a pane whose case no longer holds): what was
--- | registered with `onSuspend` runs, then the scope is suspended. Nothing
--- | happens to a scope that is not active, so it is idempotent, and a
--- | cancelled scope stays cancelled.
+-- Put the subtree aside (a pane whose case no longer holds): what
+-- follows the scope's presence is told `false`, then the scope is
+-- suspended. Nothing happens to a scope that is not active, so it is
+-- idempotent, and a cancelled scope stays cancelled.
 suspendScope :: Scope -> Effect Unit
 suspendScope (Scope s) = do
   st <- Ref.read s.state
   when (st == Active) do
-    Ref.read s.suspensions >>= sequence_
+    Ref.read s.presences >>= traverse_ (_ $ false)
     Ref.write Suspended s.state
 
--- | Put the subtree back (a pane whose case holds again): what was
--- | registered with `onResume` runs, then the scope is active, so the
--- | subtree is in place before anything in it may speak. Nothing happens
--- | to a scope that is not suspended.
+-- Put the subtree back (a pane whose case holds again): what follows the
+-- scope's presence is told `true`, then the scope is active, so the
+-- subtree is in place before anything in it may speak. Nothing happens
+-- to a scope that is not suspended.
 resumeScope :: Scope -> Effect Unit
 resumeScope (Scope s) = do
   st <- Ref.read s.state
   when (st == Suspended) do
-    Ref.read s.resumptions >>= sequence_
+    Ref.read s.presences >>= traverse_ (_ $ true)
     Ref.write Active s.state
 
--- | Register what to do each time the scope itself is suspended: how a
--- | host puts aside what it built within it.
-onSuspend :: Scope -> Effect Unit -> Effect Unit
-onSuspend (Scope s) act = Ref.modify_ (_ <> [ act ]) s.suspensions
+-- | Register what to do each time the scope itself is resumed (`true`)
+-- | or suspended (`false`): how a host puts back, and aside, what it
+-- | built within it. Told before the state changes, once per change.
+onPresence :: Scope -> (Boolean -> Effect Unit) -> Effect Unit
+onPresence (Scope s) act = Ref.modify_ (_ <> [ act ]) s.presences
 
--- | Register what to do each time the scope itself is resumed: how a
--- | host puts back what it built within it.
-onResume :: Scope -> Effect Unit -> Effect Unit
-onResume (Scope s) act = Ref.modify_ (_ <> [ act ]) s.resumptions
-
--- | End the subtree, for good. What was registered with `onLeave` on
--- | this scope runs first, while it is still what it was — the host
--- | taking away what it built within it. Then the subtree ends: the
--- | scope is cancelled, its children end first, its finalizers run once,
--- | and it leaves its parent's children. Only the scope that is
--- | cancelled leaves so: what stands inside it goes with it, and its
--- | descendants' `onLeave` is not run.
+-- End the subtree, for good. What was registered with `onLeave` on
+-- this scope runs first, while it is still what it was — the host
+-- taking away what it built within it. Then the subtree ends: the
+-- scope is cancelled, its children end first, its finalizers run once,
+-- and it leaves its parent's children. Only the scope that is
+-- cancelled leaves so: what stands inside it goes with it, and its
+-- descendants' `onLeave` is not run.
 cancelScope :: Scope -> Effect Unit
 cancelScope sc@(Scope s) = do
   st <- Ref.read s.state
@@ -947,7 +937,8 @@ ended (Scope s) = do
     Ref.read s.children >>= traverse_ ended
     Ref.write Map.empty s.children
     fins <- Ref.read s.finalizers
-    for_ [ s.finalizers, s.suspensions, s.resumptions, s.leavings ] (Ref.write [])
+    for_ [ s.finalizers, s.leavings ] (Ref.write [])
+    Ref.write [] s.presences
     sequence_ fins
 
 -- | Register what to do when the scope itself is cancelled: how a host
@@ -969,9 +960,12 @@ onCancel sc@(Scope s) fin = do
 -- | built**: `scope` asks for it and `within` builds under another. The
 -- | words that originate emissions with no cause in a feed ask for it
 -- | (`ticks`, `action`, `source`, `cue`), and `PUI` opens a pane's scope
--- | with `within` (`parked`); no host opens, suspends or ends one. What a host owes is to follow: whether a subtree is on
--- | the host is its scope's to say. Laws: **within** — `within s scope =
--- | pure s`, and the scope is as it was once `within` is over;
+-- | with `within` (`parked`). A host opens one scope, the root at its
+-- | mount (`newScope`), and suspends, resumes or ends none: `PUI` keeps
+-- | those to itself. What a host owes is to follow (`onPresence`,
+-- | `onLeave`): whether a subtree is on the host is its scope's to say.
+-- | Laws: **within** — `within s scope = pure s`, and the scope is as it
+-- | was once `within` is over;
 -- | **parked** — what is built within a scope that is suspended is placed
 -- | nowhere; **present** — it stands where it was built from when the
 -- | scope is resumed until it is suspended again, as it was left.
@@ -997,7 +991,7 @@ instance Scoped Effect where
   scope = Ref.read ambientScopeRef
   within = inScope
 
--- | Build in `Effect`, for `PUI Effect`, under a scope of the test's choosing.
+-- `Effect`'s `within`: the ambient scope set for the build, then put back.
 inScope :: forall a. Scope -> Effect a -> Effect a
 inScope sc act = do
   prev <- Ref.read ambientScopeRef

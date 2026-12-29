@@ -232,11 +232,6 @@ export function showModalOnce(node) {
   };
 }
 
-// createDocumentFragment :: IOSync Node
-export function createDocumentFragment() {
-  return document.createDocumentFragment();
-}
-
 // A fragment has no namespace of its own, so content built in one would
 // take HTML's whatever it is parked under: the fragment a pane parks its
 // content in remembers the namespace of the parent it was made for.
@@ -271,15 +266,6 @@ export function createElementNS(ns) {
 export function namespaceURI(node) {
   return function () {
     return node.namespaceURI || parkedNS.get(node) || "http://www.w3.org/1999/xhtml";
-  };
-}
-
-// insertBefore :: Node -> Node -> IOSync Unit
-export function insertBefore(newNode) {
-  return function (existingNode) {
-    return function () {
-      existingNode.before(newNode);
-    };
   };
 }
 
@@ -340,40 +326,6 @@ export function addEventListener(eventType) {
 }
 
 
-
-// moveAllNodesBetweenSiblings :: Node -> Node -> Node -> IOSync Unit
-export function moveAllNodesBetweenSiblings(from) {
-  return function (to) {
-    return function (newParent) {
-      return function () {
-        const parent = from.parentNode;
-        var node = from.nextSibling;
-        var next = null;
-        while (node !== to) {
-          next = node.nextSibling;
-          newParent.appendChild(parent.removeChild(node));
-          node = next;
-        }
-      };
-    };
-  };
-}
-
-// removeAllNodesBetweenSiblings :: Node -> Node -> IOSync Unit
-export function removeAllNodesBetweenSiblings(from) {
-  return function (to) {
-    return function () {
-      const parent = from.parentNode;
-      var node = from.nextSibling;
-      var next = null;
-      while (node !== to) {
-        next = node.nextSibling;
-        parent.removeChild(node)
-        node = next;
-      }
-    };
-  };
-}
 
 // isFocused :: Node -> IOSync Boolean
 export function isFocused(node) {

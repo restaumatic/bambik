@@ -173,7 +173,7 @@ import Effect (Effect)
 import Effect.Aff (Aff, attempt, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf, onResume, onSuspend, scopeSuspended, onLeave)
+import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf, onPresence, scopeSuspended, onLeave)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -265,19 +265,15 @@ instance Scoped Chat where
   within sc content = do
     building <- get
     parked <- liftEffect $ scopeSuspended sc
-    if not parked then do
-      modify_ _ { scope = sc }
-      result <- content
-      modify_ _ { scope = building.scope }
-      pure result
-    else do
+    when parked do
       grouping <- liftEffect $ grouped Block false building.desk
       placed (Group grouping)
-      liftEffect $ onResume sc (Ref.write true grouping.present) *> onSuspend sc (Ref.write false grouping.present)
-      modify_ _ { into = grouping.children, scope = sc }
-      result <- content
-      modify_ _ { into = building.into, scope = building.scope }
-      pure result
+      liftEffect $ onPresence sc (_ `Ref.write` grouping.present)
+      modify_ _ { into = grouping.children }
+    modify_ _ { scope = sc }
+    result <- content
+    modify_ _ { into = building.into, scope = building.scope }
+    pure result
 
 -- | A collection stands where its word does, and its item is one line
 -- | there, marked `- `.
@@ -288,12 +284,11 @@ instance Hosting Chat where
     placed (Group place)
     let building = outer { into = place.children }
     liftEffect do
-      -- the template is an item nobody is: built once, under a scope
-      -- that is never resumed, so nothing in it speaks
+      -- the template is an item nobody is: built once, at a desk of its
+      -- own, and never registered, so nothing in it speaks or is fed
       template <- Ref.new []
       desk <- newDesk
-      apart <- newScope (Just building.scope) Suspended
-      _ <- built { into: template, last: Nothing, choosing: Nothing, scope: apart, desk } item
+      _ <- built building { into = template, last = Nothing, choosing = Nothing, desk = desk } item
       Ref.modify_ (_ <> [ Template template ]) building.into
     pure \own -> do
       grouping <- grouped (Inline "- ") true building.desk
