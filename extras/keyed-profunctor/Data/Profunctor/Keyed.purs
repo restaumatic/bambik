@@ -36,30 +36,8 @@
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
 -- | beside the row shapes, not under them: its own package,
 -- | `extras/keyed-profunctor`, imports from the row package only
--- | `Data.Profunctor.Row`'s two diagonal merges, for the stored forms
--- | (below).
--- |
--- | ## Rows
--- |
--- | The primitives are typed at arrays and keyed items, which are no rows:
--- | a row is a record or a variant. A member is a component of its shape,
--- | and an operand of that shape's merge, in the form that puts **the
--- | array in a field of a record and the item in a case of a variant**:
--- |
--- | | Member | At rows | Fed | Emits |
--- | | --- | --- | --- | --- |
--- | | `Acting` | `actedAt @l @t` | a record, the array at `t` | that record, the array at `t` |
--- | | `Gathering` | `gatheredAt @l @t` | a record, the array at `t` | a variant, an item's case |
--- | | `Dispatching` | `dispatchedOn @l @c` | a variant, the item as `c` | that variant, the item as `c` |
--- | | `Accumulating` | `accumulatedOn @l @c @t` | a variant, the item as `c` | a record, the array at `t` |
--- |
--- | The forms over a projection of a record (`actedOf`, `actedWithin`,
--- | `gatheredOf`) are at rows too: the array is read off the row and
--- | never travels. The bare forms and the two projected forms that emit
--- | an item or an array (`dispatchedOf`, `accumulatedOf`) are not; they
--- | are what the forms at rows are written over, and `acted` alone is
--- | written by itself, as the content of a component that holds the
--- | array's field.
+-- | `Data.Profunctor.Row`'s two diagonal merges, for the forms at rows
+-- | (*The forms*, below).
 -- |
 -- | ## The key
 -- |
@@ -82,29 +60,38 @@
 -- |
 -- | ## The forms
 -- |
--- | Three per member, so the twelve words read alike: the **bare** word
--- | over the item typed at its whole row (`acted @l`, `dispatched @l`,
--- | `gathered @l`, `accumulated @l`); `…Of @l proj` over a projection of
--- | the fed value — `lcmap proj` over the bare form, except `actedOf`,
--- | whose array has nowhere to be written back, which is the record merge
--- | beside `identity` carrying the fed value and so passes the fed value
--- | on where `dispatchedOf` emits the item and `accumulatedOf` the array;
--- | and the **stored**
--- | form, `…At @l @t` over an array the fed row holds at field `t` for a
--- | `×` input (`actedAt`, `gatheredAt`), `…On @l @c` over the case `c` an
--- | item arrives in for a `+` input (`dispatchedOn`, `accumulatedOn`).
--- | `Acting` alone has a fourth, since only an array output can be written
--- | back: `actedWithin @l @t select`, each emission landed where its key is
--- | stored.
+-- | The primitives are typed at arrays and keyed items, which are no rows:
+-- | a row is a record or a variant. Each member has a **bare** label form
+-- | over its primitive, the item typed at its whole row (`acted @l`,
+-- | `gathered @l`, `dispatched @l`, `accumulated @l`), and over that its
+-- | form **at rows**, which puts the array in a field of a record and the
+-- | item in a case of a variant. There the member is a component of its
+-- | shape and an operand of that shape's merge:
+-- |
+-- | | Member | At rows | Fed | Emits |
+-- | | --- | --- | --- | --- |
+-- | | `Acting` | `actedAt @l @t` | a record, the array at `t` | that record, the array at `t` |
+-- | | `Gathering` | `gatheredAt @l @t` | a record, the array at `t` | a variant, an item's case |
+-- | | `Dispatching` | `dispatchedOn @l @c` | a variant, the item as `c` | that variant, the item as `c` |
+-- | | `Accumulating` | `accumulatedOn @l @c @t` | a variant, the item as `c` | a record, the array at `t` |
+-- |
+-- | The two members fed an array have a form over a **projection** of a
+-- | record as well, at rows too since the array is read off the row and
+-- | never travels: `gatheredOf @l proj`, and `actedOf @l proj`, whose
+-- | array has nowhere to be written back and so passes the fed value on.
+-- | `Acting` alone has a fourth, since only an array output can be
+-- | written back: `actedWithin @l @t select`, each emission landed where
+-- | its key is stored. A member fed one item at a time has no such form:
+-- | over a projection it would emit a bare item or a bare array.
 -- |
 -- | Each member's module carries its class, its laws and its forms; the
--- | instances are `PUI`'s. A stored form that keeps the rest of what
--- | it was fed is its strength over the bare form, and the strength is
--- | the diagonal merge beside `identity`, so those forms ask for the merge
--- | class (`actedAt` is `focusField`, `dispatchedOn` `focusCase`,
--- | `actedOf` and `actedWithin` the record
--- | merge beside `identity` carrying the fed value); every other one is
--- | a plain `lcmap`, and no keyed module asks for `Strong` or `Choice`.
+-- | instances are `PUI`'s. A form that keeps the rest of what it was fed
+-- | is its strength over the bare form, and the strength is the diagonal
+-- | merge beside `identity`, so those forms ask for the merge class
+-- | (`actedAt` is `focusField`, `dispatchedOn` `focusCase`, `actedOf` and
+-- | `actedWithin` the record merge beside `identity` carrying the fed
+-- | value); every other one is a plain `dimap`, and no keyed module asks
+-- | for `Strong` or `Choice`.
 module Data.Profunctor.Keyed
   ( keyed
   , keyRestored

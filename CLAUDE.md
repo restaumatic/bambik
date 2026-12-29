@@ -7,7 +7,7 @@ This is a research project exploring the idea of *profunctor user interfaces*: U
 Each module documents itself in its header: its words, their signatures and their laws.
 
 - **extras/row-profunctor/Data/Profunctor/Row.purs**: the algebra in brief — the four shapes, their merges, units and strengths, and the six laws; **Row/{RecordToRecord,RecordToVariant,VariantToVariant,VariantToRecord}.purs**: one shape each, its class, merge and unit.
-- **extras/keyed-profunctor/Data/Profunctor/Keyed.purs**: the keyed square's floor — the four shapes over a runtime key, for collections; **Keyed/{Acting,Gathering,Dispatching,Accumulating}.purs**: one shape each (`}{`, `}[`, `][`, `]{`), which a member has in its form at rows (the floor's *Rows*); **Keyed/Structural.purs**: structural equality and order of plain values, so no business type need close `Eq`/`Ord`.
+- **extras/keyed-profunctor/Data/Profunctor/Keyed.purs**: the keyed square's floor — the four shapes over a runtime key, for collections; **Keyed/{Acting,Gathering,Dispatching,Accumulating}.purs**: one shape each (`}{`, `}[`, `][`, `]{`), which a member has in its form at rows (the floor's *The forms*); **Keyed/Structural.purs**: structural equality and order of plain values, so no business type need close `Eq`/`Ord`.
 - **extras/profunctor/Data/Profunctor/{Resolving,Retaining}.purs**: the coined strengths at `}[` and `]{`, stated positionally beside `Strong` and `Choice`; **{Coresolving,Coretaining}.purs**: their co-strengths. doc/profunctor-upstream-plan.md plans upstreaming the four to `purescript/purescript-profunctor` in one PR.
 - **extras/variant/Data/Variant/Case.purs**: the case label of a variant value, read at runtime.
 - Each extras package but variant has a README.md.

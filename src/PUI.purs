@@ -176,7 +176,7 @@ import Data.Profunctor.Costrong (class Costrong, unfirst)
 -- application places nothing at a row (guardrails L3).
 import Data.Profunctor.Row (class OwnedFieldsOut, joined, type (+)) as Adopters
 -- Of the keyed square's label forms an application has the ones typed
--- at rows (`Data.Profunctor.Keyed`, *Rows*): an array is a field of a
+-- at rows (`Data.Profunctor.Keyed`, *The forms*): an array is a field of a
 -- record and an item fed one at a time is the payload of a case, so
 -- each is a component of its member's shape and an operand of that
 -- shape's merge. `acted` alone is given bare, for the content of a word
@@ -2271,7 +2271,7 @@ instance Hosting m => Acting (PUI m) where
 
 -- | One item per key on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Dispatching`'s header; the label forms are
--- | `dispatched @l`, `dispatchedOf @l proj`, `dispatchedOn @l @c`).
+-- | `dispatched @l` and, at rows, `dispatchedOn @l @c`).
 instance Hosting m => Dispatching (PUI m) where
   dispatching w = PUI $ dispatchedWith <$> itemsOf w
 
@@ -2283,7 +2283,7 @@ instance Hosting m => Gathering (PUI m) where
 
 -- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Accumulating`'s header; the label forms are
--- | `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c @t`).
+-- | `accumulated @l` and, at rows, `accumulatedOn @l @c @t`).
 instance Hosting m => Accumulating (PUI m) where
   accumulating w = PUI $ accumulatedWith <$> itemsOf w
 

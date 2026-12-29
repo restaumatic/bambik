@@ -28,9 +28,9 @@
 -- |
 -- | ## Forms
 -- |
--- | `accumulated @l`, `accumulatedOf @l proj` and `accumulatedOn @l @c
--- | @t`, each described at its definition. The last is the one typed at
--- | rows on both sides (`Data.Profunctor.Keyed`, *Rows*).
+-- | `accumulated @l`, over the primitive, and `accumulatedOn @l @c @t`,
+-- | the member at rows (`Data.Profunctor.Keyed`, *The forms*), each
+-- | described at its definition.
 -- |
 -- | ## The instance
 -- |
@@ -41,13 +41,12 @@ module Data.Profunctor.Keyed.Accumulating
   ( class Accumulating
   , accumulating
   , accumulated
-  , accumulatedOf
   , accumulatedOn
   ) where
 
 import Prelude
 
-import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
+import Data.Profunctor (class Profunctor, dimap)
 import Data.Profunctor.Keyed (keyRestored, keyed)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
@@ -68,15 +67,10 @@ class Profunctor p <= Accumulating p where
 accumulated :: forall @l r r1 p k b1 b2. Accumulating p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p { | r } (Array { | r1 })
 accumulated w = withStructuralOrd @k (dimap (keyed @l) (map (keyRestored @l)) (accumulating w))
 
--- | `accumulated` over a projection of the fed value to one item
--- | (`w # accumulatedOf @"team" goal`).
-accumulatedOf :: forall @l r r1 p k b1 b2 a. Accumulating p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a (Array { | r1 })
-accumulatedOf f w = lcmap f (accumulated @l w)
-
 -- | `accumulated` at rows: an item arrives as case `c` of a variant and
 -- | the array leaves as field `t` of a record — the member's `]{` form,
 -- | the `]{` operand owning that case, closed to it and to that field
 -- | like every `]{` operand of a merge
 -- | (`w # accumulatedOn @"code" @"Flight announced" @"board"`).
 accumulatedOn :: forall @l @c @t r r1 p k b1 b2 v o. Accumulating p => IsSymbol l => IsSymbol c => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => Cons t (Array { | r1 }) () o => Lacks t () => p { | r } { | r1 } -> p [ | v ] { | o }
-accumulatedOn w = rmap (\items -> Record.insert (Proxy @t) items {}) (accumulatedOf @l (case_ # on (Proxy @c) identity) w)
+accumulatedOn w = dimap (case_ # on (Proxy @c) identity) (\items -> Record.insert (Proxy @t) items {}) (accumulated @l w)

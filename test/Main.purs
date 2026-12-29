@@ -83,8 +83,8 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
-import Data.Profunctor.Keyed.Accumulating (accumulatedOf, accumulatedOn)
-import Data.Profunctor.Keyed.Dispatching (dispatchedOf, dispatchedOn)
+import Data.Profunctor.Keyed.Accumulating (accumulated, accumulatedOn)
+import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOn)
 import Data.Profunctor.Keyed.Gathering (gathered, gathering)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
@@ -1323,28 +1323,28 @@ main = do
   -- == The +-input members — one entity at a time, identity read off the ==
   -- == entity's own key field, as the ×-members read it off each row.    ==
 
-  -- dispatchedOf (][): an unknown key instantiates (a new runtime case), a
+  -- dispatched (][): an unknown key instantiates (a new runtime case), a
   -- known key re-feeds exactly its instance, and emissions leave with the
   -- key they were fed under.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, txt :: String }))
     outs <- Ref.new ([] :: Array { k :: String, txt :: String })
-    m <- handles (dispatchedOf @"k" identity (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
+    m <- handles (dispatched @"k" (unsafeCoerce (elemProbe builds roster) :: PUI Bare { k :: String, v :: Int } { k :: String, txt :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { k: "a", v: 1 }
-    Ref.read builds >>= assertEqual "dispatchedOf: first case instantiates" 1
+    Ref.read builds >>= assertEqual "dispatched: first case instantiates" 1
     m.toUser { k: "b", v: 2 }
-    Ref.read builds >>= assertEqual "dispatchedOf: second case instantiates" 2
+    Ref.read builds >>= assertEqual "dispatched: second case instantiates" 2
     m.toUser { k: "a", v: 3 }
-    Ref.read builds >>= assertEqual "dispatchedOf: a known key re-feeds, no rebuild" 2
+    Ref.read builds >>= assertEqual "dispatched: a known key re-feeds, no rebuild" 2
     enrolled <- Ref.read roster
-    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: targeted feeds reach exactly their case" [ { k: "a", v: 1 }, { k: "a", v: 3 } ]
-    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: the other case untouched" [ { k: "b", v: 2 } ]
+    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "dispatched: targeted feeds reach exactly their case" [ { k: "a", v: 1 }, { k: "a", v: 3 } ]
+    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "dispatched: the other case untouched" [ { k: "b", v: 2 } ]
     fireElem roster 1 { k: "forged", txt: "hello" }
-    Ref.read outs >>= assertEqual "dispatchedOf: emissions leave under the key they were fed, unforgeable" [ { k: "b", txt: "hello" } ]
+    Ref.read outs >>= assertEqual "dispatched: emissions leave under the key they were fed, unforgeable" [ { k: "b", txt: "hello" } ]
 
-  -- accumulatedOf (]{): the keyed Mealy — grows per new key, updates per
+  -- accumulated (]{): the keyed Mealy — grows per new key, updates per
   -- known key, emits the whole array once per entity over elements that
   -- answer their feed (the }{ law); element emissions fold back into their
   -- slot; order is first appearance.
@@ -1352,17 +1352,17 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array (Array { k :: String, v :: Int }))
-    m <- handles (accumulatedOf @"k" identity (displayProbe builds roster))
+    m <- handles (accumulated @"k" (displayProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { k: "a", v: 1 }
-    Ref.read outs >>= assertEqual "accumulatedOf: first case emits the singleton immediately" [ [ { k: "a", v: 1 } ] ]
+    Ref.read outs >>= assertEqual "accumulated: first case emits the singleton immediately" [ [ { k: "a", v: 1 } ] ]
     m.toUser { k: "b", v: 2 }
-    Ref.read outs >>= assertEqual "accumulatedOf: a new key grows the array in first-appearance order" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
+    Ref.read outs >>= assertEqual "accumulated: a new key grows the array in first-appearance order" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
     m.toUser { k: "a", v: 10 }
-    Ref.read outs >>= assertEqual "accumulatedOf: a known key updated its slot in place" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ], [ { k: "a", v: 10 }, { k: "b", v: 2 } ] ]
-    Ref.read builds >>= assertEqual "accumulatedOf: two keys, two instances" 2
+    Ref.read outs >>= assertEqual "accumulated: a known key updated its slot in place" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ], [ { k: "a", v: 10 }, { k: "b", v: 2 } ] ]
+    Ref.read builds >>= assertEqual "accumulated: two keys, two instances" 2
     fireElem roster 1 { k: "forged", v: 20 }
-    Ref.read outs >>= \os -> assertEqual "accumulatedOf: an element emission folds into its slot, key re-set" (Just [ { k: "a", v: 10 }, { k: "b", v: 20 } ]) (os !! (length os - 1))
+    Ref.read outs >>= \os -> assertEqual "accumulated: an element emission folds into its slot, key re-set" (Just [ { k: "a", v: 10 }, { k: "b", v: 20 } ]) (os !! (length os - 1))
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
@@ -1410,25 +1410,25 @@ main = do
     m.toUser (.c { k: "a", v: 5 })
     Ref.read outs >>= assertEqual "keyed operands of the ][ and ]{ merges: dispatched beside a transaction, accumulated beside a conclusion"
       [ [ 1 ], [ 1, 8 ], [ 5, 8 ] ]
-  -- accumulatedOf over an element that does not answer its feed: the gather
+  -- accumulated over an element that does not answer its feed: the gather
   -- gate withholds the vector until every key's element has spoken, and the
   -- element's output row is its own (no `p a a`).
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, txt :: String }))
     outs <- Ref.new ([] :: Array (Array { k :: String, txt :: String }))
-    m <- handles (accumulatedOf @"k" identity (elemProbe builds roster))
+    m <- handles (accumulated @"k" (elemProbe builds roster))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser { k: "a", v: 1 }
     m.toUser { k: "b", v: 2 }
-    Ref.read outs >>= assertEqual "accumulatedOf: withheld while no element has spoken" []
+    Ref.read outs >>= assertEqual "accumulated: withheld while no element has spoken" []
     fireElem roster 0 { k: "a", txt: "one" }
-    Ref.read outs >>= assertEqual "accumulatedOf: withheld while one key is unheard" []
+    Ref.read outs >>= assertEqual "accumulated: withheld while one key is unheard" []
     fireElem roster 1 { k: "forged", txt: "two" }
-    Ref.read outs >>= assertEqual "accumulatedOf: emitted whole once every key has spoken, key re-set"
+    Ref.read outs >>= assertEqual "accumulated: emitted whole once every key has spoken, key re-set"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
     m.toUser { k: "a", v: 3 }
-    Ref.read outs >>= assertEqual "accumulatedOf: a known key re-fed re-emits from retained slots"
+    Ref.read outs >>= assertEqual "accumulated: a known key re-fed re-emits from retained slots"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ], [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
 
   -- == The seeded retraction laws: the                                  ==

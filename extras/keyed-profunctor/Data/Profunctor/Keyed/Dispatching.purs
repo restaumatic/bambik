@@ -23,8 +23,9 @@
 -- |
 -- | ## Forms
 -- |
--- | `dispatched @l`, `dispatchedOf @l proj` and `dispatchedOn @l @c`, each
--- | described at its definition.
+-- | `dispatched @l`, over the primitive, and `dispatchedOn @l @c`, the
+-- | member at rows (`Data.Profunctor.Keyed`, *The forms*), each described
+-- | at its definition.
 -- |
 -- | ## The instance
 -- |
@@ -35,13 +36,12 @@ module Data.Profunctor.Keyed.Dispatching
   ( class Dispatching
   , dispatching
   , dispatched
-  , dispatchedOf
   , dispatchedOn
   ) where
 
 import Prelude
 
-import Data.Profunctor (class Profunctor, dimap, lcmap)
+import Data.Profunctor (class Profunctor, dimap)
 import Data.Profunctor.Keyed (keyRestored, keyed)
 import Data.Profunctor.Row (class VariantToVariant, focusCase)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
@@ -60,11 +60,6 @@ class Profunctor p <= Dispatching p where
 -- | on every emission.
 dispatched :: forall @l r r1 p k b1 b2. Dispatching p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p { | r } { | r1 }
 dispatched w = withStructuralOrd @k (dimap (keyed @l) (keyRestored @l) (dispatching w))
-
--- | `dispatched` over a projection of the fed value to one item
--- | (`w # dispatchedOf @"code" arrival`).
-dispatchedOf :: forall @l r r1 p k b1 b2 a. Dispatching p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a { | r1 }
-dispatchedOf f w = lcmap f (dispatched @l w)
 
 -- | `dispatched` for an item arriving as case `c` of a variant, every
 -- | other case passing: the case prism `focusCase @c`, the `][` merge
