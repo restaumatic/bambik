@@ -172,7 +172,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, modalOver, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf, debounced)
+import PUI (Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, waitingOver, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf, debounced)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
@@ -1181,7 +1181,7 @@ modal
   => Cons l { | r } b o
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | o ]
-modal = modalOver @l modalFace
+modal = waitingOver @l modalFace
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over `md-dialog`, an optional headline, the content, an optional

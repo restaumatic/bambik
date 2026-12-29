@@ -55,7 +55,7 @@ import Effect.Class (liftEffect)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Foldable (for_)
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', modalOver, eventLeaf)
+import PUI (Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', waitingOver, eventLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -335,7 +335,7 @@ modal
   => Cons l { | r } b o
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | o ]
-modal = modalOver @l modalFace
+modal = waitingOver @l modalFace
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over `<sl-dialog>`, its title the `label` (its header hidden when there

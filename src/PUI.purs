@@ -75,8 +75,7 @@ module PUI
   , Logged
   , Sink
   , Scope
-  , ScopeState(..)
-  , newScope
+  , rootScope
   , onCancel
   , onLeave
   , onPresence
@@ -113,10 +112,9 @@ module PUI
   , eventLeaf
   , statusOver
   , statusOver'
-  , Modal
   , confirmedOver
   , confirmedOver'
-  , modalOver
+  , waitingOver
   , unanswering
   , debounced
   -- the vocabulary: what an application writes, with the words `Adopters` re-exports
@@ -654,8 +652,8 @@ mergeWithheld labels1 labels2 guard1 guard2 missing = do
 -- suspension stops a subtree from speaking, not from remembering, and a
 -- re-attached pane resumes where it was.
 
--- | Whether the subtree a scope governs is attached (`Active`), parked
--- | by its pane (`Suspended`) or gone for good (`Cancelled`).
+-- Whether the subtree a scope governs is attached (`Active`), parked
+-- by its pane (`Suspended`) or gone for good (`Cancelled`).
 data ScopeState = Active | Suspended | Cancelled
 
 derive instance Eq ScopeState
@@ -680,7 +678,11 @@ newtype Scope = Scope
   , looping :: Boolean -- the scope `looped` opens for its body: a mark, never changed
   }
 
--- | A scope under its parent (`Nothing`: a root), starting in the given state.
+-- | The root scope, on the host from the start: the one a mount opens.
+rootScope :: Effect Scope
+rootScope = newScope Nothing Active
+
+-- A scope under its parent, starting in the given state.
 newScope :: Maybe Scope -> ScopeState -> Effect Scope
 newScope = scopeMarked false
 
@@ -791,7 +793,7 @@ onCancel sc@(Scope s) fin = do
 -- | words that originate emissions with no cause in a feed ask for it
 -- | (`ticks`, `action`, `source`, `cue`), and `PUI` opens a pane's scope
 -- | with `within` (`parked`). A host opens one scope, the root at its
--- | mount (`newScope`), and suspends, resumes or ends none: `PUI` keeps
+-- | mount (`rootScope`), and suspends, resumes or ends none: `PUI` keeps
 -- | those to itself. What a host owes is to follow (`onPresence`,
 -- | `onLeave`): whether a subtree is on the host is its scope's to say.
 -- | Laws: **within** — `within s scope = pure s`, and the scope is as it
@@ -978,7 +980,7 @@ recordToRecordLeaf leaf prop = do
 -- | a second one before the next feed. When `cancels` fires — the host's
 -- | cancel — it `close`s and emits nothing, forgetting the row;
 -- | `dismissed` fires when the host closes it by itself, emitting
--- | nothing. Under `modalOver` it has no cancel, and `acknowledged` drops
+-- | nothing. Under `waitingOver` it has no cancel, and `acknowledged` drops
 -- | its emission (beside `identity`, the case consumed); under
 -- | `confirmedOver` it re-emits it (`focusCase @l`). The feed's **answer**
 -- | is the whole span the leaf is open: over when it has been decided,
@@ -1182,28 +1184,22 @@ statusOver'
   -> PUI m [ | v ] a
 statusOver' face line = face line # atCase @l # concluding @l
 
--- | What a vocabulary builds its waiting `][` leaves over:
--- | `variantToVariantLeaf` over a host part of the vocabulary's own, with
--- | an optional `title`, the `decide` label, an optional `cancel` label
--- | and the content component, emitting the content's row once on the
--- | decision and
--- | nothing on a cancel.
-type Modal m r
-  = { title :: Maybe String, decide :: String, cancel :: Maybe String }
-  -> PUI m { | r } { | r }
-  -> PUI m { | r } { | r }
-
--- | The **confirming `][` leaf** over a vocabulary's `Modal`: `focusCase @l`,
--- | opened by case `l`, with no `title`, its decision labelled by the
--- | case and re-emitting it with the content's row, its cancel (labelled
--- | "Cancel") consuming it, every other case passing. Every vocabulary's
--- | confirming `][` leaf is this over its `Modal`. Plumbing.
+-- | The **confirming `][` leaf** over a vocabulary's `face`, the host
+-- | part its waiting `][` leaves are built over: `variantToVariantLeaf`
+-- | over a host part of the vocabulary's own, given an optional `title`,
+-- | the `decide` label, an optional `cancel` label and the content
+-- | component, emitting the content's row once on the decision and
+-- | nothing on a cancel. Here it is `focusCase @l`, opened by case `l`,
+-- | with no `title`, its decision labelled by the case and re-emitting it
+-- | with the content's row, its cancel (labelled "Cancel") consuming it,
+-- | every other case passing. Every vocabulary's confirming `][` leaf is
+-- | this over its `face`. Plumbing.
 confirmedOver
   :: forall @l m r b v
    . Applicative m
   => IsSymbol l
   => Cons l { | r } b v
-  => Modal m r
+  => ({ title :: Maybe String, decide :: String, cancel :: Maybe String } -> PUI m { | r } { | r } -> PUI m { | r } { | r })
   -> PUI m { | r } { | r }
   -> PUI m [ | v ] [ | v ]
 confirmedOver = confirmedOver' @l "Cancel"
@@ -1216,29 +1212,29 @@ confirmedOver'
   => IsSymbol l
   => Cons l { | r } b v
   => String
-  -> Modal m r
+  -> ({ title :: Maybe String, decide :: String, cancel :: Maybe String } -> PUI m { | r } { | r } -> PUI m { | r } { | r })
   -> PUI m { | r } { | r }
   -> PUI m [ | v ] [ | v ]
-confirmedOver' cancel modal content = focusCase @l $ modal
+confirmedOver' cancel face content = focusCase @l $ face
   { title: Nothing, decide: reflectSymbol (Proxy @l), cancel: Just cancel } content
 
--- | The **waiting `][` leaf** over a vocabulary's `Modal`, owning case
--- | `l` — opened by it, its `title` the case label, its content fed the
+-- | The **waiting `][` leaf** over a vocabulary's `face`
+-- | (`confirmedOver`'s), owning case `l` — opened by it, its `title` the case label, its content fed the
 -- | payload until the host decides, closed by its "OK", which emits
 -- | the case again with the content's row; a dismissal by the host
 -- | emits nothing. The "OK" decides nothing, so, like `confirmedOver`'s
 -- | default cancel, it is fixed and takes no label. Every vocabulary's
--- | waiting `][` leaf is this over its own `Modal`. Plumbing.
-modalOver
+-- | waiting `][` leaf is this over its own `face`. Plumbing.
+waitingOver
   :: forall @l m r v b o
    . Applicative m
   => IsSymbol l
   => Cons l { | r } () v
   => Cons l { | r } b o
-  => Modal m r
+  => ({ title :: Maybe String, decide :: String, cancel :: Maybe String } -> PUI m { | r } { | r } -> PUI m { | r } { | r })
   -> PUI m { | r } { | r }
   -> PUI m [ | v ] [ | o ]
-modalOver modal content = toCase @l $ atCase @l $ modal
+waitingOver face content = toCase @l $ atCase @l $ face
   { title: Just (reflectSymbol (Proxy @l)), decide: "OK", cancel: Nothing } content
 
 -- | A `String` leaf **read as a value** it may not hold: `parsed @n @i
@@ -1795,7 +1791,7 @@ action run (PUI slot) = atCase @l $ PUI do
 -- | A case **acknowledged**: the component it follows is handed its cases
 -- | and they end there — `[ | s + b ] → [ | b ]`, every other case
 -- | passing untouched, so what follows is typed at the cases that go on.
--- | Written after a waiting `][` leaf (`modalOver`), the case ends once
+-- | Written after a waiting `][` leaf (`waitingOver`), the case ends once
 -- | the host has closed it (`h # acknowledged`). It takes no label: the
 -- | component it follows is closed on its input, so its cases are read
 -- | off its row (the square, at `introduced`) — one leaf's, or a
@@ -1813,7 +1809,7 @@ acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
 -- | A case **continued**: the component it follows is handed its cases,
 -- | and what it emits leaves as the case `exit` names among the cases
 -- | that go on — `[ | s + b ] → [ | b ]`, every other case passing
--- | untouched. Written after a waiting `][` leaf (`modalOver`), the
+-- | untouched. Written after a waiting `][` leaf (`waitingOver`), the
 -- | pipeline goes on, once the host has closed it, as it would have
 -- | without it, the case it held now one of the rest; over a `OneOf.do`
 -- | block of such leaves, several (`h # continued exit`, then the

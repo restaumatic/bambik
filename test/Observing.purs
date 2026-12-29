@@ -20,7 +20,7 @@ import Data.Maybe (Maybe(..))
 import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Scoped, PUI(..), Scope, ScopeState(..), newScope)
+import PUI (class Hosting, class Scoped, PUI(..), Scope, rootScope)
 
 -- | The reader of the scope, and nothing else. **within** holds as it
 -- | does of any reader; **parked**, **present**, **placed** and **gone**
@@ -43,7 +43,7 @@ instance Hosting Bare where
 
 -- | Build under a root scope of its own, as a mount does.
 bare :: forall a. Bare a -> Effect a
-bare (Bare build) = newScope Nothing Active >>= runReaderT build
+bare (Bare build) = rootScope >>= runReaderT build
 
 type Handles i o =
   { toUser :: i -> Effect Unit

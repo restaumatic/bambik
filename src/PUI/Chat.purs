@@ -217,8 +217,8 @@
 -- | driver's moves (`watching`) are `eventLeaf` (arming, one emission
 -- | at a time), the three `asks`
 -- | `recordToRecordLeaf` (every feed echoed, a report read off the
--- | host), `option` `optionLeaf`, `confirmed` `confirmedOver` over a
--- | `Modal`, `reports` `statusOver'`. An answer's report is over when the
+-- | host), `option` `optionLeaf`, `confirmed` `confirmedOver` over
+-- | `confirmation`, `reports` `statusOver'`. An answer's report is over when the
 -- | answer of its emission is (guardrails L1), which is how an edit with
 -- | consequences (`# edits @l`) settles.
 module PUI.Chat
@@ -274,7 +274,7 @@ import Effect (Effect)
 import Effect.Aff (Aff, Milliseconds(..), attempt, delay, error, killFiber, launchAff, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Scoped, Step, hearing, Answer, Modal, PUI(..), Registration, Scope, ScopeState(..), begun, confirmedOver, eventLeaf, newScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf, onPresence, scopeSuspended, onLeave)
+import PUI (class Hosting, class Scoped, Step, hearing, Answer, PUI(..), Registration, Scope, begun, confirmedOver, eventLeaf, rootScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf, onPresence, scopeSuspended, onLeave)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -620,7 +620,7 @@ mounted :: PUI Chat [] [] -> Effect Session
 mounted (PUI ui) = do
   desk <- newDesk
   root <- Ref.new []
-  scope <- newScope Nothing Active
+  scope <- rootScope
   register <- built { into: root, last: Nothing, choosing: Nothing, scope, desk } ui
   outline <- joinWith "\n" <$> outlined root
   void $ register case_
@@ -808,7 +808,11 @@ working = PUI do
 confirmed :: forall @l r b v. IsSymbol l => Cons l { | r } b v => PUI Chat { | r } { | r } -> PUI Chat [ | v ] [ | v ]
 confirmed = confirmedOver @l confirmation
 
-confirmation :: forall r. Modal Chat r
+confirmation
+  :: forall r
+   . { title :: Maybe String, decide :: String, cancel :: Maybe String }
+  -> PUI Chat { | r } { | r }
+  -> PUI Chat { | r } { | r }
 confirmation { title, decide, cancel } (PUI content) = PUI do
   desk <- gets _.desk
   { grouping, result } <- within Asking false do

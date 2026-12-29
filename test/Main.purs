@@ -92,7 +92,7 @@ import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
 import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, edits, gatheredAt, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, stepped, ticks, unanswering, with)
-import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
+import PUI (acknowledged, continued, introduced, waitingOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
 import Test.Exhaustive as Exhaustive
@@ -1626,7 +1626,7 @@ main = do
     shown <- Ref.new ([] :: Array { n :: Int })
     propRef <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ passed :: Int ])
-    m <- handles (PUI.acknowledged (PUI.modalOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Bare [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
+    m <- handles (PUI.acknowledged (PUI.waitingOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Bare [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.told { n: 1 })
     fire propRef { n: 5 }
@@ -1647,7 +1647,7 @@ main = do
     shown <- Ref.new ([] :: Array { n :: Int })
     propRef <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ passed :: Int ])
-    m <- handles (PUI.continued (match { told: \r -> .passed (r.n * 10) }) (PUI.modalOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Bare [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
+    m <- handles (PUI.continued (match { told: \r -> .passed (r.n * 10) }) (PUI.waitingOver @"told" (\_ content -> content) (echoProbe identity shown propRef)) :: PUI Bare [ told :: { n :: Int }, passed :: Int ] [ passed :: Int ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.told { n: 1 })
     fire propRef { n: 5 }

@@ -228,7 +228,7 @@ import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import PUI (awaited, each, inCase, inCaseAt, provided, providedAt) as Shared
-import PUI (Step, hearing, onLeave, onPresence, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, ScopeState(..), diagnosticsOn, newScope, onCancel, setDiagnostics, setSink, setTracing)
+import PUI (Step, hearing, onLeave, onPresence, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, diagnosticsOn, rootScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -506,7 +506,7 @@ adoptHostDiagnostics = do
 
 runDomInNode :: forall a. Node -> Web a -> Effect a
 runDomInNode node builder = do
-  root <- newScope Nothing Active
+  root <- rootScope
   runDomInScope root node builder
 
 -- a build under a given scope — a collection's item
