@@ -28,8 +28,10 @@
 -- |
 -- | ## Forms
 -- |
--- | `gathered @l`, `gatheredOf @l proj` and `gatheredAt @l @t`, each
--- | described at its definition.
+-- | `gathered @l`, `gatheredAt @l @t @n` and `gatheredOf @l @n proj`
+-- | (`Data.Profunctor.Keyed`, *The forms*), each described at its
+-- | definition. The last two nest an item's payload in the record fed,
+-- | under field `n`.
 -- |
 -- | ## The instance
 -- |
@@ -48,10 +50,12 @@ import Prelude
 
 import Data.Profunctor (class Profunctor, dimap, lcmap)
 import Data.Profunctor.Keyed (keyed)
+import Data.Profunctor.Row (class NestedCases, class RecordToRecord, nested)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple, snd)
 import Prim.Row (class Cons)
+import Prim.RowList (class RowToList)
 import Record (get) as Record
 import Type.Proxy (Proxy(..))
 
@@ -65,14 +69,46 @@ class Profunctor p <= Gathering p where
 gathered :: forall @l r p k b v. Gathering p => IsSymbol l => Cons l k b r => p { | r } [ | v ] -> p (Array { | r }) [ | v ]
 gathered w = withStructuralOrd @k (dimap (map (keyed @l)) snd (gathering w))
 
--- | `gathered` over a projection of the fed value
--- | (`w # gatheredOf @"key" keyPad`).
-gatheredOf :: forall @l r p k b a v. Gathering p => IsSymbol l => Cons l k b r => (a -> Array { | r }) -> p { | r } [ | v ] -> p a [ | v ]
-gatheredOf f w = lcmap f (gathered @l w)
+-- | `gathered` over a function of the fed record to the array, keyed by
+-- | field `l` of its items: each case an item emits leaves under its own
+-- | label, carrying the record the collection was fed with the item's
+-- | payload under field `n` (`w # gatheredOf @"id" @"item" items`: a case
+-- | `c` that `w` emits with its own row leaves as `[ c :: { item :: { | e }
+-- | | r } ]`). An item is fed its own row and emits with it; the
+-- | collection is where the record the whole collection was fed joins it
+-- | (`Data.Profunctor.Row`'s `nested`, the record merge beside
+-- | `identity`), so what follows reads the item and has the whole record.
+-- | Collections inside collections nest.
+gatheredOf
+  :: forall @l @n p r e k b v vl w
+   . Gathering p
+  => RecordToRecord p
+  => IsSymbol l
+  => IsSymbol n
+  => Cons l k b e
+  => RowToList v vl
+  => NestedCases n r vl w
+  => ({ | r } -> Array { | e })
+  -> p { | e } [ | v ]
+  -> p { | r } [ | w ]
+gatheredOf f w = nested @n (lcmap f (gathered @l w))
 
--- | `gathered` over an array the fed row holds: keyed by field `l` of each
--- | item, the array field `t` of the fed row, both named by label
--- | (`w # gatheredAt @"key" @"cells"`). An array derived from the row
--- | is a projection, `gatheredOf`.
-gatheredAt :: forall @l @t p k b1 b2 r1 r v. Gathering p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons t (Array { | r1 }) b2 r => p { | r1 } [ | v ] -> p { | r } [ | v ]
-gatheredAt = gatheredOf @l (Record.get (Proxy @t))
+-- | `gatheredOf` over an array the fed record holds: keyed by field `l`
+-- | of each item, the array field `t` of the fed record and the field
+-- | `n` an item's payload leaves under, all named by label
+-- | (`w # gatheredAt @"key" @"cells" @"cell"`). An array derived from
+-- | the record is a function's, `gatheredOf`.
+gatheredAt
+  :: forall @l @t @n p r e k b b1 v vl w
+   . Gathering p
+  => RecordToRecord p
+  => IsSymbol l
+  => IsSymbol t
+  => IsSymbol n
+  => Cons l k b e
+  => Cons t (Array { | e }) b1 r
+  => RowToList v vl
+  => NestedCases n r vl w
+  => p { | e } [ | v ]
+  -> p { | r } [ | w ]
+gatheredAt = gatheredOf @l @n (Record.get (Proxy @t))

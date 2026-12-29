@@ -36,8 +36,8 @@
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
 -- | beside the row shapes, not under them: its own package,
 -- | `extras/keyed-profunctor`, imports from the row package only
--- | `Data.Profunctor.Row`'s two diagonal merges, for the forms at rows
--- | (*The forms*, below).
+-- | `Data.Profunctor.Row`'s two diagonal merges and its `nested`, for
+-- | the forms at rows (*The forms*, below).
 -- |
 -- | ## The key
 -- |
@@ -67,7 +67,7 @@
 -- | | Member | Bare | At rows, by label | Over a function |
 -- | | --- | --- | --- | --- |
 -- | | `Acting` `}{` | `acted @l` | `actedAt @l @t` | `actedOf @l proj` |
--- | | `Gathering` `}[` | `gathered @l` | `gatheredAt @l @t` | `gatheredOf @l proj` |
+-- | | `Gathering` `}[` | `gathered @l` | `gatheredAt @l @t @n` | `gatheredOf @l @n proj` |
 -- | | `Dispatching` `][` | `dispatched @l` | `dispatchedOn @l @c` | `dispatchedOf @l proj` |
 -- | | `Accumulating` `]{` | `accumulated @l` | `accumulatedOn @l @c @t` | `accumulatedOf @l @t proj` |
 -- |
@@ -79,7 +79,10 @@
 -- | a component of its shape and an operand of that shape's merge: an
 -- | array fed is field `t` of the record fed, an item fed is case `c` of
 -- | the variant fed, an array emitted is field `t` of a record and an item
--- | emitted is a case.
+-- | emitted is a case. `Gathering` is the one member fed a record that
+-- | emits a variant, so its cases would leave the record behind: each
+-- | carries the record fed with the item's payload under field `n`
+-- | (`Data.Profunctor.Row`'s `nested`), in both of its forms at rows.
 -- |
 -- | The form **over a function** reads the array, or the item, off
 -- | whatever is fed. A function gives nowhere to write back to, and the
@@ -100,10 +103,11 @@
 -- | instances are `PUI`'s. A form that keeps the rest of what it was fed
 -- | is its strength over the bare form, and the strength is the diagonal
 -- | merge beside `identity`, so those forms ask for the merge class
--- | (`actedAt` is `focusField`, `dispatchedOn` `focusCase`, and `actedOf`,
+-- | (`actedAt` is `focusField`, `dispatchedOn` `focusCase`, `actedOf`,
 -- | `actedWithin` and `dispatchedOf` the record merge carrying the fed
--- | value); every other one is a plain `dimap`, and no keyed module asks
--- | for `Strong` or `Choice`.
+-- | value, and `gatheredOf` and `gatheredAt` `nested`); every other one
+-- | is a plain `dimap`, and no keyed module asks for `Strong` or
+-- | `Choice`.
 module Data.Profunctor.Keyed
   ( keyed
   , keyRestored

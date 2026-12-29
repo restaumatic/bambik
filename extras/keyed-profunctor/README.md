@@ -27,7 +27,8 @@ read and write one field of a record. Its imports are:
   (`Data.Profunctor.Row`),
   for the forms at rows that keep what they were fed: the strength is the merge
   beside `identity` (`focusField` for `actedAt`, `focusCase` for `dispatchedOn`,
-  the record merge for `actedOf`, `actedWithin` and `dispatchedOf`);
+  the record merge for `actedOf`, `actedWithin` and `dispatchedOf`), and its
+  `nested` for `gatheredOf` and `gatheredAt`;
 - the ecosystem's `profunctor`, `record`, `variant` and `ordered-collections`
   (the `Map` by which `actedWithin` writes rows back), and for the structural
   order `foreign`, `foreign-object`, `arrays`, `strings` and `unsafe-coerce`.

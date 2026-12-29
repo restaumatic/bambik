@@ -125,8 +125,6 @@ module PUI
   , feeds
   , capture
   , stepped
-  , gatheredOf
-  , gatheredAt
   , static
   , ticks
   , debounced
@@ -186,10 +184,10 @@ import Data.Profunctor.Row (class OwnedFieldsOut, joined, type (+)) as Adopters
 import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Adopters
 import Data.Profunctor.Keyed.Accumulating (accumulatedOn) as Adopters
 import Data.Profunctor.Keyed.Dispatching (dispatchedOn) as Adopters
-import Data.Profunctor.Keyed.Gathering (gatheredOf) as Keyed
+import Data.Profunctor.Keyed.Gathering (gatheredAt, gatheredOf) as Adopters
 import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
-import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantResidual, recordToVariantUnit, variantToVariant, class NestedCases, nested)
+import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantResidual, recordToVariantUnit, variantToVariant)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
 import Data.DateTime.Instant (unInstant)
@@ -203,7 +201,6 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (class Contractable, Variant, case_, contract, inj, on, prj)
 import Data.Variant.Internal (VariantRep(..))
 import Prim.Row (class Cons)
-import Prim.RowList (class RowToList)
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
 import Effect (Effect)
@@ -2278,7 +2275,7 @@ instance Hosting m => Dispatching (PUI m) where
 
 -- | The emitting collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Gathering`'s header; the label forms are
--- | `gathered @l`, `gatheredOf @l proj`, `gatheredAt @l @t`).
+-- | `gathered @l`, `gatheredAt @l @t @n`, `gatheredOf @l @n proj`).
 instance Hosting m => Gathering (PUI m) where
   gathering w = PUI $ collapsedWith <$> itemsOf w
 
@@ -2287,49 +2284,6 @@ instance Hosting m => Gathering (PUI m) where
 -- | `accumulated @l`, `accumulatedOn @l @c @t`, `accumulatedOf @l @t proj`).
 instance Hosting m => Accumulating (PUI m) where
   accumulating w = PUI $ accumulatedWith <$> itemsOf w
-
--- | The **emitting collection** over a projection of the row, keyed by
--- | field `k` of its items: what an item asks leaves as the same
--- | case, carrying the row the collection was fed with the item's
--- | own payload under field `p` (`w # gatheredOf @"id" @"item" items`: a
--- | case `l` that `w` emits with its own row leaves as `[ l :: { item ::
--- | { | e } | r } ]`). An item is fed its own row and asks with it;
--- | the collection is where the row the whole collection was fed joins
--- | it, so a transaction reads the item and answers with the whole row.
--- | Nested collections nest. An item that edits stands in it under
--- | `edits @l`: the collection for a projection that joins or reshapes
--- | its rows, which has no canonical way back, the transaction writing
--- | the edit back by key (one that only selects rows of a stored array
--- | has a way back, and is edited in place: `actedWithin`).
-gatheredOf
-  :: forall @k @p m r e key b v vl w
-   . Hosting m
-  => IsSymbol k
-  => IsSymbol p
-  => Cons k key b e
-  => RowToList v vl
-  => NestedCases p r vl w
-  => ({ | r } -> Array { | e })
-  -> PUI m { | e } [ | v ]
-  -> PUI m { | r } [ | w ]
-gatheredOf f w = nested @p (Keyed.gatheredOf @k f w)
-
--- | `gatheredOf` over an array the row stores: keyed by field `k` of each
--- | item, the array field `t` of the fed row, the item's payload
--- | under field `p` (`# gatheredAt @"key" @"cells" @"cell"`).
-gatheredAt
-  :: forall @k @t @p m r e key b b1 v vl w
-   . Hosting m
-  => IsSymbol k
-  => IsSymbol t
-  => IsSymbol p
-  => Cons k key b e
-  => Cons t (Array { | e }) b1 r
-  => RowToList v vl
-  => NestedCases p r vl w
-  => PUI m { | e } [ | v ]
-  -> PUI m { | r } [ | w ]
-gatheredAt = gatheredOf @k @p (Record.get (Proxy @t))
 
 -- | The **picking collection** the vocabularies build their picking leaves
 -- | on: one item component per item of the projection, keyed by
@@ -2351,7 +2305,7 @@ pickedOf
 pickedOf f row = rmap (on (Proxy @"picked") (inj (Proxy @l)) case_) picked
   where
   picked :: PUI m { | r } [ picked :: { | pr } ]
-  picked = nested @p (Keyed.gatheredOf @k f (replayed @"picked" identity row :: PUI m { | e } [ picked :: { | e } ]))
+  picked = Adopters.gatheredOf @k @p f (replayed @"picked" identity row :: PUI m { | e } [ picked :: { | e } ])
 
 -- The dispatch mode: one item per key, fed on its key, its emissions
 -- forwarded as they come; nothing is ever detached.
