@@ -227,6 +227,7 @@ module Data.Profunctor.Row
   , nested
   , dropped
   , class NestedCases
+  , Ocular
   )
   where
 
@@ -619,3 +620,37 @@ nested source = rmap (\o -> nest o.fed o.emitted) $ recordToRecord
 -- | `{}` whatever the case carries. `lcmap (const {}) identity`.
 dropped :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
 dropped = lcmap (const {}) identity
+
+-- =====================================================================
+-- Oculars
+-- =====================================================================
+
+-- | The transpose of an optic: the optic families quantify the *profunctor*
+-- | (`Lens s t a b = forall p. Strong p => Optic p s t a b`) to gain
+-- | access to the data; fix the profunctor and quantify the *data* instead
+-- | and you gain access to the profunctor — a shape-preserving wrapper,
+-- | which by parametricity cannot read or produce a value flowing through
+-- | it. The data is quantified over every type, so an ocular wraps a
+-- | component at any shape. It is the endomorphism monoid of `p`
+-- | (`identity` and `<<<`), so every ocular commutes with the `dimap`-only
+-- | words for free. Sliding past the **merges** is the extra law, and
+-- | the admission test for anything called an ocular, one equation at
+-- | each shape's merge, for every operand `v` that is `identity` under
+-- | maps:
+-- |
+-- | ```
+-- | ocular (merge w v) = merge (ocular w) v
+-- | ```
+-- |
+-- | On the diagonals `v = identity`, the residual operand, makes it the
+-- | strength law (`ocular (focusField w) = focusField (ocular w)`,
+-- | `focusCase` likewise). At `]{` `identity` under a map is such a `v`;
+-- | at `}[` so is `identity` read at the shape, passing a changed field
+-- | as its case. An `Ocular` owes all four equations; a wrapper typed at
+-- | one shape only owes the one at its shape. A wrapper that observes
+-- | what flows through — counts, buffers, replays or withholds it —
+-- | breaks them, since inside the merge it sees what the merge withholds
+-- | and outside what `v` emits: it is no ocular, and its signature is
+-- | written out. No type tells the two apart, so the law is the test.
+type Ocular :: (Type -> Type -> Type) -> Type
+type Ocular p = forall a b. p a b -> p a b

@@ -1,4 +1,4 @@
-// The collections fed one item at a time (`Dispatching`, `Accumulating`:
+// The collections fed one item at a time (`ItemToItem`, `ItemToArray`:
 // `Data.Profunctor.Keyed`, *The forms*), on the real DOM. What only the
 // host can show: an item is one run of nodes per key, re-fed in place
 // and never rebuilt or removed, items stand in the order their keys

@@ -65,8 +65,7 @@
 -- | lets the merge laws be checked over every script to a bound rather
 -- | than sampled (test/Exhaustive.purs).
 module PUI
-  ( Ocular
-  , PUI(..)
+  ( PUI(..)
   , Registration
   , Feed
   , Emit
@@ -155,10 +154,10 @@ import Data.Newtype (class Newtype)
 import Data.Map as Map
 import Data.Set as Set
 import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
-import Data.Profunctor.Keyed.Acting (class Acting)
-import Data.Profunctor.Keyed.Accumulating (class Accumulating)
-import Data.Profunctor.Keyed.Dispatching (class Dispatching)
-import Data.Profunctor.Keyed.Gathering (class Gathering)
+import Data.Profunctor.Keyed.ArrayToArray (class ArrayToArray)
+import Data.Profunctor.Keyed.ItemToArray (class ItemToArray)
+import Data.Profunctor.Keyed.ItemToItem (class ItemToItem)
+import Data.Profunctor.Keyed.ArrayToItem (class ArrayToItem)
 -- the words an application writes beside the vocabularies' leaves,
 -- re-exported so it needs the row modules only for the `.do` merges. The
 -- one-label strengths `focusField`/`focusCase` and the adopters
@@ -166,7 +165,7 @@ import Data.Profunctor.Keyed.Gathering (class Gathering)
 -- lifts each `}{` leaf by `focusField @l` inside and nests a sub-record
 -- itself, and every leaf narrows its input and output itself, so an
 -- application places nothing at a row (guardrails L3).
-import Data.Profunctor.Row (class OwnedFieldsOut, joined) as Adopters
+import Data.Profunctor.Row (class OwnedFieldsOut, Ocular, joined) as Adopters
 -- Of the keyed square's label forms an application has the ones typed
 -- at rows (`Data.Profunctor.Keyed`, *The forms*): an array is a field of a
 -- record and an item fed one at a time is the payload of a case, so
@@ -175,10 +174,10 @@ import Data.Profunctor.Row (class OwnedFieldsOut, joined) as Adopters
 -- that holds the array's field. The other bare forms, and the forms
 -- over a function of the two members fed one item at a time, stay the
 -- algebra's: no application has a use for one.
-import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Adopters
-import Data.Profunctor.Keyed.Accumulating (accumulatedOn) as Adopters
-import Data.Profunctor.Keyed.Dispatching (dispatchedOn) as Adopters
-import Data.Profunctor.Keyed.Gathering (gatheredAt, gatheredOf) as Adopters
+import Data.Profunctor.Keyed.ArrayToArray (acted, actedAt, actedOf, actedWithin) as Adopters
+import Data.Profunctor.Keyed.ItemToArray (accumulatedOn) as Adopters
+import Data.Profunctor.Keyed.ItemToItem (dispatchedOn) as Adopters
+import Data.Profunctor.Keyed.ArrayToItem (gatheredAt, gatheredOf) as Adopters
 import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantUnit, variantToVariant)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
@@ -1894,46 +1893,19 @@ stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"emitted") identity 
 -- Oculars
 --------------------------------------------------------------------------------
 
--- | The transpose of an optic: the optic families quantify the *profunctor*
--- | (`Lens s t a b = forall p. Strong p => Optic p s t a b`) to gain
--- | access to the data; fix the profunctor and quantify the *data* instead
--- | and you gain access to the profunctor — a shape-preserving wrapper,
--- | which by parametricity cannot read or produce a value flowing through
--- | it. The data is quantified over every type, so an ocular wraps a
--- | component at any shape, a leaf before it meets its label, and a
--- | collection at its array. It is the endomorphism monoid of `p`
--- | (`identity` and `<<<`), so every ocular commutes with the `dimap`-only
--- | adopters for free. Sliding past the **merges** is the extra law, and
--- | the admission test for anything called an ocular, one equation at
--- | each shape's merge, for every operand `v` that builds nothing:
--- |
--- | ```
--- | ocular (merge w v) = merge (ocular w) v
--- | ```
--- |
--- | On the diagonals `v = identity`, the residual operand, makes it the
--- | strength law (`ocular (first w) = first (ocular w)`, `left` likewise),
--- | which is why an ocular slides freely past `focusField @l`. At `]{`
--- | `identity` under a map is such a `v` (a `]{` component that builds
--- | nothing); at `}[` so is `identity` read at the shape, passing a changed
--- | field as its case, and an interaction of `PUI`'s that builds nothing
--- | (`ticks`). An `Ocular` owes all four equations; a wrapper typed at
--- | one shape only owes the one at its shape. They hold for everything
--- | that merely wraps what the host builds or attaches to it. A wrapper
--- | that observes the flow — counts, buffers, replays or withholds it —
--- | breaks them, since inside the merge it sees what a gate withholds and
--- | outside what `v` emits: it is no ocular, its signature is written out
--- | and it states a protocol of its own (`debounced`;
--- | `variantToVariantLeaf`'s). No type tells the two apart, so the law is
--- | the test, and both halves are tested in test/Main.purs.
-type Ocular :: (Type -> Type -> Type) -> Type
-type Ocular p = forall a b. p a b -> p a b
+-- `Ocular` is `Data.Profunctor.Row`'s, where its law is stated. In `PUI`
+-- the law holds for everything that merely wraps what the host builds
+-- or attaches to it; among the operands `v` that build nothing is an
+-- interaction that builds nothing (`ticks`). A wrapper that observes the
+-- flow — counts, buffers, replays or withholds it — breaks it and states
+-- a protocol of its own (`debounced`; `variantToVariantLeaf`'s). Both
+-- halves are tested in test/Main.purs.
 
 -- | A component with **nothing in it** but what an ocular builds: the
 -- | ocular applied to `identity`. Reads nothing, changes nothing: like
 -- | every static it is `identity` at its row, so it stands in a
 -- | `Semigroupoid.do` block beside the vocabularies' other statics.
-static :: forall p r. Category p => Ocular p -> p { | r } { | r }
+static :: forall p r. Category p => Adopters.Ocular p -> p { | r } { | r }
 static o = o identity
 
 --------------------------------------------------------------------------------
@@ -2062,8 +2034,8 @@ each items build = PUI $ traverse (\item -> case build item of PUI w -> w) items
 --------------------------------------------------------------------------------
 
 -- The keyed square on `PUI`. The classes, their laws and the label forms
--- are Data.Profunctor.Keyed.{Acting, Gathering, Dispatching,
--- Accumulating}'s; the instances live with `PUI`, like the merge
+-- are Data.Profunctor.Keyed.{ArrayToArray, ArrayToItem, ItemToItem,
+-- ItemToArray}'s; the instances live with `PUI`, like the merge
 -- instances, and all four are one discipline over what a host
 -- contributes (`Hosting`). A `×` input is the whole key set, reconciled
 -- (`reconcileKeyed`); a `+` input is one key, its item built when first
@@ -2106,27 +2078,27 @@ itemsOf (PUI w) = ado
     pure { register, toEnd, leave: cancelScope own }
 
 -- | Keyed, retaining collection on any `PUI m` with `Hosting m` (laws in
--- | `Data.Profunctor.Keyed.Acting`'s header; the bare label form is `acted @l`).
-instance Hosting m => Acting (PUI m) where
-  acting w = PUI $ actedWith <$> itemsOf w
+-- | `Data.Profunctor.Keyed.ArrayToArray`'s header; the bare label form is `acted @l`).
+instance Hosting m => ArrayToArray (PUI m) where
+  arrayToArray w = PUI $ actedWith <$> itemsOf w
 
 -- | One item per key on any `PUI m` with `Hosting m` (laws in
--- | `Data.Profunctor.Keyed.Dispatching`'s header; the label forms are
+-- | `Data.Profunctor.Keyed.ItemToItem`'s header; the label forms are
 -- | `dispatched @l`, `dispatchedOn @l @c`, `dispatchedOf @l proj`).
-instance Hosting m => Dispatching (PUI m) where
-  dispatching w = PUI $ outsideLoop "dispatched" *> (dispatchedWith <$> itemsOf w)
+instance Hosting m => ItemToItem (PUI m) where
+  itemToItem w = PUI $ outsideLoop "dispatched" *> (dispatchedWith <$> itemsOf w)
 
 -- | The emitting collection on any `PUI m` with `Hosting m` (laws in
--- | `Data.Profunctor.Keyed.Gathering`'s header; the label forms are
+-- | `Data.Profunctor.Keyed.ArrayToItem`'s header; the label forms are
 -- | `gathered @l`, `gatheredAt @l @t @n`, `gatheredOf @l @n proj`).
-instance Hosting m => Gathering (PUI m) where
-  gathering w = PUI $ collapsedWith <$> itemsOf w
+instance Hosting m => ArrayToItem (PUI m) where
+  arrayToItem w = PUI $ collapsedWith <$> itemsOf w
 
 -- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
--- | `Data.Profunctor.Keyed.Accumulating`'s header; the label forms are
+-- | `Data.Profunctor.Keyed.ItemToArray`'s header; the label forms are
 -- | `accumulated @l`, `accumulatedOn @l @c @t`, `accumulatedOf @l @t proj`).
-instance Hosting m => Accumulating (PUI m) where
-  accumulating w = PUI $ outsideLoop "accumulated" *> (accumulatedWith <$> itemsOf w)
+instance Hosting m => ItemToArray (PUI m) where
+  itemToArray w = PUI $ outsideLoop "accumulated" *> (accumulatedWith <$> itemsOf w)
 
 -- The watchdog of the rule for a collection fed one item at a time
 -- (guardrails L14): it keeps every item it was fed, which inside

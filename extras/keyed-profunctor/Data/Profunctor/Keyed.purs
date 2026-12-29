@@ -19,10 +19,10 @@
 -- |
 -- | | Shape | Strength | Class | Primitive |
 -- | | --- | --- | --- | --- |
--- | | `}{` | `p (a × c) (b × c)` | `Acting` | `acting :: p a b -> p (Array (Tuple k a)) (Array (Tuple k b))` |
--- | | `][` | `p (a + c) (b + c)` | `Dispatching` | `dispatching :: p a b -> p (Tuple k a) (Tuple k b)` |
--- | | `}[` | `p (a × c) (b + c)` | `Gathering` | `gathering :: p a b -> p (Array (Tuple k a)) (Tuple k b)` |
--- | | `]{` | `p (a + c) (b × c)` | `Accumulating` | `accumulating :: p a b -> p (Tuple k a) (Array (Tuple k b))` |
+-- | | `}{` | `p (a × c) (b × c)` | `ArrayToArray` | `arrayToArray :: p a b -> p (Array (Tuple k a)) (Array (Tuple k b))` |
+-- | | `][` | `p (a + c) (b + c)` | `ItemToItem` | `itemToItem :: p a b -> p (Tuple k a) (Tuple k b)` |
+-- | | `}[` | `p (a × c) (b + c)` | `ArrayToItem` | `arrayToItem :: p a b -> p (Array (Tuple k a)) (Tuple k b)` |
+-- | | `]{` | `p (a + c) (b × c)` | `ItemToArray` | `itemToArray :: p a b -> p (Tuple k a) (Array (Tuple k b))` |
 -- |
 -- | What a side's tensor decides is the same at every member. A `×` input
 -- | is the whole key set, so it is **reconciled**: survivors re-fed in
@@ -66,10 +66,10 @@
 -- |
 -- | | Member | Bare | At rows, by label | Over a function |
 -- | | --- | --- | --- | --- |
--- | | `Acting` `}{` | `acted @l` | `actedAt @l @t` | `actedOf @l proj` |
--- | | `Gathering` `}[` | `gathered @l` | `gatheredAt @l @t @n` | `gatheredOf @l @n proj` |
--- | | `Dispatching` `][` | `dispatched @l` | `dispatchedOn @l @c` | `dispatchedOf @l proj` |
--- | | `Accumulating` `]{` | `accumulated @l` | `accumulatedOn @l @c @t` | `accumulatedOf @l @t proj` |
+-- | | `ArrayToArray` `}{` | `acted @l` | `actedAt @l @t` | `actedOf @l proj` |
+-- | | `ArrayToItem` `}[` | `gathered @l` | `gatheredAt @l @t @n` | `gatheredOf @l @n proj` |
+-- | | `ItemToItem` `][` | `dispatched @l` | `dispatchedOn @l @c` | `dispatchedOf @l proj` |
+-- | | `ItemToArray` `]{` | `accumulated @l` | `accumulatedOn @l @c @t` | `accumulatedOf @l @t proj` |
 -- |
 -- | The **bare** form is over the primitive, the item typed at its whole
 -- | row; its array or item is on the wire itself, so it is at no row.
@@ -79,7 +79,7 @@
 -- | a component of its shape and an operand of that shape's merge: an
 -- | array fed is field `t` of the record fed, an item fed is case `c` of
 -- | the variant fed, an array emitted is field `t` of a record and an item
--- | emitted is a case. `Gathering` is the one member fed a record that
+-- | emitted is a case. `ArrayToItem` is the one member fed a record that
 -- | emits a variant, so its cases would leave the record behind: each
 -- | carries the record fed with the item's payload under field `n`
 -- | (`Data.Profunctor.Row`'s `nested`), in both of its forms at rows.
@@ -87,14 +87,14 @@
 -- | The form **over a function** reads the array, or the item, off
 -- | whatever is fed. A function gives nowhere to write back to, and the
 -- | two diagonals differ from the two mixed members in what that means.
--- | A diagonal member (`Acting`, `Dispatching`) would write its output
+-- | A diagonal member (`ArrayToArray`, `ItemToItem`) would write its output
 -- | back where its input came from, so under a function its items'
 -- | emissions stay inside and **what was fed passes on**: the record
 -- | merge beside `identity` carrying the fed value (`beside`). A mixed
--- | member (`Gathering`, `Accumulating`) never wrote back, so it **emits
+-- | member (`ArrayToItem`, `ItemToArray`) never wrote back, so it **emits
 -- | as its form at rows does**: an item's case, the array as field `t`.
 -- |
--- | `Acting` alone has a fourth, since only an array output can be
+-- | `ArrayToArray` alone has a fourth, since only an array output can be
 -- | written back row by row: `actedWithin @l @t select`, the form at rows
 -- | over a selection of the stored array, each emission landed where its
 -- | key is stored (`actedWithin @l @t (get t) ≈ actedAt @l @t`).

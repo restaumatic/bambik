@@ -1,7 +1,7 @@
 -- | The **gathering collection**: the `}[` member of the keyed square,
 -- | the `}[` strength's analogue over a runtime key — the array fed whole, each
 -- | item fed its own row, every item's emission leaving on the one
--- | shared output as it happens. It shares `Acting`'s keyed, retaining
+-- | shared output as it happens. It shares `ArrayToArray`'s keyed, retaining
 -- | reconciliation (survivors re-fed in place, entrants built, leavers
 -- | removed), so an item emitting cases is kept across feeds; what
 -- | differs is the output side, a variant, which no gate can wait on.
@@ -20,11 +20,11 @@
 -- |     and ungated; nothing is retained.
 -- |   * **no answer of its own** — a feed emits nothing where no item
 -- |     does: what an item emits on a feed is its own protocol (on `PUI`,
--- |     arming). There is no identity law: `gathering identity` would
+-- |     arming). There is no identity law: `arrayToItem identity` would
 -- |     emit every survivor on every feed, a repeated array included,
 -- |     breaking the items' own protocol — not a law, since laws 1–2 owe
 -- |     nothing at `}[`.
--- |   * **monotonicity** — `p ⊑ p'` implies `gathering p ⊑ gathering p'`.
+-- |   * **monotonicity** — `p ⊑ p'` implies `arrayToItem p ⊑ arrayToItem p'`.
 -- |
 -- | ## Forms
 -- |
@@ -36,11 +36,11 @@
 -- | ## The instance
 -- |
 -- | The instance is `PUI`'s: it holds a generic `Hosting m
--- | =>` instance over the keyed reconciler it shares with `Acting`,
--- | passing each emission on where `Acting` gates.
-module Data.Profunctor.Keyed.Gathering
-  ( class Gathering
-  , gathering
+-- | =>` instance over the keyed reconciler it shares with `ArrayToArray`,
+-- | passing each emission on where `ArrayToArray` gates.
+module Data.Profunctor.Keyed.ArrayToItem
+  ( class ArrayToItem
+  , arrayToItem
   , gathered
   , gatheredOf
   , gatheredAt
@@ -62,12 +62,12 @@ import Type.Proxy (Proxy(..))
 -- | The class primitive: the keyed array in, each item's emission out
 -- | beside its item's key. Instances implement this; the label form
 -- | is `gathered @l`.
-class Profunctor p <= Gathering p where
-  gathering :: forall k a b. Ord k => p a b -> p (Array (Tuple k a)) (Tuple k b)
+class Profunctor p <= ArrayToItem p where
+  arrayToItem :: forall k a b. Ord k => p a b -> p (Array (Tuple k a)) (Tuple k b)
 
 -- | The gathering collection keyed by the item's identity field `l`.
-gathered :: forall @l r p k b v. Gathering p => IsSymbol l => Cons l k b r => p { | r } [ | v ] -> p (Array { | r }) [ | v ]
-gathered w = withStructuralOrd @k (dimap (map (keyed @l)) snd (gathering w))
+gathered :: forall @l r p k b v. ArrayToItem p => IsSymbol l => Cons l k b r => p { | r } [ | v ] -> p (Array { | r }) [ | v ]
+gathered w = withStructuralOrd @k (dimap (map (keyed @l)) snd (arrayToItem w))
 
 -- | `gathered` over a function of the fed record to the array, keyed by
 -- | field `l` of its items: each case an item emits leaves under its own
@@ -81,7 +81,7 @@ gathered w = withStructuralOrd @k (dimap (map (keyed @l)) snd (gathering w))
 -- | Collections inside collections nest.
 gatheredOf
   :: forall @l @n p r e k b v vl w
-   . Gathering p
+   . ArrayToItem p
   => RecordToRecord p
   => IsSymbol l
   => IsSymbol n
@@ -100,7 +100,7 @@ gatheredOf f w = nested @n (lcmap f (gathered @l w))
 -- | the record is a function's, `gatheredOf`.
 gatheredAt
   :: forall @l @t @n p r e k b b1 v vl w
-   . Gathering p
+   . ArrayToItem p
   => RecordToRecord p
   => IsSymbol l
   => IsSymbol t

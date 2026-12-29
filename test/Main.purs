@@ -77,9 +77,9 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
-import Data.Profunctor.Keyed.Accumulating (accumulated, accumulatedOf, accumulatedOn)
-import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn)
-import Data.Profunctor.Keyed.Gathering (gathered, gathering)
+import Data.Profunctor.Keyed.ItemToArray (accumulated, accumulatedOf, accumulatedOn)
+import Data.Profunctor.Keyed.ItemToItem (dispatched, dispatchedOf, dispatchedOn)
+import Data.Profunctor.Keyed.ArrayToItem (gathered, arrayToItem)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
 import Prim.Row (class Cons)
@@ -1093,7 +1093,7 @@ main = do
       { as: [ { s: 1 }, { s: 2 } ], bs: [ { s: 1 }, { s: 2 } ], cs: [ { s: 1 }, { s: 2 } ]
       , os: [ { a: 1, b: "x", c: true }, { a: 2, b: "x", c: true }, { a: 2, b: "x", c: false } ] } left
 
-  -- == The container action (Data.Profunctor.Keyed.Acting): the Array case of ==
+  -- == The container action (Data.Profunctor.Keyed.ArrayToArray): the Array case of ==
   -- == p a b -> p (F a) (F b), keyed. Laws from the module header. ==
 
   -- empty: fed [], emits [] — the inhabited nullary of μx. 1 + a×x. And only
@@ -2442,7 +2442,7 @@ main = do
     rowProp <- Ref.new Nothing
     let
       row = PUI (pure \prop -> Ref.write (Just prop) rowProp $> \_ -> pure (pure unit)) :: PUI Bare Unit Paced
-      PUI built = rmap (\(Tuple (_ :: String) p) -> inj (Proxy :: Proxy "go") p) (gathering row) >>> action @"go" paced lifecycle'
+      PUI built = rmap (\(Tuple (_ :: String) p) -> inj (Proxy :: Proxy "go") p) (arrayToItem row) >>> action @"go" paced lifecycle'
         :: PUI Bare (Array (Tuple String Unit)) [ done :: { n :: Int } ]
     reg <- bare built
     leg <- reg \_ -> pure (pure unit)

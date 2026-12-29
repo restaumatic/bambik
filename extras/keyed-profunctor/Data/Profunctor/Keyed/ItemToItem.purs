@@ -12,10 +12,10 @@
 -- |
 -- | ## Laws
 -- |
--- |   * **identity** — `dispatching identity ≈ identity`.
--- |   * **naturality** — `dispatching (dimap f g p) ≈ dimap (map f) (map g)
--- |     (dispatching p)`.
--- |   * **singleton** — fed one key only, `dispatching p ≈ second p`.
+-- |   * **identity** — `itemToItem identity ≈ identity`.
+-- |   * **naturality** — `itemToItem (dimap f g p) ≈ dimap (map f) (map g)
+-- |     (itemToItem p)`.
+-- |   * **singleton** — fed one key only, `itemToItem p ≈ second p`.
 -- |   * **one item per key** — a known key reaches the item its first
 -- |     appearance built; an unknown key builds a new one.
 -- |   * **no forgetting** — absence of a key is no signal, so no item
@@ -32,9 +32,9 @@
 -- | The instance is `PUI`'s: it holds a generic `Hosting m
 -- | =>` instance, one registration per key value, never detached or
 -- | restacked.
-module Data.Profunctor.Keyed.Dispatching
-  ( class Dispatching
-  , dispatching
+module Data.Profunctor.Keyed.ItemToItem
+  ( class ItemToItem
+  , itemToItem
   , dispatched
   , dispatchedOn
   , dispatchedOf
@@ -53,19 +53,19 @@ import Prim.Row (class Cons)
 -- | The class primitive: one item per key value, riding beside its key,
 -- | and each emission leaving beside the key it was fed under. Instances
 -- | implement this; the label form is `dispatched @l`.
-class Profunctor p <= Dispatching p where
-  dispatching :: forall k a b. Ord k => p a b -> p (Tuple k a) (Tuple k b)
+class Profunctor p <= ItemToItem p where
+  itemToItem :: forall k a b. Ord k => p a b -> p (Tuple k a) (Tuple k b)
 
 -- | One item per value of the item's identity field `l`, the item
 -- | typed at its whole row on both sides and the key re-set from the input
 -- | on every emission.
-dispatched :: forall @l r r1 p k b1 b2. Dispatching p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p { | r } { | r1 }
-dispatched w = withStructuralOrd @k (dimap (keyed @l) (keyRestored @l) (dispatching w))
+dispatched :: forall @l r r1 p k b1 b2. ItemToItem p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p { | r } { | r1 }
+dispatched w = withStructuralOrd @k (dimap (keyed @l) (keyRestored @l) (itemToItem w))
 
 -- | `dispatched` for an item arriving as case `c` of a variant, every
 -- | other case passing: the case prism `focusCase @c`, the `][` merge
 -- | beside `identity`, over the bare form.
-dispatchedOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. Dispatching p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
+dispatchedOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. ItemToItem p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
 dispatchedOn w = focusCase @c (dispatched @l w)
 
 -- | `dispatched` over a function of the fed value to one item: the item
@@ -74,5 +74,5 @@ dispatchedOn w = focusCase @c (dispatched @l w)
 -- | since an item a function made has no case to leave as
 -- | (`w # dispatchedOf @"code" arrival`). `actedOf`'s sibling: the record
 -- | merge beside `identity` carrying the fed value.
-dispatchedOf :: forall @l r r1 p k b1 b2 a. Dispatching p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a a
+dispatchedOf :: forall @l r r1 p k b1 b2 a. ItemToItem p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a a
 dispatchedOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (dispatched @l w))

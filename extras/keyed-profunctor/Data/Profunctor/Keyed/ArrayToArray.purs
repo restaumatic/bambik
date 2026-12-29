@@ -57,9 +57,9 @@
 -- | `PUI`'s record gate over the fed keys, written out in `PUI`'s
 -- | `actedWith`; its laws over every script to a bound are
 -- | test/Exhaustive.purs.
-module Data.Profunctor.Keyed.Acting
-  ( class Acting
-  , acting
+module Data.Profunctor.Keyed.ArrayToArray
+  ( class ArrayToArray
+  , arrayToArray
   , acted
   , actedOf
   , actedAt
@@ -84,14 +84,14 @@ import Type.Proxy (Proxy(..))
 -- | container, every item riding beside its key. The item never sees
 -- | the key, so it cannot forge it. Instances implement this; the label
 -- | form is `acted @l`.
-class Profunctor p <= Acting p where
-  acting :: forall k a b. Ord k => p a b -> p (Array (Tuple k a)) (Array (Tuple k b))
+class Profunctor p <= ArrayToArray p where
+  arrayToArray :: forall k a b. Ord k => p a b -> p (Array (Tuple k a)) (Array (Tuple k b))
 
 -- | The container action keyed by the item's identity field `l`, the
 -- | item typed at its whole row on both sides and the key re-set from
 -- | the input on every emission. Written trailing: `row # acted @"id"`.
-acted :: forall @l r r1 p k b1 b2. Acting p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p (Array { | r }) (Array { | r1 })
-acted w = withStructuralOrd @k (dimap (map (keyed @l)) (map (keyRestored @l)) (acting w))
+acted :: forall @l r r1 p k b1 b2. ArrayToArray p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => p { | r } { | r1 } -> p (Array { | r }) (Array { | r1 })
+acted w = withStructuralOrd @k (dimap (map (keyed @l)) (map (keyRestored @l)) (arrayToArray w))
 
 -- | `acted` over a projection of the fed value: the record merge beside
 -- | `identity` carrying the fed value, so the items' gathered emissions
@@ -99,14 +99,14 @@ acted w = withStructuralOrd @k (dimap (map (keyed @l)) (map (keyRestored @l)) (a
 -- | (`w # actedOf @"id" rowsOf`). A projected array is
 -- | derived, with nothing to write back to; an array the fed row holds
 -- | is `actedAt`.
-actedOf :: forall @l r r1 p k b1 b2 a. Acting p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
+actedOf :: forall @l r r1 p k b1 b2 a. ArrayToArray p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
 actedOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (acted @l w))
 
 -- | `acted` over an array the fed row holds: keyed by field `l` of each
 -- | item, the array field `t` of the fed row, both named by label
 -- | (`w # actedAt @"id" @"Setlist"`), the rest of the row carried —
 -- | `focusField @t` over the bare form.
-actedAt :: forall @l @t p k b1 b2 b3 r1 r2 r3 r. Acting p => RecordToRecord p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons l k b2 r2 => Cons t (Array { | r1 }) b3 r3 => Cons t (Array { | r2 }) b3 r => p { | r1 } { | r2 } -> p { | r3 } { | r }
+actedAt :: forall @l @t p k b1 b2 b3 r1 r2 r3 r. ArrayToArray p => RecordToRecord p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons l k b2 r2 => Cons t (Array { | r1 }) b3 r3 => Cons t (Array { | r2 }) b3 r => p { | r1 } { | r2 } -> p { | r3 } { | r }
 actedAt w = focusField @t (acted @l w)
 
 
@@ -138,7 +138,7 @@ actedAt w = focusField @t (acted @l w)
 -- | on that flag.
 actedWithin
   :: forall @l @t p k b1 b2 r1 r
-   . Acting p
+   . ArrayToArray p
   => RecordToRecord p
   => IsSymbol l
   => IsSymbol t
