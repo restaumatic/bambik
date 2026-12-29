@@ -40,13 +40,13 @@
 -- |
 -- | ## Forms
 -- |
--- | `focusArray @l`, `focusArrayOf @l proj`, `focusArrayAt @l @t`, and this member's own
+-- | `focusArray @l`, `focusArrayOf @l proj`, `focusArrayField @l @t`, and this member's own
 -- | `focusArrayWithin @l @t select` (each described at its definition). The
 -- | three that read the fed value are **one form over `focusArray`** — the
 -- | `}{` merge of `focusArray` with `identity` carrying the fed value — set
 -- | apart by how they write back, the three ways a derived array is
 -- | written back to its base: `focusArrayOf` writes nothing back (`const`: the array
--- | is derived and has no base), `focusArrayAt` writes the array back whole
+-- | is derived and has no base), `focusArrayField` writes the array back whole
 -- | (`focusField`: the array is the base), `focusArrayWithin` writes each row
 -- | back by its key (the array is a selection of the base).
 -- |
@@ -62,7 +62,7 @@ module Data.Profunctor.Keyed.ArrayToArray
   , arrayToArray
   , focusArray
   , focusArrayOf
-  , focusArrayAt
+  , focusArrayField
   , focusArrayWithin
   ) where
 
@@ -98,16 +98,16 @@ focusArray w = withStructuralOrd @k (dimap (map (keyed @l)) (map (keyRestored @l
 -- | stay inside and the fed value passes on once the array is emitted
 -- | (`w # focusArrayOf @"id" rowsOf`). A projected array is
 -- | derived, with nothing to write back to; an array the fed row holds
--- | is `focusArrayAt`.
+-- | is `focusArrayField`.
 focusArrayOf :: forall @l r r1 p k b1 b2 a. ArrayToArray p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
 focusArrayOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (focusArray @l w))
 
 -- | `focusArray` over an array the fed row holds: keyed by field `l` of each
 -- | item, the array field `t` of the fed row, both named by label
--- | (`w # focusArrayAt @"id" @"Setlist"`), the rest of the row carried —
+-- | (`w # focusArrayField @"id" @"Setlist"`), the rest of the row carried —
 -- | `focusField @t` over the bare form.
-focusArrayAt :: forall @l @t p k b1 b2 b3 r1 r2 r3 r. ArrayToArray p => RecordToRecord p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons l k b2 r2 => Cons t (Array { | r1 }) b3 r3 => Cons t (Array { | r2 }) b3 r => p { | r1 } { | r2 } -> p { | r3 } { | r }
-focusArrayAt w = focusField @t (focusArray @l w)
+focusArrayField :: forall @l @t p k b1 b2 b3 r1 r2 r3 r. ArrayToArray p => RecordToRecord p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons l k b2 r2 => Cons t (Array { | r1 }) b3 r3 => Cons t (Array { | r2 }) b3 r => p { | r1 } { | r2 } -> p { | r3 } { | r }
+focusArrayField w = focusField @t (focusArray @l w)
 
 
 -- | `focusArray` over a **selection** of an array the fed row holds: the rows
@@ -129,7 +129,7 @@ focusArrayAt w = focusField @t (focusArray @l w)
 -- |     written back unchanged are the row fed (GetPut).
 -- |   * **landing** — an item's emission replaces, in `t`, the row of
 -- |     its key and nothing else; its key is the fed one, unforgeable.
--- |   * **agreement** — `focusArrayWithin @l @t (get t) ≈ focusArrayAt @l @t` over
+-- |   * **agreement** — `focusArrayWithin @l @t (get t) ≈ focusArrayField @l @t` over
 -- |     one item row: the whole array selected is the array stored.
 -- |
 -- | PutGet is the selection's to keep: an emission that takes its row out

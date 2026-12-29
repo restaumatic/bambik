@@ -23,7 +23,7 @@
 -- |
 -- | ## Forms
 -- |
--- | `focusItem @l`, `focusItemOn @l @c` and `focusItemOf @l proj`
+-- | `focusItem @l`, `focusItemCase @l @c` and `focusItemOf @l proj`
 -- | (`Data.Profunctor.Keyed`, *The forms*), each described at its
 -- | definition.
 -- |
@@ -36,7 +36,7 @@ module Data.Profunctor.Keyed.ItemToItem
   ( class ItemToItem
   , itemToItem
   , focusItem
-  , focusItemOn
+  , focusItemCase
   , focusItemOf
   ) where
 
@@ -65,8 +65,8 @@ focusItem w = withStructuralOrd @k (dimap (keyed @l) (keyRestored @l) (itemToIte
 -- | `focusItem` for an item arriving as case `c` of a variant, every
 -- | other case passing: the case prism `focusCase @c`, the `][` merge
 -- | beside `identity`, over the bare form.
-focusItemOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. ItemToItem p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
-focusItemOn w = focusCase @c (focusItem @l w)
+focusItemCase :: forall @l @c r r1 p k b1 b2 b3 v1 v2. ItemToItem p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
+focusItemCase w = focusCase @c (focusItem @l w)
 
 -- | `focusItem` over a function of the fed value to one item: the item
 -- | read off what was fed, whichever case it is, and what was fed passing

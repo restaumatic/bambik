@@ -5,7 +5,7 @@ import Prelude ((#), ($), (>>>), Unit)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import PUI (focusArrayAt, action, capture, closed, looped, static, stepped, with)
+import PUI (focusArrayField, action, capture, closed, looped, static, stepped, with)
 import PUI.Web (el, staticText, textAt, (:=))
 import PUI.Web.HTML (body, button, dd, div, dl, dt, h3, indeterminateLinearProgress, input, label)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -22,7 +22,7 @@ reorder =
           textAt @"Title"
         dd $ label $ Semigroupoid.do
           staticText "Title "
-          input @"Title" "text" ) # focusArrayAt @"id" @"Setlist"
+          input @"Title" "text" ) # focusArrayField @"id" @"Setlist"
     ( Semigroupoid.do
       AnyOf.do
         button @"Rotate"

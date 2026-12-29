@@ -4,7 +4,7 @@ import Prelude (Unit, const, (#), ($))
 
 import Effect (Effect)
 import PizzaOrder (addPizza, lineLine, menu, noPizzas, orderState, pizzaLine, placeOrder, placedLine, placingLine, takeOneOff, totalLine)
-import PUI (action, capture, closed, atArrayAt, atArrayOf, looped, provided, stepped, with)
+import PUI (action, capture, closed, atArrayField, atArrayOf, looped, provided, stepped, with)
 import PUI.Chat (confirmed, offers, reports, says, topic, working)
 import PUI.Chat.Claude (claudeChat)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -23,7 +23,7 @@ pizzaOrder =
     ( Semigroupoid.do
       ( Semigroupoid.do
         says lineLine
-        offers @"Take one off" ) # atArrayAt @"name" @"order" @"line"
+        offers @"Take one off" ) # atArrayField @"name" @"order" @"line"
       working # action @"Take one off" takeOneOff
       capture @"Order changed" ) # stepped
     says totalLine

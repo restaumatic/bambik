@@ -6,7 +6,7 @@ import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToRecord as EachOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import PUI (focusArrayAt, action, capture, closed, atArrayAt, inCaseAt, looped, provided, providedAt, stepped, ticks, with)
+import PUI (focusArrayField, action, capture, closed, atArrayField, inCaseAt, looped, provided, providedAt, stepped, ticks, with)
 import PUI.Chat (asks, asksWhich, confirmed, offers, option, reports, says, topic, working)
 import PUI.Chat.Claude (claudeChat)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -27,7 +27,7 @@ ticketDesk =
         asksWhich @"Ticket" $ OneOf.do
           option @"Adult"
           option @"Child"
-          option @"Senior" ) # focusArrayAt @"id" @"guests"
+          option @"Senior" ) # focusArrayField @"id" @"guests"
       ( Semigroupoid.do
         offers @"Add a guest" # provided @"room" partyRoom
         working # action @"Add a guest" addGuest
@@ -36,7 +36,7 @@ ticketDesk =
       ( Semigroupoid.do
         ( Semigroupoid.do
           says guestLine
-          offers @"Remove" ) # atArrayAt @"id" @"guests" @"guest"
+          offers @"Remove" ) # atArrayField @"id" @"guests" @"guest"
         confirmed @"Remove" $ says removalLine
         working # action @"Remove" removeGuest
         capture @"Party changed" ) # stepped ) # inCaseAt @"party" @"stage"

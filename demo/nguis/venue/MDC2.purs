@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import PUI (focusArray, focusArrayAt, focusArrayOf, closed, looped, with)
+import PUI (focusArray, focusArrayField, focusArrayOf, closed, looped, with)
 import PUI.Web (inCaseAt, text, textAt)
 import PUI.Web.MDC2 (body, body2, card, columnHeader, dataCell, dataRow, dataTable, filledTextField, group, headline6, list, listItem, option, segment, segmentedButton, select, sliderLive, subtitle2)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -43,7 +43,7 @@ venue =
       ( list $
         ( listItem $ Semigroupoid.do
           subtitle2 $ text zoneLine
-          sliderLive @"Fee" ) # focusArrayAt @"zone" @"zones" ) # inCaseAt @"Own couriers" @"Service"
+          sliderLive @"Fee" ) # focusArrayField @"zone" @"zones" ) # inCaseAt @"Own couriers" @"Service"
     card $ Semigroupoid.do
       headline6 $ text signLine
       body2 $ text addressLine

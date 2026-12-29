@@ -28,7 +28,7 @@
 -- |
 -- | ## Forms
 -- |
--- | `toArray @l`, `toArrayOn @l @c @t` and `toArrayOf @l @t
+-- | `toArray @l`, `toArrayCase @l @c @t` and `toArrayOf @l @t
 -- | proj` (`Data.Profunctor.Keyed`, *The forms*), each described at its
 -- | definition.
 -- |
@@ -41,7 +41,7 @@ module Data.Profunctor.Keyed.ItemToArray
   ( class ItemToArray
   , itemToArray
   , toArray
-  , toArrayOn
+  , toArrayCase
   , toArrayOf
   ) where
 
@@ -72,9 +72,9 @@ toArray w = withStructuralOrd @k (dimap (keyed @l) (map (keyRestored @l)) (itemT
 -- | the array leaves as field `t` of a record — the member's `]{` form,
 -- | the `]{` operand owning that case, closed to it and to that field
 -- | like every `]{` operand of a merge
--- | (`w # toArrayOn @"code" @"Flight announced" @"board"`).
-toArrayOn :: forall @l @c @t r r1 p k b1 b2 v o. ItemToArray p => IsSymbol l => IsSymbol c => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => Cons t (Array { | r1 }) () o => Lacks t () => p { | r } { | r1 } -> p [ | v ] { | o }
-toArrayOn = toArrayOf @l @t (case_ # on (Proxy @c) identity)
+-- | (`w # toArrayCase @"code" @"Flight announced" @"board"`).
+toArrayCase :: forall @l @c @t r r1 p k b1 b2 v o. ItemToArray p => IsSymbol l => IsSymbol c => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => Cons t (Array { | r1 }) () o => Lacks t () => p { | r } { | r1 } -> p [ | v ] { | o }
+toArrayCase = toArrayOf @l @t (case_ # on (Proxy @c) identity)
 
 -- | `toArray` over a function of the fed value to one item: the item
 -- | read off what was fed, whichever case it is, and the array leaving as

@@ -3,9 +3,9 @@
 // host can show: an item is one run of nodes per key, re-fed in place
 // and never rebuilt or removed, items stand in the order their keys
 // first appeared, and what the collection emits reaches the line after
-// it — the case passed on (`focusItemOn`: departures' last update, the
+// it — the case passed on (`focusItemCase`: departures' last update, the
 // incident report's modal) or the whole array as a field
-// (`toArrayOn`: the scoreboard's summary).
+// (`toArrayCase`: the scoreboard's summary).
 import { byName } from '../../demos.mjs'
 
 export const demos = ['departures-mdc3', 'scoreboard-mdc3', 'incident-report-mdc3']

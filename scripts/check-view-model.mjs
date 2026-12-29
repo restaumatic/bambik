@@ -79,7 +79,7 @@ if (lambdas.length) {
 }
 // A field is named by its label, never picked by a function: a view reads a
 // stored field through the word's own label slot (`textAt @"title"`,
-// `clicked @l @"key"`, `# providedAt @"halted" @"phase"`, `focusArrayAt`, `atArrayAt`,
+// `clicked @l @"key"`, `# providedAt @"halted" @"phase"`, `focusArrayField`, `atArrayField`,
 // `listOfAt`, `attrAt`), so an accessor section in view code is a field read
 // that skipped its label — and anything more than one field is a named
 // function in the business module.
@@ -103,7 +103,7 @@ if (accessors.length) {
 // type cannot say so (a display and an editor are both `{ | r } → { | r }`),
 // so the view is checked: an editor word must not appear in the balanced
 // expression a `# focusArrayOf` trails or a `clicked @l @k` applies to. A list
-// of editors over a stored array is `focusArrayAt`; one over a derived array has
+// of editors over a stored array is `focusArrayField`; one over a derived array has
 // no array to write back to.
 const editorWords = ["input", "textArea", "rangeInput", "select", "selectUnpicked", "selectOptional",
   "filledTextField", "outlinedTextField", "filledTextArea", "outlinedTextArea", "textField",
@@ -149,7 +149,7 @@ for (const file of walk("demo")) {
   }
 }
 if (lost.length) {
-  console.error("silent-loss violations (an editor where its edits go nowhere — a stored array is `focusArrayAt`):");
+  console.error("silent-loss violations (an editor where its edits go nowhere — a stored array is `focusArrayField`):");
   for (const l of lost) console.error("  " + l);
   process.exit(1);
 }

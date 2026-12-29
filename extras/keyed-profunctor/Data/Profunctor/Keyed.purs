@@ -66,10 +66,10 @@
 -- |
 -- | | Member | Bare | At rows, by label | Over a function |
 -- | | --- | --- | --- | --- |
--- | | `ArrayToArray` `}{` | `focusArray @l` | `focusArrayAt @l @t` | `focusArrayOf @l proj` |
--- | | `ArrayToItem` `}[` | `atArray @l` | `atArrayAt @l @t @n` | `atArrayOf @l @n proj` |
--- | | `ItemToItem` `][` | `focusItem @l` | `focusItemOn @l @c` | `focusItemOf @l proj` |
--- | | `ItemToArray` `]{` | `toArray @l` | `toArrayOn @l @c @t` | `toArrayOf @l @t proj` |
+-- | | `ArrayToArray` `}{` | `focusArray @l` | `focusArrayField @l @t` | `focusArrayOf @l proj` |
+-- | | `ArrayToItem` `}[` | `atArray @l` | `atArrayField @l @t @n` | `atArrayOf @l @n proj` |
+-- | | `ItemToItem` `][` | `focusItem @l` | `focusItemCase @l @c` | `focusItemOf @l proj` |
+-- | | `ItemToArray` `]{` | `toArray @l` | `toArrayCase @l @c @t` | `toArrayOf @l @t proj` |
 -- |
 -- | The **bare** form is over the primitive, the item typed at its whole
 -- | row; its array or item is on the wire itself, so it is at no row.
@@ -97,15 +97,15 @@
 -- | `ArrayToArray` alone has a fourth, since only an array output can be
 -- | written back row by row: `focusArrayWithin @l @t select`, the form at rows
 -- | over a selection of the stored array, each emission landed where its
--- | key is stored (`focusArrayWithin @l @t (get t) ≈ focusArrayAt @l @t`).
+-- | key is stored (`focusArrayWithin @l @t (get t) ≈ focusArrayField @l @t`).
 -- |
 -- | Each member's module carries its class, its laws and its forms; the
 -- | instances are `PUI`'s. A form that keeps the rest of what it was fed
 -- | is its strength over the bare form, and the strength is the diagonal
 -- | merge beside `identity`, so those forms ask for the merge class
--- | (`focusArrayAt` is `focusField`, `focusItemOn` `focusCase`, `focusArrayOf`,
+-- | (`focusArrayField` is `focusField`, `focusItemCase` `focusCase`, `focusArrayOf`,
 -- | `focusArrayWithin` and `focusItemOf` the record merge carrying the fed
--- | value, and `atArrayOf` and `atArrayAt` `nested`); every other one
+-- | value, and `atArrayOf` and `atArrayField` `nested`); every other one
 -- | is a plain `dimap`, and no keyed module asks for `Strong` or
 -- | `Choice`.
 module Data.Profunctor.Keyed

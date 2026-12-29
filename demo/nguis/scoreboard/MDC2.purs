@@ -3,7 +3,7 @@ module Scoreboard.MDC2 (scoreboard) where
 import Prelude (Unit, (#), ($))
 
 import Effect (Effect)
-import PUI (toArrayOn, action, closed, ticks)
+import PUI (toArrayCase, action, closed, ticks)
 import PUI.Web (text, timestamping)
 import PUI.Web.MDC2 (body, body2, indeterminateLinearProgress, list, listItem)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -14,6 +14,6 @@ scoreboard =
   body $ Semigroupoid.do
     ticks @"Clock ticked" clockPeriod # timestamping @"time"
     indeterminateLinearProgress # action @"Clock ticked" goalScored
-    list $ ( listItem $ text scoreLine ) # toArrayOn @"team" @"Goal scored" @"scores"
+    list $ ( listItem $ text scoreLine ) # toArrayCase @"team" @"Goal scored" @"scores"
     body2 $ text summaryLine
   # closed

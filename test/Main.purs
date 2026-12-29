@@ -35,7 +35,7 @@
 -- |   `looped` emits each state once.
 -- | - **`focusCase @l ≈ toCase @l <<< atCase @l`**, the two-step
 -- |   definition `PUI` honours.
--- | - **Collection vocabulary**: `select`, `focusArrayAt`, `focusArrayWithin`.
+-- | - **Collection vocabulary**: `select`, `focusArrayField`, `focusArrayWithin`.
 -- | - **Tensor and interchange**: `(f ⊗ g) >>> (h ⊗ k) ≈ (f >>> h) ⊗
 -- |   (g >>> k)` on the merge beside `identity`, and its boundary form on
 -- |   echo-total operands.
@@ -77,8 +77,8 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
-import Data.Profunctor.Keyed.ItemToArray (toArray, toArrayOf, toArrayOn)
-import Data.Profunctor.Keyed.ItemToItem (focusItem, focusItemOf, focusItemOn)
+import Data.Profunctor.Keyed.ItemToArray (toArray, toArrayOf, toArrayCase)
+import Data.Profunctor.Keyed.ItemToItem (focusItem, focusItemOf, focusItemCase)
 import Data.Profunctor.Keyed.ArrayToItem (atArray, arrayToItem)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
@@ -91,7 +91,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, focusArray, focusArrayAt, focusArrayOf, focusArrayWithin, announce, edits, atArrayAt, atArrayOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, focusArray, focusArrayField, focusArrayOf, focusArrayWithin, announce, edits, atArrayField, atArrayOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, waitingOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -1240,7 +1240,7 @@ main = do
       (Just { note: "n", rows: [ { k: "b", v: 2 } ] }) (last os)
 
   -- agreement: the whole array selected is the array stored —
-  -- `focusArrayWithin @l @t (get t) ≈ focusArrayAt @l @t`.
+  -- `focusArrayWithin @l @t (get t) ≈ focusArrayField @l @t`.
   do
     let
       run lifted = do
@@ -1255,8 +1255,8 @@ main = do
         fireElem roster 1 { k: "b", v: 20 }
         Ref.read outs
     whole <- run (focusArrayWithin @"k" @"rows" _.rows)
-    stored <- run (focusArrayAt @"k" @"rows")
-    assertEqual "focusArrayWithin/agreement: over the whole stored array it is focusArrayAt" stored whole
+    stored <- run (focusArrayField @"k" @"rows")
+    assertEqual "focusArrayWithin/agreement: over the whole stored array it is focusArrayField" stored whole
 
   -- == The +-input members — one entity at a time, identity read off the ==
   -- == entity's own key field, as the ×-members read it off each row.    ==
@@ -1305,25 +1305,25 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array (Array { k :: String, v :: Int }))
-    m <- handles (toArrayOn @"k" @"c" @"rows" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int } ] { rows :: Array { k :: String, v :: Int } })
+    m <- handles (toArrayCase @"k" @"c" @"rows" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int } ] { rows :: Array { k :: String, v :: Int } })
     m.fromUser \o -> Ref.modify_ (_ <> [ o.rows ]) outs
     m.toUser (.c { k: "a", v: 1 })
     m.toUser (.c { k: "b", v: 2 })
-    Ref.read outs >>= assertEqual "toArrayOn: an item arrives as its case, the array leaves as its field" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
-  -- focusItemOn (][), the member at rows: an item arrives as its case and
+    Ref.read outs >>= assertEqual "toArrayCase: an item arrives as its case, the array leaves as its field" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
+  -- focusItemCase (][), the member at rows: an item arrives as its case and
   -- leaves as that case, one item per key; every other case passes.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array String)
-    m <- handles (focusItemOn @"k" @"c" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int }, other :: Int ] [ c :: { k :: String, v :: Int }, other :: Int ])
+    m <- handles (focusItemCase @"k" @"c" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int }, other :: Int ] [ c :: { k :: String, v :: Int }, other :: Int ])
     m.fromUser \o -> Ref.modify_ (_ <> [ match { c: \r -> r.k <> show r.v, other: \n -> "other " <> show n } o ]) outs
     m.toUser (.c { k: "a", v: 1 })
     m.toUser (.other 7)
     m.toUser (.c { k: "b", v: 2 })
     m.toUser (.c { k: "a", v: 3 })
-    Ref.read outs >>= assertEqual "focusItemOn: each item leaves as its case, another case passes" [ "a1", "other 7", "b2", "a3" ]
-    Ref.read builds >>= assertEqual "focusItemOn: one item per key, a known key re-fed" 2
+    Ref.read outs >>= assertEqual "focusItemCase: each item leaves as its case, another case passes" [ "a1", "other 7", "b2", "a3" ]
+    Ref.read builds >>= assertEqual "focusItemCase: one item per key, a known key re-fed" 2
   -- The two members fed one item at a time, over a function: the item is
   -- read off whatever is fed, whichever case it is. The diagonal one,
   -- `focusItemOf`, has nowhere to write back to and passes what it was
@@ -1375,13 +1375,13 @@ main = do
     built (focusItem @"k" item)
     built (toArray @"k" item)
     built (looped (focusField @"rows" (focusArray @"k" item) :: PUI Bare { rows :: Array { k :: String, v :: Int } } { rows :: Array { k :: String, v :: Int } }))
-    built (looped (rmap (match { c: \r -> { rows: r.rows } }) (atArrayAt @"k" @"rows" @"row" (rmap (inj (Proxy :: Proxy "c")) item :: PUI Bare { k :: String, v :: Int } [ c :: { k :: String, v :: Int } ])) :: PUI Bare { rows :: Array { k :: String, v :: Int } } { rows :: Array { k :: String, v :: Int } }))
+    built (looped (rmap (match { c: \r -> { rows: r.rows } }) (atArrayField @"k" @"rows" @"row" (rmap (inj (Proxy :: Proxy "c")) item :: PUI Bare { k :: String, v :: Int } [ c :: { k :: String, v :: Int } ])) :: PUI Bare { rows :: Array { k :: String, v :: Int } } { rows :: Array { k :: String, v :: Int } }))
     Ref.read warned >>= assertEqual "outside the loop: nothing is said outside it, nor of the collections fed the whole array" []
     setSink { trace: \_ _ -> pure unit, warn: \_ _ -> pure unit }
 
   -- The two members fed a case are operands of their shapes' merges, as
-  -- any component of those shapes is: `focusItemOn` of the `][` merge,
-  -- beside another transaction, and `toArrayOn` of the `]{` merge,
+  -- any component of those shapes is: `focusItemCase` of the `][` merge,
+  -- beside another transaction, and `toArrayCase` of the `]{` merge,
   -- beside another conclusion of the same row.
   do
     builds <- Ref.new 0
@@ -1393,9 +1393,9 @@ main = do
       cleared :: PUI Bare [ reset :: {} ] { rows :: Array { k :: String, v :: Int } }
       cleared = dimap (match { reset: \{} -> { rows: [] } }) identity identity
       transactions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] [ c :: { k :: String, v :: Int } ]
-      transactions = variantToVariant (focusItemOn @"k" @"c" (displayProbe builds roster)) doubled
+      transactions = variantToVariant (focusItemCase @"k" @"c" (displayProbe builds roster)) doubled
       conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, reset :: {} ] { rows :: Array { k :: String, v :: Int } }
-      conclusions = variantToRecord (toArrayOn @"k" @"c" @"rows" identity) cleared
+      conclusions = variantToRecord (toArrayCase @"k" @"c" @"rows" identity) cleared
     m <- handles (lcmap (match { c: inj (Proxy :: Proxy "c"), d: inj (Proxy :: Proxy "d") }) transactions >>> lcmap expand conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] { rows :: Array { k :: String, v :: Int } })
     m.fromUser \o -> Ref.modify_ (_ <> [ map _.v o.rows ]) outs
     m.toUser (.c { k: "a", v: 1 })
@@ -1712,8 +1712,8 @@ main = do
     Ref.read outs >>= assertEqual "editing list: a user's edit leaves as the case, carrying its row" [ { k: "b", v: 30 } ]
     Ref.read builds >>= assertEqual "editing list: a surviving key is re-fed, not rebuilt" 2
 
-  -- atArrayAt, the form at rows by label: over the array the fed record
-  -- holds it is atArrayOf reading that field — `atArrayAt @l @t @n ≈
+  -- atArrayField, the form at rows by label: over the array the fed record
+  -- holds it is atArrayOf reading that field — `atArrayField @l @t @n ≈
   -- atArrayOf @l @n (get t)` — and what a case carries is the record fed
   -- with the item under its field.
   do
@@ -1736,10 +1736,10 @@ main = do
         built <- Ref.read builds
         told <- Ref.read outs
         pure (told <> [ show built ])
-    stored <- run (atArrayAt @"k" @"rows" @"row")
+    stored <- run (atArrayField @"k" @"rows" @"row")
     read <- run (atArrayOf @"k" @"row" _.rows)
-    assertEqual "atArrayAt/agreement: over the stored array it is atArrayOf reading that field" read stored
-    assertEqual "atArrayAt: a case carries the record fed, the item under its field"
+    assertEqual "atArrayField/agreement: over the stored array it is atArrayOf reading that field" read stored
+    assertEqual "atArrayField: a case carries the record fed, the item under its field"
       [ "{ note: \"n\", row: { k: \"a\", v: 10 }, rows: [{ k: \"a\", v: 1 },{ k: \"b\", v: 2 }] }"
       , "{ note: \"m\", row: { k: \"c\", v: 40 }, rows: [{ k: \"b\", v: 3 },{ k: \"c\", v: 4 }] }"
       , "3"
@@ -2200,7 +2200,7 @@ main = do
         liftEffect $ onCancel sc (note (name <> " ends"))
         w
     h <- handles
-      ( focusArray @"k" (marked "outer" (focusArrayAt @"k" @"inner" (marked "inner" identity)))
+      ( focusArray @"k" (marked "outer" (focusArrayField @"k" @"inner" (marked "inner" identity)))
           :: PUI Bare (Array { k :: Int, inner :: Array { k :: Int } }) (Array { k :: Int, inner :: Array { k :: Int } })
       )
     h.fromUser \_ -> pure unit

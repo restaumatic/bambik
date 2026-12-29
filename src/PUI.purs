@@ -174,10 +174,10 @@ import Data.Profunctor.Row (class OwnedFieldsOut, Ocular, joined) as Adopters
 -- that holds the array's field. The other bare forms, and the forms
 -- over a function of the two members fed one item at a time, stay the
 -- algebra's: no application has a use for one.
-import Data.Profunctor.Keyed.ArrayToArray (focusArray, focusArrayAt, focusArrayOf, focusArrayWithin) as Adopters
-import Data.Profunctor.Keyed.ItemToArray (toArrayOn) as Adopters
-import Data.Profunctor.Keyed.ItemToItem (focusItemOn) as Adopters
-import Data.Profunctor.Keyed.ArrayToItem (atArrayAt, atArrayOf) as Adopters
+import Data.Profunctor.Keyed.ArrayToArray (focusArray, focusArrayField, focusArrayOf, focusArrayWithin) as Adopters
+import Data.Profunctor.Keyed.ItemToArray (toArrayCase) as Adopters
+import Data.Profunctor.Keyed.ItemToItem (focusItemCase) as Adopters
+import Data.Profunctor.Keyed.ArrayToItem (atArrayField, atArrayOf) as Adopters
 import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantUnit, variantToVariant)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
@@ -2084,19 +2084,19 @@ instance Hosting m => ArrayToArray (PUI m) where
 
 -- | One item per key on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ItemToItem`'s header; the label forms are
--- | `focusItem @l`, `focusItemOn @l @c`, `focusItemOf @l proj`).
+-- | `focusItem @l`, `focusItemCase @l @c`, `focusItemOf @l proj`).
 instance Hosting m => ItemToItem (PUI m) where
   itemToItem w = PUI $ outsideLoop "focusItem" *> (focusItemWith <$> itemsOf w)
 
 -- | The emitting collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ArrayToItem`'s header; the label forms are
--- | `atArray @l`, `atArrayAt @l @t @n`, `atArrayOf @l @n proj`).
+-- | `atArray @l`, `atArrayField @l @t @n`, `atArrayOf @l @n proj`).
 instance Hosting m => ArrayToItem (PUI m) where
   arrayToItem w = PUI $ atArrayWith <$> itemsOf w
 
 -- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ItemToArray`'s header; the label forms are
--- | `toArray @l`, `toArrayOn @l @c @t`, `toArrayOf @l @t proj`).
+-- | `toArray @l`, `toArrayCase @l @c @t`, `toArrayOf @l @t proj`).
 instance Hosting m => ItemToArray (PUI m) where
   itemToArray w = PUI $ outsideLoop "toArray" *> (toArrayWith <$> itemsOf w)
 
@@ -2108,7 +2108,7 @@ outsideLoop :: forall m. Scoped m => String -> m Unit
 outsideLoop word = do
   sc <- scope
   when (insideLoop sc) $ liftEffect $ warn $
-    word <> ": a collection fed one item at a time stands inside `looped`. It keeps every item it was fed, beside the state the loop holds, and the two cannot be kept in step. Put it in a line an interaction feeds, outside the loop; inside one, hold the array in the state and show it with `focusArrayAt`."
+    word <> ": a collection fed one item at a time stands inside `looped`. It keeps every item it was fed, beside the state the loop holds, and the two cannot be kept in step. Put it in a line an interaction feeds, outside the loop; inside one, hold the array in the state and show it with `focusArrayField`."
 
 -- | The **picking collection** the vocabularies build their picking leaves
 -- | on: one item component per item of the projection, keyed by

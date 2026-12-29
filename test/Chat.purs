@@ -32,9 +32,9 @@
 -- | - **laid out**: a list given up front (`PUI.each`) stands where it
 -- |   is written, one line per element, whatever the row.
 -- | - **collections, the other three members**: an item that emits
--- |   (`atArrayAt`) is listed with its move, its case carries it and a
--- |   leaver's move goes with it; an item fed as a case (`focusItemOn`,
--- |   `toArrayOn`) stands by its key in the order the keys first
+-- |   (`atArrayField`) is listed with its move, its case carries it and a
+-- |   leaver's move goes with it; an item fed as a case (`focusItemCase`,
+-- |   `toArrayCase`) stands by its key in the order the keys first
 -- |   came, and the accumulated array reaches the line after it.
 -- | - **the driver's moves**: a call's `waits` and `loses`
 -- |   (`PUI.Chat.Call`) stand in the outline and the narration by word
@@ -66,7 +66,7 @@ import Effect.Aff (Aff, delay, launchAff_, makeAff, nonCanceler)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (toArrayOn, focusArrayAt, action, capture, closed, focusItemOn, each, edits, atArrayAt, introduced, looped, providedAt, PUI, stepped, with)
+import PUI (toArrayCase, focusArrayField, action, capture, closed, focusItemCase, each, edits, atArrayField, introduced, looped, providedAt, PUI, stepped, with)
 import PUI.Chat (Chat, Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, offers, option, reports, says, saysAt, topic, working)
 import PUI.Chat.Call (loses, waits)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -169,7 +169,7 @@ shelf =
   chat $ Semigroupoid.do
     ( Semigroupoid.do
       asksWhether @"Read"
-      saysAt @"title" ) # focusArrayAt @"id" @"books"
+      saysAt @"title" ) # focusArrayField @"id" @"books"
     ( Semigroupoid.do
       AnyOf.do
         offers @"Turn around"
@@ -254,7 +254,7 @@ party =
     ( Semigroupoid.do
       ( Semigroupoid.do
         saysAt @"name"
-        offers @"Uninvite" ) # atArrayAt @"id" @"guests" @"guest"
+        offers @"Uninvite" ) # atArrayField @"id" @"guests" @"guest"
       working # action @"Uninvite" uninvite
       capture @"Party changed" ) # stepped
   # looped # with twoGuests # closed
@@ -279,8 +279,8 @@ notebook =
     asks @"Word" # introduced @"Word" blankWord
     offers @"Note it"
     working # action @"Note it" noted
-    saysAt @"word" # focusItemOn @"word" @"Noted"
-    says lettersLine # toArrayOn @"word" @"Noted" @"notes"
+    saysAt @"word" # focusItemCase @"word" @"Noted"
+    says lettersLine # toArrayCase @"word" @"Noted" @"notes"
     says countLine
   # closed
 
@@ -580,7 +580,7 @@ run = launchAff_ do
     liftEffect (Ref.read atContinuation) >>= assertEqual "settled: the reading `perform` continues on is the one a choice's run left"
       "fitted 1\n[e1] asks \"Size\": Large (one of Small, Large)"
 
-  -- An item that emits (`atArrayAt`): its move is listed with it, the
+  -- An item that emits (`atArrayField`): its move is listed with it, the
   -- case it emits carries the item beside the row, and a leaver's move
   -- goes with it.
   do
@@ -595,8 +595,8 @@ run = launchAff_ do
     perform session "e2" "" >>= assertEqual "collections/atArray: a leaver's move is refused" "refused"
 
   -- The collections fed one item at a time, in a line an interaction
-  -- feeds: `focusItemOn` shows one item per key in the order the keys
-  -- first came and passes the case on; `toArrayOn` shows them too
+  -- feeds: `focusItemCase` shows one item per key in the order the keys
+  -- first came and passes the case on; `toArrayCase` shows them too
   -- and tells the whole array to the line after it.
   do
     session <- liftEffect notebook

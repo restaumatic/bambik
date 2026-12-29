@@ -269,11 +269,11 @@ index from the line you need to the word and a demo that writes it.
 | a button that exists in one case | `button' @"Start" { icon: "play_arrow" } # providedAt @"halted" @"phase"`; over a case function, `# provided @"bookable" bookingState` | stopwatch; flight-booker |
 | a button drawn but not pressable while the row says so | `iconButton' @"Dodano porcję" "add" { disabled: isLineSoldOut }` | diner |
 | a list of displays rendered from the row | `ul $ ( li $ text lapLine ) # focusArrayOf @"number" lapRows` | stopwatch |
-| a list of editors over an array the state stores | `( … ) # focusArrayAt @"id" @"Setlist"` | reorder |
-| a list whose items emit, the case emitted carrying the list's row with the item under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # atArrayOf @"key" @"pressed" (const keyPad)`; over a stored array `# atArrayAt @"key" @"cells" @"cell"`; a pickable list `listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
+| a list of editors over an array the state stores | `( … ) # focusArrayField @"id" @"Setlist"` | reorder |
+| a list whose items emit, the case emitted carrying the list's row with the item under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # atArrayOf @"key" @"pressed" (const keyPad)`; over a stored array `# atArrayField @"key" @"cells" @"cell"`; a pickable list `listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
 | a filter, a sort or a pick of a stored array, its rows edited in place | `( … iconToggle @"Favorite" … ) # focusArrayWithin @"title" @"movies" visibleMovies`; the picked row's form, `( … ) # focusArrayWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
 | a projection that joins or reshapes its rows, its items edited | `( … filledIntegerField @"Qty" @"count" @"invalid" … ) # edits @"Quantity set"`, an operand of the item, `# atArrayOf @"product" @"line" cartLines`, handled by `… # action @"Quantity set" setQuantity`, which writes the edit back by key | shopping-cart |
-| one item at a time, arriving as an emitted case, each shown by its key | `( listItem $ text flightLine ) # focusItemOn @"code" @"Flight announced"`, the case passing on as it came, to `capture @"Flight announced"` and the line below; the array of them, `( listItem $ text scoreLine ) # toArrayOn @"team" @"Goal scored" @"scores"`, told as a field the lines below read (`text summaryLine`). Both stand after the action that answers with the case, in a line an interaction feeds, never inside `looped` | departures, incident-report (a list of what was filed, the case passing on to its modal); scoreboard (the array) |
+| one item at a time, arriving as an emitted case, each shown by its key | `( listItem $ text flightLine ) # focusItemCase @"code" @"Flight announced"`, the case passing on as it came, to `capture @"Flight announced"` and the line below; the array of them, `( listItem $ text scoreLine ) # toArrayCase @"team" @"Goal scored" @"scores"`, told as a field the lines below read (`text summaryLine`). Both stand after the action that answers with the case, in a line an interaction feeds, never inside `looped` | departures, incident-report (a list of what was filed, the case passing on to its modal); scoreboard (the array) |
 | a value the host gives, owning its field: a source | `filePicked @"Photo"`, below a line `# supplied` | incident-report |
 | a line that shows a fact of the environment: no state field | `( h2 $ text whereLine ) # geolocated @"position"`; likewise `online`, `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`; `# timeZone @"zone" # timestamped @"time" clockPeriod`, the zone re-read on each beat | here-and-now, incident-report |
 | an emitted case that carries where the device was | `button @"File the report" # geolocating @"position"`, the place a field of the case | incident-report |
@@ -315,7 +315,7 @@ Facts the table cannot hold:
   under `edits @l` in an `atArrayOf` item, its transaction writing the
   edit back by key (shopping-cart's quantity).
 - Nothing is discarded: a chain whose output is not the state
-  (departures' board, a `focusItemOn` stream) ends the `do` block,
+  (departures' board, a `focusItemCase` stream) ends the `do` block,
   and what feeds it is an interaction (`ticks`), not a loop.
 - An edit with consequences is an emitted case (`# edits @l`), and its
   transaction runs once, on that edit. No function runs on every change,
@@ -434,7 +434,7 @@ Semigroupoid.do
 | an action that retries until it succeeds | payment (`chargeFlaky`) |
 | a running maximum, a wizard's step, a counter: state fields | auction (`action @"Bid changed" raiseTop`), checkout (`stepper @"step"`), ticket-dispenser |
 | a reusable sub-form over a sub-record; an emitted case intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox |
-| a keyed stream of emitted cases | departures and incident-report (`focusItemOn`), scoreboard (`toArrayOn`) |
+| a keyed stream of emitted cases | departures and incident-report (`focusItemCase`), scoreboard (`toArrayCase`) |
 | facts read again each time the window is focused | at-a-glance (`windowFocused`) |
 | a load run again on each return (`pageShown`), with no state; landing on `looped` | fresh-on-return; back-to-saved |
 | a load run each time an element scrolls into view | back-to-top (`sentinel div`) |
@@ -499,8 +499,8 @@ confirmation stands in the `svg` with the shapes that open it, and the
   identified by a key field of the row, so rows need an id field. An
   item whose key survives a change is updated in place and keeps its
   focus and local state; a reordered list moves items with their
-  keys. An array the state stores is named, not projected (`atArrayAt
-  @"key" @"cells" @"cell"`, `focusArrayAt @"id" @"Setlist"`, `listOfAt @l @k
+  keys. An array the state stores is named, not projected (`atArrayField
+  @"key" @"cells" @"cell"`, `focusArrayField @"id" @"Setlist"`, `listOfAt @l @k
   @"messages" @"message"`); a fixed catalogue is given through the
   projection argument (`# atArrayOf @"key" @"pressed" (const keyPad)`).
 - **An item's emitted case carries the item.** An emitting collection
@@ -609,9 +609,9 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
 
 - **A field is named, never picked.** A line that reads a stored field
   names it by its label in the word's own slot (`textAt @"title"`,
-  `translatedAt @"at"`, `# providedAt @"halted" @"phase"`, `# atArrayAt
+  `translatedAt @"at"`, `# providedAt @"halted" @"phase"`, `# atArrayField
   @"key" @"cells" @"cell"`);
-  the function form of each `…At` word is for what is derived, named
+  the function form of each of these words is for what is derived, named
   in the business module. No view contains `_.`.
 - **A view writes no row.** The state's row, a case function's cases, a
   projection's item row and a payload are for the business module's

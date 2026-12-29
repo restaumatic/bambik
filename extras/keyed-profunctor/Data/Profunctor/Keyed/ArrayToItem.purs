@@ -28,7 +28,7 @@
 -- |
 -- | ## Forms
 -- |
--- | `atArray @l`, `atArrayAt @l @t @n` and `atArrayOf @l @n proj`
+-- | `atArray @l`, `atArrayField @l @t @n` and `atArrayOf @l @n proj`
 -- | (`Data.Profunctor.Keyed`, *The forms*), each described at its
 -- | definition. The last two nest an item's payload in the record fed,
 -- | under field `n`.
@@ -43,7 +43,7 @@ module Data.Profunctor.Keyed.ArrayToItem
   , arrayToItem
   , atArray
   , atArrayOf
-  , atArrayAt
+  , atArrayField
   ) where
 
 import Prelude
@@ -96,9 +96,9 @@ atArrayOf f w = nested @n (lcmap f (atArray @l w))
 -- | `atArrayOf` over an array the fed record holds: keyed by field `l`
 -- | of each item, the array field `t` of the fed record and the field
 -- | `n` an item's payload leaves under, all named by label
--- | (`w # atArrayAt @"key" @"cells" @"cell"`). An array derived from
+-- | (`w # atArrayField @"key" @"cells" @"cell"`). An array derived from
 -- | the record is a function's, `atArrayOf`.
-atArrayAt
+atArrayField
   :: forall @l @t @n p r e k b b1 v vl w
    . ArrayToItem p
   => RecordToRecord p
@@ -111,4 +111,4 @@ atArrayAt
   => NestedCases n r vl w
   => p { | e } [ | v ]
   -> p { | r } [ | w ]
-atArrayAt = atArrayOf @l @n (Record.get (Proxy @t))
+atArrayField = atArrayOf @l @n (Record.get (Proxy @t))
