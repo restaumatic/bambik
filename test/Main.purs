@@ -96,7 +96,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, editsOf, gathered, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, gathered, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -1788,7 +1788,7 @@ main = do
     assertEqual "unanswering: silence and passage" [ 7, 8 ] once
     assertEqual "unanswering: idempotence" once twice
 
-  -- == The editing list (`editsOf`): an emitting list over editors — the ==
+  -- == The editing list: `gatheredOf` over an editor under `edits` — the ==
   -- == elements are fed and answer, the list fires nothing on a feed    ==
   -- == (arming), and a user's edit of one element leaves as the case,   ==
   -- == its row nested in the row fed.                                   ==
@@ -1796,7 +1796,7 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array { k :: String, v :: Int })
-    m <- handles (editsOf @"Edited" @"k" @"row" _.rows (displayProbe builds roster) :: PUI Bare { rows :: Array { k :: String, v :: Int } } [ "Edited" :: { row :: { k :: String, v :: Int }, rows :: Array { k :: String, v :: Int } } ])
+    m <- handles (displayProbe builds roster # edits @"Edited" # gatheredOf @"k" @"row" _.rows :: PUI Bare { rows :: Array { k :: String, v :: Int } } [ "Edited" :: { row :: { k :: String, v :: Int }, rows :: Array { k :: String, v :: Int } } ])
     m.fromUser \o -> Ref.modify_ (_ <> [ match { "Edited": _.row } o ]) outs
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 2 } ] }
     m.toUser { rows: [ { k: "a", v: 1 }, { k: "b", v: 3 } ] }

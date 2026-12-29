@@ -131,7 +131,6 @@ module PUI
   , ticks
   , debounced
   , edits
-  , editsOf
   , with
   , closed
   , looped
@@ -1840,7 +1839,8 @@ edits editor = toCase @l (unanswering editor)
 -- | bridge between the two shapes' answers — a `}{` component must answer
 -- | every feed, a `}[` one is owed nothing and an interaction arms — so a
 -- | `}{` component under it is an interaction of its edits and of nothing
--- | else (`editsOf` is `gatheredOf` over it). An answer is distinguished
+-- | else (`edits @l`; an item so wrapped is a `gatheredOf` collection's,
+-- | for a projection with no way back). An answer is distinguished
 -- | from an edit by **when** it comes, so the laws hold for a component
 -- | that answers within its feed, as the leaf protocol does
 -- | (`recordToRecordLeaf` echoes inside its feed): **silence** — a feed
@@ -2289,7 +2289,11 @@ instance Hosting m => Accumulating (PUI m) where
 -- | { | e } | r } ]`). An item is fed its own row and asks with it;
 -- | the collection is where the row the whole collection was fed joins
 -- | it, so a transaction reads the item and answers with the whole row.
--- | Nested collections nest.
+-- | Nested collections nest. An item that edits stands in it under
+-- | `edits @l`: the collection for a projection that joins or reshapes
+-- | its rows, which has no canonical way back, the transaction writing
+-- | the edit back by key (one that only selects rows of a stored array
+-- | has a way back, and is edited in place: `actedWithin`).
 gatheredOf
   :: forall @k @p m r e key b v vl w
    . Hosting m
@@ -2341,39 +2345,6 @@ pickedOf f row = rmap (on (Proxy @"picked") (inj (Proxy @l)) case_) picked
   where
   picked :: PUI m { | r } [ picked :: { | pr } ]
   picked = nested @p (Keyed.gatheredOf @k f (replayed @"picked" identity row :: PUI m { | e } [ picked :: { | e } ]))
-
--- | The **editing collection** — `gatheredOf` over `}{` items: the
--- | same keyed and retaining reconciliation over items that are `}{`
--- | components, an edit of an item leaving as case `l` carrying the
--- | row the collection was fed with the edited item under field `p`,
--- | while an item's answer to the collection's own feed — every `}{`
--- | leaf echoes what it is fed — emits no case and is dropped inside
--- | that feed (`unanswering`). It is the collection for a projection that
--- | joins or reshapes its rows, which has no canonical way back —
--- | `w # editsOf @l @k @p f`, the transaction writing the edit back by key; a
--- | projection that only selects rows of a stored array has one, and is
--- | edited in place (`actedWithin`), and a stored array's `}{` items
--- | are `acted`. **Derived**: `gatheredOf @k proj` over the item under
--- | `unanswering`, its emission injected as case `l`; closed to that case,
--- | like every interaction. `unanswering`'s precondition is its own: the
--- | item answers **within its feed**, so an item under `debounced`
--- | is outside it.
-editsOf
-  :: forall @l @k @p r e m key b pr v
-   . Hosting m
-  => IsSymbol l
-  => IsSymbol k
-  => IsSymbol p
-  => Cons k key b e
-  => Cons p { | e } r pr
-  => Cons l { | pr } () v
-  => ({ | r } -> Array { | e })
-  -> PUI m { | e } { | e }
-  -> PUI m { | r } [ | v ]
-editsOf f editor = nested @p (Keyed.gatheredOf @k f (edits @"edited" editor)) # rmap relabel
-  where
-  relabel :: [ edited :: { | pr } ] -> [ | v ]
-  relabel = on (Proxy @"edited") (inj (Proxy @l)) case_
 
 -- The dispatch mode: one item per key, fed on its key, its emissions
 -- forwarded as they come; nothing is ever detached.
