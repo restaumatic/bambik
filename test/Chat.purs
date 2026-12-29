@@ -1,7 +1,7 @@
 -- | The laws of `PUI.Chat`'s session, checked on `PUI Chat` itself: a
--- | document needs no browser, so they run under `spago test`. Five
--- | applications
--- | written as a view is, a form, a shelf, a ledger, a fitter and a jotter, are mounted and
+-- | document needs no browser, so they run under `spago test`. Seven
+-- | applications written as a view is, a form, a shelf, a ledger, a
+-- | fitter, a jotter, a party and a notebook, are mounted and
 -- | taken through a script of `present` and `perform`; each assertion
 -- | names its law (`PUI.Chat`'s header).
 -- |
@@ -31,17 +31,23 @@
 -- |   its field.
 -- | - **laid out**: a list given up front (`PUI.each`) stands where it
 -- |   is written, one line per element, whatever the row.
+-- | - **collections, the other three members**: an item that emits
+-- |   (`gatheredAt`) is listed with its move, its case carries it and a
+-- |   leaver's move goes with it; an item fed as a case (`dispatchedOn`,
+-- |   `accumulatedOn`) stands by its key in the order the keys first
+-- |   came, and the accumulated array reaches the line after it.
 module Test.Chat (run) where
 
 import Prelude
 
-import Data.Array (reverse, takeEnd, (!!))
+import Data.Array (filter, length, reverse, takeEnd, (!!))
 import Data.Either (Either(..))
 import Data.Maybe (fromMaybe)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToRecord as EachOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.String (Pattern(..), joinWith, split)
+import Data.String as String
 import Data.Time.Duration (Milliseconds(..))
 import Data.Variant (match)
 import Effect (Effect)
@@ -49,7 +55,7 @@ import Effect.Aff (Aff, delay, launchAff_, makeAff, nonCanceler)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (actedAt, action, capture, closed, each, edits, looped, providedAt, PUI, stepped, with)
+import PUI (accumulatedOn, actedAt, action, capture, closed, dispatchedOn, each, edits, gatheredAt, introduced, looped, providedAt, PUI, stepped, with)
 import PUI.Chat (Chat, Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, offers, option, reports, says, saysAt, topic, working)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
@@ -221,6 +227,50 @@ card =
     asks @"Note"
     says cardLine
   # looped # with blankCard # closed
+
+type Party = { guests :: Array { id :: Int, name :: String } }
+
+twoGuests :: Party
+twoGuests = { guests: [ { id: 1, name: "Ada" }, { id: 2, name: "Bo" } ] }
+
+uninvite :: { guest :: { id :: Int, name :: String }, guests :: Array { id :: Int, name :: String } } -> Aff [ "Party changed" :: Party ]
+uninvite { guest, guests } = pure $ ."Party changed" { guests: filter (\g -> g.id /= guest.id) guests }
+
+party :: Effect Session
+party =
+  chat $ Semigroupoid.do
+    ( Semigroupoid.do
+      ( Semigroupoid.do
+        saysAt @"name"
+        offers @"Uninvite" ) # gatheredAt @"id" @"guests" @"guest"
+      working # action @"Uninvite" uninvite
+      capture @"Party changed" ) # stepped
+  # looped # with twoGuests # closed
+
+type Note = { word :: String, letters :: Int }
+
+blankWord :: {} -> String
+blankWord _ = ""
+
+noted :: { "Word" :: String } -> Aff [ "Noted" :: Note ]
+noted { "Word": word } = pure $ ."Noted" { word, letters: String.length word }
+
+lettersLine :: Note -> String
+lettersLine note = note.word <> " has " <> show note.letters
+
+countLine :: { notes :: Array Note } -> String
+countLine { notes } = show (length notes) <> " noted"
+
+notebook :: Effect Session
+notebook =
+  chat $ Semigroupoid.do
+    asks @"Word" # introduced @"Word" blankWord
+    offers @"Note it"
+    working # action @"Note it" noted
+    saysAt @"word" # dispatchedOn @"word" @"Noted"
+    says lettersLine # accumulatedOn @"word" @"Noted" @"notes"
+    says countLine
+  # closed
 
 run :: Effect Unit
 run = launchAff_ do
@@ -413,6 +463,38 @@ run = launchAff_ do
     liftEffect (Ref.read observed) >>= assertEqual "settled: while the run a choice started is out, `perform` has not continued" false
     liftEffect (Ref.read atContinuation) >>= assertEqual "settled: the reading `perform` continues on is the one a choice's run left"
       "fitted 1\n[e1] asks \"Size\": Large (one of Small, Large)"
+
+  -- An item that emits (`gatheredAt`): its move is listed with it, the
+  -- case it emits carries the item beside the row, and a leaver's move
+  -- goes with it.
+  do
+    session <- liftEffect party
+    assertEqual "collections/gathered: the outline shows one item, its move with it"
+      "each:\n  - … offers \"Uninvite\"" session.outline
+    narration session >>= assertEqual "collections/gathered: each item stands with its own move"
+      "- Ada [e1] offers \"Uninvite\"\n- Bo [e2] offers \"Uninvite\""
+    perform session "e2" "" >>= assertEqual "collections/gathered: an item's move is made" "performed"
+    narration session >>= assertEqual "collections/gathered: the case carried the item it came from"
+      "- Ada [e1] offers \"Uninvite\""
+    perform session "e2" "" >>= assertEqual "collections/gathered: a leaver's move is refused" "refused"
+
+  -- The collections fed one item at a time, in a line an interaction
+  -- feeds: `dispatchedOn` shows one item per key in the order the keys
+  -- first came and passes the case on; `accumulatedOn` shows them too
+  -- and tells the whole array to the line after it.
+  do
+    session <- liftEffect notebook
+    narration session >>= assertEqual "collections/fed one at a time: nothing stands before an item has come"
+      "[e1] asks \"Word\": \"\"\n[e2] offers \"Note it\""
+    let note word = perform session "e1" word *> perform session "e2" ""
+    _ <- note "tea"
+    narration session >>= assertEqual "collections/fed one at a time: an item arrives as its case and stands by its key"
+      "[e1] asks \"Word\": \"tea\"\n[e2] offers \"Note it\"\n- tea\n- tea has 3\n1 noted"
+    _ <- note "milk"
+    _ <- note "tea"
+    narration session >>= assertEqual "collections/fed one at a time: one item per key, in the order the keys first came, and the array told whole"
+      "[e1] asks \"Word\": \"tea\"\n[e2] offers \"Note it\"\n- tea\n- milk\n- tea has 3\n- milk has 4\n2 noted"
+    listed session >>= assertEqual "collections/fed one at a time: the moves above them stay as they were" [ "e1", "e2" ]
 
   -- A list given up front (`PUI.each`) means in a document what it means
   -- on a page: one line per element, in order, where it is written,
