@@ -1,4 +1,4 @@
-module IncidentReport (Incident, IncidentRow, Position, Report, Time, clockPeriod, fileReport, noDescription, referenceLine, reportLine) where
+module IncidentReport (Incident, IncidentRow, Position, Report, Time, clockPeriod, fileReport, filedLine, noDescription, referenceLine, reportLine) where
 
 import Prelude (const, discard, pure, show, (/), (<), (<>), (==))
 
@@ -46,6 +46,10 @@ fileReport { position, time } = do
 referenceLine :: { position :: Position, reference :: String } -> String
 referenceLine { position, reference } =
   "Your report, filed " <> whereaboutsText position <> ", has reference " <> reference <> ". Quote it when you follow up."
+
+-- | A report already filed, as the list of them tells it.
+filedLine :: { position :: Position, reference :: String } -> String
+filedLine { position, reference } = reference <> ", filed " <> whereaboutsText position
 
 filingDelay :: { ms :: Number }
 filingDelay = { ms: 800.0 }
