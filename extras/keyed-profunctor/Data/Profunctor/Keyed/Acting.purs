@@ -70,9 +70,9 @@ import Prelude
 
 import Data.Map (fromFoldable, lookup) as Map
 import Data.Maybe (fromMaybe)
-import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
-import Data.Profunctor.Keyed (keyRestored, keyed)
-import Data.Profunctor.Row (class RecordToRecord, focusField, recordToRecord)
+import Data.Profunctor (class Profunctor, dimap, lcmap)
+import Data.Profunctor.Keyed (beside, keyRestored, keyed)
+import Data.Profunctor.Row (class RecordToRecord, focusField)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple)
@@ -156,11 +156,3 @@ actedWithin select w = beside identity landed (lcmap select (acted @l w))
       in
         Record.modify (Proxy @t) (map \stored -> fromMaybe stored (Map.lookup (Record.get (Proxy @l) stored) byKey)) fed
     )
-
--- The fed value beside a component reading it, as a record row so the
--- merge can carry it: the component owns `focus`, `identity` owns `fed`,
--- and the merge's emission puts the two back together.
-beside :: forall p s r b t. RecordToRecord p => (s -> { | r }) -> ({ | r } -> b -> t) -> p { | r } b -> p s t
-beside box put w = dimap box (\o -> put o.fed o.focus) $ recordToRecord
-  (rmap { focus: _ } w)
-  (rmap { fed: _ } identity)

@@ -83,8 +83,8 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
-import Data.Profunctor.Keyed.Accumulating (accumulated, accumulatedOn)
-import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOn)
+import Data.Profunctor.Keyed.Accumulating (accumulated, accumulatedOf, accumulatedOn)
+import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn)
 import Data.Profunctor.Keyed.Gathering (gathered, gathering)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
@@ -1386,6 +1386,38 @@ main = do
     m.toUser (.c { k: "a", v: 3 })
     Ref.read outs >>= assertEqual "dispatchedOn: each item leaves as its case, another case passes" [ "a1", "other 7", "b2", "a3" ]
     Ref.read builds >>= assertEqual "dispatchedOn: one item per key, a known key re-fed" 2
+  -- The two members fed one item at a time, over a function: the item is
+  -- read off whatever is fed, whichever case it is. The diagonal one,
+  -- `dispatchedOf`, has nowhere to write back to and passes what it was
+  -- fed, as `actedOf` does; the mixed one, `accumulatedOf`, emits the
+  -- array as its field, as its form at rows does.
+  do
+    let
+      itemOf :: [ c :: { k :: String, v :: Int }, d :: Int ] -> { k :: String, v :: Int }
+      itemOf = match { c: identity, d: \n -> { k: "d", v: n } }
+      told = match { c: \r -> "c " <> r.k <> show r.v, d: \n -> "d " <> show n }
+    builds <- Ref.new 0
+    roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
+    passed <- Ref.new ([] :: Array String)
+    m <- handles (dispatchedOf @"k" itemOf (displayProbe builds roster))
+    m.fromUser \o -> Ref.modify_ (_ <> [ told o ]) passed
+    m.toUser (.c { k: "a", v: 1 })
+    m.toUser (.d 4)
+    m.toUser (.c { k: "a", v: 5 })
+    Ref.read passed >>= assertEqual "dispatchedOf: what was fed passes on, once per feed" [ "c a1", "d 4", "c a5" ]
+    Ref.read builds >>= assertEqual "dispatchedOf: one item per key the function gives" 2
+    enrolled <- Ref.read roster
+    for_ (enrolled !! 0) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: an item is fed what the function read" [ { k: "a", v: 1 }, { k: "a", v: 5 } ]
+    for_ (enrolled !! 1) \h -> Ref.read h.ins >>= assertEqual "dispatchedOf: whichever case it came as" [ { k: "d", v: 4 } ]
+    builds' <- Ref.new 0
+    roster' <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
+    boards <- Ref.new ([] :: Array (Array Int))
+    n <- handles (accumulatedOf @"k" @"rows" itemOf (displayProbe builds' roster') :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] { rows :: Array { k :: String, v :: Int } })
+    n.fromUser \o -> Ref.modify_ (_ <> [ map _.v o.rows ]) boards
+    n.toUser (.c { k: "a", v: 1 })
+    n.toUser (.d 4)
+    n.toUser (.c { k: "a", v: 5 })
+    Ref.read boards >>= assertEqual "accumulatedOf: the array of what the function read, as its field" [ [ 1 ], [ 1, 4 ], [ 5, 4 ] ]
   -- The two members fed a case are operands of their shapes' merges, as
   -- any component of those shapes is: `dispatchedOn` of the `][` merge,
   -- beside another transaction, and `accumulatedOn` of the `]{` merge,

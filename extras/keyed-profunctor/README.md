@@ -10,7 +10,7 @@ stands beside the row shapes rather than under them.
 
 Four classes, one per shape, each the strength's analogue over a key — each
 a minimal unary class primitive of the formula `p a b -> p (⊗ₖ a) (⊕ₖ b)`.
-Their formula, each member's forms (bare, and at rows), the key discipline and the
+Their formula, each member's three forms (bare, at rows, over a function), the key discipline and the
 structural key order are in the module headers under
 [`Data/Profunctor/Keyed/`](Data/Profunctor/Keyed/). The laws are tested in `test/Main.purs` on `PUI` over the tests' own
 host, which places nothing (`Test.Observing`); what needs no `PUI` (the
@@ -27,7 +27,7 @@ read and write one field of a record. Its imports are:
   (`Data.Profunctor.Row`),
   for the forms at rows that keep what they were fed: the strength is the merge
   beside `identity` (`focusField` for `actedAt`, `focusCase` for `dispatchedOn`,
-  the record merge for `actedOf` and `actedWithin`);
+  the record merge for `actedOf`, `actedWithin` and `dispatchedOf`);
 - the ecosystem's `profunctor`, `record`, `variant` and `ordered-collections`
   (the `Map` by which `actedWithin` writes rows back), and for the structural
   order `foreign`, `foreign-object`, `arrays`, `strings` and `unsafe-coerce`.

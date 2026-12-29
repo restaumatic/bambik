@@ -23,9 +23,9 @@
 -- |
 -- | ## Forms
 -- |
--- | `dispatched @l`, over the primitive, and `dispatchedOn @l @c`, the
--- | member at rows (`Data.Profunctor.Keyed`, *The forms*), each described
--- | at its definition.
+-- | `dispatched @l`, `dispatchedOn @l @c` and `dispatchedOf @l proj`
+-- | (`Data.Profunctor.Keyed`, *The forms*), each described at its
+-- | definition.
 -- |
 -- | ## The instance
 -- |
@@ -37,13 +37,14 @@ module Data.Profunctor.Keyed.Dispatching
   , dispatching
   , dispatched
   , dispatchedOn
+  , dispatchedOf
   ) where
 
 import Prelude
 
-import Data.Profunctor (class Profunctor, dimap)
-import Data.Profunctor.Keyed (keyRestored, keyed)
-import Data.Profunctor.Row (class VariantToVariant, focusCase)
+import Data.Profunctor (class Profunctor, dimap, lcmap)
+import Data.Profunctor.Keyed (beside, keyRestored, keyed)
+import Data.Profunctor.Row (class RecordToRecord, class VariantToVariant, focusCase)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple)
@@ -66,3 +67,12 @@ dispatched w = withStructuralOrd @k (dimap (keyed @l) (keyRestored @l) (dispatch
 -- | beside `identity`, over the bare form.
 dispatchedOn :: forall @l @c r r1 p k b1 b2 b3 v1 v2. Dispatching p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
 dispatchedOn w = focusCase @c (dispatched @l w)
+
+-- | `dispatched` over a function of the fed value to one item: the item
+-- | read off what was fed, whichever case it is, and what was fed passing
+-- | on once its item has answered — the items' emissions stay inside,
+-- | since an item a function made has no case to leave as
+-- | (`w # dispatchedOf @"code" arrival`). `actedOf`'s sibling: the record
+-- | merge beside `identity` carrying the fed value.
+dispatchedOf :: forall @l r r1 p k b1 b2 a. Dispatching p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a a
+dispatchedOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (dispatched @l w))

@@ -28,9 +28,9 @@
 -- |
 -- | ## Forms
 -- |
--- | `accumulated @l`, over the primitive, and `accumulatedOn @l @c @t`,
--- | the member at rows (`Data.Profunctor.Keyed`, *The forms*), each
--- | described at its definition.
+-- | `accumulated @l`, `accumulatedOn @l @c @t` and `accumulatedOf @l @t
+-- | proj` (`Data.Profunctor.Keyed`, *The forms*), each described at its
+-- | definition.
 -- |
 -- | ## The instance
 -- |
@@ -42,6 +42,7 @@ module Data.Profunctor.Keyed.Accumulating
   , accumulating
   , accumulated
   , accumulatedOn
+  , accumulatedOf
   ) where
 
 import Prelude
@@ -73,4 +74,12 @@ accumulated w = withStructuralOrd @k (dimap (keyed @l) (map (keyRestored @l)) (a
 -- | like every `]{` operand of a merge
 -- | (`w # accumulatedOn @"code" @"Flight announced" @"board"`).
 accumulatedOn :: forall @l @c @t r r1 p k b1 b2 v o. Accumulating p => IsSymbol l => IsSymbol c => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => Cons t (Array { | r1 }) () o => Lacks t () => p { | r } { | r1 } -> p [ | v ] { | o }
-accumulatedOn w = dimap (case_ # on (Proxy @c) identity) (\items -> Record.insert (Proxy @t) items {}) (accumulated @l w)
+accumulatedOn = accumulatedOf @l @t (case_ # on (Proxy @c) identity)
+
+-- | `accumulated` over a function of the fed value to one item: the item
+-- | read off what was fed, whichever case it is, and the array leaving as
+-- | field `t` of a record (`w # accumulatedOf @"team" @"scores" goal`).
+-- | `gatheredOf`'s sibling: what it emits was never written back, so it
+-- | emits as the form at rows does.
+accumulatedOf :: forall @l @t r r1 p k b1 b2 a o. Accumulating p => IsSymbol l => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons t (Array { | r1 }) () o => Lacks t () => (a -> { | r }) -> p { | r } { | r1 } -> p a { | o }
+accumulatedOf f w = dimap f (\items -> Record.insert (Proxy @t) items {}) (accumulated @l w)

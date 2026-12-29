@@ -180,8 +180,9 @@ import Data.Profunctor.Row (class OwnedFieldsOut, joined, type (+)) as Adopters
 -- record and an item fed one at a time is the payload of a case, so
 -- each is a component of its member's shape and an operand of that
 -- shape's merge. `acted` alone is given bare, for the content of a word
--- that holds the array's field. The bare and projected forms of the
--- other three stay the algebra's.
+-- that holds the array's field. The other bare forms, and the forms
+-- over a function of the two members fed one item at a time, stay the
+-- algebra's: no application has a use for one.
 import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Adopters
 import Data.Profunctor.Keyed.Accumulating (accumulatedOn) as Adopters
 import Data.Profunctor.Keyed.Dispatching (dispatchedOn) as Adopters
@@ -2271,7 +2272,7 @@ instance Hosting m => Acting (PUI m) where
 
 -- | One item per key on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Dispatching`'s header; the label forms are
--- | `dispatched @l` and, at rows, `dispatchedOn @l @c`).
+-- | `dispatched @l`, `dispatchedOn @l @c`, `dispatchedOf @l proj`).
 instance Hosting m => Dispatching (PUI m) where
   dispatching w = PUI $ dispatchedWith <$> itemsOf w
 
@@ -2283,7 +2284,7 @@ instance Hosting m => Gathering (PUI m) where
 
 -- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Accumulating`'s header; the label forms are
--- | `accumulated @l` and, at rows, `accumulatedOn @l @c @t`).
+-- | `accumulated @l`, `accumulatedOn @l @c @t`, `accumulatedOf @l @t proj`).
 instance Hosting m => Accumulating (PUI m) where
   accumulating w = PUI $ accumulatedWith <$> itemsOf w
 

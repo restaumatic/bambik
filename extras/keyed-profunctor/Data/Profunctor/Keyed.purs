@@ -61,42 +61,59 @@
 -- | ## The forms
 -- |
 -- | The primitives are typed at arrays and keyed items, which are no rows:
--- | a row is a record or a variant. Each member has a **bare** label form
--- | over its primitive, the item typed at its whole row (`acted @l`,
--- | `gathered @l`, `dispatched @l`, `accumulated @l`), and over that its
--- | form **at rows**, which puts the array in a field of a record and the
--- | item in a case of a variant. There the member is a component of its
--- | shape and an operand of that shape's merge:
+-- | a row is a record or a variant. Each member has three label forms,
+-- | one per way it meets what it is fed:
 -- |
--- | | Member | At rows | Fed | Emits |
+-- | | Member | Bare | At rows, by label | Over a function |
 -- | | --- | --- | --- | --- |
--- | | `Acting` | `actedAt @l @t` | a record, the array at `t` | that record, the array at `t` |
--- | | `Gathering` | `gatheredAt @l @t` | a record, the array at `t` | a variant, an item's case |
--- | | `Dispatching` | `dispatchedOn @l @c` | a variant, the item as `c` | that variant, the item as `c` |
--- | | `Accumulating` | `accumulatedOn @l @c @t` | a variant, the item as `c` | a record, the array at `t` |
+-- | | `Acting` `}{` | `acted @l` | `actedAt @l @t` | `actedOf @l proj` |
+-- | | `Gathering` `}[` | `gathered @l` | `gatheredAt @l @t` | `gatheredOf @l proj` |
+-- | | `Dispatching` `][` | `dispatched @l` | `dispatchedOn @l @c` | `dispatchedOf @l proj` |
+-- | | `Accumulating` `]{` | `accumulated @l` | `accumulatedOn @l @c @t` | `accumulatedOf @l @t proj` |
 -- |
--- | The two members fed an array have a form over a **projection** of a
--- | record as well, at rows too since the array is read off the row and
--- | never travels: `gatheredOf @l proj`, and `actedOf @l proj`, whose
--- | array has nowhere to be written back and so passes the fed value on.
+-- | The **bare** form is over the primitive, the item typed at its whole
+-- | row; its array or item is on the wire itself, so it is at no row.
+-- |
+-- | The form **at rows** puts the array in a field of a record and the
+-- | item in a case of a variant, each named by label. There the member is
+-- | a component of its shape and an operand of that shape's merge: an
+-- | array fed is field `t` of the record fed, an item fed is case `c` of
+-- | the variant fed, an array emitted is field `t` of a record and an item
+-- | emitted is a case.
+-- |
+-- | The form **over a function** reads the array, or the item, off
+-- | whatever is fed. A function gives nowhere to write back to, and the
+-- | two diagonals differ from the two mixed members in what that means.
+-- | A diagonal member (`Acting`, `Dispatching`) would write its output
+-- | back where its input came from, so under a function its items'
+-- | emissions stay inside and **what was fed passes on**: the record
+-- | merge beside `identity` carrying the fed value (`beside`). A mixed
+-- | member (`Gathering`, `Accumulating`) never wrote back, so it **emits
+-- | as its form at rows does**: an item's case, the array as field `t`.
+-- |
 -- | `Acting` alone has a fourth, since only an array output can be
--- | written back: `actedWithin @l @t select`, each emission landed where
--- | its key is stored. A member fed one item at a time has no such form:
--- | over a projection it would emit a bare item or a bare array.
+-- | written back row by row: `actedWithin @l @t select`, the form at rows
+-- | over a selection of the stored array, each emission landed where its
+-- | key is stored (`actedWithin @l @t (get t) ≈ actedAt @l @t`).
 -- |
 -- | Each member's module carries its class, its laws and its forms; the
 -- | instances are `PUI`'s. A form that keeps the rest of what it was fed
 -- | is its strength over the bare form, and the strength is the diagonal
 -- | merge beside `identity`, so those forms ask for the merge class
--- | (`actedAt` is `focusField`, `dispatchedOn` `focusCase`, `actedOf` and
--- | `actedWithin` the record merge beside `identity` carrying the fed
+-- | (`actedAt` is `focusField`, `dispatchedOn` `focusCase`, and `actedOf`,
+-- | `actedWithin` and `dispatchedOf` the record merge carrying the fed
 -- | value); every other one is a plain `dimap`, and no keyed module asks
 -- | for `Strong` or `Choice`.
 module Data.Profunctor.Keyed
   ( keyed
   , keyRestored
+  , beside
   ) where
 
+import Prelude
+
+import Data.Profunctor (dimap, rmap)
+import Data.Profunctor.Row (class RecordToRecord, recordToRecord)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple(..))
 import Prim.Row (class Cons)
@@ -112,3 +129,13 @@ keyed r = Tuple (Record.get (Proxy @l) r) r
 -- | of the label forms whose output is the item's row.
 keyRestored :: forall @l k b r. IsSymbol l => Cons l k b r => Tuple k { | r } -> { | r }
 keyRestored (Tuple k out) = Record.set (Proxy @l) k out
+
+-- | The fed value **beside** a component reading it, as a record row so
+-- | the merge can carry it: the component owns `focus`, `identity` owns
+-- | `fed`, and the merge's emission puts the two back together. What the
+-- | diagonal members' forms over a function are written with: there is
+-- | nowhere to write back to, so what was fed is what passes on.
+beside :: forall p s r b t. RecordToRecord p => (s -> { | r }) -> ({ | r } -> b -> t) -> p { | r } b -> p s t
+beside box put w = dimap box (\o -> put o.fed o.focus) $ recordToRecord
+  (rmap { focus: _ } w)
+  (rmap { fed: _ } identity)
