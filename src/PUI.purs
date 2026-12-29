@@ -175,16 +175,16 @@ import Data.Profunctor.Costrong (class Costrong, unfirst)
 -- itself, and every leaf narrows its input and output itself, so an
 -- application places nothing at a row (guardrails L3).
 import Data.Profunctor.Row (class OwnedFieldsOut, joined, type (+)) as Adopters
--- Of the keyed square's twelve label forms an application has the ones
--- whose rows are records and variants and that a demo uses: the four of
--- `acted`, `dispatchedOf`, and `gatheredOf`/`gatheredAt` below, nested.
--- The others stay the algebra's (`Data.Profunctor.Keyed.*`): `gathered`
--- is fed an array and the `accumulated` forms emit one, which is no row
--- (L3), and what `accumulated` does, fold items into an array it holds,
--- is the state's and the loop's (L14); `dispatched` is `dispatchedOf`
--- at `identity`, and `dispatchedOn` a `][` that is no action (L7).
+-- Of the keyed square's label forms an application has the ones typed
+-- at rows (`Data.Profunctor.Keyed`, *Rows*): an array is a field of a
+-- record and an item fed one at a time is the payload of a case, so
+-- each is a component of its member's shape and an operand of that
+-- shape's merge. `acted` alone is given bare, for the content of a word
+-- that holds the array's field. The bare and projected forms of the
+-- other three stay the algebra's.
 import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Adopters
-import Data.Profunctor.Keyed.Dispatching (dispatchedOf) as Adopters
+import Data.Profunctor.Keyed.Accumulating (accumulatedOn) as Adopters
+import Data.Profunctor.Keyed.Dispatching (dispatchedOn) as Adopters
 import Data.Profunctor.Keyed.Gathering (gatheredOf) as Keyed
 import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
@@ -2283,7 +2283,7 @@ instance Hosting m => Gathering (PUI m) where
 
 -- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Accumulating`'s header; the label forms are
--- | `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c`).
+-- | `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c @t`).
 instance Hosting m => Accumulating (PUI m) where
   accumulating w = PUI $ accumulatedWith <$> itemsOf w
 

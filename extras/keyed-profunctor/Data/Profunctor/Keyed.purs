@@ -39,6 +39,28 @@
 -- | `Data.Profunctor.Row`'s two diagonal merges, for the stored forms
 -- | (below).
 -- |
+-- | ## Rows
+-- |
+-- | The primitives are typed at arrays and keyed items, which are no rows:
+-- | a row is a record or a variant. A member is a component of its shape,
+-- | and an operand of that shape's merge, in the form that puts **the
+-- | array in a field of a record and the item in a case of a variant**:
+-- |
+-- | | Member | At rows | Fed | Emits |
+-- | | --- | --- | --- | --- |
+-- | | `Acting` | `actedAt @l @t` | a record, the array at `t` | that record, the array at `t` |
+-- | | `Gathering` | `gatheredAt @l @t` | a record, the array at `t` | a variant, an item's case |
+-- | | `Dispatching` | `dispatchedOn @l @c` | a variant, the item as `c` | that variant, the item as `c` |
+-- | | `Accumulating` | `accumulatedOn @l @c @t` | a variant, the item as `c` | a record, the array at `t` |
+-- |
+-- | The forms over a projection of a record (`actedOf`, `actedWithin`,
+-- | `gatheredOf`) are at rows too: the array is read off the row and
+-- | never travels. The bare forms and the two projected forms that emit
+-- | an item or an array (`dispatchedOf`, `accumulatedOf`) are not; they
+-- | are what the forms at rows are written over, and `acted` alone is
+-- | written by itself, as the content of a component that holds the
+-- | array's field.
+-- |
 -- | ## The key
 -- |
 -- | **A materialized identity field of the row** (guardrails L9): a label

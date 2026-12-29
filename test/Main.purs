@@ -84,6 +84,7 @@ import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
 import Data.Profunctor.Keyed.Accumulating (accumulatedOf, accumulatedOn)
+import Data.Profunctor.Keyed.Dispatching (dispatchedOf, dispatchedOn)
 import Data.Profunctor.Keyed.Gathering (gathered, gathering)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
@@ -97,7 +98,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, edits, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -1366,10 +1367,49 @@ main = do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
     outs <- Ref.new ([] :: Array (Array { k :: String, v :: Int }))
-    m <- handles (accumulatedOn @"k" @"c" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int } ] (Array { k :: String, v :: Int }))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m <- handles (accumulatedOn @"k" @"c" @"rows" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int } ] { rows :: Array { k :: String, v :: Int } })
+    m.fromUser \o -> Ref.modify_ (_ <> [ o.rows ]) outs
     m.toUser (.c { k: "a", v: 1 })
-    Ref.read outs >>= assertEqual "accumulatedOn: the operand owning case c accumulates it" [ [ { k: "a", v: 1 } ] ]
+    m.toUser (.c { k: "b", v: 2 })
+    Ref.read outs >>= assertEqual "accumulatedOn: an item arrives as its case, the array leaves as its field" [ [ { k: "a", v: 1 } ], [ { k: "a", v: 1 }, { k: "b", v: 2 } ] ]
+  -- dispatchedOn (][), the member at rows: an item arrives as its case and
+  -- leaves as that case, one item per key; every other case passes.
+  do
+    builds <- Ref.new 0
+    roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
+    outs <- Ref.new ([] :: Array String)
+    m <- handles (dispatchedOn @"k" @"c" (displayProbe builds roster) :: PUI Bare [ c :: { k :: String, v :: Int }, other :: Int ] [ c :: { k :: String, v :: Int }, other :: Int ])
+    m.fromUser \o -> Ref.modify_ (_ <> [ match { c: \r -> r.k <> show r.v, other: \n -> "other " <> show n } o ]) outs
+    m.toUser (.c { k: "a", v: 1 })
+    m.toUser (.other 7)
+    m.toUser (.c { k: "b", v: 2 })
+    m.toUser (.c { k: "a", v: 3 })
+    Ref.read outs >>= assertEqual "dispatchedOn: each item leaves as its case, another case passes" [ "a1", "other 7", "b2", "a3" ]
+    Ref.read builds >>= assertEqual "dispatchedOn: one item per key, a known key re-fed" 2
+  -- The two members fed a case are operands of their shapes' merges, as
+  -- any component of those shapes is: `dispatchedOn` of the `][` merge,
+  -- beside another transaction, and `accumulatedOn` of the `]{` merge,
+  -- beside another conclusion of the same row.
+  do
+    builds <- Ref.new 0
+    roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
+    outs <- Ref.new ([] :: Array (Array Int))
+    let
+      doubled :: PUI Bare [ d :: Int ] [ c :: { k :: String, v :: Int } ]
+      doubled = dimap (match { d: identity }) (\n -> inj (Proxy :: Proxy "c") { k: "d", v: n * 2 }) identity
+      cleared :: PUI Bare [ reset :: {} ] { rows :: Array { k :: String, v :: Int } }
+      cleared = dimap (match { reset: \{} -> { rows: [] } }) identity identity
+      transactions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] [ c :: { k :: String, v :: Int } ]
+      transactions = variantToVariant (dispatchedOn @"k" @"c" (displayProbe builds roster)) doubled
+      conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, reset :: {} ] { rows :: Array { k :: String, v :: Int } }
+      conclusions = variantToRecord (accumulatedOn @"k" @"c" @"rows" identity) cleared
+    m <- handles (lcmap (match { c: inj (Proxy :: Proxy "c"), d: inj (Proxy :: Proxy "d") }) transactions >>> lcmap expand conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] { rows :: Array { k :: String, v :: Int } })
+    m.fromUser \o -> Ref.modify_ (_ <> [ map _.v o.rows ]) outs
+    m.toUser (.c { k: "a", v: 1 })
+    m.toUser (.d 4)
+    m.toUser (.c { k: "a", v: 5 })
+    Ref.read outs >>= assertEqual "keyed operands of the ][ and ]{ merges: dispatched beside a transaction, accumulated beside a conclusion"
+      [ [ 1 ], [ 1, 8 ], [ 5, 8 ] ]
   -- accumulatedOf over an element that does not answer its feed: the gather
   -- gate withholds the vector until every key's element has spoken, and the
   -- element's output row is its own (no `p a a`).

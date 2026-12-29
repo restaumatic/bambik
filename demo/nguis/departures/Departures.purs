@@ -1,26 +1,33 @@
-module Departures (Departure, arrival, clockPeriod, flightLine, updateLine) where
+module Departures (Board, Departure, announce, boardLine, clockPeriod, flightLine, statusLine) where
 
-import Prelude ((*), (+), (<>), div, mod)
+import Prelude (div, mod, pure, show, ($), (*), (+), (<>), (==))
 
-import Data.Array (index, length)
+import Data.Array (filter, index, length)
 import Data.Maybe (fromMaybe)
-import Data.Variant (match)
+import Effect.Aff (Aff)
 
 type Departure = { code :: String, status :: String }
+
+type Board = { board :: Array Departure }
 
 clockPeriod :: { ms :: Number }
 clockPeriod = { ms: 1000.0 }
 
-arrival :: [ "Clock ticked" :: { time :: { hours :: Int, minutes :: Int, seconds :: Int } } ] -> Departure
-arrival = match { "Clock ticked": \{ time } -> at (time.minutes * 60 + time.seconds) }
+-- | The flight the tower announces at this time of day, and where it stands.
+announce :: { time :: { hours :: Int, minutes :: Int, seconds :: Int } } -> Aff [ "Flight announced" :: Departure ]
+announce { time } = pure $ ."Flight announced" $ at (time.minutes * 60 + time.seconds)
   where
   at beat = { code: pick flights beat, status: pick statuses (beat `div` length flights + beat `mod` length flights) }
 
 flightLine :: Departure -> String
 flightLine { code, status } = code <> " — " <> status
 
-updateLine :: Departure -> String
-updateLine { code, status } = "Last update: " <> code <> " → " <> status
+-- | The flight last announced with a status.
+statusLine :: Departure -> String
+statusLine { code, status } = "Latest " <> status <> ": " <> code
+
+boardLine :: Board -> String
+boardLine { board } = show (length board) <> " flights on the board, " <> show (length (filter (\d -> d.status == "Departed") board)) <> " departed"
 
 pick :: Array String -> Int -> String
 pick options i = fromMaybe "" (index options (i `mod` length options))

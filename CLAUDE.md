@@ -7,7 +7,7 @@ This is a research project exploring the idea of *profunctor user interfaces*: U
 Each module documents itself in its header: its words, their signatures and their laws.
 
 - **extras/row-profunctor/Data/Profunctor/Row.purs**: the algebra in brief — the four shapes, their merges, units and strengths, and the six laws; **Row/{RecordToRecord,RecordToVariant,VariantToVariant,VariantToRecord}.purs**: one shape each, its class, merge and unit.
-- **extras/keyed-profunctor/Data/Profunctor/Keyed.purs**: the keyed square's floor — the four shapes over a runtime key, for collections; **Keyed/{Acting,Gathering,Dispatching,Accumulating}.purs**: one shape each (`}{`, `}[`, `][`, `]{`); **Keyed/Structural.purs**: structural equality and order of plain values, so no business type need close `Eq`/`Ord`.
+- **extras/keyed-profunctor/Data/Profunctor/Keyed.purs**: the keyed square's floor — the four shapes over a runtime key, for collections; **Keyed/{Acting,Gathering,Dispatching,Accumulating}.purs**: one shape each (`}{`, `}[`, `][`, `]{`), which a member has in its form at rows (the floor's *Rows*); **Keyed/Structural.purs**: structural equality and order of plain values, so no business type need close `Eq`/`Ord`.
 - **extras/profunctor/Data/Profunctor/{Resolving,Retaining}.purs**: the coined strengths at `}[` and `]{`, stated positionally beside `Strong` and `Choice`; **{Coresolving,Coretaining}.purs**: their co-strengths. doc/profunctor-upstream-plan.md plans upstreaming the four to `purescript/purescript-profunctor` in one PR.
 - **extras/variant/Data/Variant/Case.purs**: the case label of a variant value, read at runtime.
 - Each extras package but variant has a README.md.
@@ -88,6 +88,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 ### L9. Collection identity
 - An item's identity MUST be a field `@l` of its row, never something the host assigns, holds or gives back.
 - Where `PUI` owns identity it MUST be unforgeable: in `acted` the item is typed at its whole row, key included, and `PUI` re-sets the key on every emission.
+- A collection MUST be written at rows: its array is a field of a record, or read off the row by a function, and an item fed one at a time is the payload of a case. No word an application writes is fed or emits a bare array or a bare item, except `acted` as the content of a component that holds the array's field.
 
 ### L10. Direct wiring, no reconciliation
 - There MUST be no reconciliation: no comparing what the host holds with what it should hold, no writing it out whole to find the difference, and no runtime reconstruction of what the program already states. A feed updates exactly what the wiring reaches; code order is the host's order.
@@ -110,7 +111,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 
 ### L14. Small by rule
 - A word MUST be deleted if another subsumes it, if it is only a narrowing or widening coercion (inline it), or if another rule forbids its only use.
-- What the app must hold MUST be a state field; emitted cases MUST be handled in the app's loop. A word MUST NOT hold application state outside the state row, nor fold emitted cases outside the loop.
+- What the app must hold MUST be a state field; emitted cases MUST be handled in the app's loop. A word MUST NOT hold application state outside the state row, nor fold emitted cases outside the loop. A collection fed one item at a time keeps what it was fed, so it MUST stand where there is no state to keep in step: in a line an interaction feeds, never inside `looped`.
 - The host environment MUST NOT be a source: facts of the host are read into the row beside the state (`reading @l`, `stamping @l`), and a platform's vocabulary names each fact it has once per form. *Rejected:* `clock @l`.
 - What the library covers is the wiring between the state and the other party, and its algebra. A vocabulary MUST NOT offer what an application can have without it; each platform's header lists what that excludes.
 
