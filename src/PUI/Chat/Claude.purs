@@ -35,7 +35,10 @@
 -- | The loop of one turn is `PUI.Chat`'s `turn`, which names
 -- | nothing of Claude's. What is Claude's is here: the request's `body`
 -- | and the prompt in it, the prices, and the foreign module, the SDK
--- | call and the terminal.
+-- | call and the terminal. The terminal being this driver's, it installs
+-- | `PUI`'s diagnostics at its mount, before the app is built: a failure,
+-- | a word standing where it must not and a starved gate are told on the
+-- | error stream.
 -- |
 -- | With `--show` among the process's arguments the driver also prints
 -- | each call of the API as it is: the request's body and the response,
@@ -50,14 +53,14 @@ import Data.Either (Either(..), either)
 import Data.Int (toNumber)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.Number.Format (fixed, toStringWith)
-import Data.String (Pattern(..), stripPrefix, trim)
+import Data.String (Pattern(..), joinWith, stripPrefix, trim)
 import Effect (Effect)
 import Effect.Aff (Error, makeAff, message, nonCanceler, runAff_)
 import Effect.Class (liftEffect)
-import Effect.Console (log)
+import Effect.Console (log, warn)
 import Effect.Ref as Ref
 import Foreign (Foreign, unsafeToForeign)
-import PUI (PUI)
+import PUI (PUI, setDiagnostics, setSink)
 import PUI.Chat (Call, Chat, Request, Session, chat, turn)
 
 -- | Mount the app and hold its conversation with Claude in the terminal
@@ -65,7 +68,15 @@ import PUI.Chat (Call, Chat, Request, Session, chat, turn)
 -- | mildEvening # closed` (thermostat). It is `chat` with the session
 -- | handed to the driver, so it demands what `chat` does.
 claudeChat :: PUI Chat {} [] -> Effect Unit
-claudeChat app = chat app >>= conversing
+claudeChat app = do
+  -- the terminal is this driver's, so the diagnostics go to it: installed
+  -- before the app is built, since a word may fail by name as it is built
+  setSink
+    { trace: \tag _ -> warn ("trace: " <> tag)
+    , warn: \msg labels -> warn ("bambik: " <> msg <> if Array.null labels then "" else " (" <> joinWith ", " labels <> ")")
+    }
+  setDiagnostics true
+  chat app >>= conversing
 
 
 model :: String

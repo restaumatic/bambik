@@ -100,7 +100,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, edits, gatheredAt, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, edits, gatheredAt, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, setSink, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -1505,6 +1505,29 @@ main = do
     n.toUser (.d 4)
     n.toUser (.c { k: "a", v: 5 })
     Ref.read boards >>= assertEqual "accumulatedOf: the array of what the function read, as its field" [ [ 1 ], [ 1, 4 ], [ 5, 4 ] ]
+  -- A collection fed one item at a time fails by name inside `looped`
+  -- (guardrails L14): it keeps what it was fed, beside the state the loop
+  -- holds. Outside the loop it says nothing, and neither do the
+  -- collections fed the whole array, which follow the state.
+  do
+    warned <- Ref.new ([] :: Array String)
+    setSink { trace: \_ _ -> pure unit, warn: \msg _ -> Ref.modify_ (_ <> [ String.take 11 msg ]) warned }
+    let
+      item :: PUI Bare { k :: String, v :: Int } { k :: String, v :: Int }
+      item = identity
+      built :: forall i o. PUI Bare i o -> Effect Unit
+      built w = void (handles w)
+    built (looped (dispatched @"k" item))
+    built (looped (rmap (const { k: "a", v: 1 }) (accumulated @"k" item)))
+    Ref.read warned >>= assertEqual "outside the loop: each case-fed collection built inside `looped` is named" [ "dispatched:", "accumulated" ]
+    Ref.write [] warned
+    built (dispatched @"k" item)
+    built (accumulated @"k" item)
+    built (looped (focusField @"rows" (acted @"k" item) :: PUI Bare { rows :: Array { k :: String, v :: Int } } { rows :: Array { k :: String, v :: Int } }))
+    built (looped (rmap (match { c: \r -> { rows: r.rows } }) (gatheredAt @"k" @"rows" @"row" (rmap (inj (Proxy :: Proxy "c")) item :: PUI Bare { k :: String, v :: Int } [ c :: { k :: String, v :: Int } ])) :: PUI Bare { rows :: Array { k :: String, v :: Int } } { rows :: Array { k :: String, v :: Int } }))
+    Ref.read warned >>= assertEqual "outside the loop: nothing is said outside it, nor of the collections fed the whole array" []
+    setSink { trace: \_ _ -> pure unit, warn: \_ _ -> pure unit }
+
   -- The two members fed a case are operands of their shapes' merges, as
   -- any component of those shapes is: `dispatchedOn` of the `][` merge,
   -- beside another transaction, and `accumulatedOn` of the `]{` merge,

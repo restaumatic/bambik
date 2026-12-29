@@ -39,7 +39,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 - A feed or emission is one synchronous step. Its answer completes when the runs it started are over; a component MUST NOT learn that any other way.
 - A component that passes a feed or emission on MUST pass its answer back. Answers travel only through the registration's continuation and leg.
 - Every feature MUST be an instance of a class on `PUI m`, a plain combinator over such instances, or a law relating them. There MUST be no runtime beside the type: no scheduler, store, context registry or lifecycle machine.
-- The one record kept beside the type is the **scope** of a subtree: whether the subtree is on the host, put aside, or gone. It MUST stay a record, not a machine: it has no state but those three, it schedules nothing and it decides nothing. Only what holds a subtree changes its scope: a pane suspends and resumes its content's, a collection cancels a leaver's, and a mount opens the root.
+- The one record kept beside the type is the **scope** of a subtree: whether the subtree is on the host, put aside, or gone. It MUST stay a record, not a machine: it has no state but those three, it schedules nothing and it decides nothing. Only what holds a subtree changes its scope: a pane suspends and resumes its content's, a collection cancels a leaver's, and a mount opens the root. `looped` opens one for its body and never changes it: a mark that the subtree stands inside the loop, read by the one watchdog that must know (L14).
 - Whether a subtree is on the host MUST be decided there and nowhere else; everything else follows the scope. A host MUST place by it: aside while it is suspended, back when it is resumed, away when it is the one cancelled (`Scoped`, `Hosting`). A word that originates emissions with no cause in a feed, or holds something of the host's, MUST go quiet while its scope is suspended and let go when it ends. An application MUST NOT be given a scope, and no word may offer it a hook on being shown or removed (L11).
 - A new class or combinator MUST first be located in standard algebra, and what is found there MUST keep its name; a new concept MUST come with a proof of irreducibility. *Model proofs:* `looped`, `Resolving`, `Retaining`.
 
@@ -96,7 +96,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 - A vocabulary MUST NOT offer a second way to write what the other party gets: no template language, and no word that takes structure as a string. A string an application passes is copy, never structure.
 
 ### L11. No global state
-- Nothing is global: beyond the store and the registry L1 excludes, there MUST be no dispatcher, message bus or subscription registry, and no handle on the host given to the application. All communication travels the wiring: composition, merges, `looped`.
+- Nothing is global: beyond the store and the registry L1 excludes, there MUST be no dispatcher, message bus or subscription registry, and no handle on the host given to the application. All communication travels the wiring: composition, merges, `looped`. The one state kept at module level is the diagnostics' (`PUI`'s sink and its two switches): an instrument a mount installs; nothing a component is fed or emits may depend on it.
 - A vocabulary MUST NOT act on its host at import time; setup belongs to its mount.
 
 ### L12. No forced nominal types
@@ -111,7 +111,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 
 ### L14. Small by rule
 - A word MUST be deleted if another subsumes it, if it is only a narrowing or widening coercion (inline it), or if another rule forbids its only use.
-- What the app must hold MUST be a state field; emitted cases MUST be handled in the app's loop. A word MUST NOT hold application state outside the state row, nor fold emitted cases outside the loop. A collection fed one item at a time keeps what it was fed, so it MUST stand where there is no state to keep in step: in a line an interaction feeds, never inside `looped`.
+- What the app must hold MUST be a state field; emitted cases MUST be handled in the app's loop. A word MUST NOT hold application state outside the state row, nor fold emitted cases outside the loop. A collection fed one item at a time keeps what it was fed, so it MUST stand where there is no state to keep in step: in a line an interaction feeds, never inside `looped`, where it fails by name when it is built (L13).
 - The host environment MUST NOT be a source: facts of the host are read into the row beside the state (`reading @l`, `stamping @l`), and a platform's vocabulary names each fact it has once per form. *Rejected:* `clock @l`.
 - What the library covers is the wiring between the state and the other party, and its algebra. A vocabulary MUST NOT offer what an application can have without it; each platform's header lists what that excludes.
 

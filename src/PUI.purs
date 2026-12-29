@@ -433,8 +433,19 @@ silent = PUI $ pure \_ -> pure mempty
 -- | retained at its last feed, and the loop re-feeds every component on
 -- | every emission, so none can emit a stale sibling for longer than the
 -- | step in flight — which is why such components live inside `looped`.
-looped :: forall r m. Functor m => PUI m { | r } { | r } -> PUI m { | r } { | r }
-looped (PUI p) = PUI $ p <#> \reg prop -> do
+-- |
+-- | Its body is built in a scope of the loop's own, opened here and
+-- | never suspended, resumed or cancelled by it: a mark on the subtree,
+-- | which is how a collection fed one item at a time fails by name when
+-- | it is written inside the loop (guardrails L14).
+looped :: forall r m. Scoped m => PUI m { | r } { | r } -> PUI m { | r } { | r }
+looped (PUI p) = PUI do
+  -- the body is built in a scope of the loop's own, marked and never
+  -- changed, so a word that must not stand inside the loop can tell
+  outer <- scope
+  own <- liftEffect $ scopeMarked true (Just outer) Active
+  reg <- within own p
+  pure \prop -> do
     busyRef <- Ref.new false
     -- `Just pending` while the body is being wired: downstream registers
     -- first (`compose`), so an emission made during registration — a
@@ -849,7 +860,10 @@ derive instance Eq ScopeState
 -- | while every ancestor is), its children (cancelled with it), what to
 -- | do each time it is resumed or suspended, what to do when it is the
 -- | one cancelled, and the finalizers to run once when it ends, cancelled
--- | itself or with an ancestor.
+-- | itself or with an ancestor. It carries one mark besides, which never
+-- | changes: whether it is the scope `looped` opened for its body, so a
+-- | word that must stand outside the loop can tell when it is built
+-- | (`outsideLoop`).
 newtype Scope = Scope
   { id :: Int -- among its parent's children
   , state :: Ref.Ref ScopeState
@@ -859,16 +873,25 @@ newtype Scope = Scope
   , presences :: Ref.Ref (Array (Boolean -> Effect Unit))
   , leavings :: Ref.Ref (Array (Effect Unit))
   , finalizers :: Ref.Ref (Array (Effect Unit))
+  , looping :: Boolean -- the scope `looped` opens for its body: a mark, never changed
   }
 
 -- | A scope under its parent (`Nothing`: a root), starting in the given state.
 newScope :: Maybe Scope -> ScopeState -> Effect Scope
-newScope parent st = do
+newScope = scopeMarked false
+
+scopeMarked :: Boolean -> Maybe Scope -> ScopeState -> Effect Scope
+scopeMarked looping parent st = do
   id <- maybe (pure 0) (\(Scope p) -> Ref.modify (_ + 1) p.born) parent
-  s <- Scope <$> ({ id, state: _, parent, children: _, born: _, presences: _, leavings: _, finalizers: _ }
+  s <- Scope <$> ({ id, state: _, parent, children: _, born: _, presences: _, leavings: _, finalizers: _, looping }
     <$> Ref.new st <*> Ref.new Map.empty <*> Ref.new 0 <*> Ref.new [] <*> Ref.new [] <*> Ref.new [])
   for_ parent \(Scope p) -> Ref.modify_ (Map.insert id s) p.children
   pure s
+
+-- Whether a subtree stands inside the loop: its scope, or one above it,
+-- is the one `looped` opened.
+insideLoop :: Scope -> Boolean
+insideLoop (Scope s) = s.looping || maybe false insideLoop s.parent
 
 -- | Attached: this scope and every ancestor is `Active`.
 scopeActive :: Scope -> Effect Boolean
@@ -1012,34 +1035,33 @@ type Sink =
   , warn :: String -> Array String -> Effect Unit
   }
 
-sinkRef :: Ref.Ref Sink
-sinkRef = unsafePerformEffect (Ref.new { trace: \_ _ -> pure unit, warn: \_ _ -> pure unit })
+-- The one state kept at module level (guardrails L11): where diagnostics
+-- go and which are on. Nothing a component is fed or emits depends on
+-- it; a mount installs it, and until one does nothing is told.
+instrument :: Ref.Ref { sink :: Sink, tracing :: Boolean, watchdog :: Boolean }
+instrument = unsafePerformEffect (Ref.new { sink: { trace: \_ _ -> pure unit, warn: \_ _ -> pure unit }, tracing: false, watchdog: false })
 
 -- | Install the sink: a platform passes whatever its host logs to, at its
 -- | mount.
 setSink :: Sink -> Effect Unit
-setSink sink = Ref.write sink sinkRef
-
-tracingRef :: Ref.Ref Boolean
-tracingRef = unsafePerformEffect (Ref.new false)
-
-diagnosticsRef :: Ref.Ref Boolean
-diagnosticsRef = unsafePerformEffect (Ref.new false)
+setSink sink = Ref.modify_ _ { sink = sink } instrument
 
 -- | Turn the emission trace on or off. Off at startup; a platform calls
 -- | this with whatever switch its host offers.
 setTracing :: Boolean -> Effect Unit
-setTracing on = Ref.write on tracingRef
+setTracing on = Ref.modify_ _ { tracing = on } instrument
 
--- | Turn starvation warnings on or off. Off at startup, so a `PUI m` that
--- | never opts in — the law tests' — stays silent.
+-- | Turn the starvation watchdog on or off. Off at startup, so a `PUI m`
+-- | that never opts in — the law tests' — stays silent. It switches only
+-- | the watchdog, which costs a timer per gate: a failure (`warn`) is
+-- | told whenever a sink is installed.
 setDiagnostics :: Boolean -> Effect Unit
-setDiagnostics on = Ref.write on diagnosticsRef
+setDiagnostics on = Ref.modify_ _ { watchdog = on } instrument
 
 -- | Whether development diagnostics are on — for a platform's own
 -- | dev-only annotations.
 diagnosticsOn :: Effect Boolean
-diagnosticsOn = Ref.read diagnosticsRef
+diagnosticsOn = Ref.read instrument <#> _.watchdog
 
 -- | Dev-mode emission trace: with `setTracing true`, log every propagation
 -- | decision — values flowing between the components of a pipeline, loop
@@ -1048,10 +1070,8 @@ diagnosticsOn = Ref.read diagnosticsRef
 -- | one flag read per emission.
 tr :: forall a. String -> a -> Effect Unit
 tr tag a = do
-  on <- Ref.read tracingRef
-  when on do
-    sink <- Ref.read sinkRef
-    sink.trace tag (unsafeCoerce a)
+  { sink, tracing } <- Ref.read instrument
+  when tracing $ sink.trace tag (unsafeCoerce a)
 
 -- | Report a failure through the installed sink. Unlike `tr` this is **not**
 -- | gated on the trace switch — a swallowed failure is exactly what leaves a
@@ -1059,7 +1079,7 @@ tr tag a = do
 -- | platform installs a sink, so a headless `spago test` stays silent.
 warn :: String -> Effect Unit
 warn msg = do
-  sink <- Ref.read sinkRef
+  { sink } <- Ref.read instrument
   sink.warn msg []
 
 type GateGuard = { blocked :: String -> Array String -> Effect Unit, fed :: Effect Unit }
@@ -1078,7 +1098,7 @@ gateGuard = do
   armedRef <- Ref.new false
   pure
     { blocked: \msg labels -> do
-        enabled <- Ref.read diagnosticsRef
+        enabled <- diagnosticsOn
         armed <- Ref.read armedRef
         when (enabled && not armed) do
           Ref.write true armedRef
@@ -1087,7 +1107,7 @@ gateGuard = do
             liftEffect do
               fed <- Ref.read fedRef
               unless fed do
-                sink <- Ref.read sinkRef
+                { sink } <- Ref.read instrument
                 sink.warn msg labels
     , fed: Ref.write true fedRef
     }
@@ -2294,7 +2314,7 @@ instance Hosting m => Acting (PUI m) where
 -- | `Data.Profunctor.Keyed.Dispatching`'s header; the label forms are
 -- | `dispatched @l`, `dispatchedOn @l @c`, `dispatchedOf @l proj`).
 instance Hosting m => Dispatching (PUI m) where
-  dispatching w = PUI $ dispatchedWith <$> itemsOf w
+  dispatching w = PUI $ outsideLoop "dispatched" *> (dispatchedWith <$> itemsOf w)
 
 -- | The emitting collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.Gathering`'s header; the label forms are
@@ -2306,7 +2326,17 @@ instance Hosting m => Gathering (PUI m) where
 -- | `Data.Profunctor.Keyed.Accumulating`'s header; the label forms are
 -- | `accumulated @l`, `accumulatedOn @l @c @t`, `accumulatedOf @l @t proj`).
 instance Hosting m => Accumulating (PUI m) where
-  accumulating w = PUI $ accumulatedWith <$> itemsOf w
+  accumulating w = PUI $ outsideLoop "accumulated" *> (accumulatedWith <$> itemsOf w)
+
+-- The watchdog of the rule for a collection fed one item at a time
+-- (guardrails L14): it keeps every item it was fed, which inside
+-- `looped` is state held beside the state the loop holds. No type tells
+-- where a component stands, so it fails by name when it is built.
+outsideLoop :: forall m. Scoped m => String -> m Unit
+outsideLoop word = do
+  sc <- scope
+  when (insideLoop sc) $ liftEffect $ warn $
+    word <> ": a collection fed one item at a time stands inside `looped`. It keeps every item it was fed, beside the state the loop holds, and the two cannot be kept in step. Put it in a line an interaction feeds, outside the loop; inside one, hold the array in the state and show it with `actedAt`."
 
 -- | The **picking collection** the vocabularies build their picking leaves
 -- | on: one item component per item of the projection, keyed by
