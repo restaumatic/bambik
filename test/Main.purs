@@ -83,7 +83,8 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
-import Data.Profunctor.Keyed.Gathering (gathering)
+import Data.Profunctor.Keyed.Accumulating (accumulatedOf, accumulatedOn)
+import Data.Profunctor.Keyed.Gathering (gathered, gathering)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
 import Prim.Row (class Cons)
@@ -96,7 +97,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, accumulatedOf, accumulatedOn, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, gathered, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, acted, actedAt, actedOf, actedWithin, announce, dispatchedOf, edits, gatheredOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, seeded, stamping, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, modalOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)

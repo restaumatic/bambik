@@ -175,10 +175,16 @@ import Data.Profunctor.Costrong (class Costrong, unfirst)
 -- itself, and every leaf narrows its input and output itself, so an
 -- application places nothing at a row (guardrails L3).
 import Data.Profunctor.Row (class OwnedFieldsOut, joined, type (+)) as Adopters
+-- Of the keyed square's twelve label forms an application has the ones
+-- whose rows are records and variants and that a demo uses: the four of
+-- `acted`, `dispatchedOf`, and `gatheredOf`/`gatheredAt` below, nested.
+-- The others stay the algebra's (`Data.Profunctor.Keyed.*`): `gathered`
+-- is fed an array and the `accumulated` forms emit one, which is no row
+-- (L3), and what `accumulated` does, fold items into an array it holds,
+-- is the state's and the loop's (L14); `dispatched` is `dispatchedOf`
+-- at `identity`, and `dispatchedOn` a `][` that is no action (L7).
 import Data.Profunctor.Keyed.Acting (acted, actedAt, actedOf, actedWithin) as Adopters
-import Data.Profunctor.Keyed.Accumulating (accumulated, accumulatedOf, accumulatedOn) as Adopters
-import Data.Profunctor.Keyed.Dispatching (dispatched, dispatchedOf, dispatchedOn) as Adopters
-import Data.Profunctor.Keyed.Gathering (gathered) as Adopters
+import Data.Profunctor.Keyed.Dispatching (dispatchedOf) as Adopters
 import Data.Profunctor.Keyed.Gathering (gatheredOf) as Keyed
 import Data.Profunctor.Coresolving (class Coresolving)
 import Data.Profunctor.Resolving (class Resolving)
@@ -2095,18 +2101,18 @@ static o = o identity
 
 -- | A pane's content, **parked**: built within a scope of its own that
 -- | starts suspended, so the host builds it placed nowhere (`Scoped`).
--- | `ensureAttached` resumes the scope and `ensureDetached` suspends it,
--- | and that is all a pane does to the host: the content is put back and
--- | aside by following its scope. Both are idempotent. The panes
+-- | `resume` and `suspend` do that to the scope, and that is all a pane
+-- | does to the host: the content is put back and aside by following its
+-- | scope. Both are idempotent. The panes
 -- | (`inCase`, `provided`, `awaited`) are this and nothing else, and so
 -- | is a leaf of a vocabulary that holds content only for a while.
 -- | Plumbing.
-parked :: forall m r. Scoped m => m r -> m { result :: r, ensureAttached :: Effect Unit, ensureDetached :: Effect Unit }
+parked :: forall m r. Scoped m => m r -> m { result :: r, resume :: Effect Unit, suspend :: Effect Unit }
 parked content = do
   outer <- scope
   child <- liftEffect $ newScope (Just outer) Suspended
   result <- within child content
-  pure { result, ensureAttached: resumeScope child, ensureDetached: suspendScope child }
+  pure { result, resume: resumeScope child, suspend: suspendScope child }
 
 -- The one body of every pane: the content parked, put in place and fed
 -- while `holds` says so of what is fed, put aside otherwise, `absent`
@@ -2115,9 +2121,9 @@ parked content = do
 -- stands.
 paned :: forall m a b. Scoped m => (a -> Boolean) -> (Emit b -> a -> Step) -> PUI m a b -> PUI m a b
 paned holds absent (PUI content) = PUI do
-  { result: reg, ensureAttached, ensureDetached } <- parked content
+  { result: reg, resume, suspend } <- parked content
   pure \prop -> reg prop <#> \leg a ->
-    if holds a then ensureAttached *> leg a else ensureDetached *> absent prop a
+    if holds a then resume *> leg a else suspend *> absent prop a
 
 -- An absent pane that answers nothing: an interaction is owed no answer.
 silently :: forall a b. Emit b -> a -> Step
@@ -2259,24 +2265,24 @@ itemsOf (PUI w) = ado
     pure { register, toEnd, leave: cancelScope own }
 
 -- | Keyed, retaining collection on any `PUI m` with `Hosting m` (laws in
--- | `Data.Profunctor.Keyed.Acting`'s header; the vocabulary form is `acted @l`).
+-- | `Data.Profunctor.Keyed.Acting`'s header; the bare label form is `acted @l`).
 instance Hosting m => Acting (PUI m) where
   acting w = PUI $ actedWith <$> itemsOf w
 
 -- | One item per key on any `PUI m` with `Hosting m` (laws in
--- | `Data.Profunctor.Keyed.Dispatching`'s header; the vocabulary forms are
+-- | `Data.Profunctor.Keyed.Dispatching`'s header; the label forms are
 -- | `dispatched @l`, `dispatchedOf @l proj`, `dispatchedOn @l @c`).
 instance Hosting m => Dispatching (PUI m) where
   dispatching w = PUI $ dispatchedWith <$> itemsOf w
 
 -- | The emitting collection on any `PUI m` with `Hosting m` (laws in
--- | `Data.Profunctor.Keyed.Gathering`'s header; the vocabulary forms are
+-- | `Data.Profunctor.Keyed.Gathering`'s header; the label forms are
 -- | `gathered @l`, `gatheredOf @l proj`, `gatheredAt @l @t`).
 instance Hosting m => Gathering (PUI m) where
   gathering w = PUI $ collapsedWith <$> itemsOf w
 
 -- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
--- | `Data.Profunctor.Keyed.Accumulating`'s header; the vocabulary forms are
+-- | `Data.Profunctor.Keyed.Accumulating`'s header; the label forms are
 -- | `accumulated @l`, `accumulatedOf @l proj`, `accumulatedOn @l @c`).
 instance Hosting m => Accumulating (PUI m) where
   accumulating w = PUI $ accumulatedWith <$> itemsOf w

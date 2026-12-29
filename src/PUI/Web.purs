@@ -1015,7 +1015,7 @@ dragged
 dragged (PUI content) = focusCase @l $ PUI do
   container <- gets _.parent
   sc <- gets _.scope
-  { result: shown, ensureAttached, ensureDetached } <- parked content
+  { result: shown, resume, suspend } <- parked content
   pure \prop -> do
     carriedRef <- Ref.new Nothing
     legRef <- Ref.new Nothing
@@ -1031,8 +1031,8 @@ dragged (PUI content) = focusCase @l $ PUI do
       (join $ Ref.read cancelledRef)
     onCancel sc watch.stop
     leg <- variantToVariantLeaf
-      { open: ensureAttached *> watch.open
-      , close: watch.close *> ensureDetached *> Ref.write Nothing carriedRef
+      { open: resume *> watch.open
+      , close: watch.close *> suspend *> Ref.write Nothing carriedRef
       , content: \emit -> do
           feed <- shown emit
           Ref.write (Just feed) legRef
