@@ -14,7 +14,7 @@
 -- |     sides leave as the one row). `identity` at zero labels is the
 -- |     merge's unit (`variantToVariantUnit`: with no other case,
 -- |     `≈ f`), and fed the one case `rest` its residual operand
--- |     (`variantToVariantResidual`).
+-- |     (`atCase @"rest" identity`).
 -- |
 -- | The strength at row granularity needs no word of its own, as at
 -- | `}{`: it is the merge written with `identity`, `variantToVariant f

@@ -3,8 +3,8 @@
 -- | not its input, so there is no `>>>` within the shape, and the class
 -- | carries its unit, `recordToVariantUnit`, fed anything and emitting
 -- | nothing. `identity` crosses from record to variant only at one label,
--- | where both are their payload: the residual operand
--- | `recordToVariantResidual`, emitting each feed as the case. Two
+-- | where both are their payload: the residual operand, `toCase @"fed"
+-- | identity`, emitting each feed as the case. Two
 -- | structures meet here:
 -- |
 -- |   * **The merge**, `RecordToVariant`: two components side by side over

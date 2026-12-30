@@ -16,11 +16,10 @@
 -- |
 -- | The `]{` operands at a loop's end share their output — each emits
 -- | the whole row the loop is fed next — and they form one merge.
--- | Its unit, `variantToRecordUnit`, is a method of the class, which has
--- | no `Category` above it; where `p` is one it is `identity` entered from
--- | the empty variant, never fed, at any row. Its residual operand,
--- | `variantToRecordResidual`, is `identity` from the one-case row holding
--- | the whole record. The shape's one word is `dropped @l`, the `]{`
+-- | Its unit, `variantToRecordUnit`, is `identity` entered from the empty
+-- | variant, never fed, at any row. Its residual operand is `identity`
+-- | from the one-case row holding the whole record, `atCase @"rest"
+-- | identity`. The shape's one word is `dropped @l`, the `]{`
 -- | operand owning case `l` and emitting `{}`, built from the instance's
 -- | own `identity`; emitting a case's payload is `PUI`'s
 -- | (`concluding @l`), an optic over a component of this shape. The

@@ -180,7 +180,7 @@ import Data.Profunctor.Keyed.ArrayToArray (focusArray, focusArrayField, focusArr
 import Data.Profunctor.Keyed.ItemToArray (toArrayCase) as Adopters
 import Data.Profunctor.Keyed.ItemToItem (focusItemCase) as Adopters
 import Data.Profunctor.Keyed.ArrayToItem (atArrayField, atArrayOf) as Adopters
-import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, beside, focusCase, recordToRecord, recordToVariant, recordToVariantResidual, toCase, toField, dropped, recordToVariantUnit, variantToVariant)
+import Data.Profunctor.Row (class OwnedFieldsOut, class OwnedCasesIn, casesOwnedIn, fieldsOwnedOut, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, beside, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantUnit, variantToVariant)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
 import Data.DateTime.Instant (unInstant)
@@ -492,7 +492,6 @@ instance Applicative m => VariantToVariant (PUI m) where
 -- the `][` merge's own body at a record output: a case reaches the one
 -- operand owning it, and the row that operand emits leaves as it is.
 instance Applicative m => VariantToRecord (PUI m) where
-  variantToRecordUnit = lcmap case_ identity
   variantToRecord = copairing
 
 -- The pairing, the body of the `}{` merge.
@@ -1625,7 +1624,7 @@ keepingEdits (PUI p) = PUI $ p <#> \reg prop -> do
 -- | action @l load) >>> capture @o`) — and after a cue, asked again at
 -- | each. It is `capture @l`'s mirror: that one is the `]{` component
 -- | that builds nothing, this the `}[` one. **Derived**: `identity`
--- | at case `l`, `toCase @l identity` (`recordToVariantResidual` under
+-- | at case `l`, `toCase @l identity` (the `}[` residual operand under
 -- | the label). It does not arm — it answers every feed, a repeated one
 -- | included — so it stands only where each feed is an occasion: above
 -- | `looped`, never inside it, where every turn of `looped` would ask it
@@ -1871,7 +1870,7 @@ concluding w = dimap (\v -> { fed: v, payload: on (Proxy @l) identity case_ v })
 -- | outside a feed leaves as it is.
 stepped :: forall m r. Applicative m => PUI m { | r } { | r } -> PUI m { | r } { | r }
 stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"emitted") identity case_)) $ recordToVariant
-  recordToVariantResidual
+  (toCase @"fed" identity :: PUI m { | r } [ fed :: { | r } ])
   (toCase @"emitted" path :: PUI m { | r } [ emitted :: { | r } ])
 
 --------------------------------------------------------------------------------

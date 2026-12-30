@@ -64,7 +64,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 - A merge's emissions MUST be trimmed to their declared row before the gates combine them.
 
 ### L5. Units
-- Every shape's unit MUST own nothing and MUST be named beside its residual operand. `merge f unit ≈ f` MUST hold at every shape (test/Exhaustive.purs). A merge MUST NOT have a second unit.
+- Every shape's unit MUST own nothing and MUST be named. A residual operand is `identity` under the half of its merge's owned side, written so where it is used, and has no name of its own. `merge f unit ≈ f` MUST hold at every shape (test/Exhaustive.purs). A merge MUST NOT have a second unit.
 - A record gate MUST treat a zero-field contribution as no contribution, which makes the `}{` unit inert.
 - Only `announce` emits at registration; a unit MUST NOT.
 
