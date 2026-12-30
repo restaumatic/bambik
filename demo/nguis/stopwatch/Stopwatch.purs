@@ -31,18 +31,16 @@ tickPeriod = { ms: 100.0 }
 elapsedLine :: Timed -> String
 elapsedLine { phase, time } = formatTime (elapsedAt time phase)
 
-type Done = [ "Stopwatch changed" :: Stopwatch ]
-
-beginTiming :: Timed -> Aff Done
+beginTiming :: Timed -> Aff [ "Stopwatch changed" :: Stopwatch ]
 beginTiming { time, phase, laps } = pure $ ."Stopwatch changed" $ { laps, phase: .timing { since: { ms: time.ms - elapsedAt time phase } } }
 
-haltTiming :: Timed -> Aff Done
+haltTiming :: Timed -> Aff [ "Stopwatch changed" :: Stopwatch ]
 haltTiming { time, phase, laps } = pure $ ."Stopwatch changed" $ { laps, phase: .halted { elapsed: elapsedAt time phase } }
 
-recordLap :: Timed -> Aff Done
+recordLap :: Timed -> Aff [ "Stopwatch changed" :: Stopwatch ]
 recordLap { time, phase, laps } = pure $ ."Stopwatch changed" $ { phase, laps: snoc laps (elapsedAt time phase) }
 
-clearStopwatch :: Stopwatch -> Aff Done
+clearStopwatch :: Stopwatch -> Aff [ "Stopwatch changed" :: Stopwatch ]
 clearStopwatch sw = pure $ ."Stopwatch changed" $ sw { phase = .halted { elapsed: 0.0 }, laps = [] }
 
 lapRows :: Stopwatch -> Array Lap

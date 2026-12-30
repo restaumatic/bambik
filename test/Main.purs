@@ -24,7 +24,7 @@
 -- |   contribution wins); `OneOf.do` as a transaction merge each owning the
 -- |   case it was asked.
 -- | - **The transaction protocol**: `action @l f`, `answering @l`,
--- |   `concluding @l`, `capture @l` — payload fields the view added read
+-- |   `statusOver @l`, `capture @l` — payload fields the view added read
 -- |   and let go, the closed-singleton iso with `toCase @l identity`, the
 -- |   indicator started and ended within the asking step when the `Aff`
 -- |   is pure.
@@ -92,7 +92,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, focusArray, focusArrayField, focusArrayOf, focusArrayWithin, announce, edits, atArrayField, atArrayOf, begun, capture, closed, cue, debounced, concluding, each, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, focusArray, focusArrayField, focusArrayOf, focusArrayWithin, announce, edits, atArrayField, atArrayOf, begun, capture, closed, cue, debounced, each, fold, folded, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, statusOver, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, waitingOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -413,16 +413,16 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3, by: 10 })
     Ref.read outs >>= assertEqual "action: a field the view added is read and let go" [ { count: 13 } ]
-  -- the status is fed the case, and the payload is emitted untouched
+  -- the status is fed the payload, which is emitted untouched
   do
-    ins <- Ref.new ([] :: Array [ "Count" :: { count :: Int } ])
+    ins <- Ref.new ([] :: Array { count :: Int })
     outs <- Ref.new ([] :: Array { count :: Int })
     propRef <- Ref.new Nothing
-    m <- handles (concluding @"Count" (probeIO ins propRef) :: PUI Bare [ "Count" :: { count :: Int } ] { count :: Int })
+    m <- handles (statusOver @"Count" (\_ -> probeIO ins propRef) :: PUI Bare [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3 })
-    Ref.read outs >>= assertEqual "concluding: the payload is the emitted row" [ { count: 3 } ]
-    Ref.read ins >>= assertEqual "concluding: the status is fed the case" [ ."Count" { count: 3 } ]
+    Ref.read outs >>= assertEqual "status: the payload is the emitted row" [ { count: 3 } ]
+    Ref.read ins >>= assertEqual "status: the drawn part is fed the payload" [ { count: 3 } ]
   do
     outs <- Ref.new ([] :: Array { count :: Int })
     m <- handles (capture @"Count" :: PUI Bare [ "Count" :: { count :: Int } ] { count :: Int })
@@ -1413,6 +1413,55 @@ main = do
     Ref.read outs >>= assertEqual "variantToRecord: the row leaves whole, each operand's fields its own" [ { x: 10, y: "p" } ]
     fire propA { x: 11 }
     Ref.read outs >>= assertEqual "variantToRecord: the other operand's fields are kept as last heard" [ { x: 10, y: "p" }, { x: 11, y: "p" } ]
+
+  -- == `fold` and `folded`: the operands that hold the state, and the ==
+  -- == line they conclude. ==
+
+  -- fold: its initial value is said once, when it is registered; after
+  -- each case its field is `next` of the payload and what the field was.
+  do
+    outs <- Ref.new ([] :: Array { n :: Int })
+    m <- handles (fold @"n" @"add" 10 (+) :: PUI Bare [ add :: Int ] { n :: Int })
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    Ref.read outs >>= assertEqual "fold/initial: said once when it is registered" [ { n: 10 } ]
+    m.toUser (inj (Proxy @"add") 1) *> m.toUser (inj (Proxy @"add") 2)
+    Ref.read outs >>= assertEqual "fold/next: after each case, next of the payload and what the field was" [ { n: 10 }, { n: 11 }, { n: 13 } ]
+
+  -- folds merged: each owns its case and its field, and since each has
+  -- an initial value the row leaves whole when they are registered.
+  do
+    outs <- Ref.new ([] :: Array { n :: Int, s :: String })
+    m <- handles (variantToRecord (fold @"n" @"add" 0 (+)) (fold @"s" @"say" "" (flip (<>))) :: PUI Bare [ add :: Int, say :: String ] { n :: Int, s :: String })
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    Ref.read outs >>= assertEqual "fold/merge: every operand has an initial value, so the merge has" [ { n: 0, s: "" } ]
+    m.toUser (inj (Proxy @"say") "a") *> m.toUser (inj (Proxy @"add") 2) *> m.toUser (inj (Proxy @"say") "b")
+    Ref.read outs >>= assertEqual "fold/merge: a case moves its own field, the other kept" [ { n: 0, s: "" }, { n: 0, s: "a" }, { n: 2, s: "a" }, { n: 2, s: "ab" } ]
+
+  -- folded: the folds' initial values are the line's first row, fed on
+  -- the first feed and not when registered; a case done is folded and
+  -- the row re-fed; a later feed restates the row the folds hold; the
+  -- folds are built once.
+  do
+    builds <- Ref.new 0
+    ins <- Ref.new ([] :: Array { n :: Int, s :: String })
+    asked <- Ref.new Nothing
+    outs <- Ref.new ([] :: Array { n :: Int, s :: String })
+    let
+      PUI folds = variantToRecord (fold @"n" @"add" 0 (+)) (fold @"s" @"say" "" (flip (<>))) :: PUI Bare [ add :: Int, say :: String ] { n :: Int, s :: String }
+      counted = PUI (liftEffect (Ref.modify_ (_ + 1) builds) *> folds)
+    m <- handles (probeIO ins asked # folded counted :: PUI Bare {} { n :: Int, s :: String })
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    Ref.read ins >>= assertEqual "folded/start: nothing reaches the line before it is fed" []
+    m.toUser {}
+    Ref.read ins >>= assertEqual "folded/start: the first feed feeds the line the initial values" [ { n: 0, s: "" } ]
+    fire asked (inj (Proxy @"add") 2)
+    Ref.read ins >>= assertEqual "folded: a case done is folded and the row re-fed" [ { n: 0, s: "" }, { n: 2, s: "" } ]
+    Ref.read outs >>= assertEqual "folded: and the row leaves" [ { n: 2, s: "" } ]
+    m.toUser {}
+    Ref.read ins >>= assertEqual "folded/restating: a later feed feeds the row the folds hold" [ { n: 0, s: "" }, { n: 2, s: "" }, { n: 2, s: "" } ]
+    fire asked (inj (Proxy @"say") "a")
+    Ref.read ins <#> last >>= assertEqual "folded/restating: and starts nothing over" (Just { n: 2, s: "a" })
+    Ref.read builds >>= assertEqual "folded: the folds are built once" 1
 
   -- == `PUI.looped`'s laws: yanking, conjugation ==
   -- == (the corrected dinaturality), idempotence — and the counterexample ==

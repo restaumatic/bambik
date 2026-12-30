@@ -160,9 +160,8 @@ operand is written as its line alone.
   acknowledged` closes.
 - `EachOf.do` (`]{`) — the block `# folded` takes, the lines that hold
   the state, each owning its case and its fields: `fold @l @c initial
-  next`, one field moved by one case. Where the cases replace the row
-  whole, `folded` takes one `held @c initial` and no block. A line,
-  `stepped` or `folded`, has no block of
+  next`, one field moved by one case. A line, `stepped` or `folded`,
+  has no block of
   conclusions: a `stepped` line ends in one, `capture @l` or the status
   that tells its case, however many transactions answer with that
   case. A conclusion decides nothing, so it takes no function but copy.
@@ -287,10 +286,10 @@ index from the line you need to the word and a demo that writes it.
 | a notice, then the flow goes on | `( OneOf.do { modal @"Weather warning" $ …; modal @"Heat warning" $ … } ) # continued asForecast`, `asForecast :: [ "Heat warning" :: Report, "Weather warning" :: Report ] -> [ "Forecast fetched" :: Report ]`; one modal alone for one case | weather |
 | the `stepped` line, one line of the body | `( Semigroupoid.do { button @"Count"; indeterminateLinearProgress # action @"Count" increment; capture @"Counted" } ) # stepped`; several interactions and actions are an `AnyOf.do` and a `OneOf.do` inside it, the dialogs between, and the line ends in one conclusion | counter; crud, cashbox |
 | an emitted case answered with what is known next | `… # action @"Add" addTodo`, `addTodo :: Todos -> Aff [ "Todo added" :: Todos ]`, handed what its button was told and answering `pure $ ."Todo added" $ …`, then `capture @"Todo added"` | todo-list, counter |
-| an emitted case that carries more than the state | `… # action @"Person picked" pick`, `pick :: Picked -> Aff Done`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
-| several transactions answering with one case | `pick`, `createPerson`, `updatePerson` and `deletePerson` each answer `."Catalogue changed"`, concluded once by `capture @"Catalogue changed"`; the row a merge's transactions share is named once, `type Done = [ "Catalogue changed" :: Catalogue ]` | crud, shopping-cart, inbox |
-| an emitted case carrying where the pointer was | `onClickedXY @"Canvas clicked" @"at" $ …`, handled by `… # action @"Canvas clicked" clickCanvas`, `clickCanvas :: Pointed -> Aff Done`; on one shape of a drawing, `g $ onClickedXY @"Table grabbed" @"from" $ …` inside the collection that draws it | circle-drawer; floor-plan |
-| something pressed, carried and let go: a drag | `dragged @"Table grabbed" @"by" $ …`, after the press that emits its case and before the actions, its content what is shown while the pointer is down (an outline at `landingSpot`), handled by `… # action @"Table grabbed" dropTable`, `dropTable :: Carried -> Aff Done`, `by` how far it was carried | floor-plan |
+| an emitted case that carries more than the state | `… # action @"Person picked" pick`, `pick :: Picked -> Aff [ "Catalogue changed" :: Catalogue ]`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
+| several transactions answering with one case | `pick`, `createPerson`, `updatePerson` and `deletePerson` each answer `."Catalogue changed"`, concluded once by `capture @"Catalogue changed"`; each is typed at that one case, `Aff [ "Catalogue changed" :: Catalogue ]` | crud, shopping-cart, inbox |
+| an emitted case carrying where the pointer was | `onClickedXY @"Canvas clicked" @"at" $ …`, handled by `… # action @"Canvas clicked" clickCanvas`, `clickCanvas :: Pointed -> Aff [ "Canvas changed" :: Canvas ]`; on one shape of a drawing, `g $ onClickedXY @"Table grabbed" @"from" $ …` inside the collection that draws it | circle-drawer; floor-plan |
+| something pressed, carried and let go: a drag | `dragged @"Table grabbed" @"by" $ …`, after the press that emits its case and before the actions, its content what is shown while the pointer is down (an outline at `landingSpot`), handled by `… # action @"Table grabbed" dropTable`, `dropTable :: Carried -> Aff [ "Hall changed" :: Hall ]`, `by` how far it was carried | floor-plan |
 | a constant replacing the state whole | `… # action @"New game" startOver`, `startOver _ = pure $ ."Game changed" openingPosition`, then `capture @"Game changed"` | tic-tac-toe, quiz |
 | a `stepped` line that exists in one case | `( … ) # stepped # inCaseAt @"watching" @"phase"` | ticker |
 | an interaction inside an item of a list's item | `( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem )` inside `# atArrayOf @"number" @"ticket" ticketsPage`, handled by `… # action @"Pozycja wydana" plateDish`: the case emitted carries the ticket, and in it the line | diner |
@@ -298,10 +297,9 @@ index from the line you need to the word and a demo that writes it.
 | an emitted case stamped with the time run, to measure from | `button' @"Lap" { icon: "flag" } # timing @"time"`, handled by `… # action @"Lap" recordLap` | stopwatch, timer |
 | an edit with consequences: the edit leaves as a case | `( Semigroupoid.do { filledTextField @"Surname prefix" # edits @"Surname prefix edited"; indeterminateLinearProgress # action @"Surname prefix edited" filterChanged; capture @"Filter applied" } ) # stepped`; beside other interactions, in their merge, and stamped like any emitted case (`sliderLive @"Duration" # edits @"Duration changed" # timing @"time"`) | crud, temperature-converter, auction; timer, circle-drawer |
 | a case emitted periodically | `ticks @"Clock ticked" tickPeriod` | ticker, order-dashboard |
-| an outcome told that changes nothing, beside transactions that change the state | `snackbar @"Order submitted" # acknowledged` after the actions and before the line's `capture`: the case is told and ends there | order-form |
+| an outcome told that changes nothing, beside transactions that change the state | `snackbar @"Order submitted" # acknowledged` after the actions and before the line's `capture`: the case is told and ends there | order-form, espresso-bar |
 | outcomes concluded differently: a `stepped` line each | `( … working # action @"Book the table" bookTable; reports @"Table booked" bookedLine ) # stepped`, then `( … working # action @"Book another table" startAnother; capture @"Booking cleared" ) # stepped`; one transaction answers into one conclusion, so an interaction whose outcome is told only sometimes is two, each provided in its case (`ticks @"Hold ran out" … # provided @"ending" holdStage`) | table-booking, ticket-desk, taxi-line |
 | a state held by folds instead of a loop and a seed | `( … ) # folded ( fold @"balance" @"Cash moved" openedBalance moved ) # closed`: the field starts at `openedBalance` and each case moves it by `moved :: Number -> Number -> Number`; several fields, `EachOf.do`, a fold each | cashbox, door-tally |
-| a state replaced whole by its cases, held without a seed | `( … ) # folded ( held @"Order changed" usualOrder ) # closed`; no line passes an edit on under `folded`, so the form is one interaction, `( … ) # edits @"Order edited"`, answered by `orderEdited order = pure $ ."Order changed" order`, and an outcome only told ends in the line, `snackbar @"Order placed" # acknowledged` | espresso-bar |
 | an effect on the line after its button | `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, then `snackbar @"Card charged"` | payment, ticker |
 | an effect whose outcome needs no telling | `… # action @"Shuffle" shuffleSetlist`, then `capture @"Setlist reordered"` | reorder, password-generator |
 | an outcome told with a line of what is now known | `snackbar' @"Quote fetched" quoteLine`, `quoteLine` a read function of the state | no demo; each vocabulary's header |
@@ -744,8 +742,8 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   transaction. The case is told by its status, or taken by `capture @l`
   where nothing needs telling. A conclusion computes nothing, so a
   transaction whose outcome starts over answers with the state to start from
-  (espresso-bar's `placeOrder` answers `usualOrder` under `"Order
-  placed"`).
+  (table-booking's `startAnother` answers `blankBooking` under
+  `"Booking cleared"`).
 - **A transaction function that need not wait is `pure`.** A pure business
   function is a transaction function once its result is wrapped in its case and in `pure`
   (`increment m = pure $ ."Counted" $ …`); nothing else of `Aff` enters
@@ -759,9 +757,11 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   answer with one case. A transaction whose outcome is told, or told
   differently, answers with a case of its own on a line of its own
   (table-booking's `"Table booked"`), or its case ends at `#
-  acknowledged`. Name the row a merge's transactions share once, as a
-  synonym, and type every transaction of the merge at it (`pick ::
-  Picked -> Aff Done`).
+  acknowledged`. A row of one case is written out in each signature
+  (`pick :: Picked -> Aff [ "Catalogue changed" :: Catalogue ]`); a row
+  of several, where a case ends at `# acknowledged`, is named once as a
+  synonym and every transaction of the merge typed at it (order-form's
+  `submitOrder :: Order -> Aff Done`).
 - **A status only after an effect.** A transaction that answers with
   `pure` is concluded silently, by `capture @l`: the screen already shows its
   result. A status tells its case;
@@ -939,9 +939,10 @@ in the message, the one the line wants and the one it got, and look
 | `( "Undo" :: … )` against `( … )`; under three or more interactions `( … )` against `( "Undo" :: … )` | under one or two interactions the transaction's own line, the second's of two, or the line above it when it is the merge's last; under three or more the first line of the interaction merge | a transaction for a case the merge does not emit once: two transactions take it, or nothing emits it | keep one transaction per case; remove the transaction nothing asks, or add the interaction it was written for |
 | `( "Refused" :: {}, … )` and `( … )`, in either order, `while trying to match type [ … ]` with a shorter `[ … ]` | the line below the transaction, or its own line when it is the merge's last | a transaction typed at a row other than its merge's | type every transaction of the merge at the one row of cases, named once (`save :: Tally -> Aff Done`) |
 | `( "Countd" :: … )` against `( "Counted" :: … )` | the conclusion | a case spelled one way in its transactions' row and another on its conclusion | spell the case as the transactions' row does |
-| `( … )` against `( "Saved" :: … )` | the conclusion | the transactions' row names a case nothing concludes | add the conclusion (`capture @"Saved"`, or the status that tells it), or end the case with a message (`( modal @"Refused" $ … ) # acknowledged`) |
-| `( "Ghost" :: … )` against `( … )` | the conclusion | a conclusion for a case the transactions' row does not name, or a case concluded twice | keep one conclusion per case of the row; add the case to the row if a transaction is to answer with it |
-| `Two merge operands own the label "Count"` | a line of the merge | a label written twice in one merge: a case two interactions emit, a field two sources produce | two buttons are two business actions — give each its own case and its own transaction (stopwatch's Start and Stop) |
+| `( … )` against `( "Saved" :: … )` | the conclusion | the transactions' row names a case the line's one conclusion does not take | answer with the line's one case; or end the other before the conclusion, told (`snackbar @"Saved" # acknowledged`) or with a message (`( modal @"Refused" $ … ) # acknowledged`); or conclude it on a `stepped` line of its own |
+| `( "Ghost" :: … )` against `( … )` | the conclusion | a conclusion for a case the transactions' row does not name | name the conclusion's case as the row does; add the case to the row if a transaction is to answer with it |
+| `Variant` against `Record`, `while matching label "Counted"` | the first of two conclusions | two conclusions on one line: the second is fed the row, not a case | a line has one conclusion: make the cases one, end one with `# acknowledged`, or give the second a `stepped` line of its own |
+| `Two merge operands own the label "Count"` | a line of the merge | a label written twice on a side its merge owns: a case two transactions take, a field two sources produce. Two interactions emitting one case fail as the row above does, at the first of them | keep one operand per label; two buttons are two business actions — give each its own case and its own transaction (stopwatch's Start and Stop) |
 | `( "E-mail" :: … \| t3 )` against the state's row, `while solving Cons "E-mail"` | the editor line | an editor, selector or pane names a field or case the state does not have | spell the label as the state has it, or add the field to the state |
 | `( size :: Int … )` against `( … )` | the seed line | a business function names a field the state does not have | copy the signature from the hole its line reports ([Writing order](#writing-order)) |
 

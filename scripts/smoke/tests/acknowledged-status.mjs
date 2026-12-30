@@ -1,6 +1,5 @@
-// A row held whole (`held`, alone under `folded`) with a status
-// acknowledged in the line: an edit lands on the row through its case,
-// the status tells its case and changes nothing, and is built once.
+// A status acknowledged in a line: it tells its case and changes
+// nothing, and the line goes on to its one conclusion.
 import { byName } from '../../demos.mjs'
 
 export const demos = ['espresso-bar-mdc3']
@@ -13,11 +12,11 @@ const press = label => `[...document.querySelectorAll('#demo-column md-filled-bu
 export const run = async ({ ev, assertEq, sleep, page }) => {
   for (let i = 0; i < 25 && !(await ev(`!!${summary}`)); i++) await sleep(200)
   await sleep(500)
-  assertEq((await ev(summary)).includes('Medium Cappuccino'), true, `[${page}] the held row's initial value is the first row`)
+  assertEq((await ev(summary)).includes('Medium Cappuccino'), true, `[${page}] the seed is the first row`)
   assertEq(await ev(`${snackbars}.length`), 1, `[${page}] one status is built`)
   await ev(press('Latte'))
   await sleep(600)
-  assertEq((await ev(summary)).includes('Medium Latte'), true, `[${page}] an edit lands on the held row`)
+  assertEq((await ev(summary)).includes('Medium Latte'), true, `[${page}] an edit lands on the row`)
   await ev(press('Place order'))
   await sleep(1500)
   assertEq(await ev(`${snackbars}.filter(s => s.classList.contains('md3-snackbar--open')).map(s => s.textContent.trim())`), ['Order placed'], `[${page}] the status tells its case`)

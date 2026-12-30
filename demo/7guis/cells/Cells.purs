@@ -73,12 +73,10 @@ sheetRows { formulas, values, editing } = range 0 (rows - 1) <#> \r -> { rowKey:
     , mode: match { cell: \{ name } -> if name == key then .editing {} else .shown {}, none: \_ -> .shown {} } editing
     }
 
-type Done = [ "Sheet changed" :: Sheet ]
-
-edit :: InCell -> Aff Done
+edit :: InCell -> Aff [ "Sheet changed" :: Sheet ]
 edit { row: { cell: { key } }, formulas, values } = pure $ ."Sheet changed" $ { formulas, values, editing: .cell { name: key } }
 
-commit :: InCell -> Aff Done
+commit :: InCell -> Aff [ "Sheet changed" :: Sheet ]
 commit { row: { cell: { key, "Formula": formula } }, formulas, values }
   | fromMaybe "" (lookup key formulas) == formula = pure $ ."Sheet changed" $ { formulas, values, editing: .none {} }
   | otherwise = pure $ ."Sheet changed" $

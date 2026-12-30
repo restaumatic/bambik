@@ -1,4 +1,4 @@
-module FloorPlan (Carried, Done, Hall, HallRow, Spot, Standing, Table, TableRow, carriedTop, clearTable, dropTable, eveningHall, hallTables, isBlocked, isPicked, isSeated, landingSpot, occupancyBar, occupancyLine, pickedLine, pickedState, seatGuests, tableTop) where
+module FloorPlan (Carried, Hall, HallRow, Spot, Standing, Table, TableRow, carriedTop, clearTable, dropTable, eveningHall, hallTables, isBlocked, isPicked, isSeated, landingSpot, occupancyBar, occupancyLine, pickedLine, pickedState, seatGuests, tableTop) where
 
 import Prelude (map, not, pure, show, ($), (&&), (*), (+), (-), (/), (/=), (<), (<=), (<>), (==), (>=), (||))
 
@@ -53,8 +53,6 @@ type Carried =
 
 -- | What a turn of the hall comes to: the furniture moved, or a table
 -- | changing hands.
-type Done = [ "Hall changed" :: Hall ]
-
 -- | The hall as the evening opens: six tables, two parties already in.
 eveningHall :: Hall
 eveningHall =
@@ -137,7 +135,7 @@ distance a b = sqrt ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
 -- | A table let go: it is the picked one from now on, and it stands at
 -- | its landing spot unless that is blocked, in which case it stays
 -- | where it was.
-dropTable :: Carried -> Aff Done
+dropTable :: Carried -> Aff [ "Hall changed" :: Hall ]
 dropTable carried@{ table, tables } = pure $ ."Hall changed" $ hall
   { picked = .table { number: table.number }
   , tables = if isBlocked carried then tables else map moved tables
@@ -147,11 +145,11 @@ dropTable carried@{ table, tables } = pure $ ."Hall changed" $ hall
   moved t = if t.number == table.number then t { at = landingSpot carried } else t
 
 -- | A party sits down at the picked table.
-seatGuests :: Hall -> Aff Done
+seatGuests :: Hall -> Aff [ "Hall changed" :: Hall ]
 seatGuests hall = pure $ ."Hall changed" $ turned (.seated {}) hall
 
 -- | The picked table's party has left.
-clearTable :: Hall -> Aff Done
+clearTable :: Hall -> Aff [ "Hall changed" :: Hall ]
 clearTable hall = pure $ ."Hall changed" $ turned (.free {}) hall
 
 turned :: [ free :: {}, seated :: {} ] -> Hall -> Hall

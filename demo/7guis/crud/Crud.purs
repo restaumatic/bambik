@@ -44,9 +44,7 @@ freshCatalogue =
   , selected: .none {}
   }
 
-type Done = [ "Catalogue changed" :: Catalogue ]
-
-pick :: Picked -> Aff Done
+pick :: Picked -> Aff [ "Catalogue changed" :: Catalogue ]
 pick { person, "Surname prefix": prefix, people } = pure $ ."Catalogue changed" $
   { "Surname prefix": prefix, "Name": person."Name", "Surname": person."Surname", people, selected: .picked { index: person.key } }
 
@@ -60,18 +58,18 @@ refiltered m@{ selected } = match
   , none: \_ -> m
   } selected
 
-createPerson :: Catalogue -> Aff Done
+createPerson :: Catalogue -> Aff [ "Catalogue changed" :: Catalogue ]
 createPerson m@{ "Name": name, "Surname": surname, people } = pure $ ."Catalogue changed" $
   m { people = snoc people { "Name": name, "Surname": surname } }
 
-updatePerson :: Catalogue -> Aff Done
+updatePerson :: Catalogue -> Aff [ "Catalogue changed" :: Catalogue ]
 updatePerson m@{ "Name": name, "Surname": surname, people, selected } = pure $ ."Catalogue changed" $ match
   { picked: \{ index: i } ->
       refiltered m { people = fromMaybe people (updateAt i { "Name": name, "Surname": surname } people) }
   , none: \_ -> m
   } selected
 
-deletePerson :: Catalogue -> Aff Done
+deletePerson :: Catalogue -> Aff [ "Catalogue changed" :: Catalogue ]
 deletePerson m@{ people, selected } = pure $ ."Catalogue changed" $ match
   { picked: \{ index: i } -> m { people = fromMaybe people (deleteAt i people), selected = .none {} }
   , none: \_ -> m

@@ -21,15 +21,13 @@ refundLine _ = "Hand €" <> euros standardRefund <> " back to the customer."
 payoutLine :: Till -> String
 payoutLine _ = "Hand €" <> euros courierFee <> " to the courier."
 
-type Done = [ "Cash moved" :: Number ]
-
-refundStandard :: Till -> Aff Done
+refundStandard :: Till -> Aff [ "Cash moved" :: Number ]
 refundStandard _ = pure $ ."Cash moved" (-standardRefund)
 
-payCourier :: Till -> Aff Done
+payCourier :: Till -> Aff [ "Cash moved" :: Number ]
 payCourier _ = pure $ ."Cash moved" (-courierFee)
 
-takeDeposit :: Till -> Aff Done
+takeDeposit :: Till -> Aff [ "Cash moved" :: Number ]
 takeDeposit _ = pure $ ."Cash moved" customerDeposit
 
 moved :: Number -> Number -> Number

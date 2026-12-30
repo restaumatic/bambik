@@ -28,11 +28,9 @@ questionCatalogue =
   , { prompt: "How many continents are there?", choices: [ "five", "six", "seven", "eight" ], answer: 2 }
   ]
 
-type Done = [ "Quiz changed" :: QuizRun ]
-
 answer
   :: { answered :: { choice :: String, key :: Int }, correct :: Int, question :: Int }
-  -> Aff Done
+  -> Aff [ "Quiz changed" :: QuizRun ]
 answer { answered: { key: choice }, question, correct } = pure $ ."Quiz changed" $ case index questionCatalogue question of
   Just q -> { question: question + 1, correct: correct + if choice == q.answer then 1 else 0 }
   Nothing -> { question, correct }
@@ -51,5 +49,5 @@ choices { question } = maybe [] (\q -> mapWithIndex (\i choice -> { key: i, choi
 finalScoreLine :: QuizRun -> String
 finalScoreLine { correct } = "Final score: " <> show correct <> " / " <> show (length questionCatalogue)
 
-restartQuiz :: QuizRun -> Aff Done
+restartQuiz :: QuizRun -> Aff [ "Quiz changed" :: QuizRun ]
 restartQuiz _ = pure $ ."Quiz changed" freshQuizRun

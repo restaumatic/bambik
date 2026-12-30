@@ -25,8 +25,8 @@
 -- | operands that say their first value themselves.
 -- |
 -- | Its unit, `zeroArrow :: p [] {}`, is the zero owning nothing on
--- | either side, never fed and emitting no field. The shape's one word
--- | is `dropped @l`, the `]{` operand owning case `l` and emitting `{}`.
+-- | either side, never fed and emitting no field. The shape has no word
+-- | of its own beside the merge.
 -- | Components fed their own cases and each emitting the same whole
 -- | row have no merge, since both would own every field: their cases
 -- | are made one before they reach this shape.

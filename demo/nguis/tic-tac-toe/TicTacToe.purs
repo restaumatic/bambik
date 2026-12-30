@@ -40,9 +40,7 @@ cellMark { mark } = markText mark
 markText :: Mark -> String
 markText = match { x: \_ -> "X", o: \_ -> "O", free: \_ -> "" }
 
-type Done = [ "Game changed" :: Game ]
-
-claimCell :: { board :: Board, claimed :: Cell } -> Aff Done
+claimCell :: { board :: Board, claimed :: Cell } -> Aff [ "Game changed" :: Game ]
 claimCell { claimed: { key: i, mark }, board }
   | mark == .free {} && isNothing (winningLine board) = pure $ ."Game changed" $
     { board: fromMaybe board (updateAt i (playerToMove board) board) }
@@ -85,5 +83,5 @@ wonLine { board } = maybe "" (\mark -> markText mark <> " wins") (winner board)
 toMoveLine :: Game -> String
 toMoveLine { board } = markText (playerToMove board) <> " to move"
 
-startOver :: Game -> Aff Done
+startOver :: Game -> Aff [ "Game changed" :: Game ]
 startOver _ = pure $ ."Game changed" openingPosition

@@ -50,8 +50,6 @@ lineLine line = "Asked " <> show line.nudges <> " times" <> (if line.trail == ""
 nudgedLine :: Line -> String
 nudgedLine line = "Nobody has answered, " <> show line.nudges <> " times now"
 
-type Done = [ "Closed" :: Line ]
-
 -- the first two silences are asked into, the third is not
 patience :: Line -> [ asking :: {}, spent :: {} ]
 patience line = if line.nudges < 2 then .asking {} else .spent {}
@@ -59,15 +57,15 @@ patience line = if line.nudges < 2 then .asking {} else .spent {}
 nudge :: Line -> Aff [ "Nudged" :: Line ]
 nudge line = pure $ ."Nudged" line { nudges = line.nudges + 1 }
 
-giveUp :: Line -> Aff Done
+giveUp :: Line -> Aff [ "Closed" :: Line ]
 giveUp line = pure $ ."Closed" line { nudges = line.nudges + 1 }
 
-hangUp :: Line -> Aff Done
+hangUp :: Line -> Aff [ "Closed" :: Line ]
 hangUp line = do
   delay (Milliseconds 30.0)
   pure $ ."Closed" line { trail = line.trail <> "hung up" }
 
-file :: Line -> Aff Done
+file :: Line -> Aff [ "Closed" :: Line ]
 file line = pure $ ."Closed" line { trail = line.trail <> ", filed" }
 
 type Desk =

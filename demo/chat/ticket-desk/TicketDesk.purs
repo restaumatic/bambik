@@ -116,8 +116,6 @@ removeGuest picked = pure $ ."Party changed" $
   , seconds: picked.seconds
   }
 
-type Done = [ "Desk changed" :: Desk ]
-
 -- | The desk holds the party's seats for ninety seconds.
 holdSeats :: Desk -> Aff [ "Seats held" :: Desk ]
 holdSeats desk = do
@@ -134,7 +132,7 @@ holdStage desk = match
   } desk.stage
 
 -- | Ten seconds less of the hold.
-countDown :: Desk -> Aff Done
+countDown :: Desk -> Aff [ "Desk changed" :: Desk ]
 countDown desk = pure $ ."Desk changed" $ desk { seconds = desk.seconds - 10 }
 
 -- | The hold has run out: the seats go back.
@@ -148,11 +146,11 @@ pay desk = do
   pure $ ."Tickets booked" $ desk { stage = .booked {}, seconds = 0 }
 
 -- | The seats go back, and the party can be changed.
-releaseSeats :: Desk -> Aff Done
+releaseSeats :: Desk -> Aff [ "Desk changed" :: Desk ]
 releaseSeats desk = pure $ ."Desk changed" $ desk { stage = .party {}, seconds = 0 }
 
 -- | The next booking starts with nobody in it.
-startAgain :: Desk -> Aff Done
+startAgain :: Desk -> Aff [ "Desk changed" :: Desk ]
 startAgain _ = pure $ ."Desk changed" emptyDesk
 
 problems :: Desk -> Array String

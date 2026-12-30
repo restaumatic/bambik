@@ -32,12 +32,10 @@ tenSecondFreshTimer =
 tickPeriod :: { ms :: Number }
 tickPeriod = { ms: 100.0 }
 
-type Done = [ "Timer changed" :: Timer ]
-
-restarted :: Timed -> Aff Done
+restarted :: Timed -> Aff [ "Timer changed" :: Timer ]
 restarted { "Duration": duration, time } = pure $ ."Timer changed" $ { "Duration": duration, run: { elapsed: 0.0, limit: duration.current, since: time } }
 
-rerun :: Timed -> Aff Done
+rerun :: Timed -> Aff [ "Timer changed" :: Timer ]
 rerun { "Duration": duration, run, time } = pure $ ."Timer changed" $
   { "Duration": duration, run: { elapsed: elapsedAt time run, limit: duration.current, since: time } }
 

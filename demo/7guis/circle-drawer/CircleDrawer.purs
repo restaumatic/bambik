@@ -93,9 +93,7 @@ selectedCircleLine { circles, selected } = match
   , none: \_ -> "Adjust diameter"
   } selected
 
-type Done = [ "Canvas changed" :: Canvas ]
-
-hover :: Pointed -> Aff Done
+hover :: Pointed -> Aff [ "Canvas changed" :: Canvas ]
 hover pointed = pure $ ."Canvas changed" $ hoverAt pointed.at (pick pointed)
 
 hoverAt :: { x :: Number, y :: Number } -> Canvas -> Canvas
@@ -105,7 +103,7 @@ hoverAt p m@{ circles, mode } = match
   , adjusting: \_ -> m
   } mode
 
-clickCanvas :: Pointed -> Aff Done
+clickCanvas :: Pointed -> Aff [ "Canvas changed" :: Canvas ]
 clickCanvas pointed = pure $ ."Canvas changed" $ clickAt pointed.at (pick pointed)
 
 clickAt :: { x :: Number, y :: Number } -> Canvas -> Canvas
@@ -117,7 +115,7 @@ clickAt p@{ x, y } m@{ circles, mode } = match
   , adjusting: \_ -> adjustmentClosed m
   } mode
 
-openMenu :: Pointed -> Aff Done
+openMenu :: Pointed -> Aff [ "Canvas changed" :: Canvas ]
 openMenu pointed = pure $ ."Canvas changed" $ openMenuAt pointed.at (pick pointed)
 
 openMenuAt :: { x :: Number, y :: Number } -> Canvas -> Canvas
@@ -132,7 +130,7 @@ openMenuAt p m@{ circles, mode, selected } = match
   , adjusting: \_ -> m
   } mode
 
-adjustDiameter :: Canvas -> Aff Done
+adjustDiameter :: Canvas -> Aff [ "Canvas changed" :: Canvas ]
 adjustDiameter m@{ circles, selected, "Diameter": diameter } = pure $ ."Canvas changed" $ match
   { chosen: \{ index: i } -> case index circles i of
       Just c -> m { mode = .adjusting { before: circles }, "Diameter" = diameter { current = 2.0 * c.r } }
@@ -140,7 +138,7 @@ adjustDiameter m@{ circles, selected, "Diameter": diameter } = pure $ ."Canvas c
   , none: \_ -> m { mode = .drawing {} }
   } selected
 
-closeAdjustment :: Canvas -> Aff Done
+closeAdjustment :: Canvas -> Aff [ "Canvas changed" :: Canvas ]
 closeAdjustment m = pure $ ."Canvas changed" $ adjustmentClosed m
 
 adjustmentClosed :: Canvas -> Canvas
@@ -152,7 +150,7 @@ adjustmentClosed m@{ mode, circles, undoStack } = match
   , menu: \_ -> m { mode = .drawing {} }
   } mode
 
-resizeSelected :: Canvas -> Aff Done
+resizeSelected :: Canvas -> Aff [ "Canvas changed" :: Canvas ]
 resizeSelected m@{ "Diameter": diameter, circles, selected } = pure $ ."Canvas changed" $ match
   { chosen: \{ index: i } -> case index circles i of
       Just c | c.r /= radius -> m { circles = fromMaybe circles (updateAt i (c { r = radius }) circles) }
@@ -162,7 +160,7 @@ resizeSelected m@{ "Diameter": diameter, circles, selected } = pure $ ."Canvas c
   where
   radius = diameter.current / 2.0
 
-undo :: Canvas -> Aff Done
+undo :: Canvas -> Aff [ "Canvas changed" :: Canvas ]
 undo m = pure $ ."Canvas changed" $ case unsnoc settled.undoStack of
   Just { init: rest, last: prev } ->
     settled { circles = prev, undoStack = rest, redoStack = snoc settled.redoStack settled.circles, selected = .none {} }
@@ -170,7 +168,7 @@ undo m = pure $ ."Canvas changed" $ case unsnoc settled.undoStack of
   where
   settled = adjustmentClosed m
 
-redo :: Canvas -> Aff Done
+redo :: Canvas -> Aff [ "Canvas changed" :: Canvas ]
 redo m = pure $ ."Canvas changed" $ case unsnoc settled.redoStack of
   Just { init: rest, last: next } ->
     settled { circles = next, redoStack = rest, undoStack = snoc settled.undoStack settled.circles, selected = .none {} }

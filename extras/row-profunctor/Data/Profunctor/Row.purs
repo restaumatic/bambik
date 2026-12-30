@@ -165,7 +165,7 @@
 -- | closed singleton it is its two halves, `focusField @l ≈ toField @l
 -- | <<< atField @l`, and likewise over cases.
 -- |
--- | Three more words, each over a merge:
+-- | Two more words, each over the `}{` merge:
 -- |
 -- | ```
 -- | word            shape  what it is
@@ -174,7 +174,6 @@
 -- |                        output under `focus`, the row last fed under `fed`
 -- | distributed @l  }[     every emitted case leaves as the row fed with its
 -- |                        payload under field `l`: `beside`, and a function
--- | dropped @l      ]{     the operand owning case `l` and no field
 -- | ```
 -- |
 -- | An `Ocular` is a wrapper at every type, `forall a b. p a b -> p a b`;
@@ -273,13 +272,12 @@ module Data.Profunctor.Row
   , focusField
   , focusCase
   , distributed
-  , dropped
   , class Distributed
   , Ocular
   )
   where
 
-import Prelude (class Category, const, identity, ($), (<<<))
+import Prelude (class Category, identity, ($), (<<<))
 
 import Data.Profunctor (class Profunctor, lcmap, rmap)
 import Data.Symbol (class IsSymbol, reflectSymbol)
@@ -477,7 +475,7 @@ toCase
 toCase = rmap (inj (Proxy @l))
 
 -- =====================================================================
--- Words over a merge: `beside`, the focuses, `distributed`; and `dropped`
+-- Words over a merge: `beside`, the focuses, `distributed`
 -- =====================================================================
 
 -- | A component **beside** the row it is fed (`}{`): the merge of the
@@ -567,11 +565,6 @@ distributed source = rmap (\o -> distribute o.fed o.focus) (beside source)
   distribute :: { | r } -> [ | v ] -> [ | w ]
   distribute r e = case (unsafeCoerce e :: VariantRep _) of
     VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: unsafeSet (reflectSymbol (Proxy @l)) rep.value r })
-
--- | Case `l`, **dropped**: the `]{` operand owning case `l` and emitting
--- | `{}` whatever the case carries. `lcmap (const {}) identity`.
-dropped :: forall @l p a v. Row.Cons l a () v => Category p => Profunctor p => p [ | v ] {}
-dropped = lcmap (const {}) identity
 
 -- =====================================================================
 -- Oculars
