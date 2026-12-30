@@ -259,9 +259,9 @@ instance Apply m => Semigroupoid (PUI m) where
         leg2 x
 
 -- | `identity` forwards its input straight to its output, each feed
--- | emitted unchanged, and is the unit of `compose`. It is also the unit
--- | of both diagonal merges at their unit object and, entered from the
--- | empty variant, of `]{` — the unit axis of each shape header.
+-- | emitted unchanged, and is the unit of `compose`. It is no merge's
+-- | unit (that is `zeroArrow`, guardrails L5): beside a merge it is the
+-- | residual operand, under the label of each owned side.
 instance Applicative m => Category (PUI m) where
   -- registration hands the continuation over, so `identity` is the
   -- continuation itself: no state, nothing per instantiation
@@ -329,7 +329,7 @@ with a w = lcmap (const a) w
 -- | A chain **closed**: the row it ends in is let go and nothing leaves —
 -- | `with`'s mirror, the last word of a pipeline (`# looped # with seed #
 -- | closed`; `# closed` under a pipeline with no `looped`). `with` enters from
--- | `{}` with a value; this exits into `[]` with none, `}[`'s unit
+-- | `{}` with a value; this exits into `[]` with none, the zero
 -- | composed after the chain, and every mount demands both ends: `PUI m
 -- | {} []`, the pipeline with nothing left to supply and nothing left to
 -- | hear. It takes a **record**: state that leaves
@@ -344,17 +344,6 @@ with a w = lcmap (const a) w
 -- | as it is without the word.
 closed :: forall m a r. Applicative m => PUI m a { | r } -> PUI m a (Variant ())
 closed w = w >>> zeroArrow
-
--- | `PUI`'s **silent component**: fed anything, emitting nothing —
--- | the one component into `[]`, the variant with no case, and `announce`'s
--- | mirror (`announce a` leaves `{}` and needs a value; this enters `[]`
--- | and needs none). `rmap case_` places it at any variant row
--- | (`acknowledged`'s exit); placed at `[]` it is `}[`'s unit,
--- | `zeroArrow` (guardrails L5), which `closed` composes after a
--- | pipeline. Private: an application reaches `[]` by `closed` or
--- | `acknowledged`.
-silent :: forall m a b. Applicative m => PUI m a b
-silent = PUI $ pure \_ -> pure mempty
 
 --------------------------------------------------------------------------------
 -- The loop
@@ -559,9 +548,12 @@ instance Applicative m => RecordToVariant (PUI m) where
       leg2 <- reg2 prop
       pure \new -> leg1 new <> leg2 new
 
--- The zero, every merge's unit operand.
+-- | The zero: fed anything, emitting nothing, at any two types — every
+-- | merge's unit operand (guardrails L5) and `announce`'s mirror
+-- | (`announce a` leaves `{}` and needs a value; this enters `[]` and
+-- | needs none). An application reaches it by `closed` or `acknowledged`.
 instance Applicative m => Zero (PUI m) where
-  zeroArrow = silent
+  zeroArrow = PUI $ pure \_ -> pure mempty
 
 -- dispatch in, each emission passed on at once — the shape's projection law: no
 -- broadcast, so nothing to step; a variant out, so nothing to gate. Hence
@@ -1824,7 +1816,7 @@ action run (PUI slot) = atCase @l $ PUI do
 -- | component it follows is closed on its input, so its cases are read
 -- | off its row (the square, at `introduced`) — one leaf's, or a
 -- | `OneOf.do` block's, each leaf owning its case. It is the component
--- | with its exit into `[]` (`silent`, placed by `rmap case_`), merged
+-- | with its exit into `[]` (the zero, `zeroArrow`), merged
 -- | with `identity`.
 acknowledged
   :: forall m b v s x
@@ -1832,7 +1824,7 @@ acknowledged
   => Owned s b v
   => PUI m [ | s ] x
   -> PUI m [ | v ] [ | b ]
-acknowledged leaf = variantToVariant (leaf >>> rmap case_ silent) identity
+acknowledged leaf = variantToVariant (leaf >>> zeroArrow) identity
 
 -- | A case **continued**: the component it follows is handed its cases,
 -- | and what it emits leaves as the case `exit` names among the cases
@@ -1963,7 +1955,7 @@ folded (PUI folds) asking = PUI do
 -- | what its transaction answers replaces whatever the state became meanwhile.
 -- |
 -- | Laws: **passing** — a feed is answered with the row fed, once
--- | (`stepped silent ≈ identity`); **emission** — what `path` emits
+-- | (`stepped zeroArrow ≈ identity`); **emission** — what `path` emits
 -- | outside a feed leaves as it is.
 stepped :: forall m r. Applicative m => PUI m { | r } { | r } -> PUI m { | r } { | r }
 stepped path = rmap (on (Proxy @"fed") identity (on (Proxy @"emitted") identity case_)) $ recordToVariant
