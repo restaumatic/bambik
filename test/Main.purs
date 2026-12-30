@@ -76,13 +76,14 @@ import Data.Tuple (Tuple(..))
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row (atCase, atField, focusCase, focusField, distributed, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
+import Data.Profunctor.Row.RecordToVariant as RecordToVariant
+import Data.Profunctor.Row (atCase, atField, focusCase, focusField, distributed, recordToRecord, toCase, toField, fanin, variantToRecord, variantToVariant)
 import Data.Profunctor.Keyed.ItemToArray (toArray, toArrayOf, toArrayCase)
 import Data.Profunctor.Keyed.ItemToItem (focusItem, focusItemOf, focusItemCase)
 import Data.Profunctor.Keyed.ArrayToItem (atArray, arrayToItem)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
-import Prim.Row (class Cons)
+import Prim.Row (class Cons, class Union)
 import Data.Variant (Variant, case_, expand, inj, match, on)
 import Effect (Effect)
 import Effect.Aff (Aff, delay, joinFiber, launchAff, launchAff_)
@@ -281,9 +282,12 @@ narrationPlacements o = placements o
     fire v { t: true }
 
 -- }[: v's cases are what the merge passes by w.
+anyOf :: forall i o1 o2 o. Union o1 o2 o => PUI Bare { | i } [ | o1 ] -> PUI Bare { | i } [ | o2 ] -> PUI Bare { | i } [ | o ]
+anyOf a b = RecordToVariant.bind a \_ -> b
+
 interactionPlacements :: Ocularity -> Effect Placements
 interactionPlacements o = placements o
-  (\inner w v -> recordToVariant (inner (probe w :: PUI Bare { n :: Int } [ s :: String ])) (probe v :: PUI Bare { n :: Int } [ t :: Boolean ]) :: PUI Bare { n :: Int } Shown)
+  (\inner w v -> anyOf (inner (probe w :: PUI Bare { n :: Int } [ s :: String ])) (probe v :: PUI Bare { n :: Int } [ t :: Boolean ]) :: PUI Bare { n :: Int } Shown)
   \m w v -> do
     m.toUser { n: 1 }
     fire w (inj (Proxy @"s") "a")
@@ -304,7 +308,7 @@ transactionPlacements o = placements o
 -- as it is.
 conclusionPlacements :: Ocularity -> Effect Placements
 conclusionPlacements o = placements o
-  (\inner w v -> variantToRecord (inner (probe w :: PUI Bare (Variant (n :: Int)) { s :: String })) (probe v :: PUI Bare (Variant (m :: Int)) { s :: String }))
+  (\inner w v -> fanin (inner (probe w :: PUI Bare (Variant (n :: Int)) { s :: String })) (probe v :: PUI Bare (Variant (m :: Int)) { s :: String }))
   \_ w v -> do
     fire w { s: "a" }
     fire v { s: "v" }
@@ -441,7 +445,7 @@ main = do
   -- latest contribution winning (the copairing of the coproduct)
   do
     outs <- Ref.new ([] :: Array { n :: Int })
-    m <- handles (variantToRecord
+    m <- handles (fanin
       ((answering @"A" (\r -> ."A" r { n = r.n + 1 }) >>> capture @"A") :: PUI Bare [ "A" :: { n :: Int } ] { n :: Int })
       ((answering @"B" (\r -> ."B" r { n = r.n * 2 }) >>> capture @"B") :: PUI Bare [ "B" :: { n :: Int } ] { n :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -557,7 +561,7 @@ main = do
     p1 <- Ref.new Nothing
     p2 <- Ref.new Nothing
     outs <- Ref.new ([] :: Array {})
-    m <- handles (variantToRecord (probe p1 :: PUI Bare [ x :: Unit ] {}) (probe p2 :: PUI Bare [ y :: Unit ] {}))
+    m <- handles (fanin (probe p1 :: PUI Bare [ x :: Unit ] {}) (probe p2 :: PUI Bare [ y :: Unit ] {}))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (.x unit)
     m.toUser (.y unit)
@@ -569,7 +573,7 @@ main = do
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-    m <- handles (variantToRecord
+    m <- handles (fanin
       (probe p1Prop :: PUI Bare [ x :: Unit ] { a :: Int, b :: String })
       (probe p2Prop :: PUI Bare [ y :: Unit ] { a :: Int, b :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -583,7 +587,7 @@ main = do
     fed2 <- Ref.new ([] :: Array [ y :: Unit ])
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
-    m <- handles (variantToRecord
+    m <- handles (fanin
       (probeIO fed1 p1Prop :: PUI Bare [ x :: Unit ] {})
       (probeIO fed2 p2Prop :: PUI Bare [ y :: Unit ] {}))
     m.toUser (unsafeCoerce { type: "z", value: unit })
@@ -740,7 +744,7 @@ main = do
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ x :: Int, y :: String ])
-    m <- handles (recordToVariant
+    m <- handles (anyOf
       (probeIO ins1 p1Prop :: PUI Bare { a :: Int } [ x :: Int ])
       (probeIO ins2 p2Prop :: PUI Bare { a :: Int } [ y :: String ]))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -1395,7 +1399,7 @@ main = do
       transactions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] [ c :: { k :: String, v :: Int } ]
       transactions = variantToVariant (focusItemCase @"k" @"c" (displayProbe builds roster)) doubled
       conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, reset :: {} ] { rows :: Array { k :: String, v :: Int } }
-      conclusions = variantToRecord (toArrayCase @"k" @"c" @"rows" identity) cleared
+      conclusions = fanin (toArrayCase @"k" @"c" @"rows" identity) cleared
     m <- handles (lcmap (match { c: inj (Proxy :: Proxy "c"), d: inj (Proxy :: Proxy "d") }) transactions >>> lcmap expand conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] { rows :: Array { k :: String, v :: Int } })
     m.fromUser \o -> Ref.modify_ (_ <> [ map _.v o.rows ]) outs
     m.toUser (.c { k: "a", v: 1 })
@@ -1424,7 +1428,7 @@ main = do
     Ref.read outs >>= assertEqual "toArray: a known key re-fed re-emits from retained slots"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ], [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
 
-  -- The ]{ merge itself (`variantToRecord`): cases owned in, the row
+  -- The ]{ merge itself (`fanin`): cases owned in, the row
   -- shared out. A case fed reaches the one operand owning its case,
   -- and each emission is the whole row, passed as it is: nothing is
   -- withheld and nothing is remembered.
@@ -1434,17 +1438,40 @@ main = do
     propA <- Ref.new Nothing
     propB <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { x :: Int, y :: String })
-    m <- handles (variantToRecord (atCase @"a" (probeIO insA propA) :: PUI Bare [ a :: Int ] { x :: Int, y :: String }) (atCase @"b" (probeIO insB propB) :: PUI Bare [ b :: String ] { x :: Int, y :: String }))
+    m <- handles (fanin (atCase @"a" (probeIO insA propA) :: PUI Bare [ a :: Int ] { x :: Int, y :: String }) (atCase @"b" (probeIO insB propB) :: PUI Bare [ b :: String ] { x :: Int, y :: String }))
+    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
+    m.toUser (inj (Proxy @"a") 1)
+    m.toUser (inj (Proxy @"b") "one")
+    Ref.read insA >>= assertEqual "fanin/dispatch: the first operand is fed its case only" [ 1 ]
+    Ref.read insB >>= assertEqual "fanin/dispatch: the second operand is fed its case only" [ "one" ]
+    Ref.read outs >>= assertEqual "fanin: a feed emits nothing" []
+    fire propA { x: 10, y: "a" }
+    Ref.read outs >>= assertEqual "fanin: an emission leaves at once, whole" [ { x: 10, y: "a" } ]
+    fire propB { x: 0, y: "p" }
+    Ref.read outs >>= assertEqual "fanin: the other operand's emission replaces the row" [ { x: 10, y: "a" }, { x: 0, y: "p" } ]
+
+  -- The `]{` merge: cases owned in, fields owned out. A case reaches
+  -- the one operand owning it; what an operand emits is its own fields,
+  -- kept beside the other's, and the row leaves whole once both have
+  -- been heard from.
+  do
+    insA <- Ref.new ([] :: Array Int)
+    insB <- Ref.new ([] :: Array String)
+    propA <- Ref.new Nothing
+    propB <- Ref.new Nothing
+    outs <- Ref.new ([] :: Array { x :: Int, y :: String })
+    m <- handles (variantToRecord (atCase @"a" (probeIO insA propA) :: PUI Bare [ a :: Int ] { x :: Int }) (atCase @"b" (probeIO insB propB) :: PUI Bare [ b :: String ] { y :: String }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (inj (Proxy @"a") 1)
     m.toUser (inj (Proxy @"b") "one")
     Ref.read insA >>= assertEqual "variantToRecord/dispatch: the first operand is fed its case only" [ 1 ]
     Ref.read insB >>= assertEqual "variantToRecord/dispatch: the second operand is fed its case only" [ "one" ]
-    Ref.read outs >>= assertEqual "variantToRecord: a feed emits nothing" []
-    fire propA { x: 10, y: "a" }
-    Ref.read outs >>= assertEqual "variantToRecord: an emission leaves at once, whole" [ { x: 10, y: "a" } ]
-    fire propB { x: 0, y: "p" }
-    Ref.read outs >>= assertEqual "variantToRecord: the other operand's emission replaces the row" [ { x: 10, y: "a" }, { x: 0, y: "p" } ]
+    fire propA { x: 10 }
+    Ref.read outs >>= assertEqual "variantToRecord: withheld until every field has been heard from" []
+    fire propB { y: "p" }
+    Ref.read outs >>= assertEqual "variantToRecord: the row leaves whole, each operand's fields its own" [ { x: 10, y: "p" } ]
+    fire propA { x: 11 }
+    Ref.read outs >>= assertEqual "variantToRecord: the other operand's fields are kept as last heard" [ { x: 10, y: "p" }, { x: 11, y: "p" } ]
 
   -- == `PUI.looped`'s laws: yanking, conjugation ==
   -- == (the corrected dinaturality), idempotence — and the counterexample ==
@@ -1969,7 +1996,7 @@ main = do
     bIns <- Ref.new ([] :: Array [ y :: String ])
     bProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { a :: Int })
-    m <- handles (variantToRecord
+    m <- handles (fanin
       (echoProbe (match { x: \n -> { a: n } }) aIns aProp :: PUI Bare [ x :: Int ] { a :: Int })
       (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Bare [ y :: String ] { a :: Int }))
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
@@ -1983,7 +2010,7 @@ main = do
     Ref.read aIns >>= assertEqual "repetition ]{: the owner was stepped twice" [ .x 1, .x 1 ]
     sProp <- Ref.new Nothing
     outsS <- Ref.new ([] :: Array { a :: Int })
-    mS <- handles (variantToRecord
+    mS <- handles (fanin
       (probe sProp :: PUI Bare [ z :: Unit ] { a :: Int })
       (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Bare [ y :: String ] { a :: Int }))
     mS.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsS
@@ -2094,7 +2121,7 @@ main = do
 
   do
     -- `disjointOperands` below is the merge the law is about. Two editors
-    -- cannot form it — `OwnedFieldsOut` (the }{ merge's) wants disjoint
+    -- cannot form it — `Owned` (the }{ merge's) wants disjoint
     -- ownership, while `focusField @l` makes every editor a whole-row citizen
     -- `p { l | rest } { l | rest }`, so two editors merged in parallel fail
     -- with `Prim.Row.Union` having no instance. Sources can: each owns one

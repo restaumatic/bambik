@@ -5,7 +5,7 @@ import Prelude ((#), ($), (>>>), Unit, identity)
 import CircleDrawer (adjustDiameter, canvasCircles, circleDisc, circleFill, clickCanvas, closeAdjustment, emptyCanvas, hover, menuPlacement, openMenu, redo, resizeSelected, selectedCircleLine, undo)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import PUI (focusArrayOf, action, capture, closed, edits, looped, stepped, with)
 import PUI.Web (attrWith, onClickedXY, onContextMenuXY, onHoveredXY, providedAt, staticText, text, (:=))
@@ -43,7 +43,7 @@ circleDrawer =
         indeterminateLinearProgress # action @"Close" closeAdjustment
         indeterminateLinearProgress # action @"Undo" undo
         indeterminateLinearProgress # action @"Redo" redo
-      EachOf.do
+      EitherOf.do
         capture @"Drawing changed"
         capture @"Circle pointed"
         capture @"Adjustment changed" ) # stepped

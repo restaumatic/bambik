@@ -55,7 +55,7 @@ import Data.Array (filter, length, reverse, takeEnd, (!!))
 import Data.Either (Either(..))
 import Data.Maybe (fromMaybe)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.String (Pattern(..), joinWith, split)
 import Data.String as String
@@ -148,7 +148,7 @@ form =
       OneOf.do
         working # action @"Send" send
         working # action @"Start over" startOver
-      EachOf.do
+      EitherOf.do
         reports @"Sent" sentLine
         reports @"Start over" startOverLine ) # stepped
   # looped # with blankOrder # closed
@@ -319,7 +319,7 @@ hotline =
         working # action @"Hang up" close
         working # action @"No answer" nudge
         working # action @"Caller gone" close
-      EachOf.do
+      EitherOf.do
         reports @"Nudged" nudgedLine
         capture @"Closed" ) # stepped
   # looped # with { stage: .open {}, nudges: 0 } # closed

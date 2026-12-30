@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import PUI (action, capture, closed, looped, stepped, with)
 import PUI.Web (provided, text, textAt)
@@ -28,7 +28,7 @@ quiz =
       OneOf.do
         indeterminateLinearProgress # action @"Question answered" answer
         indeterminateLinearProgress # action @"Restart" restartQuiz
-      EachOf.do
+      EitherOf.do
         capture @"Answer recorded"
         capture @"Quiz restarted" ) # stepped
   # looped # with freshQuizRun # closed

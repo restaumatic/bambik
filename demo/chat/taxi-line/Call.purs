@@ -3,7 +3,7 @@ module TaxiLine.Call (taxiLine) where
 import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, inCase, looped, provided, providedAt, stepped, with)
@@ -42,7 +42,7 @@ taxiLine =
         working # action @"Take the addresses again" takeAgain
         working # action @"No answer" askAgain
         working # action @"Caller gone" endCall
-      EachOf.do
+      EitherOf.do
         reports @"Ride booked" bookedLine
         reports @"Asked again" askedAgainLine
         reports @"Line closed" closedLine

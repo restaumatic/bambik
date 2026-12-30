@@ -86,6 +86,7 @@ export const sets = {
     'back-to-saved': ['html'],
     'back-to-top': ['html'],
     'floor-plan': ['html'],
+    'door-tally': ['html'],
   },
   apps: {
     'diner': { variant: 'mdc3', view: 'View', lang: 'pl' },

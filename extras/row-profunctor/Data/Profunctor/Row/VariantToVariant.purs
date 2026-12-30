@@ -36,7 +36,7 @@
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
 -- | a component `w :: p [ | i ] [ | o ]` answers cases with
 -- | cases; the merge is `m = variantToVariant w1 w2`, inputs owned
--- | (`OwnedCasesIn`: exactly one operand per case), outputs **one row**
+-- | (`Owned`: exactly one operand per case), outputs **one row**
 -- | every operand is typed at — the **copairing** `[f, g] : A + B -> C`
 -- | of the coproduct, as at `]{`; the shared row is one variable, as the
 -- | `}{` merge's inputs are.
@@ -84,13 +84,13 @@ module Data.Profunctor.Row.VariantToVariant
   )
   where
 
-import Data.Profunctor.Row (class OwnedCasesIn, class VariantToVariant, variantToVariant)
+import Data.Profunctor.Row (class Owned, class VariantToVariant, variantToVariant)
 import Data.Unit (Unit, unit)
 
 bind
   :: forall p i1 i2 i o
    . VariantToVariant p
-  => OwnedCasesIn i1 i2 i
+  => Owned i1 i2 i
   => p [ | i1 ] [ | o ]
   -> (p [ | i1 ] [ | o ] -> p [ | i2 ] [ | o ])
   -> p [ | i ] [ | o ]
@@ -99,7 +99,7 @@ bind first cont = variantToVariant first (cont first)
 discard
   :: forall p i1 i2 i o
    . VariantToVariant p
-  => OwnedCasesIn i1 i2 i
+  => Owned i1 i2 i
   => p [ | i1 ] [ | o ]
   -> (Unit -> p [ | i2 ] [ | o ])
   -> p [ | i ] [ | o ]

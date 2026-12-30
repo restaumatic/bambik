@@ -3,7 +3,7 @@ module AtAGlance.HTML (atAGlance) where
 import Prelude (Unit, (#), ($), (>>>))
 
 import AtAGlance (lookPeriod, timeLine, zoneLine)
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import PUI (closed)
 import PUI.Web (pageReady, staticText, text, timeZone, timestamped, windowFocused)
@@ -12,7 +12,7 @@ import QualifiedDo.Semigroupoid as Semigroupoid
 
 atAGlance :: Effect Unit
 atAGlance =
-  mounted $ EachOf.do
+  mounted $ EitherOf.do
     pageReady
     windowFocused
   >>> ( div $ Semigroupoid.do

@@ -4,7 +4,7 @@ import Prelude ((#), ($), (<>), (>>>), Unit)
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Variant (match)
 import Effect (Effect)
 import PUI (action, capture, closed, atArrayOf, looped, stepped, with)
@@ -28,7 +28,7 @@ ticTacToe =
       OneOf.do
         indeterminateLinearProgress # action @"Cell claimed" claimCell
         indeterminateLinearProgress # action @"New game" startOver
-      EachOf.do
+      EitherOf.do
         capture @"Move played"
         capture @"Game restarted" ) # stepped
   # looped # with openingPosition # closed

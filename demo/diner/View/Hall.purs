@@ -4,7 +4,7 @@ import Prelude (const, (#), ($), (>>>))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Diner (Diner, Offer, OnLine, Seating, Standing, TableLine, addUnit, addedLine, browseState, clockPeriod, isAdded, isFirstPage, isLastPage, isLineSoldOut, isOffMenu, isSinglePortion, lineTotalLine, menuPage, nextPage, numberLine, offerLine, offerState, orderDish, orderTotalLine, pageLine, placeOrder, previousPage, quantityLine, removalLine, removeDish, returnUnit, searchState, seatings, serveTable, servedLine, standings, swatchFace, tableAvailability, tableFace, tableLines, tableName, tableState)
 import Diner.Design (controls, entry, floor, glyph, heading, headline, legend, note, pager, scrolling, shelf, station, surfaceTile, tray)
 import PUI (PUI, focusArrayOf, action, capture, atArrayOf, stepped)
@@ -39,7 +39,7 @@ hall =
             indeterminateLinearProgress # action @"Dodano porcję" addUnit
             indeterminateLinearProgress # action @"Usuń danie" removeDish
             indeterminateLinearProgress # action @"Wyślij do kuchni" placeOrder
-          EachOf.do
+          EitherOf.do
             capture @"Zamówienie zmienione"
             capture @"Zamówienie złożone" ) # stepped
       menu ) # inCase @"free" tableAvailability

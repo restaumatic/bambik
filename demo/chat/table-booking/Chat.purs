@@ -3,7 +3,7 @@ module TableBooking.Chat (tableBooking) where
 import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, inCaseAt, looped, provided, providedAt, stepped, with)
@@ -37,7 +37,7 @@ tableBooking =
       OneOf.do
         working # action @"Book the table" bookTable
         working # action @"Book another table" startAnother
-      EachOf.do
+      EitherOf.do
         reports @"Table booked" bookedLine
         capture @"Booking cleared" ) # stepped
   # looped # with blankBooking # closed

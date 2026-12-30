@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, looped, stepped, with)
 import PUI.Web (text, timed, timing)
@@ -25,7 +25,7 @@ timer =
       OneOf.do
         indeterminateLinearProgress # action @"Duration changed" rerun
         indeterminateLinearProgress # action @"Reset" restarted
-      EachOf.do
+      EitherOf.do
         capture @"Duration set"
         capture @"Timer restarted" ) # stepped
   # looped # with tenSecondFreshTimer # closed

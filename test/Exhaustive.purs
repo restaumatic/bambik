@@ -32,7 +32,10 @@ import Data.Array as Array
 import Data.Foldable (foldl, for_)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), maybe)
-import Data.Profunctor.Row (distributed, recordToRecord, recordToRecordUnit, recordToVariant, recordToVariantUnit, variantToRecord, variantToRecordUnit, variantToVariant, variantToVariantUnit)
+import Data.Profunctor (rmap)
+import Data.Profunctor.Row.RecordToVariant as RecordToVariant
+import Prim.Row (class Union)
+import Data.Profunctor.Row (distributed, recordToRecord, recordToRecordUnit, recordToVariant, recordToVariantUnit, fanin, variantToRecord, variantToRecordUnit, variantToVariant, variantToVariantUnit)
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
 import Effect (Effect, foreachE)
@@ -357,27 +360,50 @@ rrThree merge = do
   rig recordFeed (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
 
 -- ]{
--- every operand emits the one shared row — the copairing's codomain
-vrA :: Effect (Op (Variant (x :: Int)) { v :: Int })
-vrA = foldOp (match { x: \n -> { v: n } }) \n -> { v: n }
+-- every operand owns its field of the merged row
+vrA :: Effect (Op (Variant (x :: Int)) { a :: Int })
+vrA = foldOp (match { x: \n -> { a: n } }) \n -> { a: n }
 
-vrB :: Effect (Op (Variant (y :: Int)) { v :: Int })
-vrB = foldOp (match { y: \n -> { v: n + 100 } }) \n -> { v: n + 100 }
+vrB :: Effect (Op (Variant (y :: Int)) { b :: Int })
+vrB = foldOp (match { y: \n -> { b: n + 100 } }) \n -> { b: n + 100 }
 
-vrC :: Effect (Op (Variant (z :: Int)) { v :: Int })
-vrC = foldOp (match { z: \n -> { v: n + 200 } }) \n -> { v: n + 200 }
+vrC :: Effect (Op (Variant (z :: Int)) { c :: Int })
+vrC = foldOp (match { z: \n -> { c: n + 200 } }) \n -> { c: n + 200 }
 
-vrTwo :: (PUI Effect (Variant (x :: Int)) { v :: Int } -> PUI Effect (Variant (y :: Int)) { v :: Int } -> PUI Effect (Variant (x :: Int, y :: Int)) { v :: Int }) -> Effect Rig
+vrTwo :: (PUI Effect (Variant (x :: Int)) { a :: Int } -> PUI Effect (Variant (y :: Int)) { b :: Int } -> PUI Effect (Variant (x :: Int, y :: Int)) { a :: Int, b :: Int }) -> Effect Rig
 vrTwo merge = do
   a <- vrA
   b <- vrB
   rig case2 (merge a.p b.p) [ a.fire, b.fire ]
 
-vrThree :: (PUI Effect (Variant (x :: Int)) { v :: Int } -> PUI Effect (Variant (y :: Int)) { v :: Int } -> PUI Effect (Variant (z :: Int)) { v :: Int } -> PUI Effect (Variant (x :: Int, y :: Int, z :: Int)) { v :: Int }) -> Effect Rig
+vrThree :: (PUI Effect (Variant (x :: Int)) { a :: Int } -> PUI Effect (Variant (y :: Int)) { b :: Int } -> PUI Effect (Variant (z :: Int)) { c :: Int } -> PUI Effect (Variant (x :: Int, y :: Int, z :: Int)) { a :: Int, b :: Int, c :: Int }) -> Effect Rig
 vrThree merge = do
   a <- vrA
   b <- vrB
   c <- vrC
+  rig case3 (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
+
+-- the fanin: every operand emits the one shared row
+fnA :: Effect (Op (Variant (x :: Int)) { v :: Int })
+fnA = foldOp (match { x: \n -> { v: n } }) \n -> { v: n }
+
+fnB :: Effect (Op (Variant (y :: Int)) { v :: Int })
+fnB = foldOp (match { y: \n -> { v: n + 100 } }) \n -> { v: n + 100 }
+
+fnC :: Effect (Op (Variant (z :: Int)) { v :: Int })
+fnC = foldOp (match { z: \n -> { v: n + 200 } }) \n -> { v: n + 200 }
+
+fnTwo :: (PUI Effect (Variant (x :: Int)) { v :: Int } -> PUI Effect (Variant (y :: Int)) { v :: Int } -> PUI Effect (Variant (x :: Int, y :: Int)) { v :: Int }) -> Effect Rig
+fnTwo merge = do
+  a <- fnA
+  b <- fnB
+  rig case2 (merge a.p b.p) [ a.fire, b.fire ]
+
+fnThree :: (PUI Effect (Variant (x :: Int)) { v :: Int } -> PUI Effect (Variant (y :: Int)) { v :: Int } -> PUI Effect (Variant (z :: Int)) { v :: Int } -> PUI Effect (Variant (x :: Int, y :: Int, z :: Int)) { v :: Int }) -> Effect Rig
+fnThree merge = do
+  a <- fnA
+  b <- fnB
+  c <- fnC
   rig case3 (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
 
 -- }[
@@ -389,6 +415,9 @@ rvB = armedOp \n -> .y n
 
 rvC :: Effect (Op { s :: Int } (Variant (z :: Int)))
 rvC = armedOp \n -> .z n
+
+anyOf :: forall i o1 o2 o. Union o1 o2 o => PUI Effect { | i } [ | o1 ] -> PUI Effect { | i } [ | o2 ] -> PUI Effect { | i } [ | o ]
+anyOf a b = RecordToVariant.bind a \_ -> b
 
 rvTwo :: (PUI Effect { s :: Int } (Variant (x :: Int)) -> PUI Effect { s :: Int } (Variant (y :: Int)) -> PUI Effect { s :: Int } (Variant (x :: Int, y :: Int))) -> Effect Rig
 rvTwo merge = do
@@ -411,7 +440,7 @@ rjTwo :: Effect Rig
 rjTwo = do
   a <- rjA
   b <- rjB
-  rig recordFeed (recordToVariant a.p b.p) [ a.fire, b.fire ]
+  rig recordFeed (anyOf a.p b.p) [ a.fire, b.fire ]
 
 rvThree :: (PUI Effect { s :: Int } (Variant (x :: Int)) -> PUI Effect { s :: Int } (Variant (y :: Int)) -> PUI Effect { s :: Int } (Variant (z :: Int)) -> PUI Effect { s :: Int } (Variant (x :: Int, y :: Int, z :: Int))) -> Effect Rig
 rvThree merge = do
@@ -419,6 +448,35 @@ rvThree merge = do
   b <- rvB
   c <- rvC
   rig recordFeed (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
+
+-- the `}[` merge at one shared row: both operands typed at the whole
+-- variant
+type XY = Variant (x :: Int, y :: Int)
+
+altA :: Effect (Op { s :: Int } XY)
+altA = armedOp \n -> .x n
+
+altB :: Effect (Op { s :: Int } XY)
+altB = armedOp \n -> .y n
+
+altC :: Effect (Op { s :: Int } XY)
+altC = armedOp \n -> .x (n + 100)
+
+altTwo :: (PUI Effect { s :: Int } XY -> PUI Effect { s :: Int } XY -> PUI Effect { s :: Int } XY) -> Effect Rig
+altTwo merge = do
+  a <- altA
+  b <- altB
+  rig recordFeed (merge a.p b.p) [ a.fire, b.fire ]
+
+altThree :: (PUI Effect { s :: Int } XY -> PUI Effect { s :: Int } XY -> PUI Effect { s :: Int } XY -> PUI Effect { s :: Int } XY) -> Effect Rig
+altThree merge = do
+  a <- altA
+  b <- altB
+  c <- altC
+  rig recordFeed (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
+
+swapped :: XY -> XY
+swapped = match { x: \n -> .y n, y: \n -> .x n }
 
 -- ][
 vvA :: Effect (Op (Variant (x :: Int)) (Variant (ok :: Int, err :: Int)))
@@ -564,25 +622,45 @@ laws =
   , { name: "]{ associativity", alphabet: evAlphabet3, len: three, rel: Equal
     , left: vrThree \a b c -> variantToRecord (variantToRecord a b) c
     , right: vrThree \a b c -> variantToRecord a (variantToRecord b c) }
+  , { name: "]{ exactness", alphabet: evAlphabet, len: two, rel: Equal
+    , left: do
+        a <- foldOp (match { x: fatA }) fatA
+        b <- vrB
+        rig case2 (variantToRecord a.p b.p) [ a.fire, b.fire ]
+    , right: vrTwo variantToRecord }
   , { name: "]{ monotonicity", alphabet: evAlphabet, len: two, rel: Refines
     , left: do
         a <- vrA >>= quieter
         b <- vrB
         rig case2 (variantToRecord a.p b.p) [ a.fire, b.fire ]
     , right: vrTwo variantToRecord }
+  -- the fanin, over the `][` merge
+  , { name: "fanin symmetry", alphabet: evAlphabet, len: two, rel: Equal
+    , left: fnTwo fanin, right: fnTwo \a b -> fanin b a }
+  , { name: "fanin associativity", alphabet: evAlphabet3, len: three, rel: Equal
+    , left: fnThree \a b c -> fanin (fanin a b) c
+    , right: fnThree \a b c -> fanin a (fanin b c) }
   -- }[
   , { name: "}[ symmetry", alphabet: evAlphabet, len: two, rel: Equal
-    , left: rvTwo recordToVariant, right: rvTwo \a b -> recordToVariant b a }
+    , left: rvTwo anyOf, right: rvTwo \a b -> anyOf b a }
   , { name: "}[ associativity", alphabet: evAlphabet3, len: three, rel: Equal
-    , left: rvThree \a b c -> recordToVariant (recordToVariant a b) c
-    , right: rvThree \a b c -> recordToVariant a (recordToVariant b c) }
+    , left: rvThree \a b c -> anyOf (anyOf a b) c
+    , right: rvThree \a b c -> anyOf a (anyOf b c) }
   , { name: "}[ monotonicity", alphabet: evAlphabet, len: two, rel: Refines
     , left: do
         a <- rvA >>= quieter
         b <- rvB
-        rig recordFeed (recordToVariant a.p b.p) [ a.fire, b.fire ]
-    , right: rvTwo recordToVariant }
+        rig recordFeed (anyOf a.p b.p) [ a.fire, b.fire ]
+    , right: rvTwo anyOf }
 
+  -- the `}[` merge itself, operands typed at one shared row and
+  -- emitting cases in common
+  , { name: "}[ associativity at one shared row", alphabet: evAlphabet3, len: three, rel: Equal
+    , left: altThree \a b c -> recordToVariant (recordToVariant a b) c
+    , right: altThree \a b c -> recordToVariant a (recordToVariant b c) }
+  , { name: "}[ naturality in the output (rmap f (merge a b) ≈ merge (rmap f a) (rmap f b))", alphabet: evAlphabet, len: two, rel: Equal
+    , left: altTwo \a b -> rmap swapped (recordToVariant a b)
+    , right: altTwo \a b -> recordToVariant (rmap swapped a) (rmap swapped b) }
   -- ][
   , { name: "][ symmetry", alphabet: evAlphabet, len: two, rel: Equal
     , left: vvTwo variantToVariant, right: vvTwo \a b -> variantToVariant b a }
@@ -626,7 +704,7 @@ projections =
     , build: do
         a <- rvA >>= traced _.s
         b <- rvB >>= traced _.s
-        r <- rig recordFeed (recordToVariant a.p b.p) [ a.fire, b.fire ]
+        r <- rig recordFeed (anyOf a.p b.p) [ a.fire, b.fire ]
         pure { rig: r, ins: [ a.ins, b.ins ], owns: [ const true, const true ] } }
   , { name: "][ projection (each operand fed its own cases only)", alphabet: evAlphabet, len: two
     , build: do
@@ -649,7 +727,7 @@ run = do
   for_ laws \law -> checkLaw law >>= count
   checkRepetition "}{ repetition (feed-idempotence of the merge)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkAnswer "}{ answer (one untorn emission per feed)" rrAlphabet two (rrTwo recordToRecord) >>= count
-  checkArming "}[ arming (no feed answered within its step)" evAlphabet two (rvTwo recordToVariant) >>= count
+  checkArming "}[ arming (no feed answered within its step)" evAlphabet two (rvTwo anyOf) >>= count
   checkArming "}[ arming over distributed interactions" evAlphabet two rjTwo >>= count
   checkRepetition "}[ repetition (leaf protocol kept by the merge, over distributed interactions)" rrAlphabet two rjTwo >>= count
   checkRepetition "focusArray repetition (feed-idempotence of the collection)" [ Feed, FeedAgain, FeedOnly1, Fire1, Fire2 ] two (actedRig identity) >>= count

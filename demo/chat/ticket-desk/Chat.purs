@@ -3,7 +3,7 @@ module TicketDesk.Chat (ticketDesk) where
 import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (focusArrayField, action, capture, closed, atArrayField, inCaseAt, looped, provided, providedAt, stepped, ticks, with)
@@ -58,7 +58,7 @@ ticketDesk =
         working # action @"Change the party" releaseSeats
         working # action @"Ten seconds passed" countDown
         working # action @"Book again" startAgain
-      EachOf.do
+      EitherOf.do
         reports @"Seats held" heldLine
         reports @"Tickets booked" ticketsLine
         reports @"Hold expired" expiredLine

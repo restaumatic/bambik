@@ -39,7 +39,7 @@ const viewModel = k => [
 
 const view = k => [
   `module Size${k}.View (app) where`, '', 'import Prelude ((#), ($), Unit)', '',
-  'import Data.Profunctor.Row.RecordToVariant as AnyOf', 'import Data.Profunctor.Row.VariantToRecord as EachOf',
+  'import Data.Profunctor.Row.RecordToVariant as AnyOf', 'import Data.Profunctor.Row.Fanin as EitherOf',
   'import Data.Profunctor.Row.VariantToVariant as OneOf', 'import Effect (Effect)',
   'import PUI (focusArrayOf, action, capture, closed, looped, PUI, stepped, ticks, with)', 'import PUI.Web (Web, inCaseAt, text, textAt)',
   'import PUI.Web.MDC3 (body, button, columnHeader, dataCell, dataRow, dataTable, filledTextField, headlineSmall, indeterminateLinearProgress, tab, tabBar)',
@@ -57,7 +57,7 @@ const view = k => [
     '  ( Semigroupoid.do', '    AnyOf.do', `      button @"Dodaj ${i}"`, `      button @"Odejmij ${i}"`, `      button @"Wyzeruj ${i}"`,
     '    OneOf.do', `      indeterminateLinearProgress # action @"Dodaj ${i}" added${i}`, `      indeterminateLinearProgress # action @"Odejmij ${i}" removed${i}`,
     `      indeterminateLinearProgress # action @"Wyzeruj ${i}" zeroed${i}`,
-    '    EachOf.do', `      capture @"Dodano ${i}"`, `      capture @"Odjęto ${i}"`, `      capture @"Wyzerowano ${i}" ) # stepped`, '',
+    '    EitherOf.do', `      capture @"Dodano ${i}"`, `      capture @"Odjęto ${i}"`, `      capture @"Wyzerowano ${i}" ) # stepped`, '',
   ]),
 ].join('\n')
 

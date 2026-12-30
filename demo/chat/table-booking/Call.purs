@@ -3,7 +3,7 @@ module TableBooking.Call (tableBooking) where
 import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, inCase, inCaseAt, looped, provided, providedAt, stepped, with)
@@ -44,7 +44,7 @@ tableBooking =
         working # action @"Book another table" startAnother
         working # action @"No answer" askAgain
         working # action @"Caller gone" endCall
-      EachOf.do
+      EitherOf.do
         reports @"Table booked" bookedLine
         reports @"Asked again" askedAgainLine
         capture @"Booking cleared"

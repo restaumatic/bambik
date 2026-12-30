@@ -4,7 +4,7 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import Inbox (composeMessage, deleteMessage, deletionLine, fromLine, highlighted, inboxState, messageLine, mondayMail, openMessage, openMessages, sortBySender, sortBySubject, sortUnreadFirst, unreadLine)
 import PUI (action, capture, closed, atArrayOf, looped, stepped, with)
@@ -40,7 +40,7 @@ inbox =
         indeterminateLinearProgress # action @"By sender" sortBySender
         indeterminateLinearProgress # action @"By subject" sortBySubject
         indeterminateLinearProgress # action @"Unread first" sortUnreadFirst
-      EachOf.do
+      EitherOf.do
         capture @"Message read"
         capture @"Mailbox changed"
         capture @"Messages sorted" ) # stepped

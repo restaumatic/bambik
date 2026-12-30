@@ -6,7 +6,7 @@ This is a research project exploring the idea of *profunctor user interfaces*: U
 
 Each module documents itself in its header: its words, their signatures and their laws.
 
-- **extras/row-profunctor/Data/Profunctor/Row.purs**: the algebra in brief — the four shapes, their merges, units and strengths, and the six laws; **Row/{RecordToRecord,RecordToVariant,VariantToVariant,VariantToRecord}.purs**: one shape each, its class, merge and unit.
+- **extras/row-profunctor/Data/Profunctor/Row.purs**: the algebra in brief — the four shapes, their merges, units and strengths, and the six laws; **Row/{RecordToRecord,RecordToVariant,VariantToVariant,VariantToRecord}.purs**: one shape each, its class, merge and unit; **Row/Fanin.purs**: the fanin block, components fed their own cases and each emitting one whole type.
 - **extras/keyed-profunctor/Data/Profunctor/Keyed.purs**: the keyed square's floor — the four shapes over a runtime key, for collections; **Keyed/{ArrayToArray,ArrayToItem,ItemToItem,ItemToArray}.purs**: one shape each (`}{`, `}[`, `][`, `]{`), which a member has in its form at rows (the floor's *The forms*); **Keyed/Structural.purs**: structural equality and order of plain values, so no business type need close `Eq`/`Ord`.
 - **extras/variant/Data/Variant/Case.purs**: the case label of a variant value, read at runtime.
 - Each extras package but variant has a README.md.
@@ -56,30 +56,30 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 - A word that holds its content in one field `@l` is a component, not an ocular. A framing word that takes no label MUST wrap only content that edits nothing, never an editing leaf or the whole app.
 
 ### L4. The merge law
-- Every merge MUST take exactly two operands. An **owned** side relates three rows through its class (`OwnedCasesIn`, `OwnedFieldsOut`, `OwnedCasesOut`); a **shared** side is one repeated row variable.
-- The input decides which side is shared: a record input is shared, its output owned; a variant input is owned, its output shared.
-- A `do` block MUST be exactly its shape's merge, never a second primitive: `AllOf.do` = `recordToRecord`, `AnyOf.do` = `recordToVariant`, `OneOf.do` = `variantToVariant`, `EachOf.do` = `variantToRecord`.
-- **Tensor law** (`Data.Profunctor.Row`, *The tensor law*): a record-fed merge has its strength's type with the carried `c` second (the tensor); a variant-fed merge is the copairing. A new merge MUST take one of these forms and name its shared side and the free map that allows the sharing.
+- Every merge MUST take exactly two operands. An **owned** side relates three rows through the one class `Owned`; a **shared** side is one repeated row variable.
+- A side is shared or owned by its own row and position alone, never by the other side: a record input is shared (a record is copied), a variant input is owned (a case has one operand answering it), a record output is owned (a row is put together from each operand's fields), a variant output is shared (an emitted case is a case of any wider row). A shape's merge is its input's half with its output's: `}{` shared/owned, `}[` shared/shared, `][` owned/shared, `]{` owned/owned. There MUST be no exception to this table, and no second class for an owned side.
+- A `do` block MUST be its shape's merge, never a second primitive: `AllOf.do` = `recordToRecord`, `OneOf.do` = `variantToVariant`, `EachOf.do` = `variantToRecord`, and `AnyOf.do` = `recordToVariant` with each operand widened to the cases of both. Components fed their own cases and each emitting one whole type are no `]{` merge: they are the **fanin**, written over the `][` merge (`EitherOf.do` = `fanin`).
+- **Tensor law** (`Data.Profunctor.Row`, *The tensor law*): a merge is a tensor on an owned side and uses a free map on a shared one (`a → a × a` on a record input, `b + b → b` on a variant output). A new merge MUST take this form and name its shared sides and the free maps that allow the sharing.
 - On a diagonal the merge has `Category` as superclass and `identity` as its residual operand. `PUI` MUST NOT instantiate a strength or a co-strength (`Strong`, `Choice`, `Costrong`, `Cochoice`); a strength is written over its merge, and the one loop is `looped`. *Rejected:* classes for the mixed strengths and the co-strengths (`Resolving`, `Retaining`, `Coresolving`, `Coretaining`), which no word was written over. **Check:** `grep -rEn "^import Data\.Profunctor\.(Strong|Choice|Costrong|Cochoice)\b" src/ demo/ extras/*/Data/Profunctor/` is empty, and no dependency list names `profunctor-lenses`.
 - A merge's emissions MUST be trimmed to their declared row before the gates combine them.
 
 ### L5. Units
-- Every shape's unit MUST own nothing and MUST be named. A residual operand is `identity` under the half of its merge's owned side, written so where it is used, and has no name of its own. `merge f unit ≈ f` MUST hold at every shape (test/Exhaustive.purs). A merge MUST NOT have a second unit.
-- A record gate MUST treat a zero-field contribution as no contribution, which makes the `}{` unit inert.
+- Every shape's unit MUST own nothing and MUST be named. A residual operand is `identity` under the half of each owned side of its merge (`toField` on an owned output, `atCase` on an owned input), written so where it is used, and has no name of its own; a merge that owns no side has none. `merge f unit ≈ f` MUST hold at every shape (test/Exhaustive.purs). A merge MUST NOT have a second unit.
+- A record gate MUST treat a zero-field contribution as no contribution, which makes the `}{` and `]{` units inert.
 - Only `announce` emits at registration; a unit MUST NOT.
 
 ### L6. Record gates
 - A gate MUST withhold until every field's producer has spoken, then retain the last-known values. A zero-field operand is already satisfied and inert, so `identity`, a silent leaf and an announcing one are the same operand.
-- A step MUST emit when every operand of the merge answered in it, or when it restated the merge's operands; otherwise it MUST emit nothing and keep what it learnt. This rule MUST be implemented once, where the gates run.
+- A step MUST emit when every operand it fed answered in it, or when it restated the merge's operands; otherwise it MUST emit nothing and keep what it learnt. A merge fed a record feeds every operand; a merge fed a variant feeds one. This rule MUST be implemented once, where the gates run (`recordGate`), for both merges with a record output.
 - A gate MUST NOT open on its own: not with invented data, and not by the mere fact of registering. It opens only on what its producers say. *Rejected:* type-derived seeds (`Initial`/`Default`), auto-announcing leaves, `Maybe initial` slots in wiring.
 
 ### L7. Starting and closing an app
 - Every vocabulary's mount MUST demand `PUI m {} []` at its platform's `m`, start it with `begun`'s one `{}`, emitted at registration (every mount is `mounted (begun >>> app)`), and listen with `case_`. `closed` is the only exit; an app left open MUST fail at its mount.
-- `looped` MUST be seeded by a term the caller supplies (`# looped # with <seed>`, or `feeds @l` above it). An unseeded `looped` MUST be a compile error at the mount that names the fields.
+- `looped` MUST be seeded by a term the caller supplies (`# looped # with <seed>`, or `feeds @l` above it). An unseeded `looped` MUST be a compile error at the mount that names the fields. A line concluded by folds (`# folded ( EachOf.do … )`) is seeded by the folds' own initial values and takes no `with`: every `fold` MUST be given its initial value by the caller, a named value of the business module, and the row they make MUST be fed on the line's first feed, never at registration.
 - That `{}` is the only one: the host MUST NOT feed a mounted component, and a cue (`PUI m [] {}`) is never fed. A seed is not an `announce`.
-- An app MUST have at most one `looped`, never one inside another. `feeds @l` MUST stand above `looped`, never inside it.
-- Interactions, transactions (confirmations, then actions) and conclusions MUST be written as one line, in that order: `( … ) # stepped`. Every transaction on that line MUST be an action or a confirmation, the transaction that waits for the other party.
-- What becomes known MUST be decided only at `][`: `}[` and `]{` leaves MUST NOT take a function that decides it. An edit with consequences MUST be `edits @l`, never a function mapped over an editing leaf's line. An interaction MUST NOT be seeded.
+- An app MUST have at most one loop, `looped` or `folded`, never one inside another. `feeds @l` MUST stand above the loop, never inside it.
+- Interactions, transactions (confirmations, then actions) and conclusions MUST be written as one line, in that order: `( … ) # stepped`, or with its conclusions folds, `( … ) # folded ( EachOf.do … )`. Every transaction on that line MUST be an action or a confirmation, the transaction that waits for the other party.
+- What becomes known MUST be decided at `][`, or by a `fold`, which decides its own field from its case's payload and what the field was and nothing else (`fold @l @c initial next`); cases that change one field are made one case at `][`. No other `]{` leaf and no `}[` leaf may take a function that decides it. An edit with consequences MUST be `edits @l`, never a function mapped over an editing leaf's line. An interaction MUST NOT be seeded.
 
 ### L8. Plain values on the wire
 - Emissions MUST be plain business values: no metadata, transiency flags, dirty bits or wrapper types. Temporal meaning MUST be derived from time (quiescence, the registration moment). *Rejected:* `New`, a wrapper carrying a continuity `Boolean`.
@@ -110,7 +110,7 @@ L1–L22 hold on every platform and are written in no platform's words: they spe
 
 ### L14. Small by rule
 - A word MUST be deleted if another subsumes it, if it is only a narrowing or widening coercion (inline it), or if another rule forbids its only use.
-- What the app must hold MUST be a state field; emitted cases MUST be handled in the app's loop. A word MUST NOT hold application state outside the state row, nor fold emitted cases outside the loop. A collection fed one item at a time keeps what it was fed, so it MUST stand where there is no state to keep in step: in a line an interaction feeds, never inside `looped`, where it fails by name when it is built (L13).
+- What the app must hold MUST be a state field; emitted cases MUST be handled in the app's loop. A word MUST NOT hold application state outside the state row, nor fold emitted cases outside the loop. A `fold` holds one field of the state row, the one it owns, and MUST stand only in the block `folded` takes: each field of that row has exactly one fold and each case done exactly one fold answering it (`Owned`, L4), so the row the folds make is the state row and nothing is held beside it. A collection fed one item at a time keeps what it was fed, so it MUST stand where there is no state to keep in step: in a line an interaction feeds, never inside `looped`, where it fails by name when it is built (L13).
 - The host environment MUST NOT be a source: facts of the host are read into the row beside the state (`reading @l`, `stamping @l`), and a platform's vocabulary names each fact it has once per form. *Rejected:* `clock @l`.
 - What the library covers is the wiring between the state and the other party, and its algebra. A vocabulary MUST NOT offer what an application can have without it; each platform's header lists what that excludes.
 
@@ -160,7 +160,7 @@ Three layers, each checkable by grep:
 ### L21. Labels
 - A component's rows MUST use the leaf's own label, its type argument. Application code MUST NOT use a canonical label (`value`, `clicked`, `event`). A leaf reading structured data takes a read function and MUST NOT make the app name rows by the leaf's private names. *Rejected:* rename adapters (`asField`/`asCase`).
 - A leaf's label is the text it shows. An interaction MUST NOT take a `label:` option (two interactions are two cases), and an editing leaf MUST NOT take a caption; other text goes to the primed variant, the same word with `'`, where a leaf has both forms. A leaf MUST NOT take an options record unless it needs one; optional presentation goes to the primed variant. A choice's options MUST appear in the order written.
-- Every line MUST name exactly one **anchor**, in the anchor's own position. The anchor says what the line is: a field (the type argument of a leaf that edits or holds one), a case (the type argument of an interaction, a pane or a `]{` leaf), a read function (the positional argument of a leaf that only tells), or nothing (a line that edits nothing). A visible type argument MUST be a label or a list of labels, never a row; text that is not a label is a `String` value.
+- Every line MUST name exactly one **anchor**, in the anchor's own position (a `fold` line's anchor is its field; the case it folds is named after it, so that both its rows are closed by labels, L18). The anchor says what the line is: a field (the type argument of a leaf that edits or holds one), a case (the type argument of an interaction, a pane or a `]{` leaf), a read function (the positional argument of a leaf that only tells), or nothing (a line that edits nothing). A visible type argument MUST be a label or a list of labels, never a row; text that is not a label is a `String` value.
 - Conditions are cases: no published word may make the app store a `Maybe`, or a `Boolean` that no leaf edits. A `Boolean` MUST enter a row only through a leaf that edits one. *Rejected:* `optioned`.
 
 ### L22. Doc wording

@@ -101,18 +101,18 @@ stand to one another:
 import Data.Profunctor.Row.RecordToRecord as AllOf
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 ```
 
 | | gives a record | gives a variant |
 | --- | --- | --- |
 | **fed a record**: every line is fed the whole row | `AllOf.do` (`}{`): all give their fields together | `AnyOf.do` (`}[`): any one may answer, with its case |
-| **fed a variant**: one line is fed, the one owning the case | `EachOf.do` (`]{`): each, in its turn, gives the whole row | `OneOf.do` (`][`): the one fed answers into the one row of cases |
+| **fed a variant**: one line is fed, the one owning the case | `EitherOf.do` (`]{`): each, in its turn, gives the whole row | `OneOf.do` (`][`): the one fed answers into the one row of cases |
 
 Every merge has one shared side and one owned side, and its input says
 which. A merge fed a record (`AllOf.do`, `AnyOf.do`) feeds every line
 the whole row, and each line gives a part of its own: a field, a case.
-A merge fed a variant (`OneOf.do`, `EachOf.do`) feeds one line, the one
+A merge fed a variant (`OneOf.do`, `EitherOf.do`) feeds one line, the one
 owning the case, and what that line gives is the merge's whole output.
 The same four names serve on a `stepped` line and off it. A merge of one
 operand is written as its line alone.
@@ -157,7 +157,7 @@ operand is written as its line alone.
   options (`select @"Flight type" $ OneOf.do` over `option @"one-way
   flight"`, `option @"return flight"`), or the modals one `#
   acknowledged` closes.
-- `EachOf.do` (`]{`) — on a `stepped` line, one leaf per case done,
+- `EitherOf.do` (`]{`) — on a `stepped` line, one leaf per case done,
   however many transactions answer with it, each owning its case and
   emitting what is known next, the whole state: `capture @l`, or the
   status that tells it. A conclusion decides nothing, so it takes no
@@ -282,7 +282,7 @@ index from the line you need to the word and a demo that writes it.
 | content that waits for the user to confirm | `confirmed @"Refund a customer" $ …`, between the interactions and the actions, the action for its case among the actions; `confirmed' @l { cancel: "…" }` to caption its Cancel | cashbox, inbox; diner |
 | a message the user must close | `( modal @"Total missing" $ … ) # acknowledged`; several, one modal per case, `( OneOf.do { modal @"Station offline" $ …; modal @"Station under maintenance" $ … } ) # acknowledged` | order-form, incident-report, weather |
 | a notice, then the flow goes on | `( OneOf.do { modal @"Weather warning" $ …; modal @"Heat warning" $ … } ) # continued asForecast`, `asForecast :: [ "Heat warning" :: Report, "Weather warning" :: Report ] -> [ "Forecast fetched" :: Report ]`; one modal alone for one case | weather |
-| the `stepped` line, one line of the body | `( Semigroupoid.do { button @"Count"; indeterminateLinearProgress # action @"Count" increment; capture @"Counted" } ) # stepped`; several interactions, actions and conclusions are an `AnyOf.do`, a `OneOf.do` and an `EachOf.do` inside it, the dialogs between | counter; crud, cashbox |
+| the `stepped` line, one line of the body | `( Semigroupoid.do { button @"Count"; indeterminateLinearProgress # action @"Count" increment; capture @"Counted" } ) # stepped`; several interactions, actions and conclusions are an `AnyOf.do`, a `OneOf.do` and an `EitherOf.do` inside it, the dialogs between | counter; crud, cashbox |
 | an emitted case answered with what is known next | `… # action @"Add" addTodo`, `addTodo :: Todos -> Aff [ "Todo added" :: Todos ]`, handed what its button was told and answering `pure $ ."Todo added" $ …`, then `capture @"Todo added"` | todo-list, counter |
 | an emitted case that carries more than the state | `… # action @"Person picked" pick`, `pick :: Picked -> Aff Done`, `Picked` the catalogue with the picked `person` beside it | crud, inbox, cells |
 | several transactions answering with one case | `createPerson`, `updatePerson` and `deletePerson` each answer `."People changed"`, concluded once by `capture @"People changed"`; the row a merge's transactions share is named once, `type Done = [ "Person selected" :: Catalogue, "People changed" :: Catalogue ]` | crud, shopping-cart, inbox |
@@ -295,7 +295,7 @@ index from the line you need to the word and a demo that writes it.
 | an emitted case stamped with the time run, to measure from | `button' @"Lap" { icon: "flag" } # timing @"time"`, handled by `… # action @"Lap" recordLap` | stopwatch, timer |
 | an edit with consequences: the edit leaves as a case | `( Semigroupoid.do { filledTextField @"Surname prefix" # edits @"Surname prefix edited"; indeterminateLinearProgress # action @"Surname prefix edited" filterChanged; capture @"Filter applied" } ) # stepped`; beside other interactions, in their merge, and stamped like any emitted case (`sliderLive @"Duration" # edits @"Duration changed" # timing @"time"`) | crud, temperature-converter, auction; timer, circle-drawer |
 | a case emitted periodically | `ticks @"Clock ticked" tickPeriod` | ticker, order-dashboard |
-| an effect beside other transactions | `indeterminateLinearProgress # action @"Place order" placeOrder` in the `OneOf.do` block, `snackbar @"Order placed"` in the `EachOf.do` block | espresso-bar, order-form |
+| an effect beside other transactions | `indeterminateLinearProgress # action @"Place order" placeOrder` in the `OneOf.do` block, `snackbar @"Order placed"` in the `EitherOf.do` block | espresso-bar, order-form |
 | an effect on the line after its button | `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, then `snackbar @"Card charged"` | payment, ticker |
 | an effect whose outcome needs no telling | `… # action @"Shuffle" shuffleSetlist`, then `capture @"Setlist reordered"` | reorder, password-generator |
 | an outcome told with a line of what is now known | `snackbar' @"Quote fetched" quoteLine`, `quoteLine` a read function of the state | no demo; each vocabulary's header |
@@ -362,7 +362,7 @@ Semigroupoid.do
       indeterminateLinearProgress # action @"Create" createPerson       -- answers with `pure`, from what its button was told
       indeterminateLinearProgress # action @"Person picked" pick        -- an emitted case carrying more than the state
       indeterminateLinearProgress # action @"Place order" placeOrder    -- answers when its effect is back
-    EachOf.do                                 -- ]{ one leaf per case done, told or not
+    EitherOf.do                                 -- ]{ one leaf per case done, told or not
       capture @"People changed"
       capture @"Person selected"
       snackbar @"Order placed" ) # stepped
@@ -401,7 +401,7 @@ Semigroupoid.do
   its application once, at the start. One that starts again on an
   occasion of the host is entered by `mounted` instead, the occasion
   written at its head: `mounted $ windowFocused >>> ( … ) # closed`,
-  several occasions as an `EachOf.do` block of cues
+  several occasions as an `EitherOf.do` block of cues
   (`pageReady`, `pageShown`, `windowFocused`, `sentinel div`). Each cue feeds the
   application `{}` again: a line with no state reads its facts again, a
   load runs again and lands on `looped` after it, replacing its state,

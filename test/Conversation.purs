@@ -25,7 +25,7 @@ import Prelude
 import Data.Array (length, uncons)
 import Data.Maybe (Maybe(..))
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Time.Duration (Milliseconds(..))
 import Effect (Effect)
@@ -90,7 +90,7 @@ scripted ms slow script = liftEffect do
         working # action @"No answer" nudge
         working # action @"Gone" hangUp
         working # action @"Line dropped" file
-      EachOf.do
+      EitherOf.do
         reports @"Nudged" nudgedLine
         capture @"Given up"
         capture @"Closed" ) # stepped

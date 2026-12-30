@@ -5,7 +5,7 @@ import Prelude (Unit, (#), ($), (>>>), const)
 import Cells (columnHeaders, commit, edit, orderSheet, sheetRows)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import PUI (focusArrayOf, action, capture, closed, atArrayField, atArrayOf, looped, stepped, with)
 import PUI.Web (providedAt, textAt, (:=))
@@ -27,7 +27,7 @@ cells =
     OneOf.do
       indeterminateLinearProgress # action @"Cell double-clicked" edit
       indeterminateLinearProgress # action @"Formula entered" commit
-    EachOf.do
+    EitherOf.do
       capture @"Cell opened"
       capture @"Sheet recalculated"
   # stepped # looped # with orderSheet # closed

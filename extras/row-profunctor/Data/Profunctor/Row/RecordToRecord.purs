@@ -113,7 +113,7 @@
 -- | The four merge laws of Data.Profunctor.Row read here, for
 -- | `m = recordToRecord w1 w2`, inputs shared (one row `i`: both
 -- | operands are fed the merge's whole row), outputs owned
--- | (`OwnedFieldsOut`) — the **pairing** `⟨f, g⟩ : C -> A × B` of the
+-- | (`Owned`) — the **pairing** `⟨f, g⟩ : C -> A × B` of the
 -- | product:
 -- |
 -- |   3. **Symmetry and associativity** — up to `≈`.
@@ -121,7 +121,7 @@
 -- |      reaches each operand whole, and nothing else does — a sibling's
 -- |      emission never reaches it; cross-feed is `looped`'s, and only
 -- |      there. The emission is trimmed to the operand's owned labels
--- |      (`fieldsOwnedOut`): it counts at those and at no other,
+-- |      (`ownedLabels`): it counts at those and at no other,
 -- |      whatever its runtime object carries beyond them.
 -- |   5. **Preservation** — if `w1` and `w2` obey 1 and 2, `m` does: one
 -- |      emission per feed, the union of both answers, so a feed changing
@@ -152,13 +152,13 @@ module Data.Profunctor.Row.RecordToRecord
   )
   where
 
-import Data.Profunctor.Row (class OwnedFieldsOut, class RecordToRecord, recordToRecord)
+import Data.Profunctor.Row (class Owned, class RecordToRecord, recordToRecord)
 import Data.Unit (Unit, unit)
 
 bind
   :: forall p i o1 o2 o
    . RecordToRecord p
-  => OwnedFieldsOut o1 o2 o
+  => Owned o1 o2 o
   => p { | i } { | o1 }
   -> (p { | i } { | o1 } -> p { | i } { | o2 })
   -> p { | i } { | o }
@@ -167,7 +167,7 @@ bind first cont = recordToRecord first (cont first)
 discard
   :: forall p i o1 o2 o
    . RecordToRecord p
-  => OwnedFieldsOut o1 o2 o
+  => Owned o1 o2 o
   => p { | i } { | o1 }
   -> (Unit -> p { | i } { | o2 })
   -> p { | i } { | o }

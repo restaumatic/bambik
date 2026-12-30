@@ -2,41 +2,38 @@
 -- | shape class has no `Category` above it: a `}[` component's output is
 -- | not its input, so there is no `>>>` within the shape, and the class
 -- | carries its unit, `recordToVariantUnit`, fed anything and emitting
--- | nothing. `identity` crosses from record to variant only at one label,
--- | where both are their payload: the residual operand, `toCase @"fed"
--- | identity`, emitting each feed as the case. Two
--- | structures meet here:
+-- | nothing. A record input is shared and a variant output widens
+-- | freely, so neither side of its merge is owned.
 -- |
--- |   * **The merge**, `RecordToVariant`: two components side by side over
--- |     one shared input row, each emitting its own cases — the record
--- |     copied, the cases owned. `RecordToVariant.do` (`bind`/`discard`)
--- |     is the merge, which lists the cases that can be emitted.
+-- |   * **The merge**, `recordToVariant`: two components side by side
+-- |     over one input row and one output row, both fed and each
+-- |     emission passed on.
+-- |   * **The block**, `RecordToVariant.do` (`bind`/`discard`): the merge
+-- |     at the union of its operands' cases, each operand widened to it,
+-- |     the cases of both (`Union`). It lists the cases that can be
+-- |     emitted.
 -- |   * **The strength**, `p a b -> p (a × c) (b + c)`: one round of a
--- |     loop answering with a decision. It has no class: it is the merge
--- |     of `f` beside **`identity` at a one-label row**, the residual
--- |     operand, as `identity` is the diagonals': every fed `c` leaves as
+-- |     loop answering with a decision. It has no class: it is `f`
+-- |     merged with `toCase @"fed" identity`, every fed `c` leaving as
 -- |     the case `fed` and an emission of `f` as its own.
 -- |
--- | No function maps `{}` into `[]`, so the merge's unit is no `identity` and
--- | the class carries it, `recordToVariant f recordToVariantUnit ≈ f`;
--- | on `PUI` it is the silent component (below). The shape's
--- | one word is `distributed`, the record strength at this shape: the `}{`
--- | merge of the component with `identity`, `recordToRecord f identity`,
--- | the fed row riding beside the component into its case. The class,
--- | the merge and `distributed` are stated in `Data.Profunctor.Row`; this
--- | module is the shape's reading and its `do` form,
--- | `RecordToVariant.do`, which an application writes `AnyOf.do`: every
--- | operand is fed and any one may answer, with its case.
+-- | No function maps `{}` into `[]`, so the merge's unit is no `identity`
+-- | and the class carries it; on `PUI` it is the silent component. The
+-- | shape's one word is `distributed`, the record strength at this
+-- | shape, stated with the class in `Data.Profunctor.Row`; this module is
+-- | the shape's reading and its `do` form, which an application writes
+-- | `AnyOf.do`: every operand is fed and any one may answer, with its
+-- | case.
 -- |
 -- | ## Laws at `}[`
 -- |
 -- | The six laws of Data.Profunctor.Row ("The laws") read at this shape:
 -- | a component `w :: p { | i } [ | o ]` is fed a row and emits cases;
--- | the merge is `recordToVariant w1 w2`, inputs shared
+-- | the merge is the block's, `w1` and `w2` widened, inputs shared
 -- | (one row `i`: both operands fed the merge's
--- | whole row) and **cases owned** (each operand is closed to the cases
--- | it emits, injected into the merged row, which is exactly their
--- | union, `OwnedCasesOut`: an operand owns the cases it emits), and the
+-- | whole row) and cases disjoint (each operand is closed to the cases
+-- | it emits, widened into the merged row, which is exactly their
+-- | union), and the
 -- | laws below are read at `m = recordToVariant w1 w2`. It is the
 -- | **pairing**, read at emitted cases: a `}[` component's output is the
 -- | cases it emits over time, and a record of operands emitting cases
@@ -99,22 +96,30 @@ module Data.Profunctor.Row.RecordToVariant
   )
   where
 
-import Data.Profunctor.Row (class OwnedCasesOut, class RecordToVariant, recordToVariant)
+import Data.Profunctor (rmap)
+import Data.Profunctor.Row (class RecordToVariant, recordToVariant)
+import Prim.Row (class Union)
 import Data.Unit (Unit, unit)
+import Unsafe.Coerce (unsafeCoerce)
 
 bind
   :: forall p i o1 o2 o
    . RecordToVariant p
-  => OwnedCasesOut o1 o2 o
+  => Union o1 o2 o
   => p { | i } [ | o1 ]
   -> (p { | i } [ | o1 ] -> p { | i } [ | o2 ])
   -> p { | i } [ | o ]
-bind first cont = recordToVariant first (cont first)
+bind first cont = recordToVariant (rmap widened first) (rmap widened (cont first))
+  where
+  -- a case enters the merged row as it is: a variant carries its one
+  -- tag
+  widened :: forall part. [ | part ] -> [ | o ]
+  widened = unsafeCoerce
 
 discard
   :: forall p i o1 o2 o
    . RecordToVariant p
-  => OwnedCasesOut o1 o2 o
+  => Union o1 o2 o
   => p { | i } [ | o1 ]
   -> (Unit -> p { | i } [ | o2 ])
   -> p { | i } [ | o ]

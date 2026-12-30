@@ -4,7 +4,7 @@ import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import EspressoBar (caffeineFraction, cupLine, placeOrder, plainEspresso, theUsual, usualOrder)
 import PUI (action, capture, closed, looped, stepped, with)
@@ -56,7 +56,7 @@ espressoBar =
         indeterminateLinearProgress # action @"The usual" theUsual
         indeterminateLinearProgress # action @"Plain espresso" plainEspresso
         indeterminateLinearProgress # action @"Place order" placeOrder
-      EachOf.do
+      EitherOf.do
         capture @"Order preset"
         snackbar @"Order placed" ) # stepped
   # looped # with usualOrder # closed

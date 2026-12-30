@@ -43,7 +43,7 @@ import Data.Either (Either(..))
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Tuple (Tuple(..))
 import Effect (Effect)
@@ -111,7 +111,7 @@ counter =
       OneOf.do
         working # action @"Send" dispatch
         working # action @"No answer" nudge
-      EachOf.do
+      EitherOf.do
         reports @"Sent" sentLine
         reports @"Nudged" nudgedLine ) # stepped
   # looped # with { "Name": "Anna", sends: 0 } # closed

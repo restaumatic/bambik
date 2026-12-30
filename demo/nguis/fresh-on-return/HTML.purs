@@ -2,7 +2,7 @@ module FreshOnReturn.HTML (freshOnReturn) where
 
 import Prelude (Unit, (#), ($), (>>>))
 
-import Data.Profunctor.Row.VariantToRecord as EachOf
+import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import FreshOnReturn (fetchRates)
 import PUI (focusArrayField, action, closed, feeds)
@@ -12,7 +12,7 @@ import QualifiedDo.Semigroupoid as Semigroupoid
 
 freshOnReturn :: Effect Unit
 freshOnReturn =
-  mounted $ EachOf.do
+  mounted $ EitherOf.do
     pageReady
     pageShown
   >>> ( div $ Semigroupoid.do
