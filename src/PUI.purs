@@ -201,7 +201,7 @@ import Effect.Aff (Aff, attempt, delay, finally, joinFiber, launchAff, launchAff
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import Effect.Unsafe (unsafePerformEffect)
-import Record (get, insert, set) as Record
+import Record (get, set) as Record
 import Record.Unsafe (unsafeDelete, unsafeGet, unsafeSet)
 
 --------------------------------------------------------------------------------
@@ -542,8 +542,7 @@ recordGate shape labels1 labels2 prop = do
 
 -- Both sides shared. Broadcast in, each emission passed on at once,
 -- nothing gated and nothing kept, so what a feed provokes is the
--- operands' (arming and repetition, for a vocabulary's interactions);
--- hence `Applicative m`: no state here.
+-- operands' (arming and repetition, for a vocabulary's interactions).
 instance Apply m => RecordToVariant (PUI m) where
   recordToVariant (PUI p1) (PUI p2) = PUI ado
     reg1 <- p1
@@ -561,8 +560,7 @@ instance Applicative m => Zero (PUI m) where
   none = PUI $ pure \_ -> pure mempty
 
 -- dispatch in, each emission passed on at once — the shape's projection law: no
--- broadcast, so nothing to step; a variant out, so nothing to gate. Hence
--- `Applicative m`: no state here either.
+-- broadcast, so nothing to step; a variant out, so nothing to gate.
 instance Apply m => VariantToVariant (PUI m) where
   variantToVariant
     :: forall i1 i2 i o
@@ -1309,19 +1307,18 @@ source
   => Effect a
   -> ((a -> Effect Unit) -> Effect (Effect Unit))
   -> PUI m {} { | r }
-source now watch = PUI do
+source now watch = toField @l $ PUI do
   sc <- scope
   first <- liftEffect now
   lastRef <- liftEffect $ Ref.new first
-  let row a = Record.insert (Proxy @l) a {}
   pure \prop -> do
-    void $ Ref.read lastRef >>= prop <<< row
+    void $ Ref.read lastRef >>= prop
     stop <- watch \a -> do
       Ref.write a lastRef
       active <- scopeActive sc
-      when active $ void $ prop (row a)
+      when active $ void $ prop a
     onCancel sc stop
-    pure \_ -> Ref.read lastRef >>= prop <<< row
+    pure \_ -> Ref.read lastRef >>= prop
 
 -- | A **cue**: what starts a component from outside, `[] → [ l :: {} ]`
 -- | — never fed, emitting case `l` each time `watch` signals, a
@@ -1333,12 +1330,12 @@ source now watch = PUI do
 -- | `watch` is started at registration and ended with the scope; a cue
 -- | in a suspended scope is not passed on. Plumbing.
 cue :: forall @l m v. Scoped m => IsSymbol l => Cons l {} () v => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) [ | v ]
-cue watch = PUI do
+cue watch = toCase @l $ PUI do
   sc <- scope
   pure \prop -> do
     stop <- watch do
       active <- scopeActive sc
-      when active $ void $ prop (inj (Proxy @l) {})
+      when active $ void $ prop {}
     onCancel sc stop
     pure case_
 
@@ -1441,7 +1438,7 @@ ticks
   => Cons l { | r } () v
   => { ms :: Number }
   -> PUI m { | r } [ | v ]
-ticks interval = PUI do
+ticks interval = toCase @l $ PUI do
   sc <- scope
   lastRef <- liftEffect $ Ref.new Nothing
   pure \prop -> do
@@ -1459,7 +1456,7 @@ ticks interval = PUI do
           liftEffect do
             active <- scopeActive sc
             fed <- Ref.read lastRef
-            when active $ for_ fed \r -> void $ prop (inj (Proxy @l) r)
+            when active $ for_ fed \r -> void $ prop r
           loop next
     launchAff_ (loop 0)
     pure \r -> Ref.write (Just r) lastRef $> pure unit
