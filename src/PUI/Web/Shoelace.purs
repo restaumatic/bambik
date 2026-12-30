@@ -205,8 +205,8 @@ toggleSwitch = let config = { label: reflectSymbol (Proxy @l) } in fieldLeaf @l 
 -- | unmade. All three are editors: every feed is answered with the row,
 -- | every pick stored.
 -- A selector group over one clearing of its options: every feed first
--- shows nothing picked, then the one option owning the fed case shows
--- itself, so a case no option owns (an unpicked one) shows nothing.
+-- shows nothing picked, then the one option with the fed case shows
+-- itself, so a case that is no option's (an unpicked one) shows nothing.
 select :: forall @l w b r. IsSymbol l => Cons l [ | w ] b r => PUI Web [ | w ] [ | w ] -> PUI Web { | r } { | r }
 select options = fieldLeaf @l $ selectGroupOf @l false options
 

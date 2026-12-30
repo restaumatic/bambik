@@ -130,7 +130,7 @@ inPlaceInput
 inPlaceInput = span $ input @k "text" >>> departures @l
 
 -- | A **file picker** — a capture, not an editor: the user supplies the
--- | file and the platform cannot be shown one, so it owns its field like a
+-- | file and the platform cannot be shown one, so it gives its field like a
 -- | source (`PUI.source`) and is fed `{}` like one: `none` until a file is
 -- | chosen, then `picked`
 -- | with its name, size and MIME type. Label-indexed, `name` stamped.
@@ -194,7 +194,7 @@ option = PUI do
     }
 
 -- The native `<select>` around the options, cleared before every feed so
--- a case no option owns shows nothing picked; `blank` leads with an empty
+-- a case that is no option's shows nothing picked; `blank` leads with an empty
 -- option, the one a cleared optional select shows.
 selectGroupOf :: forall w. Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 selectGroupOf blank options = el "select" $ PUI do
@@ -302,7 +302,7 @@ confirmed'
   -> PUI Web [ | v ] [ | v ]
 confirmed' { cancel } = confirmedOver @l (confirmingFace cancel)
 
--- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
+-- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf with case `l`,
 -- | showing it as its title and showing its payload until the user
 -- | closes it with its "OK", which emits the case again; followed on
 -- | a `stepped` line by `# acknowledged`. Over the native `<dialog>`.

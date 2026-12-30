@@ -379,7 +379,7 @@ model as it goes.
   visits, a dish added, a second passing, heap and node count are the
   same in all three.
 - 2026-11-25: route C(2) taken, as vocabulary rather than a narrowing
-  word: `derivation @l f` (a read owning a field) and `derived` (the
+  word: `derivation @l f` (a read with a field) and `derived` (the
   block beside the row, forgotten below) in PUI, over
   `onFields`/`forgetFields` in the `}{` shape module. Statystyki reads
   the sales looked for once per feed, `# derived (derivation @"sought"

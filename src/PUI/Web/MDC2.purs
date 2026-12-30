@@ -570,8 +570,8 @@ checkbox = fieldLeaf @l $ PUI do
 -- | one is an editor: every feed is answered with the row, every pick
 -- | stored.
 -- A selector group in three forms, over one clearing of its options:
--- every feed first shows nothing picked, then the one option owning the
--- fed case shows itself, so a case no option owns (an unpicked one) shows
+-- every feed first shows nothing picked, then the one option with the
+-- fed case shows itself, so a case that is no option's (an unpicked one) shows
 -- nothing. The plain form's field holds the options' case; the `…Unpicked`
 -- form's is a variant whose case `c` holds it, every other case unpicked;
 -- the `…Optional` form adds a named none case `n` that the user's clearing
@@ -1399,12 +1399,12 @@ confirmed'
   -> PUI Web [ | v ] [ | v ]
 confirmed' { cancel } = confirmedOver @l (confirmingFace cancel)
 
--- | The **modal**: the leaf owning case `l` — opened by it, which it
+-- | The **modal**: the leaf with case `l` — opened by it, which it
 -- | shows as its title, its content shown the payload for as long as the
 -- | user wants it, closed by its "OK", which emits the case again
 -- | with the content's row; Escape and the scrim close it emitting
 -- | nothing. The "OK" decides nothing, so it is fixed copy and takes no
--- | caption. It owns its case and is open on its output, so modals stand
+-- | caption. It takes its case and is open on its output, so modals stand
 -- | side by side in a `OneOf.do` block; on a `stepped` line a
 -- | modal or a merge of them is followed by the word that says what
 -- | becomes of the cases — `# acknowledged`

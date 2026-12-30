@@ -512,8 +512,8 @@ checkbox = fieldLeaf @l $
 -- | `radioButton @"Roast" $ OneOf.do radio @"Light"; radio @"Dark"`.
 -- | The merge closes the field's cases; the group lifts it onto field `l`.
 -- A selector group in three forms, over one clearing of its options:
--- every feed first shows nothing picked, then the one option owning the
--- fed case shows itself, so a case no option owns (an unpicked one) shows
+-- every feed first shows nothing picked, then the one option with the
+-- fed case shows itself, so a case that is no option's (an unpicked one) shows
 -- nothing. The plain form's field holds the options' case; the `…Unpicked`
 -- form's is a variant whose case `c` holds it, every other case unpicked;
 -- the `…Optional` form adds a named none case `n` that the user's clearing
@@ -1170,7 +1170,7 @@ confirmed'
   -> PUI Web [ | v ] [ | v ]
 confirmed' { cancel } = confirmedOver @l (confirmingFace cancel)
 
--- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
+-- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf with case `l`,
 -- | showing it as its title and showing its payload until the user
 -- | closes it with its "OK", which emits the case again; followed on
 -- | a `stepped` line by `# acknowledged`. Over `md-dialog`.

@@ -13,8 +13,7 @@ by `grep`: no module here imports `PUI`, `PUI.Web` or `Effect`.
 
 The algebra — the four merge classes, their units and residual operands,
 the strengths at one label (`focusField`, `focusCase`), the halves
-(`atField`/`toField`/`atCase`/`toCase`) and the `}[` record strength
-`distributed` — is stated in [`Data.Profunctor.Row`](Data/Profunctor/Row.purs)'s
+(`atField`/`toField`/`atCase`/`toCase`) — is stated in [`Data.Profunctor.Row`](Data/Profunctor/Row.purs)'s
 header. Its laws are tested case by case in `test/Main.purs` and, on
 `PUI Effect`, in `test/Exhaustive.purs` under a bound.
 
@@ -39,7 +38,7 @@ knowing before cutting a package:
    named after the upstream package it belongs to or would become.)
 3. **The toolchain pins come along, shallowly.** These modules import only
    the *standard* `variant` API (`inj`/`on`/`case_`/`match`), the
-   fork's name `RowLabels` for upstream's `VariantTags` (the owned
+   fork's name `RowLabels` for upstream's `VariantTags` (the disjoint
    sides' runtime labels), and no `Prim.Variant`, but their signatures write variant rows in the
    fork's sugar (`p [ | v ] b`), which needs the pinned PureScript fork and
    the `Prim.Variant`-patched `variant`. Spelled `Variant v`, they would

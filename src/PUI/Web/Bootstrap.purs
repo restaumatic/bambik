@@ -179,7 +179,7 @@ selectOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => IsS
 selectOptional options = fieldLeaf @l $ selectGroupOf @l true (blankEmits @n (focusCase @c options))
 
 -- The label and the `.form-select` around the options, cleared before every
--- feed so a case no option owns shows nothing picked; `blank` leads with an
+-- feed so a case that is no option's shows nothing picked; `blank` leads with an
 -- empty option, the one a cleared optional select shows.
 selectGroupOf :: forall @l w. IsSymbol l => Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]
 selectGroupOf blank options = div >>> "style" := "width: 100%;" $ PUI do

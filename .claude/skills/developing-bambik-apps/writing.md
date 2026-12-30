@@ -26,7 +26,7 @@ The library defines its words in its module headers, under
 are not restated here:
 
 - record, variant, label, component, shape, diagonal and mixed,
-  strength, merge, operand, shared and owned, unit, residual operand,
+  strength, merge, operand, shared and disjoint, unit, residual operand,
   passes / refines / replaces, script, step, `≈` and `⊑`:
   `Data.Profunctor.Row`'s header
   (`extras/row-profunctor/Data/Profunctor/Row.purs`);
@@ -107,11 +107,11 @@ import Data.Profunctor.Row.VariantToRecord as EachOf
 | | gives a record | gives a variant |
 | --- | --- | --- |
 | **fed a record**: every line is fed the whole row | `AllOf.do` (`}{`): all give their fields together | `AnyOf.do` (`}[`): any one may answer, with its case |
-| **fed a variant**: one line is fed, the one owning the case | `EachOf.do` (`]{`): each, in its turn, gives its own fields | `OneOf.do` (`][`): the one fed answers into the one row of cases |
+| **fed a variant**: one line is fed, the one with the case | `EachOf.do` (`]{`): each, in its turn, gives its own fields | `OneOf.do` (`][`): the one fed answers into the one row of cases |
 
 A merge fed a record (`AllOf.do`, `AnyOf.do`) feeds every line the
 whole row. A merge fed a variant (`OneOf.do`, `EachOf.do`) feeds one
-line, the one owning the case. A merge that gives a record (`AllOf.do`,
+line, the one with the case. A merge that gives a record (`AllOf.do`,
 `EachOf.do`) puts the row together from each line's own fields, so no
 two lines give the same field; one that gives a variant passes each
 line's case on, into the one row of cases its lines share.
@@ -119,7 +119,7 @@ The same four names serve on a `stepped` line and off it. A merge of one
 operand is written as its line alone.
 
 - `AllOf.do` (`}{`) — sources (`source`'s doc comment in `PUI`;
-  `filePicked @"Photo"`) and **derivations**, each owning the one field
+  `filePicked @"Photo"`) and **derivations**, each with the one field
   it produces. A
   derivation is a read several lines share, computed once per feed
   (`derivation @"sought" soughtSales`); the lines that read it are
@@ -141,14 +141,14 @@ operand is written as its line alone.
   writes without reading, sequence everything else** — editors and
   displays read the row, so they are lines, never operands.
 - `AnyOf.do` (`}[`) — a row of interactions over what is told, each
-  owning the case it emits, and each case asked carrying the row the
+  having the case it emits, and each case asked carrying the row the
   merge was told. The merge lists what can be asked, and the transactions
   after it name exactly the same cases: a case written twice, a transaction
   for a case nothing emits and an emitted case with no transaction are
   compile errors.
 - `OneOf.do` (`][`) — one leaf per case, in the order shown, all typed
   at one row. On a `stepped` line they are the transactions, one per case
-  asked, each owning that case and answering into the one row of cases
+  asked, each with that case and answering into the one row of cases
   done, which the conclusions after the merge take. Every transaction in
   it is an action, opened by its progress indicator: `indeterminateLinearProgress
   # action @l f`, `f` a function from what was asked to an `Aff` of what
@@ -159,7 +159,7 @@ operand is written as its line alone.
   flight"`, `option @"return flight"`), or the modals one `#
   acknowledged` closes.
 - `EachOf.do` (`]{`) — the block `# folded` takes, the lines that hold
-  the state, each owning its case and its fields: `fold @l @c initial
+  the state, each with its case and its fields: `fold @l @c initial
   next`, one field moved by one case. A line, `stepped` or `folded`,
   has no block of
   conclusions: a `stepped` line ends in one, `capture @l` or the status
@@ -234,7 +234,7 @@ a guessed field fails as `TypesDoNotUnify` on the options record.
   known instead of the label (`snackbar' @l line`). What the
   user must keep is a state field shown by a display, or a message the
   user closes (`acknowledged`); mutually exclusive outcomes are sibling
-  cases, each owning its teller; a run in progress is shown by the
+  cases, each with its teller; a run in progress is shown by the
   action's indicator; a message that stays while a case holds is a
   display under a pane.
 - **A surface around editors is a group.** A card around editors is the
@@ -276,7 +276,7 @@ index from the line you need to the word and a demo that writes it.
 | a filter, a sort or a pick of a stored array, its rows edited in place | `( … iconToggle @"Favorite" … ) # focusArrayWithin @"title" @"movies" visibleMovies`; the picked row's form, `( … ) # focusArrayWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
 | a projection that joins or reshapes its rows, its items edited | `( … filledIntegerField @"Qty" @"count" @"invalid" … ) # edits @"Quantity set"`, an operand of the item, `# atArrayOf @"product" @"line" cartLines`, handled by `… # action @"Quantity set" setQuantity`, which writes the edit back by key | shopping-cart |
 | one item at a time, arriving as an emitted case, each shown by its key | `( listItem $ text flightLine ) # focusItemCase @"code" @"Flight announced"`, the case passing on as it came, to `capture @"Flight announced"` and the line below; the array of them, `( listItem $ text scoreLine ) # toArrayCase @"team" @"Goal scored" @"scores"`, told as a field the lines below read (`text summaryLine`). Both stand after the action that answers with the case, in a line an interaction feeds, never inside `looped` | departures, incident-report (a list of what was filed, the case passing on to its modal); scoreboard (the array) |
-| a value the host gives, owning its field: a source | `filePicked @"Photo"`, below a line `# supplied` | incident-report |
+| a value the host gives, under its field: a source | `filePicked @"Photo"`, below a line `# supplied` | incident-report |
 | a line that shows a fact of the environment: no state field | `( h2 $ text whereLine ) # geolocated @"position"`; likewise `online`, `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`; `# timeZone @"zone" # timestamped @"time" clockPeriod`, the zone re-read on each beat | here-and-now, incident-report |
 | an emitted case that carries where the device was | `button @"File the report" # geolocating @"position"`, the place a field of the case | incident-report |
 | a line that shows the time, or time passed: the time is not a state field | `( titleMedium $ text clockLine ) # timestamped @"time" clockPeriod`, `clockLine` typed at the line's row with `time` added; on a row of a list, the item's row | punch-clock, incident-report, here-and-now; diner |
@@ -565,13 +565,13 @@ confirmation stands in the `svg` with the shapes that open it, and the
   named as such.
 - The view hands the business module only arguments called on data
   and never runs an effect at the entry.
-- An action owns its button's case and names nothing else on its line
+- An action takes its button's case and names nothing else on its line
   (`action @"Submit order" submitOrder`); the cases it answers with are
   its `Aff`'s (`submitOrder :: Order -> Aff Done`, `Done` the row of its
   merge, `"Total missing" :: {}` and `"Order submitted" :: Order` among
   its cases), and each is
   concluded or closed after it. It is
-  opened by its progress indicator, which owns the run's `started` and
+  opened by its progress indicator, which takes the run's `started` and
   `ended` and nothing else; it stands after the interactions, on the line
   after its button or in the `OneOf.do` block beside the other
   transactions. No
@@ -942,7 +942,7 @@ in the message, the one the line wants and the one it got, and look
 | `( … )` against `( "Saved" :: … )` | the conclusion | the transactions' row names a case the line's one conclusion does not take | answer with the line's one case; or end the other before the conclusion, told (`snackbar @"Saved" # acknowledged`) or with a message (`( modal @"Refused" $ … ) # acknowledged`); or conclude it on a `stepped` line of its own |
 | `( "Ghost" :: … )` against `( … )` | the conclusion | a conclusion for a case the transactions' row does not name | name the conclusion's case as the row does; add the case to the row if a transaction is to answer with it |
 | `Variant` against `Record`, `while matching label "Counted"` | the first of two conclusions | two conclusions on one line: the second is fed the row, not a case | a line has one conclusion: make the cases one, end one with `# acknowledged`, or give the second a `stepped` line of its own |
-| `Two merge operands own the label "Count"` | a line of the merge | a label written twice on a side its merge owns, where nothing beside the merge fixes its whole row: a field two operands produce (two folds of one field), two transactions of one case with no interaction above them. On a `stepped` line the interactions fix the cases, so a case two transactions take, or two interactions emit, fails as the `"Undo"` row above does | keep one operand per label; two buttons are two business actions — give each its own case and its own transaction (stopwatch's Start and Stop) |
+| `Two merge operands have the label "Count"` | a line of the merge | a label written twice on a disjoint side of its merge, where nothing beside the merge fixes its whole row: a field two operands produce (two folds of one field), two transactions of one case with no interaction above them. On a `stepped` line the interactions fix the cases, so a case two transactions take, or two interactions emit, fails as the `"Undo"` row above does | keep one operand per label; two buttons are two business actions — give each its own case and its own transaction (stopwatch's Start and Stop) |
 | `( "E-mail" :: … \| t3 )` against the state's row, `while solving Cons "E-mail"` | the editor line | an editor, selector or pane names a field or case the state does not have | spell the label as the state has it, or add the field to the state |
 | `( size :: Int … )` against `( … )` | the seed line | a business function names a field the state does not have | copy the signature from the hole its line reports ([Writing order](#writing-order)) |
 

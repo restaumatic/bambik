@@ -215,8 +215,8 @@ dropdownOptional :: forall @l @c @n w b1 b2 v b r. IsSymbol l => IsSymbol c => I
 dropdownOptional options = fieldLeaf @l $ dropdownOf @l true (blankEmits @n (focusCase @c options))
 
 -- A selector group in three forms, over one clearing of its options:
--- every feed first shows nothing picked, then the one option owning the
--- fed case shows itself, so a case no option owns (an unpicked one) shows
+-- every feed first shows nothing picked, then the one option with the
+-- fed case shows itself, so a case that is no option's (an unpicked one) shows
 -- nothing. Both writes wait for the dropdown to bind (`whenBoundDo`), in
 -- the order they were made.
 dropdownOf :: forall @l w. IsSymbol l => Boolean -> PUI Web [ | w ] [ | w ] -> PUI Web [ | w ] [ | w ]

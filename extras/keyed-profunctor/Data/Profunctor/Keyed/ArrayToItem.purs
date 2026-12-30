@@ -48,9 +48,10 @@ module Data.Profunctor.Keyed.ArrayToItem
 
 import Prelude
 
-import Data.Profunctor (class Profunctor, dimap, lcmap)
+import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
 import Data.Profunctor.Keyed (keyed)
-import Data.Profunctor.Row (class Distributed, class RecordToRecord, distributed)
+import Data.Profunctor.Row (class RecordToRecord, recordToRecord, toField)
+import Data.Variant.Distribute (class Distributed, distribute)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple, snd)
@@ -76,8 +77,8 @@ atArray w = withStructuralOrd @k (dimap (map (keyed @l)) snd (arrayToItem w))
 -- | `c` that `w` emits with its own row leaves as `[ c :: { item :: { | e }
 -- | | r } ]`). An item is fed its own row and emits with it; the
 -- | collection is where the record the whole collection was fed joins it
--- | (`Data.Profunctor.Row`'s `distributed`, the record merge beside
--- | `identity`), so what follows reads the item and has the whole record.
+-- | (the record merge beside `identity`, then `Data.Variant.Distribute`'s
+-- | `distribute`), so what follows reads the item and has the whole record.
 -- | Collections inside collections nest.
 atArrayOf
   :: forall @l @n p r e k b v vl w
@@ -92,7 +93,9 @@ atArrayOf
   => ({ | r } -> Array { | e })
   -> p { | e } [ | v ]
   -> p { | r } [ | w ]
-atArrayOf f w = distributed @n (lcmap f (atArray @l w))
+atArrayOf f w = rmap (\o -> distribute @n o.fed o.focus) $ recordToRecord
+  (toField @"focus" (lcmap f (atArray @l w)))
+  (toField @"fed" identity)
 
 -- | `atArrayOf` over an array the fed record holds: keyed by field `l`
 -- | of each item, the array field `t` of the fed record and the field

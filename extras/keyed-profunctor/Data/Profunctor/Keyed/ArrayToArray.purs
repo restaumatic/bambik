@@ -72,7 +72,7 @@ import Data.Map (fromFoldable, lookup) as Map
 import Data.Maybe (fromMaybe)
 import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
 import Data.Profunctor.Keyed (keyRestored, keyed, passing)
-import Data.Profunctor.Row (class RecordToRecord, beside, focusField)
+import Data.Profunctor.Row (class RecordToRecord, focusField, recordToRecord, toField)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple)
@@ -148,7 +148,9 @@ focusArrayWithin
   => ({ | r } -> Array { | r1 })
   -> p { | r1 } { | r1 }
   -> p { | r } { | r }
-focusArrayWithin select w = rmap (\o -> landed o.fed o.focus) (beside (lcmap select (focusArray @l w)))
+focusArrayWithin select w = rmap (\o -> landed o.fed o.focus) $ recordToRecord
+  (toField @"focus" (lcmap select (focusArray @l w)))
+  (toField @"fed" identity)
   where
   landed :: { | r } -> Array { | r1 } -> { | r }
   landed fed emitted = withStructuralOrd @k

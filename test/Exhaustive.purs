@@ -3,7 +3,7 @@
 -- | merges on `PUI Effect`, and at the container action on `PUI Bare`,
 -- | the tests' host that places nothing (`Test.Observing`).
 -- | Why a bound and not a sample: what a merge keeps between feeds and
--- | `fire`s is finite (which owned labels, or fed keys, have spoken) and it
+-- | `fire`s is finite (which own labels, or fed keys, have spoken) and it
 -- | never inspects a payload, so two terms that differ at all differ on a
 -- | short script, and a fresh token per feed or `fire` is the most
 -- | distinguishing environment there is. The lengths are set from the
@@ -33,10 +33,13 @@ import Data.Foldable (foldl, for_)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), maybe)
 import Data.Profunctor (dimap, rmap)
-import Data.Profunctor.Zero (zeroArrow)
+import Data.Profunctor.Zero (none)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Prim.Row (class Union)
-import Data.Profunctor.Row (distributed, recordToRecord, recordToVariant, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (class RecordToRecord, toField, recordToRecord, recordToVariant, variantToRecord, variantToVariant)
+import Data.Symbol (class IsSymbol)
+import Data.Variant.Distribute (class Distributed, distribute)
+import Prim.RowList (class RowToList)
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
 import Effect (Effect, foreachE)
@@ -299,7 +302,7 @@ type Projection =
   { name :: String
   , alphabet :: Array Event
   , len :: Int
-  , build :: Effect { rig :: Rig, ins :: Array (Ref.Ref (Array Int)), owns :: Array (Int -> Boolean) }
+  , build :: Effect { rig :: Rig, ins :: Array (Ref.Ref (Array Int)), has :: Array (Int -> Boolean) }
   }
 
 checkProjection :: Projection -> Effect Int
@@ -314,9 +317,9 @@ checkProjection law = do
       mk = pure (r0 { feed = \shape n -> Ref.modify_ (_ <> [ n ]) fed *> r0.feed shape n })
     _ <- runScript mk script
     feeds <- Ref.read fed
-    for_ (Array.zip built.ins built.owns) \(Tuple insRef owns) -> do
+    for_ (Array.zip built.ins built.has) \(Tuple insRef has) -> do
       ins <- Ref.read insRef
-      let expected = Array.filter owns feeds
+      let expected = Array.filter has feeds
       if ins == expected then pure unit else failing law.name script ins expected
   pure (Array.length scripts)
 
@@ -361,7 +364,7 @@ rrThree merge = do
   rig recordFeed (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
 
 -- ]{
--- every operand owns its field of the merged row
+-- every operand has its field of the merged row
 vrA :: Effect (Op (Variant (x :: Int)) { a :: Int })
 vrA = foldOp (match { x: \n -> { a: n } }) \n -> { a: n }
 
@@ -403,16 +406,30 @@ rvTwo merge = do
   b <- rvB
   rig recordFeed (merge a.p b.p) [ a.fire, b.fire ]
 
--- The real interaction: `distributed` around a click, the record merge
+-- The real interaction: `carrying` around a click, the record merge
 -- every vocabulary interaction is (`PUI.eventLeafOf`). A click before any feed is
 -- withheld; a feed arms it; a click replays the row last fed.
 type Carried = { payload :: Int, s :: Int }
 
+-- A component whose every case leaves carrying the row last fed, the
+-- case's payload under field `l`: the `}{` merge beside its residual
+-- operand, the row then put into the case. What every interaction is.
+carrying
+  :: forall @l p r v vl w
+   . IsSymbol l
+  => RowToList v vl
+  => Distributed l r vl w
+  => Category p
+  => RecordToRecord p
+  => p { | r } [ | v ]
+  -> p { | r } [ | w ]
+carrying w = rmap (\o -> distribute @l o.fed o.focus) $ recordToRecord (toField @"focus" w) (toField @"fed" identity)
+
 rjA :: Effect (Op { s :: Int } (Variant (x :: Carried)))
-rjA = rvA <#> \a -> { p: distributed @"payload" a.p, fire: a.fire }
+rjA = rvA <#> \a -> { p: carrying @"payload" a.p, fire: a.fire }
 
 rjB :: Effect (Op { s :: Int } (Variant (y :: Carried)))
-rjB = rvB <#> \b -> { p: distributed @"payload" b.p, fire: b.fire }
+rjB = rvB <#> \b -> { p: carrying @"payload" b.p, fire: b.fire }
 
 rjTwo :: Effect Rig
 rjTwo = do
@@ -646,26 +663,26 @@ laws =
         rig case2 (variantToVariant a.p b.p) [ a.fire, b.fire ]
     , right: vvTwo variantToVariant }
   -- the zero
-  , { name: "zero annihilation (dimap f g zeroArrow ≈ zeroArrow)", alphabet: [ Feed, FeedAgain ], len: two, rel: Equal
-    , left: rig recordFeed (dimap _.s swapped (zeroArrow :: PUI Effect Int XY)) []
-    , right: rig recordFeed (zeroArrow :: PUI Effect { s :: Int } XY) [] }
+  , { name: "zero annihilation (dimap f g none ≈ none)", alphabet: [ Feed, FeedAgain ], len: two, rel: Equal
+    , left: rig recordFeed (dimap _.s swapped (none :: PUI Effect Int XY)) []
+    , right: rig recordFeed (none :: PUI Effect { s :: Int } XY) [] }
   -- the units
-  , { name: "}{ unit (recordToRecord f zeroArrow ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig recordFeed rrA \f -> recordToRecord f zeroArrow, right: unitRig recordFeed rrA identity }
-  , { name: "}{ left unit (recordToRecord zeroArrow f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig recordFeed rrA \f -> recordToRecord zeroArrow f, right: unitRig recordFeed rrA identity }
-  , { name: "}[ unit (recordToVariant f zeroArrow ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig recordFeed rvA \f -> recordToVariant f zeroArrow, right: unitRig recordFeed rvA identity }
-  , { name: "}[ left unit (recordToVariant zeroArrow f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig recordFeed rvA \f -> recordToVariant zeroArrow f, right: unitRig recordFeed rvA identity }
-  , { name: "][ unit (variantToVariant f zeroArrow ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig caseX vvA \f -> variantToVariant f zeroArrow, right: unitRig caseX vvA identity }
-  , { name: "][ left unit (variantToVariant zeroArrow f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig caseX vvA \f -> variantToVariant zeroArrow f, right: unitRig caseX vvA identity }
-  , { name: "]{ unit (variantToRecord f zeroArrow ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig caseX vrA \f -> variantToRecord f zeroArrow, right: unitRig caseX vrA identity }
-  , { name: "]{ left unit (variantToRecord zeroArrow f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig caseX vrA \f -> variantToRecord zeroArrow f, right: unitRig caseX vrA identity }
+  , { name: "}{ unit (recordToRecord f none ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rrA \f -> recordToRecord f none, right: unitRig recordFeed rrA identity }
+  , { name: "}{ left unit (recordToRecord none f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rrA \f -> recordToRecord none f, right: unitRig recordFeed rrA identity }
+  , { name: "}[ unit (recordToVariant f none ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rvA \f -> recordToVariant f none, right: unitRig recordFeed rvA identity }
+  , { name: "}[ left unit (recordToVariant none f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rvA \f -> recordToVariant none f, right: unitRig recordFeed rvA identity }
+  , { name: "][ unit (variantToVariant f none ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vvA \f -> variantToVariant f none, right: unitRig caseX vvA identity }
+  , { name: "][ left unit (variantToVariant none f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vvA \f -> variantToVariant none f, right: unitRig caseX vvA identity }
+  , { name: "]{ unit (variantToRecord f none ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vrA \f -> variantToRecord f none, right: unitRig caseX vrA identity }
+  , { name: "]{ left unit (variantToRecord none f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vrA \f -> variantToRecord none f, right: unitRig caseX vrA identity }
   -- the container action
   , { name: "focusArray monotonicity", alphabet: gatherAlphabet, len: two, rel: Refines
     , left: actedRig quieterP, right: actedRig identity }
@@ -683,25 +700,25 @@ projections =
         a <- rrA >>= traced _.s
         b <- rrB >>= traced _.s
         r <- rig recordFeed (recordToRecord a.p b.p) [ a.fire, b.fire ]
-        pure { rig: r, ins: [ a.ins, b.ins ], owns: [ const true, const true ] } }
+        pure { rig: r, ins: [ a.ins, b.ins ], has: [ const true, const true ] } }
   , { name: "}[ projection (each operand fed every feed, whole)", alphabet: evAlphabet, len: two
     , build: do
         a <- rvA >>= traced _.s
         b <- rvB >>= traced _.s
         r <- rig recordFeed (anyOf a.p b.p) [ a.fire, b.fire ]
-        pure { rig: r, ins: [ a.ins, b.ins ], owns: [ const true, const true ] } }
+        pure { rig: r, ins: [ a.ins, b.ins ], has: [ const true, const true ] } }
   , { name: "][ projection (each operand fed its own cases only)", alphabet: evAlphabet, len: two
     , build: do
         a <- vvA >>= traced (match { x: identity })
         b <- vvB >>= traced (match { y: identity })
         r <- rig case2 (variantToVariant a.p b.p) [ a.fire, b.fire ]
-        pure { rig: r, ins: [ a.ins, b.ins ], owns: [ even, not <<< even ] } }
+        pure { rig: r, ins: [ a.ins, b.ins ], has: [ even, not <<< even ] } }
   , { name: "]{ projection (each operand fed its own cases only)", alphabet: evAlphabet, len: two
     , build: do
         a <- vrA >>= traced (match { x: identity })
         b <- vrB >>= traced (match { y: identity })
         r <- rig case2 (variantToRecord a.p b.p) [ a.fire, b.fire ]
-        pure { rig: r, ins: [ a.ins, b.ins ], owns: [ even, not <<< even ] } }
+        pure { rig: r, ins: [ a.ins, b.ins ], has: [ even, not <<< even ] } }
   ]
 
 run :: Effect Unit
@@ -712,8 +729,8 @@ run = do
   checkRepetition "}{ repetition (feed-idempotence of the merge)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkAnswer "}{ answer (one untorn emission per feed)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkArming "}[ arming (no feed answered within its step)" evAlphabet two (rvTwo anyOf) >>= count
-  checkArming "}[ arming over distributed interactions" evAlphabet two rjTwo >>= count
-  checkRepetition "}[ repetition (leaf protocol kept by the merge, over distributed interactions)" rrAlphabet two rjTwo >>= count
+  checkArming "}[ arming over interactions carrying the row" evAlphabet two rjTwo >>= count
+  checkRepetition "}[ repetition (leaf protocol kept by the merge, over interactions carrying the row)" rrAlphabet two rjTwo >>= count
   checkRepetition "focusArray repetition (feed-idempotence of the collection)" [ Feed, FeedAgain, FeedOnly1, Fire1, Fire2 ] two (actedRig identity) >>= count
   checkAnswer "focusArray answer (one untorn emission per feed, [] included)" gatherAlphabet two (actedRig identity) >>= count
   for_ projections \law -> checkProjection law >>= count

@@ -21,7 +21,7 @@
 -- | - **The four merges at a case each** (passage and emission): `}{`
 -- |   beside `identity` = `first` under the diagonal; `][` beside `identity`
 -- |   = `left` under the codiagonal; `]{` as the copairing (latest
--- |   contribution wins); `OneOf.do` as a transaction merge each owning the
+-- |   contribution wins); `OneOf.do` as a transaction merge each with the
 -- |   case it was asked.
 -- | - **The transaction protocol**: `action @l f`, `answering @l`,
 -- |   `statusOver @l`, `capture @l` — payload fields the view added read
@@ -77,12 +77,14 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row (atCase, atField, focusCase, focusField, distributed, recordToRecord, toCase, toField, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (atCase, atField, class RecordToRecord, focusCase, focusField, recordToRecord, toCase, toField, variantToRecord, variantToVariant)
 import Data.Profunctor.Keyed.ItemToArray (toArray, toArrayOf, toArrayCase)
 import Data.Profunctor.Keyed.ItemToItem (focusItem, focusItemOf, focusItemCase)
 import Data.Profunctor.Keyed.ArrayToItem (atArray, arrayToItem)
 import Type.Proxy (Proxy(..))
 import Data.Symbol (class IsSymbol)
+import Data.Variant.Distribute (class Distributed, distribute)
+import Prim.RowList (class RowToList)
 import Prim.Row (class Cons, class Union)
 import Data.Variant (Variant, case_, expand, inj, match, on)
 import Effect (Effect)
@@ -103,6 +105,7 @@ import Test.Turn as TurnTest
 import Test.Data.Profunctor.Keyed as KeyedTest
 import Test.Data.Profunctor.Keyed.Structural as StructuralTest
 import Test.Data.Variant.Case as CaseTest
+import Test.Data.Variant.Distribute as DistributeTest
 
 -- A component registered for a probe, built under a root scope of its own.
 handles :: forall i o. PUI Bare i o -> Effect (Handles i o)
@@ -125,6 +128,20 @@ fire :: forall o. Ref.Ref (Maybe (o -> Effect Unit)) -> o -> Effect Unit
 fire propRef o = do
   mProp <- Ref.read propRef
   for_ mProp \prop -> prop o
+
+-- A component whose every case leaves carrying the row last fed, the
+-- case's payload under field `l`: the `}{` merge beside its residual
+-- operand, the row then put into the case. What every interaction is.
+carrying
+  :: forall @l p r v vl w
+   . IsSymbol l
+  => RowToList v vl
+  => Distributed l r vl w
+  => Category p
+  => RecordToRecord p
+  => p { | r } [ | v ]
+  -> p { | r } [ | w ]
+carrying w = rmap (\o -> distribute @l o.fed o.focus) $ recordToRecord (toField @"focus" w) (toField @"fed" identity)
 
 -- A probe that additionally records what its user-input leg receives.
 probeIO :: forall i o. Ref.Ref (Array i) -> Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Bare i o
@@ -294,7 +311,7 @@ interactionPlacements o = placements o
     fire v (inj (Proxy @"t") true)
     fire w (inj (Proxy @"s") "b")
 
--- ][: likewise, v owning its own case of the input.
+-- ][: likewise, v having its own case of the input.
 transactionPlacements :: Ocularity -> Effect Placements
 transactionPlacements o = placements o
   (\inner w v -> variantToVariant (inner (probe w :: PUI Bare (Variant (n :: Int)) Shown)) (probe v :: PUI Bare (Variant (m :: Int)) Shown))
@@ -357,6 +374,7 @@ main = do
   KeyedTest.run
   StructuralTest.run
   CaseTest.run
+  DistributeTest.run
 
   -- the laws of `PUI.Chat`'s session, on `PUI Chat` (test/Chat.purs)
   ChatTest.run
@@ -441,7 +459,7 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 5 })
     Ref.read outs >>= assertEqual "capture/retraction" [ ."Count" { count: 5 } ]
-  -- OneOf.do: transactions side by side, each owning the case it was
+  -- OneOf.do: transactions side by side, each with the case it was
   -- asked, all answering into the one shared row — two may answer with
   -- the same case
   do
@@ -506,11 +524,11 @@ main = do
   -- == contribution, so `identity`, a silent display and an announcing one ==
   -- == are one operand. ==
 
-  -- }{ zero-field law: an operand owning zero fields is **pre-satisfied** — its
+  -- }{ zero-field law: an operand with zero fields is **pre-satisfied** — its
   -- only possible contribution is the informationless {}, so the gate must
   -- not wait for it. Sharper than `identity` beside it: this operand never emits
   -- at all, where `identity` echoes. It is what lets a vocabulary merge `{}`-output
-  -- chrome beside the fields it owns (L6's zero-field clause).
+  -- chrome beside the fields it has (L6's zero-field clause).
   do
     gProp <- Ref.new Nothing
     silentProp <- Ref.new Nothing
@@ -520,7 +538,7 @@ main = do
     fire gProp { a: 3 }
     Ref.read outs >>= assertEqual "zero-field law }{: a zero-field operand never starves the gate" [ { a: 3 } ]
 
-  -- }{ empty-row answer: when *no* operand owns a field the merge's
+  -- }{ empty-row answer: when *no* operand has a field the merge's
   -- row is the empty one, always known, so a feed is answered by it exactly
   -- once — whether both operands echo, one does, or neither (Answer,
   -- preserved) — and nothing is emitted at registration, where there is
@@ -544,7 +562,7 @@ main = do
     neither <- join $ zeroFieldMerge <$> (probe <$> Ref.new Nothing) <*> (probe <$> Ref.new Nothing)
     assertEqual "empty-row }{: silent operands, still one answer per feed" [ {}, {} ] neither.fed
 
-  -- a case neither operand owns reaches neither
+  -- a case neither operand has reaches neither
   do
     fed1 <- Ref.new ([] :: Array [ x :: Unit ])
     fed2 <- Ref.new ([] :: Array [ y :: Unit ])
@@ -556,7 +574,7 @@ main = do
     m.toUser (unsafeCoerce { type: "z", value: unit })
     m.toUser (.y unit)
     fedCounts <- { first: _, second: _ } <$> (length <$> Ref.read fed1) <*> (length <$> Ref.read fed2)
-    assertEqual "]{ dispatch: a case neither operand owns reaches neither" { first: 0, second: 1 } fedCounts
+    assertEqual "]{ dispatch: a case neither operand has reaches neither" { first: 0, second: 1 } fedCounts
 
   -- looped (the `}{` self-trace): every emission is re-fed (guarded)
   -- and propagated.
@@ -1021,7 +1039,7 @@ main = do
   -- echo needed from it (its zero-field side is pre-satisfied), and any {}
   -- it does emit is no contribution: nothing re-fires. (A display is no
   -- longer built this way — it is a component emitting the row it shows — but
-  -- a vocabulary's chrome beside an owned field is.)
+  -- a vocabulary's chrome beside a disjoint field is.)
   do
     gProp <- Ref.new Nothing
     outs <- Ref.new ([] :: Array { v :: Int })
@@ -1349,7 +1367,7 @@ main = do
   -- The two members fed a case are operands of their shapes' merges, as
   -- any component of those shapes is: `focusItemCase` of the `][` merge,
   -- beside another transaction, and `toArrayCase` of the `]{` merge,
-  -- beside an operand owning no field.
+  -- beside an operand with no field.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
@@ -1391,8 +1409,8 @@ main = do
     Ref.read outs >>= assertEqual "toArray: a known key re-fed re-emits from retained slots"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ], [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
 
-  -- The `]{` merge: cases owned in, fields owned out. A case reaches
-  -- the one operand owning it; what an operand emits is its own fields,
+  -- The `]{` merge: cases disjoint in, fields disjoint out. A case reaches
+  -- the one operand with it; what an operand emits is its own fields,
   -- kept beside the other's, and the row leaves whole once both have
   -- been heard from.
   do
@@ -1427,7 +1445,7 @@ main = do
     m.toUser (inj (Proxy @"add") 1) *> m.toUser (inj (Proxy @"add") 2)
     Ref.read outs >>= assertEqual "fold/next: after each case, next of the payload and what the field was" [ { n: 10 }, { n: 11 }, { n: 13 } ]
 
-  -- folds merged: each owns its case and its field, and since each has
+  -- folds merged: each has its case and its field, and since each has
   -- an initial value the row leaves whole when they are registered.
   do
     outs <- Ref.new ([] :: Array { n :: Int, s :: String })
@@ -1595,8 +1613,8 @@ main = do
     assertEqual "interchange: once every operand spoke, h-feeds agree — refinement, not divergence" free.hs synced.hs
     assertEqual "interchange: boundary streams agree at the end of the script" free.os synced.os
 
-  -- == Merge symmetry at }{ on owners that answer no feed. Symmetry and ==
-  -- == associativity at the other shapes, and at }{ on owners that     ==
+  -- == Merge symmetry at }{ on operands that answer no feed. Symmetry and ==
+  -- == associativity at the other shapes, and at }{ on operands that     ==
   -- == answer, run over every script in test/Exhaustive.purs.           ==
 
   -- }{ symmetry: operand order is not observable at the boundary.
@@ -1915,8 +1933,8 @@ main = do
   -- == confused with: replay, nothing at registration), and projection's ==
   -- == input half at }{ against `looped`. ==
 
-  -- Repetition at }{, on `identity` merged with an owner that sits
-  -- its feeds out: the merge is that owner's `first`, so a feed it does
+  -- Repetition at }{, on `identity` merged with an operand that sits
+  -- its feeds out: the merge is that operand's `first`, so a feed it does
   -- not answer emits nothing, and feeding the same row twice is one
   -- feed — boundary stream and retained state alike.
   do
@@ -1934,17 +1952,17 @@ main = do
     twice <- run [ { a: 1 }, { a: 1 } ]
     assertEqual "repetition }{: twice is once, up to stutter" (dedupConsecutive once) (dedupConsecutive twice)
     assertEqual "repetition }{: the state retained after two feeds is that after one" [ { a: 1, b: "y" } ] once
-    assertEqual "answer }{: a feed its owner sat out is not answered" [ { a: 1, b: "y" } ] twice
+    assertEqual "answer }{: a feed its operand sat out is not answered" [ { a: 1, b: "y" } ] twice
 
   -- Repetition and answer at }[, and the interaction's replay contract, on
-  -- `distributed` around a click — the record merge every interaction is: a click
+  -- `carrying` around a click — the record merge every interaction is: a click
   -- before any feed does nothing (the record merge's gate), a feed emits nothing,
   -- two feeds arm the same one row, and a click replays the whole row last
   -- fed, its click under a field.
   do
     trigger <- Ref.new Nothing
     outs <- Ref.new ([] :: Array [ clicked :: { click :: {}, a :: Int, b :: String } ])
-    m <- handles (distributed @"click" (clickSource trigger) :: PUI Bare { a :: Int, b :: String } [ clicked :: { click :: {}, a :: Int, b :: String } ])
+    m <- handles (carrying @"click" (clickSource trigger) :: PUI Bare { a :: Int, b :: String } [ clicked :: { click :: {}, a :: Int, b :: String } ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     click trigger
     Ref.read outs >>= assertEqual "emission }[: a click before any feed does nothing" []
@@ -1976,7 +1994,7 @@ main = do
     m2.toUser (.x 1) *> m2.toUser (.x 1) *> m2.toUser (.y "e")
     Ref.read outs2 >>= assertEqual "repetition ][: the merge coalesces nothing either" [ .x 1, .x 1, .y "e" ]
 
-  -- Projection's input half at }{, on owners that answer no feed: an
+  -- Projection's input half at }{, on operands that answer no feed: an
   -- operand is fed only the merge's feeds; a sibling's emission never
   -- reaches it. `looped` is the contrast — the one place cross-feed
   -- happens. (Every shape, on answering operands: test/Exhaustive.purs.)
@@ -2076,14 +2094,14 @@ main = do
     assertEqual "announce naturality: announce fires once" [ "42" ] l
 
   -- == What one-feed-one-emission is reachable FROM. The torn row        ==
-  -- == needs operands owning DISJOINT rows: sources, never editors. ==
+  -- == needs operands with DISJOINT rows: sources, never editors. ==
 
   do
     -- `disjointOperands` below is the merge the law is about. Two editors
-    -- cannot form it — `Owned` (the }{ merge's) wants disjoint
-    -- ownership, while `focusField @l` makes every editor a whole-row citizen
+    -- cannot form it — `DisjointUnion` (the }{ merge's) wants disjoint
+    -- disjointness, while `focusField @l` makes every editor a whole-row citizen
     -- `p { l | rest } { l | rest }`, so two editors merged in parallel fail
-    -- with `Prim.Row.Union` having no instance. Sources can: each owns one
+    -- with `Prim.Row.Union` having no instance. Sources can: each has one
     -- field and answers every feed with its last value, so a feed to
     -- an `AllOf.do` block of sources is exactly this broadcast.
     outs <- Ref.new ([] :: Array { a :: Int, b :: Int })
@@ -2592,9 +2610,9 @@ main = do
   Exhaustive.run
 
 
--- The reachable parallel-merge shape: two operands owning disjoint labels —
+-- The reachable parallel-merge shape: two operands with disjoint labels —
 -- what a merge of sources is; an application
--- merging two `focusField @l` editors cannot build it, since both would own the
+-- merging two `focusField @l` editors cannot build it, since both would give the
 -- whole row.
 disjointOperands :: PUI Bare { s :: Int } { a :: Int, b :: Int }
 disjointOperands = recordToRecord (rmap (\r -> { a: r.s }) idProbe) (rmap (\r -> { b: r.s + 100 }) idProbe)

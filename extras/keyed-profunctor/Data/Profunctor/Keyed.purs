@@ -36,7 +36,7 @@
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
 -- | beside the row shapes, not under them: its own package,
 -- | `extras/keyed-profunctor`, imports from the row package only
--- | `Data.Profunctor.Row`'s two diagonal merges and its `distributed`, for
+-- | `Data.Profunctor.Row`'s two diagonal merges and one-sided words, for
 -- | the forms at rows (*The forms*, below).
 -- |
 -- | ## The key
@@ -82,7 +82,7 @@
 -- | emitted is a case. `ArrayToItem` is the one member fed a record that
 -- | emits a variant, so its cases would leave the record behind: each
 -- | carries the record fed with the item's payload under field `n`
--- | (`Data.Profunctor.Row`'s `distributed`), in both of its forms at rows.
+-- | (`Data.Variant.Distribute`'s `distribute`), in both of its forms at rows.
 -- |
 -- | The form **over a function** reads the array, or the item, off
 -- | whatever is fed. A function gives nowhere to write back to, and the
@@ -105,7 +105,7 @@
 -- | merge beside `identity`, so those forms ask for the merge class
 -- | (`focusArrayField` is `focusField`, `focusItemCase` `focusCase`, `focusArrayOf`,
 -- | `focusArrayWithin` and `focusItemOf` the record merge carrying the fed
--- | value, and `atArrayOf` and `atArrayField` `distributed`); every other one
+-- | value, and `atArrayOf` and `atArrayField` that merge and `distribute`); every other one
 -- | is a plain `dimap`, and no keyed module asks for `Strong` or
 -- | `Choice`.
 module Data.Profunctor.Keyed
@@ -115,9 +115,10 @@ module Data.Profunctor.Keyed
   ) where
 
 
-import Control.Category (class Category)
+import Control.Category (class Category, identity)
+import Data.Function (($))
 import Data.Profunctor (dimap, lcmap)
-import Data.Profunctor.Row (class RecordToRecord, beside)
+import Data.Profunctor.Row (class RecordToRecord, recordToRecord, toField)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple(..))
 import Prim.Row (class Cons)
@@ -135,9 +136,11 @@ keyRestored :: forall @l k b r. IsSymbol l => Cons l k b r => Tuple k { | r } ->
 keyRestored (Tuple k out) = Record.set (Proxy @l) k out
 
 -- | A component run beside the value it is fed, that value **passing**
--- | on once the component has answered: `Data.Profunctor.Row`'s `beside`
--- | at any fed value, boxed as a row so the merge can carry it. What the
+-- | on once the component has answered: the `}{` merge beside its
+-- | residual operand at any fed value, boxed as a row so the merge can carry it. What the
 -- | diagonal members' forms over a function are written with: there is
 -- | nowhere to write back to, so what was fed is what passes on.
 passing :: forall p a b. Category p => RecordToRecord p => p a b -> p a a
-passing w = dimap { fed: _ } _.fed.fed (beside (lcmap _.fed w))
+passing w = dimap { fed: _ } _.fed.fed $ recordToRecord
+  (toField @"focus" (lcmap _.fed w))
+  (toField @"fed" identity)

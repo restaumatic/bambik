@@ -2,7 +2,7 @@
 -- | analogue over a runtime key — items fed one at a time, each reaching
 -- | the item its key names, that item's emissions leaving
 -- | as they come. Where `Choice` dispatches one *static* case to the one
--- | component owning it, this dispatches one *runtime* case: an unknown key
+-- | component with it, this dispatches one *runtime* case: an unknown key
 -- | builds a new item (a new case, not an error), a known key
 -- | re-feeds its item.
 -- |

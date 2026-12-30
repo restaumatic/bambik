@@ -70,7 +70,7 @@ toArray w = withStructuralOrd @k (dimap (keyed @l) (map (keyRestored @l)) (itemT
 
 -- | `toArray` at rows: an item arrives as case `c` of a variant and
 -- | the array leaves as field `t` of a record — the member's `]{` form,
--- | the `]{` operand owning that case, closed to it and to that field
+-- | the `]{` operand with that case, closed to it and to that field
 -- | like every `]{` operand of a merge
 -- | (`w # toArrayCase @"code" @"Flight announced" @"board"`).
 toArrayCase :: forall @l @c @t r r1 p k b1 b2 v o. ItemToArray p => IsSymbol l => IsSymbol c => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => Cons t (Array { | r1 }) () o => Lacks t () => p { | r } { | r1 } -> p [ | v ] { | o }
