@@ -192,7 +192,7 @@ import Data.Traversable (for, sequence_, traverse, traverse_)
 import Data.Tuple (Tuple(..), fst, snd)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (class Contractable, Variant, case_, contract, inj, on, prj)
-import Data.Variant.Internal (VariantRep(..))
+import Data.Variant.Case (caseText)
 import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Unsafe.Coerce (unsafeCoerce)
@@ -576,14 +576,7 @@ instance Apply m => VariantToVariant (PUI m) where
     in \prop -> do
       leg1 <- reg1 prop
       leg2 <- reg2 prop
-      pure \v ->
-        if Array.elem (tagOf v) cases.first then leg1 (unsafeCoerce v)
-        else if Array.elem (tagOf v) cases.second then leg2 (unsafeCoerce v)
-        else mempty
-    where
-    cases = partLabels @i1 @i2 @i
-    tagOf :: [ | i ] -> String
-    tagOf w = case unsafeCoerce w of VariantRep rep -> rep.type
+      pure $ partLeg leg1 leg2
 
 -- dispatch in, the record gate out: a case reaches the one operand
 -- whose part holds it, so a feed emits when that operand answered it, the other
@@ -604,15 +597,18 @@ instance Apply m => VariantToRecord (PUI m) where
       gate <- recordGate "]{" fields.first fields.second prop
       leg1 <- reg1 gate.first
       leg2 <- reg2 gate.second
-      pure \v ->
-        if Array.elem (tagOf v) cases.first then gate.step (\answered -> Array.null fields.first || answered.first) (leg1 (unsafeCoerce v))
-        else if Array.elem (tagOf v) cases.second then gate.step (\answered -> Array.null fields.second || answered.second) (leg2 (unsafeCoerce v))
-        else mempty
+      pure $ partLeg
+        (gate.step (\answered -> Array.null fields.first || answered.first) <<< leg1)
+        (gate.step (\answered -> Array.null fields.second || answered.second) <<< leg2)
     where
-    cases = partLabels @i1 @i2 @i
     fields = partLabels @o1 @o2 @o
-    tagOf :: [ | i ] -> String
-    tagOf w = case unsafeCoerce w of VariantRep rep -> rep.type
+
+-- The leg of the part that has the case fed: a variant input is
+-- disjoint, so every case is in exactly one part.
+partLeg :: forall i1 i2 i a. DisjointUnion i1 i2 i => ([ | i1 ] -> a) -> ([ | i2 ] -> a) -> [ | i ] -> a
+partLeg leg1 leg2 v =
+  if Array.elem (caseText v) (partLabels @i1 @i2 @i).first then leg1 (unsafeCoerce v)
+  else leg2 (unsafeCoerce v)
 
 -- | A field's value held by the record merge: stored under its label and
 -- | re-attached when the row is emitted, never inspected.
@@ -1897,16 +1893,13 @@ fold
   => a
   -> (p -> a -> a)
   -> PUI m [ | v ] { | o }
-fold initial next = PUI $ announced <#> \start prop -> do
+fold initial next = toField @l $ atCase @c $ PUI $ announced <#> \start prop -> do
   kept <- Ref.new initial
   _ <- start prop
-  pure \v -> Ref.modify (next (on (Proxy @c) identity case_ v)) kept >>= prop <<< said
+  pure \p -> Ref.modify (next p) kept >>= prop
   where
-  said :: a -> { | o }
-  said a = unsafeCoerce (unsafeSet (reflectSymbol (Proxy @l)) a {})
-
-  announced :: m (Registration {} { | o })
-  announced = case announce (said initial) of PUI built -> built
+  announced :: m (Registration {} a)
+  announced = case announce initial of PUI built -> built
 
 -- | A line of narration, interactions and transactions **folded**: its
 -- | cases done are answered by `folds`, an `EachOf.do` block of the

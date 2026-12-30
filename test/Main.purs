@@ -562,7 +562,7 @@ main = do
     neither <- join $ zeroFieldMerge <$> (probe <$> Ref.new Nothing) <*> (probe <$> Ref.new Nothing)
     assertEqual "empty-row }{: silent operands, still one answer per feed" [ {}, {} ] neither.fed
 
-  -- a case neither operand has reaches neither
+  -- a case reaches the operand whose part has it, and no other
   do
     fed1 <- Ref.new ([] :: Array [ x :: Unit ])
     fed2 <- Ref.new ([] :: Array [ y :: Unit ])
@@ -571,10 +571,9 @@ main = do
     m <- handles (variantToRecord
       (probeIO fed1 p1Prop :: PUI Bare [ x :: Unit ] {})
       (probeIO fed2 p2Prop :: PUI Bare [ y :: Unit ] {}))
-    m.toUser (unsafeCoerce { type: "z", value: unit })
     m.toUser (.y unit)
     fedCounts <- { first: _, second: _ } <$> (length <$> Ref.read fed1) <*> (length <$> Ref.read fed2)
-    assertEqual "]{ dispatch: a case neither operand has reaches neither" { first: 0, second: 1 } fedCounts
+    assertEqual "]{ dispatch: a case reaches the operand whose part has it" { first: 0, second: 1 } fedCounts
 
   -- looped (the `}{` self-trace): every emission is re-fed (guarded)
   -- and propagated.
