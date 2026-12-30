@@ -12,14 +12,14 @@ Four classes, one per shape, each the strength's analogue over a key — each
 a minimal unary class primitive of the formula `p a b -> p (⊗ₖ a) (⊕ₖ b)`.
 Their formula, each member's three forms (bare, at rows, over a function), the key discipline and the
 structural key order are in the module headers under
-[`Data/Profunctor/Keyed/`](Data/Profunctor/Keyed/). The laws are tested in `test/Main.purs` on `PUI` over the tests' own
-host, which places nothing (`Test.Observing`); what needs no `PUI` (the
+[`Data/Profunctor/Keyed/`](Data/Profunctor/Keyed/). The laws are tested in
+`test/Main.purs` on an instance held outside this package; what needs none (the
 halves of the label forms, the structural order) is tested in this package's
 own `test/`, run from `test/Main.purs` by `spago test`.
 
 ## What it stands on
 
-Nothing here imports `PUI`: the primitives are stated
+Nothing here imports from outside `extras/`: the primitives are stated
 over `Tuple` and `Array` alone, and the label forms are `dimap`s over them that
 read and write one field of a record. Its imports are:
 
@@ -34,14 +34,12 @@ read and write one field of a record. Its imports are:
   (the `Map` by which `focusArrayWithin` writes rows back), and for the structural
   order `foreign`, `foreign-object`, `arrays`, `strings` and `unsafe-coerce`.
 
-The `PUI` instances stay behind, as the merge instances do: `PUI` holds
-`class Hosting`, the shared keyed reconciler and the four generic instances,
-`PUI.Web` the placement in its host.
+The package defines the four classes and no instance of them.
 
 ## Building
 
 Covered by the single glob `extras/**/*.purs` in the repo's `spago.dhall`,
-tests included. An application consuming bambik as a spago git package adds
+tests included. A project consuming bambik as a spago git package adds
 `.spago/bambik/<tag>/extras/*/Data/**/*.purs` to its own `sources`, which
 leaves this package's `test/` out — spago globs a git dependency as
 `.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so modules outside `src/` are

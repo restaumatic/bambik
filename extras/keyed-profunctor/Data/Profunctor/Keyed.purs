@@ -30,7 +30,7 @@
 -- | unknown key builds an item, a known key re-feeds it, and absence is
 -- | no signal — nothing is ever removed. A `×` output is a product over
 -- | the keys, so it **gates** as a record output does, over keys
--- | supplied at runtime (on `PUI`, the record gate, `PUI`'s header). A
+-- | supplied at runtime. A
 -- | `+` output is one item's emission, **passed** as it comes.
 -- |
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
@@ -99,8 +99,8 @@
 -- | over a selection of the stored array, each emission landed where its
 -- | key is stored (`focusArrayWithin @l @t (get t) ≈ focusArrayField @l @t`).
 -- |
--- | Each member's module carries its class, its laws and its forms; the
--- | instances are `PUI`'s. A form that keeps the rest of what it was fed
+-- | Each member's module carries its class, its laws and its forms. A form
+-- | that keeps the rest of what it was fed
 -- | is its strength over the bare form, and the strength is the diagonal
 -- | merge beside `identity`, so those forms ask for the merge class
 -- | (`focusArrayField` is `focusField`, `focusItemCase` `focusCase`, `focusArrayOf`,

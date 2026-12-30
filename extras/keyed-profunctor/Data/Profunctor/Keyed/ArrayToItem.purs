@@ -19,8 +19,8 @@
 -- |   * **passing** — each item's emission is passed on at once, untagged
 -- |     and ungated; nothing is retained.
 -- |   * **no answer of its own** — a feed emits nothing where no item
--- |     does: what an item emits on a feed is its own protocol (on `PUI`,
--- |     arming). There is no identity law: `arrayToItem identity` would
+-- |     does: what an item emits on a feed is its own protocol.
+-- |     There is no identity law: `arrayToItem identity` would
 -- |     emit every survivor on every feed, a repeated array included,
 -- |     breaking the items' own protocol — not a law, since laws 1–2 owe
 -- |     nothing at `}[`.
@@ -32,12 +32,6 @@
 -- | (`Data.Profunctor.Keyed`, *The forms*), each described at its
 -- | definition. The last two nest an item's payload in the record fed,
 -- | under field `n`.
--- |
--- | ## The instance
--- |
--- | The instance is `PUI`'s: it holds a generic `Hosting m
--- | =>` instance over the keyed reconciler it shares with `ArrayToArray`,
--- | passing each emission on where `ArrayToArray` gates.
 module Data.Profunctor.Keyed.ArrayToItem
   ( class ArrayToItem
   , arrayToItem

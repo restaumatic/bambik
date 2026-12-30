@@ -12,7 +12,7 @@ ecosystem's `profunctor` family, and could be lifted there unchanged.
   a wrapper of a profunctor's components at every type, `forall a b. p a
   b -> p a b`.
 
-Nothing here imports `PUI`, `Effect` or the row package. What the row
+Nothing here imports `Effect` or the row package. What the row
 algebra asks of the zero, every merge's unit operand, is stated in
 [`extras/row-profunctor`](../row-profunctor/README.md)'s
 `Data.Profunctor.Row`; an ocular's law over merges is in its own header.

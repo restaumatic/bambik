@@ -31,12 +31,6 @@
 -- | `toArray @l`, `toArrayCase @l @c @t` and `toArrayOf @l @t
 -- | proj` (`Data.Profunctor.Keyed`, *The forms*), each described at its
 -- | definition.
--- |
--- | ## The instance
--- |
--- | The instance is `PUI`'s: it holds a generic `Hosting m
--- | =>` instance, never detached or restacked, its output gathered as
--- | `ArrayToArray` gathers, the keys enrolled in first-appearance order.
 module Data.Profunctor.Keyed.ItemToArray
   ( class ItemToArray
   , itemToArray

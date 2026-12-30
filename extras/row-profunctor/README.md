@@ -8,14 +8,13 @@ name instead because it belongs in that existing upstream family.
 
 The algebra here is general, not specific to its first client, and a
 candidate for extraction into its own standalone package with bambik as
-that client. Nothing in this package imports `PUI` — verified
-by `grep`: no module here imports `PUI`, `PUI.Web` or `Effect`.
+that client. No module here imports from outside `extras/`, nor `Effect`.
 
 The algebra — the four merge classes, their units and residual operands,
 the strengths at one label (`focusField`, `focusCase`), the halves
 (`atField`/`toField`/`atCase`/`toCase`) — is stated in [`Data.Profunctor.Row`](Data/Profunctor/Row.purs)'s
-header. Its laws are tested case by case in `test/Main.purs` and, on
-`PUI Effect`, in `test/Exhaustive.purs` under a bound.
+header. Its laws are tested case by case in `test/Main.purs` and, over every
+script to a bound, in `test/Exhaustive.purs`.
 
 The same four shapes over a runtime key — the keyed square, one `μ` past
 the rows — are a sibling package,
@@ -27,9 +26,9 @@ from this one only `Data.Profunctor.Row`.
 Not a rewrite — the module boundary is already in place — but three things worth
 knowing before cutting a package:
 
-1. **The `PUI` instances stay behind.** The merge instances live in `PUI`. That
-   split is already enforced (this package has no `PUI` import), so extraction is
-   a move, not a disentangling.
+1. **No instance comes along.** The package defines the four merge classes
+   and no instance of them, and imports nothing of its client, so extraction
+   is a move, not a disentangling.
 2. **No sibling package comes along.** The optics at one label are this
    package's, written over the merges (`focusField`, `focusCase`), and nothing
    of `extras/keyed-profunctor` is imported here. There is no strength
@@ -46,15 +45,10 @@ knowing before cutting a package:
    sugar and `.label` constructors — would still want the fork until it
    lands upstream.
 
-Meanwhile `src/` holds `PUI` and its vocabularies — `PUI.Web`,
-`PUI.Web.*` — so the split already reads: **`src/` is
-`PUI` and its vocabularies, `extras/` is the general algebra they
-stand on.**
-
 ## Building
 
 Covered by the single glob `extras/**/*.purs` in the repo's `spago.dhall`.
-An application consuming bambik as a spago git package needs
+A project consuming bambik as a spago git package needs
 `.spago/bambik/<tag>/extras/*/Data/**/*.purs` in its own `sources`; without
 it, its first merge fails to compile (spago globs a git dependency as
 `.spago/<pkg>/<ver>/src/**/*.purs`, hardcoded, so modules outside `src/`

@@ -2159,24 +2159,30 @@ itemsOf (PUI w) = ado
 
 -- | Keyed, retaining collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ArrayToArray`'s header; the bare label form is `focusArray @l`).
+-- | Its gate is the record gate over the fed keys, written out in
+-- | `focusArrayWith`; the three instances below share its keyed reconciler.
 instance Hosting m => ArrayToArray (PUI m) where
   arrayToArray w = PUI $ focusArrayWith <$> itemsOf w
 
 -- | One item per key on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ItemToItem`'s header; the label forms are
--- | `focusItem @l`, `focusItemCase @l @c`, `focusItemOf @l proj`).
+-- | `focusItem @l`, `focusItemCase @l @c`, `focusItemOf @l proj`): one
+-- | registration per key value, never detached or restacked.
 instance Hosting m => ItemToItem (PUI m) where
   itemToItem w = PUI $ outsideLoop "focusItem" *> (focusItemWith <$> itemsOf w)
 
 -- | The emitting collection on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ArrayToItem`'s header; the label forms are
--- | `atArray @l`, `atArrayField @l @t @n`, `atArrayOf @l @n proj`).
+-- | `atArray @l`, `atArrayField @l @t @n`, `atArrayOf @l @n proj`): each
+-- | emission passed on where `ArrayToArray` gates.
 instance Hosting m => ArrayToItem (PUI m) where
   arrayToItem w = PUI $ atArrayWith <$> itemsOf w
 
 -- | The keyed Mealy on any `PUI m` with `Hosting m` (laws in
 -- | `Data.Profunctor.Keyed.ItemToArray`'s header; the label forms are
--- | `toArray @l`, `toArrayCase @l @c @t`, `toArrayOf @l @t proj`).
+-- | `toArray @l`, `toArrayCase @l @c @t`, `toArrayOf @l @t proj`): never
+-- | detached or restacked, its output gathered as `ArrayToArray` gathers,
+-- | the keys enrolled in first-appearance order.
 instance Hosting m => ItemToArray (PUI m) where
   itemToArray w = PUI $ outsideLoop "toArray" *> (toArrayWith <$> itemsOf w)
 

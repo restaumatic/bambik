@@ -26,12 +26,6 @@
 -- | `focusItem @l`, `focusItemCase @l @c` and `focusItemOf @l proj`
 -- | (`Data.Profunctor.Keyed`, *The forms*), each described at its
 -- | definition.
--- |
--- | ## The instance
--- |
--- | The instance is `PUI`'s: it holds a generic `Hosting m
--- | =>` instance, one registration per key value, never detached or
--- | restacked.
 module Data.Profunctor.Keyed.ItemToItem
   ( class ItemToItem
   , itemToItem

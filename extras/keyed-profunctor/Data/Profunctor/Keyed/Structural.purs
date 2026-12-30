@@ -22,8 +22,7 @@
 -- | and neither it nor any other caller of the equality may demand an instance,
 -- | since the key's type may be closed only by a function a build with
 -- | typed holes does not have. The keyed square is its main client,
--- | hence its place under `Data.Profunctor.Keyed`; `PUI`'s `introduced`
--- | uses its equality to compare initial values. It mentions no row and
+-- | hence its place under `Data.Profunctor.Keyed`. It mentions no row and
 -- | no profunctor, and keeps no JavaScript.
 module Data.Profunctor.Keyed.Structural (withStructuralEq, withStructuralOrd) where
 

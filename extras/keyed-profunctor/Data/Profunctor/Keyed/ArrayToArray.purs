@@ -16,7 +16,7 @@
 -- | ## Laws
 -- |
 -- | The `Array b` output side is a product, so it gates as a record
--- | output does (on `PUI`, the record gate, `PUI`'s header).
+-- | output does.
 -- |
 -- |   * **empty** — fed `[]`, emits `[]` (the inhabited nullary of the `μ`;
 -- |     no starvation). No emission *before* the first feed: `[]` is not the
@@ -49,14 +49,6 @@
 -- | is derived and has no base), `focusArrayField` writes the array back whole
 -- | (`focusField`: the array is the base), `focusArrayWithin` writes each row
 -- | back by its key (the array is a selection of the base).
--- |
--- | ## The instance
--- |
--- | The instance is `PUI`'s: it holds the shared keyed reconciler
--- | and a generic `Hosting m =>` instance. The gather gate is
--- | `PUI`'s record gate over the fed keys, written out in `PUI`'s
--- | `focusArrayWith`; its laws over every script to a bound are
--- | test/Exhaustive.purs.
 module Data.Profunctor.Keyed.ArrayToArray
   ( class ArrayToArray
   , arrayToArray
