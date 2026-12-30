@@ -1,8 +1,8 @@
 -- | `Record → Variant` (`}[`) row profunctors. Unlike the diagonals the
--- | shape class has no `Category` above it: a `}[` component's output is
--- | not its input, so there is no `>>>` within the shape, and the class
--- | carries its unit, `recordToVariantUnit`, fed anything and emitting
--- | nothing. A record input is shared and a variant output widens
+-- | shape has no `Category`: a `}[` component's output is
+-- | not its input, so there is no `>>>` within the shape, and its unit,
+-- | `zeroArrow`, fed anything and emitting nothing, is the
+-- | profunctor's zero (`Data.Profunctor.Zero`). A record input is shared and a variant output widens
 -- | freely, so neither side of its merge is owned.
 -- |
 -- |   * **The merge**, `recordToVariant`: two components side by side
@@ -18,7 +18,7 @@
 -- |     the case `fed` and an emission of `f` as its own.
 -- |
 -- | No function maps `{}` into `[]`, so the merge's unit is no `identity`
--- | and the class carries it; on `PUI` it is the silent component. The
+-- | but the zero; on `PUI` it is the silent component. The
 -- | shape's one word is `distributed`, the record strength at this
 -- | shape, stated with the class in `Data.Profunctor.Row`; this module is
 -- | the shape's reading and its `do` form, which an application writes

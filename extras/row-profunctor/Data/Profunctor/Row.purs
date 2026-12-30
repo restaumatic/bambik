@@ -11,18 +11,18 @@
 -- | a module beside it holds its reading and its qualified-`do` block.
 -- |
 -- | ```
--- | shape             type         unit                  residual operand
--- | ----------------  -----------  --------------------  ------------------------------------
--- | RecordToRecord    p {|a} {|b}  recordToRecordUnit    toField @"fed" identity
--- | RecordToVariant   p {|a} [|b]  recordToVariantUnit   none: nothing is owned
--- | VariantToVariant  p [|a] [|b]  variantToVariantUnit  atCase @"rest" identity
--- | VariantToRecord   p [|a] {|b}  variantToRecordUnit   toField @"rest" (atCase @"rest" identity)
+-- | shape             type         unit: zeroArrow at   residual operand
+-- | ----------------  -----------  -------------------  ------------------------------------
+-- | RecordToRecord    p {|a} {|b}  p { | i } {}         toField @"fed" identity
+-- | RecordToVariant   p {|a} [|b]  p { | i } [ | o ]    none: nothing is owned
+-- | VariantToVariant  p [|a] [|b]  p [] [ | o ]         atCase @"rest" identity
+-- | VariantToRecord   p [|a] {|b}  p [] {}              toField @"rest" (atCase @"rest" identity)
 -- | ```
 -- |
--- | A unit is `identity` owning nothing, a function wherever a function
--- | reaches its row: into `{}` at `}{`, out of `[]` at `][`, both at
--- | `]{`. At `}[` it is a method of the class, since no function maps a
--- | record into the empty variant.
+-- | No merge has a unit of its own. Where a profunctor is also a zero
+-- | profunctor (`Data.Profunctor.Zero`), its `zeroArrow`, fed whatever
+-- | the merge is and emitting nothing, is the unit operand of every
+-- | merge, at the type that owns nothing.
 -- |
 -- | A shape is written with the two brackets between a component's rows,
 -- | its input's closing bracket and its output's opening one: `}[` is
@@ -96,12 +96,15 @@
 -- |
 -- | ## The unit
 -- |
--- | Every merge has a unit that owns nothing, giving a commutative
--- | monoid: `merge f unit ≈ f`. Its type is polymorphic where shared,
--- | empty where owned: `p { | r } {}`, `p [] [ | r ]`, `p [] {}`, each
--- | `identity` at the empty row, and at `}[`, shared on both sides,
--- | `p { | i } [ | o ]`, which the class carries as a method, since no
--- | function maps a record into a variant it has no case of.
+-- | A merge class has no unit member, and this module no unit word. If
+-- | a profunctor is also a zero profunctor (`Data.Profunctor.Zero`),
+-- | `zeroArrow` is the unit operand of each of its merges, giving a
+-- | commutative monoid: `merge f zeroArrow ≈ f`. Its type there is
+-- | polymorphic where the side is shared, empty where it is owned:
+-- | `p { | i } {}`, `p { | i } [ | o ]`, `p [] [ | o ]`, `p [] {}`. It
+-- | owns nothing and says nothing, so the merge beside it is the other
+-- | operand. `identity` is no unit: at the empty row it emits where the
+-- | zero does not, and from a record into a variant there is none.
 -- |
 -- | ## The residual operand
 -- |
@@ -236,17 +239,13 @@ module Data.Profunctor.Row
   , class LabelAbsentK
   , class RecordToRecord
   , recordToRecord
-  , recordToRecordUnit
   , class RecordToVariant
   , recordToVariant
-  , recordToVariantUnit
   , class VariantToVariant
   , variantToVariant
-  , variantToVariantUnit
   , fanin
   , class VariantToRecord
   , variantToRecord
-  , variantToRecordUnit
   , atField
   , toField
   , atCase
@@ -263,7 +262,7 @@ module Data.Profunctor.Row
 
 import Prelude (class Category, const, identity, ($), (<<<))
 
-import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
+import Data.Profunctor (class Profunctor, lcmap, rmap)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (case_, inj, on)
 import Data.Array (fromFoldable)
@@ -351,7 +350,7 @@ instance LabelAbsent l rest own other => LabelAbsentK GT l rest own other
 -- | three rows, each operand's part and their whole, the parts with no
 -- | label in common and the whole their union. Every case has exactly
 -- | one operand answering it, every field exactly one producer. Its one
--- | member is each part's labels (`ownedLabels`), by which an instance
+-- | member is each part's labels (`ownedLabels @r1 @r2 @r`), by which an instance
 -- | tells the parts apart at run time: a case of the whole is routed to
 -- | the operand owning its tag, and a row is put together from each
 -- | operand's own fields, read by label. A record's type never
@@ -362,7 +361,7 @@ instance LabelAbsent l rest own other => LabelAbsentK GT l rest own other
 -- | shadowing the sibling's own.
 class Owned :: Row Type -> Row Type -> Row Type -> Constraint
 class Owned r1 r2 r where
-  ownedLabels :: Proxy r1 -> Proxy r2 -> Proxy r -> { first :: Array String, second :: Array String }
+  ownedLabels :: { first :: Array String, second :: Array String }
 
 instance
   ( RowToList r1 r1l
@@ -372,15 +371,16 @@ instance
   , RowLabels r1l
   , RowLabels r2l
   ) => Owned r1 r2 r where
-  ownedLabels _ _ _ = { first: fromFoldable (rowLabels (Proxy @r1l)), second: fromFoldable (rowLabels (Proxy @r2l)) }
+  ownedLabels = { first: fromFoldable (rowLabels (Proxy @r1l)), second: fromFoldable (rowLabels (Proxy @r2l)) }
 
 -- =====================================================================
 -- The four merges
 -- =====================================================================
 
 
--- | The `}{` merge: the pairing, input shared, fields owned.
-class (Profunctor p, Category p) <= RecordToRecord p where
+-- | The `}{` merge: the pairing, input shared, fields owned. Its unit
+-- | operand, where `p` has a zero, is `zeroArrow :: p { | i } {}`.
+class Profunctor p <= RecordToRecord p where
   recordToRecord
     :: forall i o1 o2 o
      . Owned o1 o2 o
@@ -391,20 +391,18 @@ class (Profunctor p, Category p) <= RecordToRecord p where
 -- | The `}[` merge: both sides shared. Every operand is fed the whole
 -- | row and each emission is passed on: a record is copied, and a
 -- | variant widens freely on the output side, so every operand is typed
--- | at the merged row and nothing is owned. With no `Category` above it
--- | the class carries its **unit**, fed anything and emitting nothing, at
--- | any row on both sides, as both are shared: no function maps a record
--- | into a variant it has no case of, so it is no `identity`.
+-- | at the merged row and nothing is owned. Its unit operand, where `p`
+-- | has a zero, is `zeroArrow :: p { | i } [ | o ]`.
 class Profunctor p <= RecordToVariant p where
   recordToVariant
     :: forall i o
      . p { | i } [ | o ]
     -> p { | i } [ | o ]
     -> p { | i } [ | o ]
-  recordToVariantUnit :: forall i o. p { | i } [ | o ]
 
--- | The `][` merge: the copairing, cases owned, output shared.
-class (Profunctor p, Category p) <= VariantToVariant p where
+-- | The `][` merge: the copairing, cases owned, output shared. Its unit
+-- | operand, where `p` has a zero, is `zeroArrow :: p [] [ | o ]`.
+class Profunctor p <= VariantToVariant p where
   variantToVariant
     :: forall i1 i2 i o
      . Owned i1 i2 i
@@ -416,7 +414,8 @@ class (Profunctor p, Category p) <= VariantToVariant p where
 -- | operand owning it, and what that operand emits is its own fields of
 -- | the merged row, kept beside the other operand's: the row leaves
 -- | whole once every field has been heard from. A `p` with no memory
--- | between cases has no instance.
+-- | between cases has no instance. Its unit operand, where `p` has a
+-- | zero, is `zeroArrow :: p [] {}`.
 class Profunctor p <= VariantToRecord p where
   variantToRecord
     :: forall i1 i2 i o1 o2 o
@@ -425,26 +424,6 @@ class Profunctor p <= VariantToRecord p where
     => p [ | i1 ] { | o1 }
     -> p [ | i2 ] { | o2 }
     -> p [ | i ] { | o }
-
--- =====================================================================
--- Units: `identity` owning nothing
--- =====================================================================
-
--- | The `}{` **unit**: `identity` into `{}` at any row, owning no field.
--- | `recordToRecord f recordToRecordUnit ≈ f` (on `PUI`, the record gate
--- | counts a contribution of zero fields as none).
-recordToRecordUnit :: forall p r. Category p => Profunctor p => p { | r } {}
-recordToRecordUnit = lcmap (const {}) identity
-
--- | The `][` **unit**: `identity` entered from the empty variant, never
--- | fed, at any output row. `variantToVariant f variantToVariantUnit ≈ f`.
-variantToVariantUnit :: forall p r. Category p => Profunctor p => p [] [ | r ]
-variantToVariantUnit = lcmap case_ identity
-
--- | The `]{` **unit**: `identity` owning nothing on either side, never
--- | fed and emitting no field.
-variantToRecordUnit :: forall p. Category p => Profunctor p => p [] {}
-variantToRecordUnit = dimap case_ (const {}) (identity :: p {} {})
 
 -- | The **fanin** (`|||`): two components fed their own cases and
 -- | emitting one shared type, whatever it is. It is no merge of its own:
@@ -508,7 +487,7 @@ toCase = rmap (inj (Proxy @l))
 -- | Laws, the merge's: a feed is answered when the component answers it,
 -- | with the row fed; an emission between feeds leaves with the row last
 -- | fed; one before any feed is withheld.
-beside :: forall p i b. RecordToRecord p => p { | i } b -> p { | i } { focus :: b, fed :: { | i } }
+beside :: forall p i b. Category p => RecordToRecord p => p { | i } b -> p { | i } { focus :: b, fed :: { | i } }
 beside w = recordToRecord (toField @"focus" w) (toField @"fed" identity)
 
 -- | The strength at one label: a component over field `l`'s value lifted
@@ -520,7 +499,8 @@ beside w = recordToRecord (toField @"focus" w) (toField @"fed" identity)
 -- | at the closed singleton `focusField @l ≈ toField @l <<< atField @l`.
 focusField
   :: forall @l p a a' b r r'
-   . RecordToRecord p
+   . Category p
+   => RecordToRecord p
   => IsSymbol l
   => Row.Cons l a b r
   => Row.Cons l a' b r'
@@ -536,7 +516,8 @@ focusField w = rmap (\o -> Record.set (Proxy @l) o.focus o.fed) (beside (atField
 -- | the closed singleton `focusCase @l ≈ toCase @l <<< atCase @l`.
 focusCase
   :: forall @l p a a' b v v'
-   . VariantToVariant p
+   . Category p
+   => VariantToVariant p
   => IsSymbol l
   => Row.Cons l a b v
   => Row.Cons l a' b v'
@@ -575,6 +556,7 @@ distributed
    . IsSymbol l
   => RowToList v vl
   => Distributed l r vl w
+  => Category p
   => RecordToRecord p
   => p { | r } [ | v ]
   -> p { | r } [ | w ]

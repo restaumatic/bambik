@@ -115,6 +115,7 @@ module Data.Profunctor.Keyed
   ) where
 
 
+import Control.Category (class Category)
 import Data.Profunctor (dimap, lcmap)
 import Data.Profunctor.Row (class RecordToRecord, beside)
 import Data.Symbol (class IsSymbol)
@@ -138,5 +139,5 @@ keyRestored (Tuple k out) = Record.set (Proxy @l) k out
 -- | at any fed value, boxed as a row so the merge can carry it. What the
 -- | diagonal members' forms over a function are written with: there is
 -- | nowhere to write back to, so what was fed is what passes on.
-passing :: forall p a b. RecordToRecord p => p a b -> p a a
+passing :: forall p a b. Category p => RecordToRecord p => p a b -> p a a
 passing w = dimap { fed: _ } _.fed.fed (beside (lcmap _.fed w))

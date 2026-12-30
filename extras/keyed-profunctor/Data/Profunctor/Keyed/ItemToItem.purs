@@ -65,7 +65,7 @@ focusItem w = withStructuralOrd @k (dimap (keyed @l) (keyRestored @l) (itemToIte
 -- | `focusItem` for an item arriving as case `c` of a variant, every
 -- | other case passing: the case prism `focusCase @c`, the `][` merge
 -- | beside `identity`, over the bare form.
-focusItemCase :: forall @l @c r r1 p k b1 b2 b3 v1 v2. ItemToItem p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
+focusItemCase :: forall @l @c r r1 p k b1 b2 b3 v1 v2. Category p => ItemToItem p => VariantToVariant p => IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => p { | r } { | r1 } -> p [ | v1 ] [ | v2 ]
 focusItemCase w = focusCase @c (focusItem @l w)
 
 -- | `focusItem` over a function of the fed value to one item: the item
@@ -74,5 +74,5 @@ focusItemCase w = focusCase @c (focusItem @l w)
 -- | since an item a function made has no case to leave as
 -- | (`w # focusItemOf @"code" arrival`). `focusArrayOf`'s sibling: the record
 -- | merge beside `identity` carrying the fed value.
-focusItemOf :: forall @l r r1 p k b1 b2 a. ItemToItem p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a a
+focusItemOf :: forall @l r r1 p k b1 b2 a. Category p => ItemToItem p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a a
 focusItemOf f w = passing (lcmap f (focusItem @l w))

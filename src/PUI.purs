@@ -157,6 +157,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.Newtype (class Newtype)
 import Data.Map as Map
 import Data.Set as Set
+import Data.Profunctor.Zero (class Zero, zeroArrow)
 import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
 import Data.Profunctor.Keyed.ArrayToArray (class ArrayToArray)
 import Data.Profunctor.Keyed.ItemToArray (class ItemToArray)
@@ -182,7 +183,7 @@ import Data.Profunctor.Keyed.ArrayToArray (focusArray, focusArrayField, focusArr
 import Data.Profunctor.Keyed.ItemToArray (toArrayCase) as Adopters
 import Data.Profunctor.Keyed.ItemToItem (focusItemCase) as Adopters
 import Data.Profunctor.Keyed.ArrayToItem (atArrayField, atArrayOf) as Adopters
-import Data.Profunctor.Row (class Owned, ownedLabels, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, beside, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, recordToVariantUnit, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (class Owned, ownedLabels, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, beside, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, variantToRecord, variantToVariant)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
 import Data.DateTime.Instant (unInstant)
@@ -343,14 +344,14 @@ with a w = lcmap (const a) w
 -- | emitted; **transparency** — the chain is registered and fed exactly
 -- | as it is without the word.
 closed :: forall m a r. Applicative m => PUI m a { | r } -> PUI m a (Variant ())
-closed w = w >>> recordToVariantUnit
+closed w = w >>> zeroArrow
 
 -- | `PUI`'s **silent component**: fed anything, emitting nothing —
 -- | the one component into `[]`, the variant with no case, and `announce`'s
 -- | mirror (`announce a` leaves `{}` and needs a value; this enters `[]`
 -- | and needs none). `rmap case_` places it at any variant row
 -- | (`acknowledged`'s exit); placed at `[]` it is `}[`'s unit,
--- | `recordToVariantUnit` (guardrails L5), which `closed` composes after a
+-- | `zeroArrow` (guardrails L5), which `closed` composes after a
 -- | pipeline. Private: an application reaches `[]` by `closed` or
 -- | `acknowledged`.
 silent :: forall m a b. Applicative m => PUI m a b
@@ -487,7 +488,7 @@ instance Applicative m => RecordToRecord (PUI m) where
       pure \new -> gate.step (\answered -> (Array.null owned.first || answered.first) && (Array.null owned.second || answered.second))
         ((<>) <$> leg1 new <*> leg2 new)
     where
-    owned = ownedLabels (Proxy @o1) (Proxy @o2) (Proxy @o)
+    owned = ownedLabels @o1 @o2 @o
 
 -- The record gate, the output half of the two merges with a record
 -- output: what each owned label last held, how deep the feed under way
@@ -546,10 +547,10 @@ recordGate shape labels1 labels2 prop = do
           if emits { first, second } then (fed <> _) <$> emitRow else pure fed
     }
 
--- The `}[` merge's body, and `stepped`'s: both sides shared. Broadcast
--- in, each emission passed on at once, nothing gated and nothing kept,
--- so what a feed provokes is the operands' (arming and repetition, for
--- a vocabulary's interactions); hence `Applicative m`: no state here.
+-- Both sides shared. Broadcast in, each emission passed on at once,
+-- nothing gated and nothing kept, so what a feed provokes is the
+-- operands' (arming and repetition, for a vocabulary's interactions);
+-- hence `Applicative m`: no state here.
 instance Applicative m => RecordToVariant (PUI m) where
   recordToVariant (PUI p1) (PUI p2) = PUI ado
     reg1 <- p1
@@ -558,7 +559,10 @@ instance Applicative m => RecordToVariant (PUI m) where
       leg1 <- reg1 prop
       leg2 <- reg2 prop
       pure \new -> leg1 new <> leg2 new
-  recordToVariantUnit = silent
+
+-- The zero, every merge's unit operand.
+instance Applicative m => Zero (PUI m) where
+  zeroArrow = silent
 
 -- dispatch in, each emission passed on at once — the shape's projection law: no
 -- broadcast, so nothing to step; a variant out, so nothing to gate. Hence
@@ -581,7 +585,7 @@ instance Applicative m => VariantToVariant (PUI m) where
         else if Array.elem (tagOf v) cases.second then leg2 (unsafeCoerce v)
         else mempty
     where
-    cases = ownedLabels (Proxy @i1) (Proxy @i2) (Proxy @i)
+    cases = ownedLabels @i1 @i2 @i
     tagOf :: [ | i ] -> String
     tagOf w = case unsafeCoerce w of VariantRep rep -> rep.type
 
@@ -609,8 +613,8 @@ instance Applicative m => VariantToRecord (PUI m) where
         else if Array.elem (tagOf v) cases.second then gate.step (\answered -> Array.null fields.second || answered.second) (leg2 (unsafeCoerce v))
         else mempty
     where
-    cases = ownedLabels (Proxy @i1) (Proxy @i2) (Proxy @i)
-    fields = ownedLabels (Proxy @o1) (Proxy @o2) (Proxy @o)
+    cases = ownedLabels @i1 @i2 @i
+    fields = ownedLabels @o1 @o2 @o
     tagOf :: [ | i ] -> String
     tagOf w = case unsafeCoerce w of VariantRep rep -> rep.type
 
@@ -1534,7 +1538,7 @@ derived
 derived fields inner = rmap forget (recordToRecord fields identity >>> inner)
   where
   forget :: { | v } -> { | r }
-  forget v = unsafeCoerce (foldl (\row l -> unsafeDelete l row :: { | v }) v (ownedLabels (Proxy @d) (Proxy @r) (Proxy @v)).first)
+  forget v = unsafeCoerce (foldl (\row l -> unsafeDelete l row :: { | v }) v (ownedLabels @d @r @v).first)
 
 -- | The **introducing form of a `}{` component**: field `l` inserted into
 -- | the row fed, from `init` of the other fields, in front of a component lifted

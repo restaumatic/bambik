@@ -1,8 +1,9 @@
 -- | `Variant → Variant` (`][`) row profunctors. Three structures meet
--- | at this shape, each built on the one before:
+-- | at this shape:
 -- |
--- |   * **`Category`** — `identity`, passing every case,
--- |     and `>>>`. A superclass of the merge.
+-- |   * **`Category`** — `identity`, passing every case, and `>>>`. The
+-- |     merge does not need it: only a word written with `identity`, the
+-- |     strength among them, asks for it.
 -- |   * **The merge**, `VariantToVariant`: two components side by side,
 -- |     each owning its cases of the input, both answering in one shared
 -- |     output row — the copairing `[f, g]` of the coproduct, written as a
@@ -11,10 +12,10 @@
 -- |     cases, every other case passed by. Here it is the merge with `identity` as its
 -- |     residual operand, `identity` owning every case `f` does not:
 -- |     `variantToVariant f identity ≈ left f` under the codiagonal (both
--- |     sides leave as the one row). `identity` at zero labels is the
--- |     merge's unit (`variantToVariantUnit`: with no other case,
--- |     `≈ f`), and fed the one case `rest` its residual operand
--- |     (`atCase @"rest" identity`).
+-- |     sides leave as the one row). Fed the one case `rest`,
+-- |     `identity` is the merge's residual operand (`atCase @"rest"
+-- |     identity`); the merge's unit is the zero at no case
+-- |     (`zeroArrow :: p [] [ | o ]`).
 -- |
 -- | The strength at row granularity needs no word of its own, as at
 -- | `}{`: it is the merge written with `identity`, `variantToVariant f

@@ -1,9 +1,10 @@
 -- | `Record → Record` (`}{`) row profunctors. Three structures meet at
--- | this shape, each built on the one before:
+-- | this shape:
 -- |
 -- |   * **`Category`** — `identity`, each feed emitted unchanged, and
 -- |     `>>>`, a sequence of components each passing on the row it is
--- |     fed. A superclass of the merge.
+-- |     fed. The merge does not need it: only a word written with
+-- |     `identity`, the strength among them, asks for it.
 -- |   * **The merge**, `RecordToRecord`: two components side by side over
 -- |     one shared input row, each owning its part of the output — the
 -- |     pairing `⟨f, g⟩` of the product, written as a `RecordToRecord.do`
@@ -12,10 +13,10 @@
 -- |     of a row, the rest carried past it. Here it is the merge with `identity` as
 -- |     its residual operand, `identity` owning every field `f` does not:
 -- |     `recordToRecord f identity ≈ first f` under the diagonal `r ↦ (r,
--- |     r)`. `identity` at zero labels is the merge's unit
--- |     (`recordToRecordUnit`: with nothing left to carry, `≈ f`), and
--- |     emitting the row as the one field `fed` its residual operand
--- |     (`toField @"fed" identity`).
+-- |     r)`. Emitting the row as the one field `fed`, `identity` is the
+-- |     merge's residual operand (`toField @"fed" identity`); the
+-- |     merge's unit is the zero at no field (`zeroArrow :: p { | i } {}`),
+-- |     which says nothing where `identity` at `{}` would answer.
 -- |
 -- | The strength at row granularity needs no word of its own: it is the
 -- | merge written with `identity`, `recordToRecord f identity`, the

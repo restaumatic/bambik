@@ -81,7 +81,8 @@ atArray w = withStructuralOrd @k (dimap (map (keyed @l)) snd (arrayToItem w))
 -- | Collections inside collections nest.
 atArrayOf
   :: forall @l @n p r e k b v vl w
-   . ArrayToItem p
+   . Category p
+   => ArrayToItem p
   => RecordToRecord p
   => IsSymbol l
   => IsSymbol n
@@ -100,7 +101,8 @@ atArrayOf f w = distributed @n (lcmap f (atArray @l w))
 -- | the record is a function's, `atArrayOf`.
 atArrayField
   :: forall @l @t @n p r e k b b1 v vl w
-   . ArrayToItem p
+   . Category p
+   => ArrayToItem p
   => RecordToRecord p
   => IsSymbol l
   => IsSymbol t

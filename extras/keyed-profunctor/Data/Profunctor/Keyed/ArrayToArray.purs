@@ -99,14 +99,14 @@ focusArray w = withStructuralOrd @k (dimap (map (keyed @l)) (map (keyRestored @l
 -- | (`w # focusArrayOf @"id" rowsOf`). A projected array is
 -- | derived, with nothing to write back to; an array the fed row holds
 -- | is `focusArrayField`.
-focusArrayOf :: forall @l r r1 p k b1 b2 a. ArrayToArray p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
+focusArrayOf :: forall @l r r1 p k b1 b2 a. Category p => ArrayToArray p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
 focusArrayOf f w = passing (lcmap f (focusArray @l w))
 
 -- | `focusArray` over an array the fed row holds: keyed by field `l` of each
 -- | item, the array field `t` of the fed row, both named by label
 -- | (`w # focusArrayField @"id" @"Setlist"`), the rest of the row carried —
 -- | `focusField @t` over the bare form.
-focusArrayField :: forall @l @t p k b1 b2 b3 r1 r2 r3 r. ArrayToArray p => RecordToRecord p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons l k b2 r2 => Cons t (Array { | r1 }) b3 r3 => Cons t (Array { | r2 }) b3 r => p { | r1 } { | r2 } -> p { | r3 } { | r }
+focusArrayField :: forall @l @t p k b1 b2 b3 r1 r2 r3 r. Category p => ArrayToArray p => RecordToRecord p => IsSymbol l => IsSymbol t => Cons l k b1 r1 => Cons l k b2 r2 => Cons t (Array { | r1 }) b3 r3 => Cons t (Array { | r2 }) b3 r => p { | r1 } { | r2 } -> p { | r3 } { | r }
 focusArrayField w = focusField @t (focusArray @l w)
 
 
@@ -138,7 +138,8 @@ focusArrayField w = focusField @t (focusArray @l w)
 -- | on that flag.
 focusArrayWithin
   :: forall @l @t p k b1 b2 r1 r
-   . ArrayToArray p
+   . Category p
+   => ArrayToArray p
   => RecordToRecord p
   => IsSymbol l
   => IsSymbol t

@@ -32,10 +32,11 @@ import Data.Array as Array
 import Data.Foldable (foldl, for_)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), maybe)
-import Data.Profunctor (rmap)
+import Data.Profunctor (dimap, rmap)
+import Data.Profunctor.Zero (zeroArrow)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Prim.Row (class Union)
-import Data.Profunctor.Row (distributed, recordToRecord, recordToRecordUnit, recordToVariant, recordToVariantUnit, fanin, variantToRecord, variantToRecordUnit, variantToVariant, variantToVariantUnit)
+import Data.Profunctor.Row (distributed, recordToRecord, recordToVariant, fanin, variantToRecord, variantToVariant)
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
 import Effect (Effect, foreachE)
@@ -673,15 +674,27 @@ laws =
         b <- vvB
         rig case2 (variantToVariant a.p b.p) [ a.fire, b.fire ]
     , right: vvTwo variantToVariant }
+  -- the zero
+  , { name: "zero annihilation (dimap f g zeroArrow ≈ zeroArrow)", alphabet: [ Feed, FeedAgain ], len: two, rel: Equal
+    , left: rig recordFeed (dimap _.s swapped (zeroArrow :: PUI Effect Int XY)) []
+    , right: rig recordFeed (zeroArrow :: PUI Effect { s :: Int } XY) [] }
   -- the units
-  , { name: "}{ unit (recordToRecord f recordToRecordUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig recordFeed rrA \f -> recordToRecord f recordToRecordUnit, right: unitRig recordFeed rrA identity }
-  , { name: "}[ unit (recordToVariant f recordToVariantUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig recordFeed rvA \f -> recordToVariant f recordToVariantUnit, right: unitRig recordFeed rvA identity }
-  , { name: "][ unit (variantToVariant f variantToVariantUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig caseX vvA \f -> variantToVariant f variantToVariantUnit, right: unitRig caseX vvA identity }
-  , { name: "]{ unit (variantToRecord f variantToRecordUnit ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
-    , left: unitRig caseX vrA \f -> variantToRecord f variantToRecordUnit, right: unitRig caseX vrA identity }
+  , { name: "}{ unit (recordToRecord f zeroArrow ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rrA \f -> recordToRecord f zeroArrow, right: unitRig recordFeed rrA identity }
+  , { name: "}{ left unit (recordToRecord zeroArrow f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rrA \f -> recordToRecord zeroArrow f, right: unitRig recordFeed rrA identity }
+  , { name: "}[ unit (recordToVariant f zeroArrow ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rvA \f -> recordToVariant f zeroArrow, right: unitRig recordFeed rvA identity }
+  , { name: "}[ left unit (recordToVariant zeroArrow f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig recordFeed rvA \f -> recordToVariant zeroArrow f, right: unitRig recordFeed rvA identity }
+  , { name: "][ unit (variantToVariant f zeroArrow ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vvA \f -> variantToVariant f zeroArrow, right: unitRig caseX vvA identity }
+  , { name: "][ left unit (variantToVariant zeroArrow f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vvA \f -> variantToVariant zeroArrow f, right: unitRig caseX vvA identity }
+  , { name: "]{ unit (variantToRecord f zeroArrow ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vrA \f -> variantToRecord f zeroArrow, right: unitRig caseX vrA identity }
+  , { name: "]{ left unit (variantToRecord zeroArrow f ≈ f)", alphabet: unitAlphabet, len: two, rel: Equal
+    , left: unitRig caseX vrA \f -> variantToRecord zeroArrow f, right: unitRig caseX vrA identity }
   -- the container action
   , { name: "focusArray monotonicity", alphabet: gatherAlphabet, len: two, rel: Refines
     , left: actedRig quieterP, right: actedRig identity }

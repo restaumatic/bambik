@@ -1,5 +1,5 @@
 -- | `Variant → Record` (`]{`) row profunctors. As at `}[`, the shape
--- | class has no `Category` above it: a `]{` component's output is not
+-- | has no `Category`: a `]{` component's output is not
 -- | its input, so there is no `identity` of this shape but at one label,
 -- | where a variant and a record are both their payload, and no `>>>`
 -- | within it. A variant input is owned and a record output is owned, so
@@ -24,7 +24,7 @@
 -- | producers say), so a merge whose row is owed from the start has
 -- | operands that say their first value themselves.
 -- |
--- | Its unit, `variantToRecordUnit`, is `identity` owning nothing on
+-- | Its unit, `zeroArrow :: p [] {}`, is the zero owning nothing on
 -- | either side, never fed and emitting no field. The shape's one word
 -- | is `dropped @l`, the `]{` operand owning case `l` and emitting `{}`.
 -- | Components fed their own cases and each emitting one whole type are
@@ -45,7 +45,7 @@
 -- |      has been heard from. An operand owning no field answers
 -- |      nothing.
 -- |   3. **Symmetry and associativity** — up to `≈`, with
--- |      `variantToRecord w variantToRecordUnit ≈ w`.
+-- |      `variantToRecord w zeroArrow ≈ w`.
 -- |   4. **Projection** — `π_k` is the operand's own cases: a feed of
 -- |      case `l` reaches the one operand owning `l` and no other, and
 -- |      an operand counts only at its own fields: its emission is
