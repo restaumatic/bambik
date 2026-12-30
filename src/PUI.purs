@@ -323,7 +323,7 @@ begun = lcmap case_ (announce {})
 -- | residual input row *is* its initial-state obligation, discharged by
 -- | `with` down to `{}`, the one record with a single value, which every
 -- | mount demands.
-with :: forall a m b r. Applicative m => a -> PUI m a b -> PUI m { | r } b
+with :: forall a m b r. Functor m => a -> PUI m a b -> PUI m { | r } b
 with a w = lcmap (const a) w
 
 -- | A chain **closed**: the row it ends in is let go and nothing leaves —
@@ -342,7 +342,7 @@ with a w = lcmap (const a) w
 -- | — whatever the chain emits, at registration or after, nothing is
 -- | emitted; **transparency** — the chain is registered and fed exactly
 -- | as it is without the word.
-closed :: forall m a r. Applicative m => PUI m a { | r } -> PUI m a (Variant ())
+closed :: forall m a r. Applicative m => PUI m a { | r } -> PUI m a []
 closed w = w >>> none
 
 --------------------------------------------------------------------------------
@@ -462,7 +462,7 @@ looped (PUI p) = PUI do
 -- that did not answer it: a leaf breaking the answer law, or an
 -- operand that emits on cases, which the starvation watchdog cannot
 -- tell from a breach and names all the same.
-instance Applicative m => RecordToRecord (PUI m) where
+instance Apply m => RecordToRecord (PUI m) where
   recordToRecord
     :: forall i o1 o2 o
      . DisjointUnion o1 o2 o
@@ -544,7 +544,7 @@ recordGate shape labels1 labels2 prop = do
 -- nothing gated and nothing kept, so what a feed provokes is the
 -- operands' (arming and repetition, for a vocabulary's interactions);
 -- hence `Applicative m`: no state here.
-instance Applicative m => RecordToVariant (PUI m) where
+instance Apply m => RecordToVariant (PUI m) where
   recordToVariant (PUI p1) (PUI p2) = PUI ado
     reg1 <- p1
     reg2 <- p2
@@ -563,7 +563,7 @@ instance Applicative m => Zero (PUI m) where
 -- dispatch in, each emission passed on at once — the shape's projection law: no
 -- broadcast, so nothing to step; a variant out, so nothing to gate. Hence
 -- `Applicative m`: no state here either.
-instance Applicative m => VariantToVariant (PUI m) where
+instance Apply m => VariantToVariant (PUI m) where
   variantToVariant
     :: forall i1 i2 i o
      . DisjointUnion i1 i2 i
@@ -589,7 +589,7 @@ instance Applicative m => VariantToVariant (PUI m) where
 -- whose part holds it, so a feed emits when that operand answered it, the other
 -- operand's fields as last heard. An operand with no field is
 -- already satisfied, as at `}{`: a case fed to it restates the row.
-instance Applicative m => VariantToRecord (PUI m) where
+instance Apply m => VariantToRecord (PUI m) where
   variantToRecord
     :: forall i1 i2 i o1 o2 o
      . DisjointUnion i1 i2 i
@@ -1212,7 +1212,7 @@ confirmedOver face content = focusCase @l $ face (reflectSymbol (Proxy @l)) cont
 -- | nothing, so how it is worded is the face's to say. Plumbing.
 waitingOver
   :: forall @l m r v b o
-   . Applicative m
+   . Functor m
   => IsSymbol l
   => Cons l { | r } () v
   => Cons l { | r } b o
