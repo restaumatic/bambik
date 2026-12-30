@@ -81,15 +81,23 @@
 -- |
 -- | ## The residual operand
 -- |
--- | Every merge has a residual operand, `identity` at the one label `rest`;
--- | beside it a component is its shape's strength, at every shape but
--- | `]{`. At one label a record and a variant are both their payload,
--- | `[ rest :: c ] ≅ c ≅ { rest :: c }`, so `identity` is a residual
--- | operand at every shape. `merge f residual` is `Strong`'s `first f`
+-- | Every merge has a residual operand: `identity`, its shared side the
+-- | merge's row as it is and its owned side that row under one label.
+-- | The label is all it adds, on the one side that must own something,
+-- | and it says what its payload is: `fed`, the whole row fed, on an
+-- | owned output; `rest`, the cases the component beside it does not
+-- | own, on an owned input.
+-- |
+-- | ```
+-- | }{   p { | i } { fed :: { | i } }       }[   p { | i } [ fed :: { | i } ]
+-- | ][   p [ rest :: [ | o ] ] [ | o ]      ]{   p [ rest :: { | o } ] { | o }
+-- | ```
+-- |
+-- | Beside it a component is its shape's strength, at every shape but
+-- | `]{`. `merge f residual` is `Strong`'s `first f`
 -- | at `}{`, `Choice`'s `left f` at `][`, and at `}[` the strength of
--- | the table above: every `c` fed leaves as the case `rest`, every
--- | emission of `f` as its own. At `]{` the residual is `identity` from
--- | the one-case row holding the whole record, and beside it a
+-- | the table above: every row fed leaves as the case `fed`, every
+-- | emission of `f` as its own. At `]{` beside it a
 -- | component answers its own cases and lets a row it is fed pass.
 -- | That is not the `]{` strength, whose pair of an emission and the
 -- | carried `c` last fed needs memory the merge does not have: what is
@@ -114,6 +122,9 @@
 -- |
 -- | ## The other words
 -- |
+-- | `beside` is the `}{` merge of a component with the residual operand,
+-- | its output under `focus` beside the row last fed under `fed`; the
+-- | record-fed words here are each it and a function of the two.
 -- | `distributed @l` is the record strength at `}[`: every emitted case
 -- | leaves as the row fed with its payload under field `l`. `dropped @l`
 -- | is the `]{` operand owning case `l` and emitting `{}`.
@@ -218,6 +229,7 @@ module Data.Profunctor.Row
   , toField
   , atCase
   , toCase
+  , beside
   , focusField
   , focusCase
   , distributed
@@ -229,9 +241,9 @@ module Data.Profunctor.Row
 
 import Prelude (class Category, const, identity, ($), (<<<))
 
-import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
+import Data.Profunctor (class Profunctor, lcmap, rmap)
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Data.Variant (case_, inj, match, on)
+import Data.Variant (case_, inj, on)
 import Data.Array (fromFoldable)
 import Data.Variant.Internal (class RowLabels, VariantRep(..), rowLabels)
 import Prim.Ordering (Ordering, LT, EQ, GT)
@@ -430,7 +442,7 @@ class Profunctor p <= VariantToRecord p where
   variantToRecordUnit :: forall o. p [] { | o }
 
 -- =====================================================================
--- Units and residual operands: `identity` at zero labels and at one
+-- Units and residual operands: `identity` owning nothing, and owning one label
 -- =====================================================================
 
 -- | The `}{` **unit**: `identity` into `{}` at any row, owning no field.
@@ -439,37 +451,35 @@ class Profunctor p <= VariantToRecord p where
 recordToRecordUnit :: forall p r. Category p => Profunctor p => p { | r } {}
 recordToRecordUnit = lcmap (const {}) identity
 
--- | The `}{` **residual operand**: `identity` at the one-field row
--- | `{ rest :: c }`. Beside it a component is its own `first`:
--- | whatever `f` leaves alone rides past as `rest`'s payload
--- | (`focusField`).
-recordToRecordResidual :: forall p c. Category p => p { rest :: c } { rest :: c }
-recordToRecordResidual = identity
+-- | The `}{` **residual operand**: `identity`, the row it is fed emitted
+-- | as its one field `fed`. Beside it a component is its own `first`:
+-- | the row rides past whole as `fed`'s payload (`focusField`).
+recordToRecordResidual :: forall p i. Category p => Profunctor p => p { | i } { fed :: { | i } }
+recordToRecordResidual = rmap { fed: _ } identity
 
 -- | The `][` **unit**: `identity` entered from the empty variant, never
 -- | fed, at any output row. `variantToVariant f variantToVariantUnit ≈ f`.
 variantToVariantUnit :: forall p r. Category p => Profunctor p => p [] [ | r ]
 variantToVariantUnit = lcmap case_ identity
 
--- | The `][` **residual operand**: `identity` at the one-case row
--- | `[ rest :: c ]`. Beside it a component is its own `left`:
--- | the cases `f` leaves alone ride past as `rest`'s payload
--- | (`focusCase`).
-variantToVariantResidual :: forall p c. Category p => p [ rest :: c ] [ rest :: c ]
-variantToVariantResidual = identity
+-- | The `][` **residual operand**: `identity`, fed its one case `rest`
+-- | and emitting the payload, a case of the merge's row, as it is. Beside
+-- | it a component is its own `left`: the cases `f` leaves alone ride
+-- | past as `rest`'s payload (`focusCase`).
+variantToVariantResidual :: forall p o. Category p => Profunctor p => p [ rest :: [ | o ] ] [ | o ]
+variantToVariantResidual = lcmap (on (Proxy @"rest") identity case_) identity
 
--- | The `]{` **residual operand**: `identity` from the one-case row
--- | holding the whole record, `[ rest :: { | o } ] → { | o }`, the case
--- | emitted as it is. Beside it a component answers its own cases and
--- | lets the row of every other case pass.
+-- | The `]{` **residual operand**: `identity`, fed its one case `rest`
+-- | and emitting the payload, the merge's row, as it is. Beside it a
+-- | component answers its own cases and lets the row of every other case
+-- | pass.
 variantToRecordResidual :: forall p o. Category p => Profunctor p => p [ rest :: { | o } ] { | o }
 variantToRecordResidual = lcmap (on (Proxy @"rest") identity case_) identity
 
--- | The `}[` **residual operand**: `identity` across the one-label row,
--- | `{ rest :: c } → [ rest :: c ]`, each feed emitted as the case.
--- | Beside it a component is its own `resolve`.
-recordToVariantResidual :: forall p c. Category p => Profunctor p => p { rest :: c } [ rest :: c ]
-recordToVariantResidual = dimap _.rest (inj (Proxy @"rest")) identity
+-- | The `}[` **residual operand**: `identity`, the row it is fed emitted
+-- | as its one case `fed`. Beside it a component is its own `resolve`.
+recordToVariantResidual :: forall p i. Category p => Profunctor p => p { | i } [ fed :: { | i } ]
+recordToVariantResidual = rmap (inj (Proxy @"fed")) identity
 
 -- =====================================================================
 -- One-sided words
@@ -507,8 +517,20 @@ toCase
 toCase = rmap (inj (Proxy @l))
 
 -- =====================================================================
--- Two-sided words: the strengths at one label, `distributed`, `dropped`
+-- Two-sided words: `beside`, the strengths at one label, `distributed`, `dropped`
 -- =====================================================================
+
+-- | A component **beside** the row it is fed (`}{`): the merge of the
+-- | component with the residual operand, its output under `focus` and
+-- | the row last fed under `fed`. It is the strength with nothing yet
+-- | decided about how the two are put together, which each word over it
+-- | says: `focusField` sets the output at a field, `distributed` writes
+-- | it into the row, and a word that wants only the row reads `fed`.
+-- | Laws, the merge's: a feed is answered when the component answers it,
+-- | with the row fed; an emission between feeds leaves with the row last
+-- | fed; one before any feed is withheld.
+beside :: forall p i b. RecordToRecord p => p { | i } b -> p { | i } { focus :: b, fed :: { | i } }
+beside w = recordToRecord (toField @"focus" w) recordToRecordResidual
 
 -- | The strength at one label: a component over field `l`'s value lifted
 -- | to the whole row, every other field carried past it — the merge of
@@ -525,9 +547,7 @@ focusField
   => Row.Cons l a' b r'
   => p a a'
   -> p { | r } { | r' }
-focusField w = rmap (\o -> Record.set (Proxy @l) o.focus o.rest) $ recordToRecord
-  (dimap (Record.get (Proxy @l)) { focus: _ } w)
-  (lcmap { rest: _ } recordToRecordResidual)
+focusField w = rmap (\o -> Record.set (Proxy @l) o.focus o.fed) (beside (atField @l w))
 
 -- | The strength at one case: a component over case `l`'s payload lifted
 -- | to the whole row, every other case passed by — the merge of the
@@ -544,8 +564,8 @@ focusCase
   => p a a'
   -> p [ | v ] [ | v' ]
 focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <<< unsafeCoerce)) $ variantToVariant
-  (dimap (match { focus: identity }) (inj (Proxy @l)) w)
-  (rmap (match { rest: identity }) variantToVariantResidual)
+  (atCase @"focus" (rmap (inj (Proxy @l)) w))
+  variantToVariantResidual
 
 -- | `Distributed l r vl w`: the record `r` distributed over the cases of
 -- | the row list `vl`, `r × Σ aᵢ → Σ (r × aᵢ)`: `w` holds each case, its
@@ -579,9 +599,7 @@ distributed
   => RecordToRecord p
   => p { | r } [ | v ]
   -> p { | r } [ | w ]
-distributed source = rmap (\o -> distribute o.fed o.emitted) $ recordToRecord
-  (toField @"emitted" source)
-  (toField @"fed" identity)
+distributed source = rmap (\o -> distribute o.fed o.focus) (beside source)
   where
   distribute :: { | r } -> [ | v ] -> [ | w ]
   distribute r e = case (unsafeCoerce e :: VariantRep _) of

@@ -350,7 +350,7 @@ gestures = do
   desk <- gets _.desk
   gets _.last <#> hearing <<< case _ of
     Just move ->
-      { listen: \taken -> Ref.write (const taken) move.taken
+      { reports: \taken -> Ref.write (const taken) move.taken
       , withhold: \on -> do
           was <- Ref.read move.withheld
           when (was /= on) do
@@ -358,7 +358,7 @@ gestures = do
             Ref.modify_ (if on then (_ + 1) else (_ - 1)) desk.withheld
             settle desk
       }
-    Nothing -> { listen: \_ -> pure unit, withhold: \_ -> pure unit }
+    Nothing -> { reports: \_ -> pure unit, withhold: \_ -> pure unit }
 
 -- | The scope of the subtree being built is in the builder's state. What
 -- | is built within a suspended scope — a pane's content — is a group
@@ -810,15 +810,14 @@ confirmed = confirmedOver @l confirmation
 
 confirmation
   :: forall r
-   . { title :: Maybe String, decide :: String, cancel :: Maybe String }
+   . String
   -> PUI Chat { | r } { | r }
   -> PUI Chat { | r } { | r }
-confirmation { title, decide, cancel } (PUI content) = PUI do
+confirmation decide (PUI content) = PUI do
   desk <- gets _.desk
   { grouping, result } <- within Asking false do
-    for_ title \copy -> liftEffect (Ref.new copy) >>= placed <<< Line
     shown <- content
-    cancelling <- for cancel (answering)
+    cancelling <- answering "Cancel"
     _ <- answering decide
     decided <- gestures
     pure { shown, cancelling, decided }
@@ -834,7 +833,7 @@ confirmation { title, decide, cancel } (PUI content) = PUI do
     , close: turned false
     , content: result.shown
     , reports: result.decided
-    , cancels: \cancelled -> for_ result.cancelling \move -> Ref.write (const cancelled) move.taken
+    , cancels: \cancelled -> Ref.write (const cancelled) result.cancelling.taken
     , dismissed: \_ -> pure unit
     }
   where

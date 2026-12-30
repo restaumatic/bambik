@@ -157,8 +157,8 @@ dedupConsecutive :: forall a. Eq a => Array a -> Array a
 dedupConsecutive = foldl (\acc x -> if last acc == Just x then acc else acc <> [ x ]) []
 
 -- `PUI Bare`'s click: a case carrying nothing, whatever the feed —
--- `PUI.occurrences gestures` without a host. The record merge of it with
--- `identity` is what every vocabulary interaction is (`PUI.replayed`).
+-- a gesture source without a host. The record merge of it with
+-- `identity` is what every vocabulary interaction is (`PUI.eventLeafOf`).
 clickSource :: forall i. Ref.Ref (Maybe (Effect Unit)) -> PUI Bare i [ clicked :: {} ]
 clickSource trigger = fromHandles $ pure
   { toUser: \_ -> pure unit

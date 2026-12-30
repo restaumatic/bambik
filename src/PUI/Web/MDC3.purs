@@ -172,10 +172,10 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, waitingOver, optionLeaf, pickedOf, recordToRecordLeaf, replayed, static, statusOver, statusOver', variantToVariantLeaf, debounced)
+import PUI (Ocular, PUI(..), confirmedOver, eventLeaf, eventLeafOf, waitingOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf, debounced)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (gestures, Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
+import PUI.Web (gestures, Gesture(..), integral, numeral, gesturesOn, onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
@@ -1156,7 +1156,7 @@ confirmed
   => Cons l { | r } b v
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | v ]
-confirmed = confirmedOver @l modalFace
+confirmed = confirmedOver @l (confirmingFace "Cancel")
 
 -- | `confirmed` with options: `cancel:` captions its Cancel with the copy
 -- | the screen speaks (`confirmed' @"Usuń danie" { cancel: "Nie, nie
@@ -1168,7 +1168,7 @@ confirmed'
   => { cancel :: String }
   -> PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | v ]
-confirmed' { cancel } = confirmedOver' @l cancel modalFace
+confirmed' { cancel } = confirmedOver @l (confirmingFace cancel)
 
 -- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
 -- | showing it as its title and showing its payload until the user
@@ -1181,7 +1181,16 @@ modal
   => Cons l { | r } b o
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | o ]
-modal = waitingOver @l modalFace
+modal = waitingOver @l waitingFace
+
+-- the modal as a confirmation asks: no heading, the decision named by
+-- the case, and a cancel
+confirmingFace :: forall r. String -> String -> PUI Web { | r } { | r } -> PUI Web { | r } { | r }
+confirmingFace cancel decide = modalFace { title: Nothing, decide, cancel: Just cancel }
+
+-- the modal as a wait shows: headed by the case, closed by its "OK"
+waitingFace :: forall r. String -> PUI Web { | r } { | r } -> PUI Web { | r } { | r }
+waitingFace title = modalFace { title: Just title, decide: "OK", cancel: Nothing }
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over `md-dialog`, an optional headline, the content, an optional
@@ -1332,9 +1341,9 @@ listOf'
 listOf' provided f item = withStructuralOrd @key $ PUI do
   liftEffect $ ensureStyle "md3-list" listCss
   un PUI $ el "md-list" >>> "style" := "overflow-y: auto;" $
-    ( occurrencesOn Click $ clWhen config.selected "md3-list-item--selected"
+    ( clWhen config.selected "md3-list-item--selected"
         $ el "md-list-item" >>> "type" := "button" $ item
-    ) # pickedOf @l @k @p f
+    ) # pickedOf @l @k @p f gestures
   where
   config = convertOptionsWithDefaults OptSelected { selected: const false } provided
 
@@ -1377,7 +1386,7 @@ tileOn
   -> PUI Web { | r } [ | v ]
 tileOn gesture content = PUI do
   liftEffect $ ensureStyle "md3-tile" tileCss
-  un PUI $ replayed @l identity $ occurrencesOn gesture $ el "button" >>> "type" := "button" >>> cl "md3-tile" $ content
+  un PUI $ eventLeafOf @l identity (gesturesOn gesture) $ el "button" >>> "type" := "button" >>> cl "md3-tile" $ content
 
 tileCss :: String
 tileCss = ".md3-tile { display: block; width: 100%; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; box-sizing: border-box; }"

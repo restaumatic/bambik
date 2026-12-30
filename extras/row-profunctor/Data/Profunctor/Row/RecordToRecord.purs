@@ -13,8 +13,9 @@
 -- |     its residual operand, `identity` owning every field `f` does not:
 -- |     `recordToRecord f identity ≈ first f` under the diagonal `r ↦ (r,
 -- |     r)`. `identity` at zero labels is the merge's unit
--- |     (`recordToRecordUnit`: with nothing left to carry, `≈ f`), and at
--- |     one label its residual operand (`recordToRecordResidual`).
+-- |     (`recordToRecordUnit`: with nothing left to carry, `≈ f`), and
+-- |     emitting the row as the one field `fed` its residual operand
+-- |     (`recordToRecordResidual`).
 -- |
 -- | The strength at row granularity needs no word of its own: it is the
 -- | merge written with `identity`, `recordToRecord f identity`, the

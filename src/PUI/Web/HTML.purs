@@ -89,7 +89,7 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, replayed, source, statusOver, statusOver', confirmedOver, confirmedOver', waitingOver)
+import PUI (begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, source, statusOver, statusOver', confirmedOver, waitingOver)
 import PUI.Web (gestures, departures, onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, removeAttribute, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
@@ -127,7 +127,7 @@ inPlaceInput
   => Cons k String b1 r
   => Cons l { | r } () v
   => PUI Web { | r } [ | v ]
-inPlaceInput = span $ input @k "text" >>> replayed @l identity departures
+inPlaceInput = span $ input @k "text" >>> departures @l
 
 -- | A **file picker** — a capture, not an editor: the user supplies the
 -- | file and the platform cannot be shown one, so it owns its field like a
@@ -288,7 +288,7 @@ confirmed
   => Cons l { | r } b v
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | v ]
-confirmed = confirmedOver @l modalFace
+confirmed = confirmedOver @l (confirmingFace "Cancel")
 
 -- | `confirmed` with options: `cancel:` captions its Cancel with the copy
 -- | the screen speaks (`confirmed' @"Usuń danie" { cancel: "Nie, nie
@@ -300,7 +300,7 @@ confirmed'
   => { cancel :: String }
   -> PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | v ]
-confirmed' { cancel } = confirmedOver' @l cancel modalFace
+confirmed' { cancel } = confirmedOver @l (confirmingFace cancel)
 
 -- | The **modal** — see `PUI.Web.MDC2.modal`: the leaf owning case `l`,
 -- | showing it as its title and showing its payload until the user
@@ -313,7 +313,16 @@ modal
   => Cons l { | r } b o
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | o ]
-modal = waitingOver @l modalFace
+modal = waitingOver @l waitingFace
+
+-- the modal as a confirmation asks: no heading, the decision named by
+-- the case, and a cancel
+confirmingFace :: forall r. String -> String -> PUI Web { | r } { | r } -> PUI Web { | r } { | r }
+confirmingFace cancel decide = modalFace { title: Nothing, decide, cancel: Just cancel }
+
+-- the modal as a wait shows: headed by the case, closed by its "OK"
+waitingFace :: forall r. String -> PUI Web { | r } { | r } -> PUI Web { | r } { | r }
+waitingFace title = modalFace { title: Just title, decide: "OK", cancel: Nothing }
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over the native `<dialog>`, opened modal, an optional heading, the

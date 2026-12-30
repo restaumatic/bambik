@@ -48,14 +48,14 @@ import Prelude hiding (div)
 
 import Control.Monad.State (gets)
 import Data.Traversable (for)
-import Data.Maybe (Maybe, fromMaybe, isNothing)
+import Data.Maybe (Maybe(..), fromMaybe, isNothing)
 import Data.Variant (inj, match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Foldable (for_)
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, confirmedOver', waitingOver, eventLeaf)
+import PUI (Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, waitingOver, eventLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -313,7 +313,7 @@ confirmed
   => Cons l { | r } b v
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | v ]
-confirmed = confirmedOver @l modalFace
+confirmed = confirmedOver @l (confirmingFace "Cancel")
 
 -- | `confirmed` with options: `cancel:` captions its Cancel
 -- | (`confirmed' @"Usuń danie" { cancel: "Nie, nie usuwaj dania" } $ …`,
@@ -325,7 +325,7 @@ confirmed'
   => { cancel :: String }
   -> PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | v ]
-confirmed' { cancel } = confirmedOver' @l cancel modalFace
+confirmed' { cancel } = confirmedOver @l (confirmingFace cancel)
 
 -- | The **modal** — see `PUI.Web.MDC2.modal`; over `<sl-dialog>`.
 modal
@@ -335,7 +335,16 @@ modal
   => Cons l { | r } b o
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | o ]
-modal = waitingOver @l modalFace
+modal = waitingOver @l waitingFace
+
+-- the modal as a confirmation asks: no heading, the decision named by
+-- the case, and a cancel
+confirmingFace :: forall r. String -> String -> PUI Web { | r } { | r } -> PUI Web { | r } { | r }
+confirmingFace cancel decide = modalFace { title: Nothing, decide, cancel: Just cancel }
+
+-- the modal as a wait shows: headed by the case, closed by its "OK"
+waitingFace :: forall r. String -> PUI Web { | r } { | r } -> PUI Web { | r } { | r }
+waitingFace title = modalFace { title: Just title, decide: "OK", cancel: Nothing }
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over `<sl-dialog>`, its title the `label` (its header hidden when there

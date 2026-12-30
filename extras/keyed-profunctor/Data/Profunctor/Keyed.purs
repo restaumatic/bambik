@@ -90,7 +90,7 @@
 -- | A diagonal member (`ArrayToArray`, `ItemToItem`) would write its output
 -- | back where its input came from, so under a function its items'
 -- | emissions stay inside and **what was fed passes on**: the record
--- | merge beside `identity` carrying the fed value (`beside`). A mixed
+-- | merge beside `identity` carrying the fed value (`passing`). A mixed
 -- | member (`ArrayToItem`, `ItemToArray`) never wrote back, so it **emits
 -- | as its form at rows does**: an item's case, the array as field `t`.
 -- |
@@ -111,13 +111,12 @@
 module Data.Profunctor.Keyed
   ( keyed
   , keyRestored
-  , beside
+  , passing
   ) where
 
-import Prelude
 
-import Data.Profunctor (dimap, rmap)
-import Data.Profunctor.Row (class RecordToRecord, recordToRecord)
+import Data.Profunctor (dimap, lcmap)
+import Data.Profunctor.Row (class RecordToRecord, beside)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple(..))
 import Prim.Row (class Cons)
@@ -134,12 +133,10 @@ keyed r = Tuple (Record.get (Proxy @l) r) r
 keyRestored :: forall @l k b r. IsSymbol l => Cons l k b r => Tuple k { | r } -> { | r }
 keyRestored (Tuple k out) = Record.set (Proxy @l) k out
 
--- | The fed value **beside** a component reading it, as a record row so
--- | the merge can carry it: the component owns `focus`, `identity` owns
--- | `fed`, and the merge's emission puts the two back together. What the
+-- | A component run beside the value it is fed, that value **passing**
+-- | on once the component has answered: `Data.Profunctor.Row`'s `beside`
+-- | at any fed value, boxed as a row so the merge can carry it. What the
 -- | diagonal members' forms over a function are written with: there is
 -- | nowhere to write back to, so what was fed is what passes on.
-beside :: forall p s r b t. RecordToRecord p => (s -> { | r }) -> ({ | r } -> b -> t) -> p { | r } b -> p s t
-beside box put w = dimap box (\o -> put o.fed o.focus) $ recordToRecord
-  (rmap { focus: _ } w)
-  (rmap { fed: _ } identity)
+passing :: forall p a b. RecordToRecord p => p a b -> p a a
+passing w = dimap { fed: _ } _.fed.fed (beside (lcmap _.fed w))

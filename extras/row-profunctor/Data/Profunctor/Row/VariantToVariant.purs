@@ -13,7 +13,7 @@
 -- |     `variantToVariant f identity ≈ left f` under the codiagonal (both
 -- |     sides leave as the one row). `identity` at zero labels is the
 -- |     merge's unit (`variantToVariantUnit`: with no other case,
--- |     `≈ f`), and at one label its residual operand
+-- |     `≈ f`), and fed the one case `rest` its residual operand
 -- |     (`variantToVariantResidual`).
 -- |
 -- | The strength at row granularity needs no word of its own, as at

@@ -151,10 +151,10 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (Registration, Ocular, PUI(..), confirmedOver, confirmedOver', eventLeaf, waitingOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf, debounced)
+import PUI (Registration, Ocular, PUI(..), confirmedOver, eventLeaf, waitingOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf, debounced)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
-import PUI.Web (gestures, Gesture(..), integral, numeral, occurrencesOn, onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
+import PUI.Web (gestures, integral, numeral, onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Prim.Row (class Cons)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
@@ -1385,7 +1385,7 @@ confirmed
   => Cons l { | r } b v
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | v ]
-confirmed = confirmedOver @l modalFace
+confirmed = confirmedOver @l (confirmingFace "Cancel")
 
 -- | `confirmed` with options: `cancel:` captions its Cancel with the copy
 -- | the screen speaks (`confirmed' @"Usuń danie" { cancel: "Nie, nie
@@ -1397,7 +1397,7 @@ confirmed'
   => { cancel :: String }
   -> PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | v ]
-confirmed' { cancel } = confirmedOver' @l cancel modalFace
+confirmed' { cancel } = confirmedOver @l (confirmingFace cancel)
 
 -- | The **modal**: the leaf owning case `l` — opened by it, which it
 -- | shows as its title, its content shown the payload for as long as the
@@ -1418,7 +1418,16 @@ modal
   => Cons l { | r } b o
   => PUI Web { | r } { | r }
   -> PUI Web [ | v ] [ | o ]
-modal = waitingOver @l modalFace
+modal = waitingOver @l waitingFace
+
+-- the modal as a confirmation asks: no heading, the decision named by
+-- the case, and a cancel
+confirmingFace :: forall r. String -> String -> PUI Web { | r } { | r } -> PUI Web { | r } { | r }
+confirmingFace cancel decide = modalFace { title: Nothing, decide, cancel: Just cancel }
+
+-- the modal as a wait shows: headed by the case, closed by its "OK"
+waitingFace :: forall r. String -> PUI Web { | r } { | r } -> PUI Web { | r } { | r }
+waitingFace title = modalFace { title: Just title, decide: "OK", cancel: Nothing }
 
 -- the modal the dialog leaves are built over: `variantToVariantLeaf`
 -- over the MDCDialog foundation's markup, an optional title, the content,
@@ -1619,9 +1628,9 @@ listOf'
   -> PUI Web { | i } [ | v ]
 listOf' provided f item = withStructuralOrd @key $ PUI do
   w <- un PUI $ ul >>> cl "mdc-deprecated-list" >>> "style" := "overflow-y: auto;" $
-    ( occurrencesOn Click $ clWhen config.selected "mdc-deprecated-list-item--selected"
+    ( clWhen config.selected "mdc-deprecated-list-item--selected"
         $ el "li" >>> cl "mdc-deprecated-list-item" >>> "style" := "cursor: pointer;" $ item
-    ) # pickedOf @l @k @p f
+    ) # pickedOf @l @k @p f gestures
   node <- gets _.sibling
   comp <- liftEffect $ newComponent material.list."MDCList" node
   pure \prop -> w prop <#> \leg items -> do

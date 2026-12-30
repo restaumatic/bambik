@@ -111,7 +111,7 @@
 -- | `member`, `Member`, `unpickAll`, `hasClass`, `clearedByRepress`), the
 -- | presentation-option tags `OptCaption`, `OptLabelIcon`, `OptSelected`,
 -- | and what `PUI`'s protocols come to on a page: which gesture an
--- | interaction listens for (`Gesture`, `gestures`, `occurrencesOn`), the focus
+-- | interaction listens for (`Gesture`, `gestures`, `gesturesOn`), the focus
 -- | leaving a container (`departures`), and a text input read as a number
 -- | (`numeral`, `integral`).
 module PUI.Web
@@ -128,7 +128,7 @@ module PUI.Web
   , chrome
   , Gesture(..)
   , gestures
-  , occurrencesOn
+  , gesturesOn
   , departures
   , numeral
   , integral
@@ -228,7 +228,7 @@ import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
 import PUI (awaited, each, inCase, inCaseAt, provided, providedAt) as Shared
-import PUI (Step, hearing, onLeave, onPresence, parked, scopeSuspended, occurrences, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, diagnosticsOn, rootScope, onCancel, setDiagnostics, setSink, setTracing)
+import PUI (Step, hearing, onLeave, onPresence, parked, scopeSuspended, eventLeafOf, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, diagnosticsOn, rootScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -257,17 +257,17 @@ derive newtype instance MonadState DOM Web
 
 -- | The page's gestures, as `PUI.eventLeaf` and a `][` leaf's decision
 -- | take them: clicks on the node built last, heard as every gesture is
--- | (`PUI.hearing`). A leaf that asks for another kind is `occurrencesOn`.
+-- | (`PUI.hearing`). A leaf that asks for another kind is `gesturesOn`.
 gestures :: Web (Step -> Effect Unit)
-gestures = gesturedOn Click <#> hearing
+gestures = gesturesOn Click
 
 -- | The gestures a gesture interaction listens for.
 data Gesture = Click | DoubleClick
 
 -- The node built last: `gesture`s on it, and its being marked unavailable.
-gesturedOn :: Gesture -> Web { listen :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit }
+gesturedOn :: Gesture -> Web { reports :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit }
 gesturedOn gesture = gets _.sibling <#> \node ->
-  { listen: \action -> void $ addEventListener eventName node (const action)
+  { reports: \action -> void $ addEventListener eventName node (const action)
   , withhold: withholdNode node
   }
   where
@@ -275,26 +275,25 @@ gesturedOn gesture = gets _.sibling <#> \node ->
     Click -> "click"
     DoubleClick -> "dblclick"
 
--- | `PUI.occurrences` at one kind of gesture: each `gesture` on the node
--- | the content built last leaves as a case carrying nothing, withheld as
--- | every gesture is (`PUI.hearing`). A `Click` for most leaves, a
--- | `DoubleClick` where a vocabulary asks for one.
-occurrencesOn :: forall a b. Gesture -> PUI Web a b -> PUI Web a [ occurred :: {} ]
-occurrencesOn gesture = occurrences (gesturedOn gesture <#> hearing)
+-- | The page's gestures of one kind: each `gesture` on the node built
+-- | last, withheld as every gesture is (`PUI.hearing`). A `Click` for
+-- | most leaves, a `DoubleClick` where a vocabulary asks for one.
+gesturesOn :: Gesture -> Web (Step -> Effect Unit)
+gesturesOn gesture = gesturedOn gesture <#> hearing
 
--- | The **departure** source of a container: a case each time the focus
--- | leaves the container being built and, on every feed, the focus moved
--- | to the container's first node unless it is already inside, so content
--- | a pane attaches is ready at once. Nothing leaves inside a feed. Placed
--- | after a `}{` component in its container, it is the commit of what
--- | that component emitted: `w >>> replayed @l identity departures` (the
--- | in-place leaves are built so).
-departures :: forall a. PUI Web a [ occurred :: {} ]
-departures = PUI do
-  container <- gets _.parent
-  pure \prop -> do
-    onDeparture container (void $ prop (inj (Proxy @"occurred") {}))
-    pure \_ -> focusWithin container $> pure unit
+-- | The **departure** interaction of a container: case `l`, carrying the
+-- | row last fed, each time the focus leaves the container being built
+-- | and, on every feed, the focus moved to the container's first node
+-- | unless it is already inside, so content a pane attaches is ready at
+-- | once. Nothing leaves inside a feed. Placed after a `}{` component in
+-- | its container, it is the commit of what that component emitted:
+-- | `w >>> departures @l` (the in-place leaves are built so).
+departures :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
+departures = eventLeafOf @l identity departed focusing
+  where
+  departed = gets _.parent <#> \container emit -> onDeparture container (void emit)
+  focusing :: PUI Web { | r } {}
+  focusing = PUI $ gets _.parent <#> \container _ -> pure \_ -> focusWithin container $> pure unit
 
 -- | A text input read as a **number**: `PUI.parsed` at `Number`, so
 -- | `numeral @n @i leaf` is the leaf at a two-case variant, case `n`

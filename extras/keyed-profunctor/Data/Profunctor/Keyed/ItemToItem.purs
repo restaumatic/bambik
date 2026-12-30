@@ -43,7 +43,7 @@ module Data.Profunctor.Keyed.ItemToItem
 import Prelude
 
 import Data.Profunctor (class Profunctor, dimap, lcmap)
-import Data.Profunctor.Keyed (beside, keyRestored, keyed)
+import Data.Profunctor.Keyed (keyRestored, keyed, passing)
 import Data.Profunctor.Row (class RecordToRecord, class VariantToVariant, focusCase)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
@@ -75,4 +75,4 @@ focusItemCase w = focusCase @c (focusItem @l w)
 -- | (`w # focusItemOf @"code" arrival`). `focusArrayOf`'s sibling: the record
 -- | merge beside `identity` carrying the fed value.
 focusItemOf :: forall @l r r1 p k b1 b2 a. ItemToItem p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> { | r }) -> p { | r } { | r1 } -> p a a
-focusItemOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (focusItem @l w))
+focusItemOf f w = passing (lcmap f (focusItem @l w))

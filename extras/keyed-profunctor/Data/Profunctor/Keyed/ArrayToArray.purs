@@ -70,9 +70,9 @@ import Prelude
 
 import Data.Map (fromFoldable, lookup) as Map
 import Data.Maybe (fromMaybe)
-import Data.Profunctor (class Profunctor, dimap, lcmap)
-import Data.Profunctor.Keyed (beside, keyRestored, keyed)
-import Data.Profunctor.Row (class RecordToRecord, focusField)
+import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
+import Data.Profunctor.Keyed (keyRestored, keyed, passing)
+import Data.Profunctor.Row (class RecordToRecord, beside, focusField)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol)
 import Data.Tuple (Tuple)
@@ -100,7 +100,7 @@ focusArray w = withStructuralOrd @k (dimap (map (keyed @l)) (map (keyRestored @l
 -- | derived, with nothing to write back to; an array the fed row holds
 -- | is `focusArrayField`.
 focusArrayOf :: forall @l r r1 p k b1 b2 a. ArrayToArray p => RecordToRecord p => IsSymbol l => Cons l k b1 r => Cons l k b2 r1 => (a -> Array { | r }) -> p { | r } { | r1 } -> p a a
-focusArrayOf f w = beside { fed: _ } (\fed _ -> fed.fed) (lcmap (f <<< _.fed) (focusArray @l w))
+focusArrayOf f w = passing (lcmap f (focusArray @l w))
 
 -- | `focusArray` over an array the fed row holds: keyed by field `l` of each
 -- | item, the array field `t` of the fed row, both named by label
@@ -147,7 +147,7 @@ focusArrayWithin
   => ({ | r } -> Array { | r1 })
   -> p { | r1 } { | r1 }
   -> p { | r } { | r }
-focusArrayWithin select w = beside identity landed (lcmap select (focusArray @l w))
+focusArrayWithin select w = rmap (\o -> landed o.fed o.focus) (beside (lcmap select (focusArray @l w)))
   where
   landed :: { | r } -> Array { | r1 } -> { | r }
   landed fed emitted = withStructuralOrd @k

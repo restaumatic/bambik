@@ -15,7 +15,7 @@
 -- |     loop answering with a decision. It has no class: it is the merge
 -- |     of `f` beside **`identity` at a one-label row**, the residual
 -- |     operand, as `identity` is the diagonals': every fed `c` leaves as
--- |     the case `rest` and an emission of `f` as its own.
+-- |     the case `fed` and an emission of `f` as its own.
 -- |
 -- | No function maps `{}` into `[]`, so the merge's unit is no `identity` and
 -- | the class carries it, `recordToVariant f recordToVariantUnit ≈ f`;
