@@ -55,7 +55,7 @@ import Effect.Class (liftEffect)
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Foldable (for_)
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), optionLeaf, recordToRecordLeaf, variantToVariantLeaf, statusOver, statusOver', confirmedOver, waitingOver, eventLeaf)
+import PUI (tellingLeaf, Ocular, PUI(..), optionLeaf, optionOver, recordToRecordLeaf, variantToVariantLeaf, variantToRecordLeaf, variantToRecordLeaf', confirmedOver, waitingOver, recordToVariantLeaf)
 import PUI.Web.HTML (div, span)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, onClosed, chrome, fieldLeaf, Node, OptCaption(..), Web, attribute, el, element, getChecked, getValue, isFocused, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -80,7 +80,7 @@ import ConvertableOptions (class ConvertOptionsWithDefaults, convertOptionsWithD
 -- | emits the row it was showing as its case, which captions it —
 -- | `button @"Submit the review"`.
 button :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in eventLeaf @l gestures $
+button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in recordToVariantLeaf @l gestures $
   el "sl-button" >>> "variant" := "primary" $ staticText config.label
 
 -- | The **text field** (`<sl-input>`): a labelled single-line input
@@ -249,11 +249,11 @@ clearEmits options = PUI do
 -- | Shoelace option value holds no space (values are space-separated for
 -- | multiple selection), so the case rides it URI-encoded.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-option = PUI do
+option = optionOver @c $ PUI do
   selectNode <- gets _.parent
   element "sl-option" (chrome (staticText (reflectSymbol (Proxy @c))))
   attribute "value" value
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: setValue selectNode value
     , reports: listenNode selectNode "sl-change"
     , picked: (_ == value) <$> getValue selectNode
@@ -273,7 +273,7 @@ progressBar f = PUI do
   attribute "style" "width: 100%; min-width: 200px;"
   node <- gets _.sibling
   -- sl-progress-bar runs 0–100
-  pure $ recordToRecordLeaf { show: \r -> setNumberProp "value" node (f r * 100.0), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (\r -> setNumberProp "value" node (f r * 100.0))
 
 -- | The **toast** (`<sl-alert>`, fixed at the bottom, dismissing itself
 -- | through its own `duration`): a brief message that never interrupts.
@@ -285,7 +285,7 @@ toast
    . IsSymbol l
   => Cons l a () v
   => PUI Web [ | v ] a
-toast = statusOver @l toastFace
+toast = variantToRecordLeaf @l toastFace
 
 toast'
   :: forall @l a v
@@ -293,7 +293,7 @@ toast'
   => Cons l a () v
   => (a -> String)
   -> PUI Web [ | v ] a
-toast' = statusOver' @l toastFace
+toast' = variantToRecordLeaf' @l toastFace
 
 toastFace :: forall a r. (a -> String) -> PUI Web a { | r }
 toastFace line = PUI do

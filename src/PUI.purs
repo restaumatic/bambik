@@ -29,8 +29,8 @@
 -- |
 -- | **Leaves.** A **leaf** is a component a vocabulary builds directly over
 -- | its host, answering in one shape (`recordToRecordLeaf` at `}{`,
--- | `eventLeaf` at `}[`, `variantToVariantLeaf` and `optionLeaf` at `][`,
--- | `statusOver` at `]{`). What leaves promise beyond the six laws is
+-- | `recordToVariantLeaf` at `}[`, `variantToVariantLeaf` and `optionLeaf` at `][`,
+-- | `variantToRecordLeaf` at `]{`). What leaves promise beyond the six laws is
 -- | their **leaf protocol**, arming among it.
 -- |
 -- | **`PUI`'s contract.** A `PUI` value denotes, per instantiation, one
@@ -93,23 +93,24 @@ module PUI
   -- plumbing: what the vocabularies and the law tests build on.
   -- The leaf protocol by shape: }{
   , recordToRecordLeaf
+  , tellingLeaf
   , parsed
   , debounced
   -- }[
-  , eventLeaf
-  , eventLeafOf
+  , recordToVariantLeaf
+  , recordToVariantLeafOf
   , pickedOf
   , hearing
-  , gesturing
   -- ][
   , variantToVariantLeaf
   , optionLeaf
+  , optionOver
   , confirmedOver
   , waitingOver
   , unanswering
   -- ]{
-  , statusOver
-  , statusOver'
+  , variantToRecordLeaf
+  , variantToRecordLeaf'
   -- what enters from the host
   , source
   , reading
@@ -986,6 +987,13 @@ recordToRecordLeaf leaf prop = do
     unless isHeld (guard.writing (leaf.show a))
     prop a
 
+-- | The `}{` leaf that **only tells**: `recordToRecordLeaf` over a host
+-- | part that never changes from outside, so nothing is held, nothing
+-- | reported and nothing read — `show` writes each fed value and every
+-- | feed is echoed. Every vocabulary's telling leaves are this.
+tellingLeaf :: forall a. (a -> Effect Unit) -> Registration a a
+tellingLeaf show = recordToRecordLeaf { show, held: pure false, reports: \_ -> pure unit, read: pure }
+
 -- The guard around a leaf's own write to the host: what the host
 -- reports while the leaf is writing is the leaf's doing, not the other
 -- party's, and is not passed on.
@@ -995,45 +1003,30 @@ writeGuard = Ref.new false <#> \busyRef ->
   , reported: \report -> Ref.read busyRef >>= \busy -> unless busy report
   }
 
--- The record merge of a gesture source with `identity`, the row fed
--- riding beside the source: the source's case carries nothing, so the
--- case that leaves is `l` carrying `f` of the row last fed. Replay is
--- the merge's retention and nothing else: a case emitted before any
--- feed is withheld, a feed never emits.
-replayed :: forall @l m r k v. Applicative m => IsSymbol l => Cons l k () v => ({ | r } -> k) -> PUI m { | r } [ occurred :: {} ] -> PUI m { | r } [ | v ]
-replayed f src = rmap (inj (Proxy @l) <<< f <<< _.fed) $ recordToRecord
-  (toField @"focus" src)
-  (toField @"fed" identity)
-
 -- | A host's **gestures**, as an interaction hears them: what a host
 -- | reports about a gesture on something it built — the other party
 -- | taking it up — is a `reports`, registering an action run on each, and
 -- | a `withhold`, marking what was built unavailable or available again.
--- | Heard, each gesture runs `emit` and withholds what was built as
--- | `gesturing` says, for `PUI`'s repeat quantum. Which gesture counts,
+-- | Heard, each gesture runs `emit` and withholds what was built — the
+-- | host made to mark it unavailable, every further gesture dropped —
+-- | for 300 ms and until what the emission started is over: the `Aff`
+-- | the emission returned, joined with the wait. The wait is what makes
+-- | the second of two gestures in quick succession emit no case. Which
+-- | gesture counts,
 -- | and on what, is the platform's to say: every platform hears its own
 -- | through this, so every gesture is withheld alike. What it gives is
--- | what `eventLeaf` and `eventLeafOf` take, and what a leaf with a part
+-- | what `recordToVariantLeaf` and `recordToVariantLeafOf` take, and what a leaf with a part
 -- | of its own that emits registers with (the decision of a `][` leaf,
 -- | `variantToVariantLeaf`'s `reports`). Plumbing.
 hearing :: { reports :: Effect Unit -> Effect Unit, withhold :: Boolean -> Effect Unit } -> Step -> Effect Unit
-hearing { reports, withhold } emit = gesturing repeatQuantum withhold emit >>= reports
-
--- | What a source does on each gesture: emit, and withhold itself — the
--- | host made to mark what it built unavailable, every further gesture
--- | dropped — until `quantum` has passed and what the emission started is
--- | over: the `Aff` the emission returned, joined with the wait. The
--- | quantum is what makes the second of two gestures in quick succession
--- | emit no case. Plumbing.
-gesturing :: Milliseconds -> (Boolean -> Effect Unit) -> Step -> Effect (Effect Unit)
-gesturing quantum withhold emit = do
+hearing { reports, withhold } emit = do
   withheldRef <- Ref.new false
-  pure do
+  reports do
     withheld <- Ref.read withheldRef
     unless withheld do
       Ref.write true withheldRef
       withhold true
-      waited <- launchAff (delay quantum)
+      waited <- launchAff (delay (Milliseconds 300.0))
       running' <- emit
       launchAff_ do
         _ <- attempt running'
@@ -1042,24 +1035,18 @@ gesturing quantum withhold emit = do
           Ref.write false withheldRef
           withhold false
 
--- | How long after a gesture a further one on the same place emits no
--- | case: `PUI`'s repeat quantum.
-repeatQuantum :: Milliseconds
-repeatQuantum = Milliseconds 300.0
-
 -- The source a gesture interaction is built from: each gesture `heard`
 -- gives, a platform's gestures on what the content built last, read
--- where the content has been built, leaves as a case carrying nothing;
--- the content is fed the row and its output written off. One fixed
--- case: `replayed @l` relabels it while it attaches the row.
-occurrences :: forall m a b. Apply m => m (Step -> Effect Unit) -> PUI m a b -> PUI m a [ occurred :: {} ]
+-- where the content has been built, leaves carrying nothing; the
+-- content is fed the row and its output written off.
+occurrences :: forall m a b. Apply m => m (Step -> Effect Unit) -> PUI m a b -> PUI m a {}
 occurrences heard (PUI content) = PUI ado
   reg <- content
   occurred <- heard
   in \prop -> do
     -- the content's output is not used: give it a sink so echoes flow
     leg <- reg \_ -> pure (pure unit)
-    occurred (prop (inj (Proxy @"occurred") {}))
+    occurred (prop {})
     pure leg
 
 -- | The **`}[` leaf**, the gesture interaction over content built on the
@@ -1072,14 +1059,16 @@ occurrences heard (PUI content) = PUI ado
 -- | a time** — after a gesture what was built is marked unavailable, a
 -- | further gesture on it dropped, for 300 ms and for as long as what
 -- | its emission started is still running (an `action`). Plumbing.
-eventLeafOf :: forall @l m r k v b. Applicative m => IsSymbol l => Cons l k () v => ({ | r } -> k) -> m (Step -> Effect Unit) -> PUI m { | r } b -> PUI m { | r } [ | v ]
-eventLeafOf f heard content = replayed @l f (occurrences heard content)
+recordToVariantLeafOf :: forall @l m r k v b. Applicative m => IsSymbol l => Cons l k () v => ({ | r } -> k) -> m (Step -> Effect Unit) -> PUI m { | r } b -> PUI m { | r } [ | v ]
+recordToVariantLeafOf f heard content = toCase @l $ rmap (f <<< _.fed) $ recordToRecord
+  (toField @"occurred" (occurrences heard content))
+  (toField @"fed" identity)
 
--- | `eventLeafOf` over a part that reads nothing, the case carrying the
+-- | `recordToVariantLeafOf` over a part that reads nothing, the case carrying the
 -- | whole row: every vocabulary's plain gesture interactions are this
 -- | over their own host part and their platform's gestures. Plumbing.
-eventLeaf :: forall @l m r v. Applicative m => IsSymbol l => Cons l { | r } () v => m (Step -> Effect Unit) -> PUI m {} {} -> PUI m { | r } [ | v ]
-eventLeaf heard chrome = eventLeafOf @l identity heard (lcmap (const {}) chrome)
+recordToVariantLeaf :: forall @l m r v. Applicative m => IsSymbol l => Cons l { | r } () v => m (Step -> Effect Unit) -> PUI m {} {} -> PUI m { | r } [ | v ]
+recordToVariantLeaf heard chrome = recordToVariantLeafOf @l identity heard (lcmap (const {}) chrome)
 
 -- | The **`][` leaf**: the leaf is `a → a`, a case's payload, lifted by
 -- | `focusCase @l` into the variant row as a `}{` leaf's `a → a` is lifted
@@ -1154,31 +1143,34 @@ variantToVariantLeaf leaf prop = do
       pure nonCanceler)
 
 
--- | The **option leaf** — one case `c` of a field holding a variant,
--- | `[ c :: {} ] → [ | o ]`: options are merged `OneOf.do`, so each is
--- | fed only when the field holds its case. Fed, it marks itself picked
--- | on the host (`show`) and **echoes** its case, so the lifted merge
--- | answers every feed (one feed, one option, one echo). When `reports`
--- | fires and `picked` says the host picked it, it emits its case; a
--- | report while its own write is in progress is that write's echo and
--- | is dropped. Exclusivity is the merge's and the host's.
+-- | The **option leaf**, `{} → {}`: one case of a field holding a
+-- | variant, lifted to its case by `optionOver @c`. Options are merged
+-- | `OneOf.do`, so each is fed only when the field holds its case. Fed,
+-- | it marks itself picked on the host (`show`) and **echoes**, so the
+-- | lifted merge answers every feed (one feed, one option, one echo).
+-- | When `reports` fires and `picked` says the host picked it, it
+-- | emits, fed before or not; a report while its own write is in
+-- | progress is that write's echo and is dropped. Exclusivity is the
+-- | merge's and the host's.
 optionLeaf
-  :: forall @c v b o
-   . IsSymbol c
-  => Cons c {} () v
-  => Cons c {} b o
-  => { show :: Effect Unit
+  :: { show :: Effect Unit
      , reports :: Effect Unit -> Effect Unit
      , picked :: Effect Boolean
      }
-  -> Registration [ | v ] [ | o ]
+  -> Registration {} {}
 optionLeaf leaf prop = do
   guard <- writeGuard
-  let emit = prop (inj (Proxy @c) {})
+  let emit = prop {}
   leaf.reports $ guard.reported do
     picked <- leaf.picked
     when picked (void emit)
   pure \_ -> guard.writing leaf.show *> emit
+
+-- | An option leaf at its case: `optionLeaf`'s `{} → {}` answering case
+-- | `c` and emitting it, `[ c :: {} ] → [ | o ]` — every vocabulary's
+-- | options are this over their own host part. Plumbing.
+optionOver :: forall @c m v b o. Functor m => IsSymbol c => Cons c {} () v => Cons c {} b o => PUI m {} {} -> PUI m [ | v ] [ | o ]
+optionOver leaf = toCase @c $ atCase @c leaf
 
 -- | The **confirming `][` leaf** over a vocabulary's confirming `face`:
 -- | `variantToVariantLeaf` over a host part of the vocabulary's own,
@@ -1221,19 +1213,19 @@ waitingOver face content = toCase @l $ atCase @l $ face (reflectSymbol (Proxy @l
 -- | drawn part is fed the case's payload, which is what is emitted,
 -- | untouched: the payload is the next state, computed by the transaction
 -- | that emitted the case. Plumbing.
-statusOver
+variantToRecordLeaf
   :: forall @l m a v
    . Applicative m
   => IsSymbol l
   => Cons l a () v
   => ((a -> String) -> PUI m a {})
   -> PUI m [ | v ] a
-statusOver face = statusOver' @l face (const (reflectSymbol (Proxy @l)))
+variantToRecordLeaf face = variantToRecordLeaf' @l face (const (reflectSymbol (Proxy @l)))
 
--- | `statusOver` handing the drawn part `line`, a string of the payload,
+-- | `variantToRecordLeaf` handing the drawn part `line`, a string of the payload,
 -- | instead of the case label — every vocabulary's primed `]{` leaf.
 -- | Plumbing.
-statusOver'
+variantToRecordLeaf'
   :: forall @l m a v
    . Applicative m
   => IsSymbol l
@@ -1241,7 +1233,7 @@ statusOver'
   => ((a -> String) -> PUI m a {})
   -> (a -> String)
   -> PUI m [ | v ] a
-statusOver' face line = atCase @l (told (face line))
+variantToRecordLeaf' face line = atCase @l (told (face line))
 
 -- A drawn part with what it is fed passed on: `identity` having the one
 -- field of a record that holds the payload, merged (`}{`) with the drawn
@@ -1854,7 +1846,7 @@ continued exit leaf = variantToVariant (rmap exit leaf) identity
 -- | payload is the next state, whole (`capture @o`
 -- | after `action @l run`) — the `]{` component where nothing more is
 -- | needed. Where more is, a vocabulary's `]{` leaf over the case answers
--- | it (`statusOver`). A `]{` leaf decides nothing: what a case leaves in
+-- | it (`variantToRecordLeaf`). A `]{` leaf decides nothing: what a case leaves in
 -- | the state is its transaction's to compute, so a `]{` leaf takes no
 -- | function but one making a string for the host (guardrails L17). A
 -- | line has one: cases concluded alike are one case. After a cue it is
@@ -2190,7 +2182,7 @@ outsideLoop word = do
 -- | on: one item component per item of the projection, keyed by field
 -- | `k`, each gesture `heard` gives on an item leaving as case `l`
 -- | carrying the row the collection was fed with the picked item under
--- | field `p` — `atArrayOf @k @p f` over `eventLeafOf` at each item.
+-- | field `p` — `atArrayOf @k @p f` over `recordToVariantLeafOf` at each item.
 -- | Plumbing.
 pickedOf
   :: forall @l @k @p m r e pr key b v o
@@ -2208,7 +2200,7 @@ pickedOf
 pickedOf f heard item = rmap (on (Proxy @"picked") (inj (Proxy @l)) case_) picked
   where
   picked :: PUI m { | r } [ picked :: { | pr } ]
-  picked = Adopters.atArrayOf @k @p f (eventLeafOf @"picked" identity heard item :: PUI m { | e } [ picked :: { | e } ])
+  picked = Adopters.atArrayOf @k @p f (recordToVariantLeafOf @"picked" identity heard item :: PUI m { | e } [ picked :: { | e } ])
 
 -- The dispatch mode: one item per key, fed on its key, its emissions
 -- forwarded as they come; nothing is ever detached.

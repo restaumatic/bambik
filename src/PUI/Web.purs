@@ -227,8 +227,8 @@ import Data.Tuple (fst)
 import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (awaited, each, inCase, inCaseAt, provided, providedAt) as Shared
-import PUI (Step, hearing, onLeave, onPresence, parked, scopeSuspended, eventLeafOf, parsed, cue, reading, recordToRecordLeaf, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, diagnosticsOn, rootScope, onCancel, setDiagnostics, setSink, setTracing)
+import PUI (tellingLeaf, awaited, each, inCase, inCaseAt, provided, providedAt) as Shared
+import PUI (tellingLeaf, Step, hearing, onLeave, onPresence, parked, scopeSuspended, recordToVariantLeafOf, parsed, cue, reading, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, diagnosticsOn, rootScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
 import Prim.RowList as RL
@@ -255,7 +255,7 @@ derive newtype instance Monad Web
 derive newtype instance MonadEffect Web
 derive newtype instance MonadState DOM Web
 
--- | The page's gestures, as `PUI.eventLeaf` and a `][` leaf's decision
+-- | The page's gestures, as `PUI.recordToVariantLeaf` and a `][` leaf's decision
 -- | take them: clicks on the node built last, heard as every gesture is
 -- | (`PUI.hearing`). A leaf that asks for another kind is `gesturesOn`.
 gestures :: Web (Step -> Effect Unit)
@@ -289,7 +289,7 @@ gesturesOn gesture = gesturedOn gesture <#> hearing
 -- | its container, it is the commit of what that component emitted:
 -- | `w >>> departures @l` (the in-place leaves are built so).
 departures :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-departures = eventLeafOf @l identity departed focusing
+departures = recordToVariantLeafOf @l identity departed focusing
   where
   departed = gets _.parent <#> \container emit -> onDeparture container (void emit)
   focusing :: PUI Web { | r } {}
@@ -810,7 +810,7 @@ textLeaf f = PUI do
   -- component after it is fed it (`confirmed`'s confirm replays what its
   -- content last answered). Nothing at registration, since an answer
   -- needs a feed. Every display follows this protocol (`recordToRecordLeaf` with nothing reported).
-  pure $ recordToRecordLeaf { show: \s -> setTextNodeValue node (f s), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (\s -> setTextNodeValue node (f s))
 
 -- | **Static copy**: text that is part of the structure — on screen before,
 -- | and regardless of, any state value — a value, never a label, since it

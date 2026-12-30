@@ -60,7 +60,7 @@ import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, statusOver, statusOver', confirmedOver, waitingOver, eventLeaf)
+import PUI (tellingLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, optionOver, variantToRecordLeaf, variantToRecordLeaf', confirmedOver, waitingOver, recordToVariantLeaf)
 import PUI.Web.HTML (div)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, onClosed, chrome, fieldLeaf, grouping, member, clearedByRepress, Node, Web, attribute, autoDismiss, cl, el, element, ensureStyle, getChecked, getValue, listenNode, removeAttribute, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, separating, invokeMethod, uniqueId, (:=))
@@ -89,7 +89,7 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 -- | click it emits the row it was showing as its case, which captions it
 -- | — `button @"Book the room"`.
 button :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in eventLeaf @l gestures $
+button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in recordToVariantLeaf @l gestures $
   el "fluent-button" >>> "appearance" := "primary" $ staticText config.label
 
 -- a `<fluent-field>` associating a label with the editor its builder
@@ -243,11 +243,11 @@ blankEmits options = PUI do
 
 -- | One option of a `dropdown`: a `<fluent-option>` reading its case.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-option = PUI do
+option = optionOver @c $ PUI do
   dropdownNode <- gets _.parent >>= liftEffect <<< enclosingDropdown
   element "fluent-option" (chrome (staticText (reflectSymbol (Proxy @c))))
   attribute "value" (reflectSymbol (Proxy @c))
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: selectDropdownOption dropdownNode (reflectSymbol (Proxy @c))
     , reports: listenNode dropdownNode "change"
     , picked: (_ == reflectSymbol (Proxy @c)) <$> getStringProp "value" dropdownNode
@@ -290,7 +290,7 @@ radioBeforeClick groupNode snapshot = do
 
 -- | One option of a `radioGroup`: a `<fluent-radio>` labelled by its case.
 radio :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-radio = PUI do
+radio = optionOver @c $ PUI do
   groupNode <- gets _.parent
   radioNode <- element "fluent-field" do
     chrome (el "fluent-label" >>> "slot" := "label" $ staticText (reflectSymbol (Proxy @c)))
@@ -307,7 +307,7 @@ radio = PUI do
     wasCheckedRef <- Ref.new false
     listenNode fieldNode "pointerdown" (getChecked radioNode >>= flip Ref.write wasCheckedRef)
     listenNode fieldNode "click" (Ref.write false wasCheckedRef)
-    pure $ optionLeaf @c
+    pure $ optionLeaf
       { show: selectGroupValue groupNode (reflectSymbol (Proxy @c))
       , reports: \k -> listenNode radioNode "change" do
           wasChecked <- Ref.read wasCheckedRef
@@ -327,7 +327,7 @@ progressBar f = PUI do
   attribute "max" "1"
   attribute "style" "min-width: 200px;"
   node <- gets _.sibling
-  pure $ recordToRecordLeaf { show: \r -> setNumberProp "value" node (f r), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (\r -> setNumberProp "value" node (f r))
 
 -- | A **read-only star rating** (`<fluent-rating-display>`): a score
 -- | shown, not edited, from a function of the row. Fluent's catalogue has the
@@ -339,7 +339,7 @@ ratingDisplay
 ratingDisplay f = PUI do
   element "fluent-rating-display" (pure unit)
   node <- gets _.sibling
-  pure $ recordToRecordLeaf { show: \r -> setNumberProp "value" node (f r), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (\r -> setNumberProp "value" node (f r))
 
 -- | The **message bar** (`<fluent-message-bar intent="success">`, fixed
 -- | at the bottom): a brief message that dismisses itself after a few
@@ -352,7 +352,7 @@ messageBar
    . IsSymbol l
   => Cons l a () v
   => PUI Web [ | v ] a
-messageBar = statusOver @l messageBarFace
+messageBar = variantToRecordLeaf @l messageBarFace
 
 messageBar'
   :: forall @l a v
@@ -360,7 +360,7 @@ messageBar'
   => Cons l a () v
   => (a -> String)
   -> PUI Web [ | v ] a
-messageBar' = statusOver' @l messageBarFace
+messageBar' = variantToRecordLeaf' @l messageBarFace
 
 messageBarFace :: forall a r. (a -> String) -> PUI Web a { | r }
 messageBarFace line = PUI do

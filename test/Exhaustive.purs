@@ -407,7 +407,7 @@ rvTwo merge = do
   rig recordFeed (merge a.p b.p) [ a.fire, b.fire ]
 
 -- The real interaction: `carrying` around a click, the record merge
--- every vocabulary interaction is (`PUI.eventLeafOf`). A click before any feed is
+-- every vocabulary interaction is (`PUI.recordToVariantLeafOf`). A click before any feed is
 -- withheld; a feed arms it; a click replays the row last fed.
 type Carried = { payload :: Int, s :: Int }
 

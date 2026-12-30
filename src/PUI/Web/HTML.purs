@@ -89,7 +89,7 @@ import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
 import Data.Newtype (un)
-import PUI (begun, eventLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, source, statusOver, statusOver', confirmedOver, waitingOver)
+import PUI (tellingLeaf, begun, recordToVariantLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, optionOver, source, variantToRecordLeaf, variantToRecordLeaf', confirmedOver, waitingOver)
 import PUI.Web (gestures, departures, onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, removeAttribute, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
@@ -181,13 +181,13 @@ selectOptional options = fieldLeaf @l $ selectGroupOf true (blankEmits @n (focus
 
 -- | One option of a `select`: a native `<option>` showing its case.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-option = PUI do
+option = optionOver @c $ PUI do
   let tag = reflectSymbol (Proxy @c)
   selectNode <- gets _.parent
   element "option" (chrome (staticText tag))
   optionNode <- gets _.sibling
   liftEffect $ setAttribute optionNode "value" tag
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: setValue selectNode tag
     , reports: listenNode selectNode "change"
     , picked: (_ == tag) <$> getValue selectNode
@@ -250,7 +250,7 @@ progress f = PUI do
   element "progress" (pure unit)
   attribute "max" "1"
   node <- gets _.sibling
-  pure $ recordToRecordLeaf { show: \r -> setAttribute node "value" (show (f r)), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (\r -> setAttribute node "value" (show (f r)))
 
 -- | What just happened, stated in place — the native `<output>`, HTML's
 -- | element for the result of a user action: the floor's status, showing
@@ -264,7 +264,7 @@ output
    . IsSymbol l
   => Cons l a () v
   => PUI Web [ | v ] a
-output = statusOver @l outputFace
+output = variantToRecordLeaf @l outputFace
 
 output'
   :: forall @l a v
@@ -272,7 +272,7 @@ output'
   => Cons l a () v
   => (a -> String)
   -> PUI Web [ | v ] a
-output' = statusOver' @l outputFace
+output' = variantToRecordLeaf' @l outputFace
 
 outputFace :: forall a r. (a -> String) -> PUI Web a { | r }
 outputFace line = el "output" $ statusText line
@@ -360,7 +360,7 @@ modalFace { title, decide, cancel } content = PUI do
 -- | arrived has nothing to report), and unavailable while a run its click
 -- | fed is out.
 button :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-button = eventLeaf @l gestures $ el "button" >>> "disabled" :=> (\x -> if isNothing x then Just "true" else Nothing) $ staticText config.label
+button = recordToVariantLeaf @l gestures $ el "button" >>> "disabled" :=> (\x -> if isNothing x then Just "true" else Nothing) $ staticText config.label
   where
   config = { label: reflectSymbol (Proxy @l) } :: { label :: String }
 

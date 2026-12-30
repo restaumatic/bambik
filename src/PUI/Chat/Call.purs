@@ -31,7 +31,7 @@
 -- |   befalls, in document order, and the call is over when the last
 -- |   has settled.
 -- |
--- | **Leaf protocol**: `PUI`'s `eventLeaf`, through `PUI.Chat`'s
+-- | **Leaf protocol**: `PUI`'s `recordToVariantLeaf`, through `PUI.Chat`'s
 -- | `watching`.
 -- |
 -- | **Gaps.** No word ends the call from the application's side, none

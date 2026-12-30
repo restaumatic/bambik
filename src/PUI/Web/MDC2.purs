@@ -151,7 +151,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (Registration, Ocular, PUI(..), confirmedOver, eventLeaf, waitingOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf, debounced)
+import PUI (tellingLeaf, Registration, Ocular, PUI(..), confirmedOver, recordToVariantLeaf, waitingOver, optionLeaf, optionOver, pickedOf, recordToRecordLeaf, static, variantToRecordLeaf, variantToRecordLeaf', variantToVariantLeaf, debounced)
 import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, integral, numeral, onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
@@ -253,7 +253,7 @@ buttonOf
   => Maybe String
   -> { | provided }
   -> PUI Web { | r } [ | v ]
-buttonOf mModifier provided = disabledWhen config.disabled $ eventLeaf @l gestures $
+buttonOf mModifier provided = disabledWhen config.disabled $ recordToVariantLeaf @l gestures $
   -- aria-label carries the caption VERBATIM: MD2's stylesheet uppercases the
   -- rendered label, and Chrome computes accessible names from rendered text,
   -- so without the stamp this button would announce and match as "COUNT"
@@ -296,7 +296,7 @@ fab
   => Cons l { | r } () v
   => String
   -> PUI Web { | r } [ | v ]
-fab glyph = eventLeaf @l gestures $
+fab glyph = recordToVariantLeaf @l gestures $
   -- the announced name is the CASE label even for the glyph-only button —
   -- the action's word, never the icon ligature
   el "button" >>> cl "mdc-fab" >>> extended >>> "aria-label" := fromMaybe (reflectSymbol (Proxy @l)) config.label >>> init (newComponent material.ripple."MDCRipple") mempty mempty $ Semigroupoid.do
@@ -327,7 +327,7 @@ icon name = el "span" >>> cl "material-icons" >>> "aria-hidden" := "true" >>> "s
 -- | the case label verbatim. For an icon that stays pressed
 -- | (favourite, mute), use `iconToggle` instead.
 iconButton :: forall @l r v. IsSymbol l => Cons l { | r } () v => String -> PUI Web { | r } [ | v ]
-iconButton glyph = eventLeaf @l gestures $
+iconButton glyph = recordToVariantLeaf @l gestures $
   el "button" >>> cl "mdc-icon-button" >>> cl "material-icons" >>> "aria-label" := config.label >>> "data-mdc-ripple-is-unbounded" := "" >>> init (newComponent material.ripple."MDCRipple") mempty mempty $ Semigroupoid.do
     static (div >>> cl "mdc-icon-button__ripple")
     static (span >>> cl "mdc-icon-button__focus-ring")
@@ -356,7 +356,7 @@ iconButton' glyph provided = disabledWhen config.disabled (iconButton @l glyph)
 -- | and the menu closes itself. The line's text defaults to
 -- | the case label verbatim (`label:` overrides with real copy).
 menuItem :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-menuItem = eventLeaf @l gestures $
+menuItem = recordToVariantLeaf @l gestures $
   li >>> cl "mdc-deprecated-list-item" >>> "role" := "menuitem" >>> "tabindex" := "-1" $ Semigroupoid.do
     static (span >>> cl "mdc-deprecated-list-item__ripple")
     span >>> cl "mdc-deprecated-list-item__text" $ staticText config.label
@@ -609,7 +609,7 @@ radioBeforeClick container snapshot = do
 -- | The native radio reports a change only when it becomes checked, so
 -- | only a new pick leaves.
 radio :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-radio = PUI do
+radio = optionOver @c $ PUI do
   uid <- liftEffect uniqueId
   chrome $ div >>> cl "mdc-form-field" $ Semigroupoid.do
     staticHTML (radioMarkup uid)
@@ -622,7 +622,7 @@ radio = PUI do
     radioComp <- newComponent material.radio."MDCRadio" radioNode
     ffComp <- newComponent material.formField."MDCFormField" root
     setFormFieldInput ffComp radioComp
-    pure $ optionLeaf @c
+    pure $ optionLeaf
       { show: setChecked inputNode true
       , reports: listenNode inputNode "change"
       , picked: getChecked inputNode
@@ -926,12 +926,12 @@ blankEmits options = PUI do
 -- | One option of a `select`: a list item headed by its case, its value
 -- | the case too.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-option = PUI do
+option = optionOver @c $ PUI do
   chrome $ li >>> cl "mdc-deprecated-list-item" >>> "data-value" := tag >>> "role" := "option" >>> "aria-selected" := "false" $ Semigroupoid.do
     static (span >>> cl "mdc-deprecated-list-item__ripple")
     span >>> cl "mdc-deprecated-list-item__text" $ staticText tag
   item <- gets _.sibling
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: componentWithin ".mdc-select" item >>= \comp -> selectQuietly comp tag
     , reports: \k -> closestOf ".mdc-select" item >>= \root -> listenNode root "MDCSelect:change" k
     , picked: componentWithin ".mdc-select" item >>= getStringProp "value" <#> (_ == tag)
@@ -969,7 +969,7 @@ segmentGroupOf options = div >>> cl "mdc-segmented-button" >>> cl "mdc-segmented
 -- | One segment of a `segmentedButton`, captioned by its case. Pressing
 -- | the segment already selected picks nothing new.
 segment :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-segment = PUI do
+segment = optionOver @c $ PUI do
   -- aria-label = the case verbatim: MD2 uppercases the rendered segment
   -- text, and the computed name follows rendering without the stamp
   chrome $ el "button" >>> cl "mdc-segmented-button__segment" >>> "role" := "radio" >>> "aria-checked" := "false" >>> "aria-label" := tag $ Semigroupoid.do
@@ -988,7 +988,7 @@ segment = PUI do
       unpickAll members
       setClassIf node segmentSelected true
       setAttribute node "aria-checked" "true"
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: selectSelf
     , reports: \k -> listenNode node "click" do
         already <- hasClass segmentSelected node
@@ -1105,7 +1105,7 @@ tab' { icon: glyph } = tabWith @c (Just glyph)
 -- A programmatic activation fires MDCTabBar:activated too; the wiring's
 -- busy guard drops it.
 tabWith :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => Maybe String -> PUI Web [ | v ] [ | o ]
-tabWith glyph = PUI do
+tabWith glyph = optionOver @c $ PUI do
   -- aria-label = the case verbatim: MD2 uppercases the rendered tab
   -- text, and the computed name follows rendering without the stamp
   chrome $ el "button" >>> cl "mdc-tab" >>> "role" := "tab" >>> "aria-selected" := "false" >>> "tabindex" := "-1" >>> "aria-label" := tag $ Semigroupoid.do
@@ -1114,7 +1114,7 @@ tabWith glyph = PUI do
       span >>> cl "mdc-tab__text-label" $ staticText tag
     staticHTML tabRest
   node <- gets _.sibling
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: componentWithin ".mdc-tab-bar" node >>= \comp -> activateTabNode comp node
     , reports: \k -> closestOf ".mdc-tab-bar" node >>= \bar -> listenNode bar "MDCTabBar:activated" k
     , picked: hasClass "mdc-tab--active" node
@@ -1157,7 +1157,7 @@ linearProgress f = PUI do
   chrome $ div >>> "role" := "progressbar" >>> cl "mdc-linear-progress" >>> "aria-valuemin" := "0" >>> "aria-valuemax" := "1" $ linearProgressInnards
   node <- gets _.sibling
   comp <- liftEffect $ newComponent material.linearProgress."MDCLinearProgress" node
-  pure $ recordToRecordLeaf { show: \r -> setNumberProp "progress" comp (f r), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (\r -> setNumberProp "progress" comp (f r))
 
 -- the documented buffer/bar innards shared by both linear variants
 linearProgressInnards :: PUI Web {} {}
@@ -1498,7 +1498,7 @@ snackbar
    . IsSymbol l
   => Cons l a () v
   => PUI Web [ | v ] a
-snackbar = statusOver @l snackbarFace
+snackbar = variantToRecordLeaf @l snackbarFace
 
 snackbar'
   :: forall @l a v
@@ -1506,7 +1506,7 @@ snackbar'
   => Cons l a () v
   => (a -> String)
   -> PUI Web [ | v ] a
-snackbar' = statusOver' @l snackbarFace
+snackbar' = variantToRecordLeaf' @l snackbarFace
 
 snackbarFace :: forall a r. (a -> String) -> PUI Web a { | r }
 snackbarFace line = snackbarContainer $ statusText line

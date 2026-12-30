@@ -214,11 +214,11 @@
 -- |   `demo/chat/`, so L17, L18 and L21 are unchecked there.
 -- |
 -- | **Leaf protocols** are `PUI`'s, unchanged: `offers` and the
--- | driver's moves (`watching`) are `eventLeaf` (arming, one emission
+-- | driver's moves (`watching`) are `recordToVariantLeaf` (arming, one emission
 -- | at a time), the three `asks`
 -- | `recordToRecordLeaf` (every feed echoed, a report read off the
 -- | host), `option` `optionLeaf`, `confirmed` `confirmedOver` over
--- | `confirmation`, `reports` `statusOver'`. An answer's report is over when the
+-- | `confirmation`, `reports` `variantToRecordLeaf'`. An answer's report is over when the
 -- | answer of its emission is (guardrails L1), which is how an edit with
 -- | consequences (`# edits @l`) settles.
 module PUI.Chat
@@ -274,7 +274,7 @@ import Effect (Effect)
 import Effect.Aff (Aff, Milliseconds(..), attempt, delay, error, killFiber, launchAff, launchAff_, makeAff, nonCanceler)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (class Hosting, class Scoped, Step, hearing, Answer, PUI(..), Registration, Scope, begun, confirmedOver, eventLeaf, rootScope, optionLeaf, recordToRecordLeaf, statusOver', variantToVariantLeaf, onPresence, scopeSuspended, onLeave)
+import PUI (tellingLeaf, class Hosting, class Scoped, Step, hearing, Answer, PUI(..), Registration, Scope, begun, confirmedOver, recordToVariantLeaf, rootScope, optionLeaf, optionOver, recordToRecordLeaf, variantToRecordLeaf', variantToVariantLeaf, onPresence, scopeSuspended, onLeave)
 import Prim.Row (class Cons)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -342,7 +342,7 @@ derive newtype instance Monad Chat
 derive newtype instance MonadEffect Chat
 derive newtype instance MonadState Building Chat
 
--- | The session's gestures, as `PUI.eventLeaf` and a `][` leaf's decision
+-- | The session's gestures, as `PUI.recordToVariantLeaf` and a `][` leaf's decision
 -- | take them: the LLM taking up the move built last, and withholding it
 -- | takes it off the interactions listed.
 gestures :: Chat (Step -> Effect Unit)
@@ -672,7 +672,7 @@ says :: forall r. ({ | r } -> String) -> PUI Chat { | r } { | r }
 says line = PUI do
   copy <- liftEffect $ Ref.new ""
   placed (Line copy)
-  pure $ recordToRecordLeaf { show: \a -> Ref.write (line a) copy, held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (\a -> Ref.write (line a) copy)
 
 -- | `says` of one field read as it is stored (`saysAt @"title"`).
 saysAt :: forall @l b r. IsSymbol l => Cons l String b r => PUI Chat { | r } { | r }
@@ -694,7 +694,7 @@ topic copy = PUI do
 -- | interaction, `}[`: unavailable until it has been fed, and while what
 -- | making it started is still running.
 offers :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Chat { | r } [ | v ]
-offers = eventLeaf @l gestures $ PUI do
+offers = recordToVariantLeaf @l gestures $ PUI do
   move <- opened "offers" (reflectSymbol (Proxy @l))
   pure \prop -> pure \fed -> Ref.write true move.armed *> prop fed
 
@@ -706,7 +706,7 @@ offers = eventLeaf @l gestures $ PUI do
 -- | keep it back: whether the person speaks or stays is not the LLM's
 -- | to decide. Plumbing: `PUI.Chat.Call`'s `waits` and `loses` are this.
 watching :: forall @l r v. IsSymbol l => Cons l { | r } () v => String -> Watching -> PUI Chat { | r } [ | v ]
-watching word for = eventLeaf @l gestures $ PUI do
+watching word for = recordToVariantLeaf @l gestures $ PUI do
   move <- opening (Just for) word (reflectSymbol (Proxy @l))
   pure \prop -> pure \fed -> Ref.write true move.armed *> prop fed
 
@@ -772,13 +772,13 @@ asksAbout (PUI content) = focusField @l $ PUI $ _.result <$> within (Under ("ask
 
 -- | One answer `asksWhich` takes, named by its case (`option @"Two"`).
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Chat [ | v ] [ | o ]
-option = PUI do
+option = optionOver @c $ PUI do
   let named = reflectSymbol (Proxy @c)
   gets _.choosing >>= case _ of
-    Nothing -> pure $ optionLeaf @c { show: pure unit, reports: \_ -> pure unit, picked: pure false }
+    Nothing -> pure $ optionLeaf { show: pure unit, reports: \_ -> pure unit, picked: pure false }
     Just { move, picks } -> do
       liftEffect $ Ref.modify_ (_ <> [ named ]) move.options
-      pure $ optionLeaf @c
+      pure $ optionLeaf
         { show: Ref.write named move.value
         , reports: \report -> Ref.modify_ (_ <> [ report ]) picks
         , picked: (_ == named) <$> Ref.read move.value
@@ -848,7 +848,7 @@ confirmation decide (PUI content) = PUI do
 -- | and stands in the outline; the line is what the LLM reads, so it
 -- | says what was done, not only that it was. A `]{` leaf.
 reports :: forall @l a v. IsSymbol l => Cons l a () v => (a -> String) -> PUI Chat [ | v ] a
-reports = statusOver' @l (stated (reflectSymbol (Proxy @l)))
+reports = variantToRecordLeaf' @l (stated (reflectSymbol (Proxy @l)))
 
 stated :: forall a r. String -> (a -> String) -> PUI Chat a { | r }
 stated label line = PUI do

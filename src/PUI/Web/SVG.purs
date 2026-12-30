@@ -73,7 +73,7 @@ import Data.Symbol (class IsSymbol)
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Prim.Row (class Cons)
-import PUI (Ocular, PUI(..), recordToRecordLeaf)
+import PUI (Ocular, PUI(..), tellingLeaf)
 import PUI.Web (Node, Web, attrWith, el, element, setAttribute)
 import Record as Record
 import Type.Proxy (Proxy(..))
@@ -155,7 +155,7 @@ shape :: forall a. String -> (Node -> a -> Effect Unit) -> PUI Web a a
 shape tagName draw = PUI do
   element tagName (pure unit)
   node <- gets _.sibling
-  pure $ recordToRecordLeaf { show: draw node, held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (draw node)
 
 -- a fixed shape: the element built and drawn at registration, `identity` at its row
 fixed :: forall a. String -> (Node -> Effect Unit) -> PUI Web a a

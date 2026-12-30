@@ -54,7 +54,7 @@ import Data.Variant (match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), recordToRecordLeaf, statusOver, statusOver', eventLeaf)
+import PUI (tellingLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToRecordLeaf, variantToRecordLeaf', recordToVariantLeaf)
 import Data.Profunctor.Row (focusCase, focusField)
 import PUI.Web.HTML (div, h5, label, span)
 import PUI.Web.HTML (body, mounted, option) as HTML
@@ -77,7 +77,7 @@ import Data.Symbol (class IsSymbol, reflectSymbol)
 -- | row it was showing as its case, which captions it — `button @"Apply
 -- | for the loan"`.
 button :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in eventLeaf @l gestures $
+button = let config = { label: reflectSymbol (Proxy @l) } :: { label :: String } in recordToVariantLeaf @l gestures $
   (el "button" >>> "type" := "button" $ staticText config.label) # cl "btn" # cl "btn-primary"
 
 -- | The **text field** (`.form-control` under its `.form-label`): a
@@ -248,7 +248,7 @@ progress f = PUI do
     setAttribute node "class" "progress"
     setAttribute node "role" "progressbar"
     setAttribute node "style" "width: 100%; min-width: 200px;"
-  pure $ recordToRecordLeaf { show: \r -> setAttribute barNode "style" ("width: " <> show (round (f r * 100.0)) <> "%;"), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (\r -> setAttribute barNode "style" ("width: " <> show (round (f r * 100.0)) <> "%;"))
 
 -- | The **toast** (`.toast` fixed at the bottom, dismissed after a few
 -- | seconds by the hand-wired `autoDismiss` timer): a brief message that
@@ -261,7 +261,7 @@ toast
    . IsSymbol l
   => Cons l a () v
   => PUI Web [ | v ] a
-toast = statusOver @l toastFace
+toast = variantToRecordLeaf @l toastFace
 
 toast'
   :: forall @l a v
@@ -269,7 +269,7 @@ toast'
   => Cons l a () v
   => (a -> String)
   -> PUI Web [ | v ] a
-toast' = statusOver' @l toastFace
+toast' = variantToRecordLeaf' @l toastFace
 
 toastFace :: forall a r. (a -> String) -> PUI Web a { | r }
 toastFace line = PUI do

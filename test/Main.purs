@@ -24,7 +24,7 @@
 -- |   contribution wins); `OneOf.do` as a transaction merge each with the
 -- |   case it was asked.
 -- | - **The transaction protocol**: `action @l f`, `answering @l`,
--- |   `statusOver @l`, `capture @l` — payload fields the view added read
+-- |   `variantToRecordLeaf @l`, `capture @l` — payload fields the view added read
 -- |   and let go, the closed-singleton iso with `toCase @l identity`, the
 -- |   indicator started and ended within the asking step when the `Aff`
 -- |   is pure.
@@ -94,7 +94,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, gesturing, feeds, derivation, derived, focusArray, focusArrayField, focusArrayOf, focusArrayWithin, announce, edits, atArrayField, atArrayOf, begun, capture, closed, cue, debounced, each, fold, folded, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, statusOver, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, hearing, feeds, derivation, derived, focusArray, focusArrayField, focusArrayOf, focusArrayWithin, announce, edits, atArrayField, atArrayOf, begun, capture, closed, cue, debounced, each, fold, folded, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, variantToRecordLeaf, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, waitingOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -144,6 +144,14 @@ carrying
 carrying w = rmap (\o -> distribute @l o.fed o.focus) $ recordToRecord (toField @"focus" w) (toField @"fed" identity)
 
 -- A probe that additionally records what its user-input leg receives.
+-- A gesture source heard (`hearing`): the action a host runs on each
+-- gesture, its withholding logged.
+gestured :: Ref.Ref (Array Boolean) -> Effect Answer -> Effect (Effect Unit)
+gestured withheld emit = do
+  heard <- Ref.new (pure unit)
+  hearing { reports: \gesture -> Ref.write gesture heard, withhold: \on -> Ref.modify_ (_ <> [ on ]) withheld } emit
+  Ref.read heard
+
 probeIO :: forall i o. Ref.Ref (Array i) -> Ref.Ref (Maybe (o -> Effect Unit)) -> PUI Bare i o
 probeIO insRef propRef = fromHandles $ pure
   { toUser: \i -> Ref.modify_ (_ <> [ i ]) insRef
@@ -176,7 +184,7 @@ dedupConsecutive = foldl (\acc x -> if last acc == Just x then acc else acc <> [
 
 -- `PUI Bare`'s click: a case carrying nothing, whatever the feed —
 -- a gesture source without a host. The record merge of it with
--- `identity` is what every vocabulary interaction is (`PUI.eventLeafOf`).
+-- `identity` is what every vocabulary interaction is (`PUI.recordToVariantLeafOf`).
 clickSource :: forall i. Ref.Ref (Maybe (Effect Unit)) -> PUI Bare i [ clicked :: {} ]
 clickSource trigger = fromHandles $ pure
   { toUser: \_ -> pure unit
@@ -436,7 +444,7 @@ main = do
     ins <- Ref.new ([] :: Array { count :: Int })
     outs <- Ref.new ([] :: Array { count :: Int })
     propRef <- Ref.new Nothing
-    m <- handles (statusOver @"Count" (\_ -> probeIO ins propRef) :: PUI Bare [ "Count" :: { count :: Int } ] { count :: Int })
+    m <- handles (variantToRecordLeaf @"Count" (\_ -> probeIO ins propRef) :: PUI Bare [ "Count" :: { count :: Int } ] { count :: Int })
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 3 })
     Ref.read outs >>= assertEqual "status: the payload is the emitted row" [ { count: 3 } ]
@@ -2381,16 +2389,16 @@ main = do
     let PUI built = action @"go" paced lifecycle' :: PUI Bare [ go :: Paced ] [ done :: { n :: Int } ]
     reg <- bare built
     leg <- reg (match { done: \r -> Ref.modify_ (_ <> [ r.n ]) outs $> pure unit })
-    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 30.0, n: 1 }))
+    gesture <- gestured withheld (leg (inj (Proxy :: Proxy "go") { ms: 400.0, n: 1 }))
     gesture
     gesture
     Ref.read withheld >>= assertEqual "completion: the source is withheld as soon as its emission leaves a run out" [ true ]
     launchAff_ do
-      delay (Milliseconds 80.0)
+      delay (Milliseconds 500.0)
       liftEffect $ Ref.read outs >>= assertEqual "completion: a gesture while the run is out is dropped" [ 1 ]
       liftEffect $ Ref.read withheld >>= assertEqual "completion: let go when the run is over" [ true, false ]
       liftEffect gesture
-      delay (Milliseconds 80.0)
+      delay (Milliseconds 500.0)
       liftEffect $ Ref.read outs >>= assertEqual "completion: and the next gesture runs again" [ 1, 1 ]
 
   -- the outcome's own run is part of the emission: a run whose outcome
@@ -2398,16 +2406,16 @@ main = do
   do
     withheld <- Ref.new ([] :: Array Boolean)
     let
-      PUI built = action @"go" paced lifecycle' >>> action @"done" (\r -> paced { ms: 60.0, n: r.n }) lifecycle'
+      PUI built = action @"go" paced lifecycle' >>> action @"done" (\r -> paced { ms: 360.0, n: r.n }) lifecycle'
         :: PUI Bare [ go :: Paced ] [ done :: { n :: Int } ]
     reg <- bare built
     leg <- reg \_ -> pure (pure unit)
-    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 20.0, n: 1 }))
+    gesture <- gestured withheld (leg (inj (Proxy :: Proxy "go") { ms: 320.0, n: 1 }))
     gesture
     launchAff_ do
-      delay (Milliseconds 50.0)
+      delay (Milliseconds 500.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion: still withheld while the outcome's own run is out" [ true ]
-      delay (Milliseconds 80.0)
+      delay (Milliseconds 500.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion: over when the last run in the chain is" [ true, false ]
 
   do
@@ -2415,24 +2423,24 @@ main = do
     let PUI built = action @"go" (\(_ :: Paced) -> liftEffect (throw "refused") :: Aff [ done :: { n :: Int } ]) lifecycle' :: PUI Bare [ go :: Paced ] [ done :: { n :: Int } ]
     reg <- bare built
     leg <- reg \_ -> pure (pure unit)
-    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (leg (inj (Proxy :: Proxy "go") { ms: 0.0, n: 1 }))
+    gesture <- gestured withheld (leg (inj (Proxy :: Proxy "go") { ms: 0.0, n: 1 }))
     gesture
     -- two waits: timers set while the tests above still run fire late and
     -- in no order across durations, the second is set once they have
     launchAff_ do
-      delay (Milliseconds 20.0)
+      delay (Milliseconds 320.0)
       delay (Milliseconds 20.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion: a run that fails lets its source go" [ true, false ]
 
   do
     withheld <- Ref.new ([] :: Array Boolean)
     emitted <- Ref.new 0
-    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.modify_ (_ + 1) emitted $> pure unit)
+    gesture <- gestured withheld (Ref.modify_ (_ + 1) emitted $> pure unit)
     gesture
     gesture
     Ref.read emitted >>= assertEqual "gesture/quantum: a second gesture inside the quantum is dropped" 1
     launchAff_ do
-      delay (Milliseconds 20.0)
+      delay (Milliseconds 320.0)
       delay (Milliseconds 20.0)
       liftEffect gesture
       liftEffect $ Ref.read emitted >>= assertEqual "gesture/quantum: one after it is emitted" 2
@@ -2450,12 +2458,12 @@ main = do
     reg <- bare built
     leg <- reg \_ -> pure (pure unit)
     _ <- leg [ Tuple "a" unit ]
-    gesture <- gesturing (Milliseconds 10.0) (\on -> Ref.modify_ (_ <> [ on ]) withheld) (Ref.read rowProp >>= foldMap (_ $ { ms: 60.0, n: 1 }))
+    gesture <- gestured withheld (Ref.read rowProp >>= foldMap (_ $ { ms: 500.0, n: 1 }))
     gesture
     launchAff_ do
-      delay (Milliseconds 30.0)
+      delay (Milliseconds 400.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion/keyed: a row's source is withheld while the run after the list is out" [ true ]
-      delay (Milliseconds 80.0)
+      delay (Milliseconds 250.0)
       liftEffect $ Ref.read withheld >>= assertEqual "completion/keyed: and let go when it is over" [ true, false ]
 
   -- the answer crosses the gate: a step that emits answers with what the

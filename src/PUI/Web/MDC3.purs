@@ -172,7 +172,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (Ocular, PUI(..), confirmedOver, eventLeaf, eventLeafOf, waitingOver, optionLeaf, pickedOf, recordToRecordLeaf, static, statusOver, statusOver', variantToVariantLeaf, debounced)
+import PUI (tellingLeaf, Ocular, PUI(..), confirmedOver, recordToVariantLeaf, recordToVariantLeafOf, waitingOver, optionLeaf, optionOver, pickedOf, recordToRecordLeaf, static, variantToRecordLeaf, variantToRecordLeaf', variantToVariantLeaf, debounced)
 import PUI.Web.HTML (div, h1, h2, h3, img, p, span, tbody, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, Gesture(..), integral, numeral, gesturesOn, onClosed, chrome, fieldLeaf, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, attrWith, attribute, autoDismiss, cl, clWhen, el, element, ensureStyle, getChecked, getValue, init, isFocused, listenNode, listenNodeDeferred, removeAttribute, separating, setAttribute, setChecked, setValue, staticHTML, staticText, text, statusText, uniqueId, (:=), hasClass, listenCapture, grouping, member, unpickAll, clearedByRepress)
@@ -280,7 +280,7 @@ buttonOf
   => String
   -> { | provided }
   -> PUI Web { | r } [ | v ]
-buttonOf tag provided = disabledWhen config.disabled $ eventLeaf @l gestures $ el tag $ Semigroupoid.do
+buttonOf tag provided = disabledWhen config.disabled $ recordToVariantLeaf @l gestures $ el tag $ Semigroupoid.do
   case config.icon of
     Just icon' -> el "md-icon" >>> "slot" := "icon" $ staticText icon'
     Nothing -> identity
@@ -313,7 +313,7 @@ fab
   => Cons l { | r } () v
   => String
   -> PUI Web { | r } [ | v ]
-fab glyph = eventLeaf @l gestures $
+fab glyph = recordToVariantLeaf @l gestures $
   el "md-fab" >>> "aria-label" := fromMaybe glyph config.label >>> extended $
     el "md-icon" >>> "slot" := "icon" $ staticText glyph
   where
@@ -337,7 +337,7 @@ icon name = el "md-icon" >>> "aria-hidden" := "true" >>> "style" := "vertical-al
 -- | the case label verbatim. For an icon that stays pressed
 -- | (favourite, mute), use `iconToggle` instead.
 iconButton :: forall @l r v. IsSymbol l => Cons l { | r } () v => String -> PUI Web { | r } [ | v ]
-iconButton glyph = eventLeaf @l gestures $
+iconButton glyph = recordToVariantLeaf @l gestures $
   el "md-icon-button" >>> "aria-label" := config.label $
     el "md-icon" $ staticText glyph
   where
@@ -364,7 +364,7 @@ iconButton' glyph provided = disabledWhen config.disabled (iconButton @l glyph)
 -- | and the menu closes itself. The line's text defaults to
 -- | the case label verbatim (`label:` overrides with real copy).
 menuItem :: forall @l r v. IsSymbol l => Cons l { | r } () v => PUI Web { | r } [ | v ]
-menuItem = eventLeaf @l gestures $
+menuItem = recordToVariantLeaf @l gestures $
   el "md-menu-item" $
     div >>> "slot" := "headline" $ staticText config.label
   where
@@ -548,7 +548,7 @@ radioBeforeClick container snapshot = do
 
 -- | One option of a `radioButton` group: an `md-radio` captioned by its case.
 radio :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-radio = PUI do
+radio = optionOver @c $ PUI do
   node <- element "label" do
     element "md-radio" (pure unit)
     radioNode <- gets _.sibling
@@ -565,7 +565,7 @@ radio = PUI do
     let snapshot = getChecked node >>= flip Ref.write wasCheckedRef
     listenNode labelNode "pointerdown" snapshot
     listenNode labelNode "keydown" snapshot
-    pure $ optionLeaf @c
+    pure $ optionLeaf
       { show: setChecked node true
       , reports: \k -> listenNode node "change" do
           wasChecked <- Ref.read wasCheckedRef
@@ -737,13 +737,13 @@ bareRangeSliderLeaf live label measure = PUI do
 -- | `segmentedButton`. Its options are `option` leaves.
 -- | One option of a `select`: an `md-select-option` headed by its case.
 option :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-option = PUI do
+option = optionOver @c $ PUI do
   selectNode <- gets _.parent
   element "md-select-option" do
     chrome (div >>> "slot" := "headline" $ staticText (reflectSymbol (Proxy @c)))
   attribute "value" (reflectSymbol (Proxy @c))
   optionNode <- gets _.sibling
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: setStringProp "value" selectNode (reflectSymbol (Proxy @c))
     , reports: listenNode selectNode "change"
     , picked: getBoolProp "selected" optionNode
@@ -801,7 +801,7 @@ blankEmits options = PUI do
 -- | One segment of a `segmentedButton`, captioned by its case. Pressing
 -- | the segment already selected picks nothing new.
 segment :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-segment = PUI do
+segment = optionOver @c $ PUI do
   chrome $ el "button" >>> cl "md3-segmented-button__segment" >>> cl "md-typescale-label-large" >>> "role" := "radio" >>> "aria-checked" := "false" $ Semigroupoid.do
     static (span >>> cl "md3-segmented-button__check" >>> "aria-hidden" := "true")
     span $ staticText (reflectSymbol (Proxy @c))
@@ -818,7 +818,7 @@ segment = PUI do
       unpickAll members
       setClassIf node segmentSelected true
       setAttribute node "aria-checked" "true"
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: selectSelf
     , reports: \k -> listenNode node "click" do
         already <- hasClass segmentSelected node
@@ -920,14 +920,14 @@ tab' :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => { icon
 tab' { icon: glyph } = tabWith @c (Just glyph)
 
 tabWith :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => Maybe String -> PUI Web [ | v ] [ | o ]
-tabWith glyph = PUI do
+tabWith glyph = optionOver @c $ PUI do
   tabs <- gets _.parent
   chrome $ el "md-primary-tab" $ Semigroupoid.do
     maybe identity (\i -> el "md-icon" >>> "slot" := "icon" $ staticText i) glyph
     staticText (reflectSymbol (Proxy @c))
   node <- gets _.sibling
   members <- member { node, picked: getBoolProp "active" node, unpick: setBoolProp "active" node false }
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: do
         unpickAll members
         setBoolProp "active" node true
@@ -968,7 +968,7 @@ linearProgress f = PUI do
   element "md-linear-progress" (pure unit)
   attribute "style" "min-width: 200px;"
   node <- gets _.sibling
-  pure $ recordToRecordLeaf { show: \r -> setNumberProp "value" node (f r), held: pure false, reports: \_ -> pure unit, read: pure }
+  pure $ tellingLeaf (\r -> setNumberProp "value" node (f r))
 
 -- | The **spinner** — `indeterminateLinearProgress` in circular form, for
 -- | inline and compact places (a button, a card corner) where a bar across
@@ -1238,7 +1238,7 @@ snackbar
    . IsSymbol l
   => Cons l a () v
   => PUI Web [ | v ] a
-snackbar = statusOver @l snackbarFace
+snackbar = variantToRecordLeaf @l snackbarFace
 
 snackbar'
   :: forall @l a v
@@ -1246,7 +1246,7 @@ snackbar'
   => Cons l a () v
   => (a -> String)
   -> PUI Web [ | v ] a
-snackbar' = statusOver' @l snackbarFace
+snackbar' = variantToRecordLeaf' @l snackbarFace
 
 snackbarFace :: forall a r. (a -> String) -> PUI Web a { | r }
 snackbarFace line = PUI do
@@ -1386,7 +1386,7 @@ tileOn
   -> PUI Web { | r } [ | v ]
 tileOn gesture content = PUI do
   liftEffect $ ensureStyle "md3-tile" tileCss
-  un PUI $ eventLeafOf @l identity (gesturesOn gesture) $ el "button" >>> "type" := "button" >>> cl "md3-tile" $ content
+  un PUI $ recordToVariantLeafOf @l identity (gesturesOn gesture) $ el "button" >>> "type" := "button" >>> cl "md3-tile" $ content
 
 tileCss :: String
 tileCss = ".md3-tile { display: block; width: 100%; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; box-sizing: border-box; }"

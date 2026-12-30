@@ -12,7 +12,7 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Prim.Row (class Cons)
 import Data.Newtype (un)
-import PUI (static, PUI(..), optionLeaf)
+import PUI (static, PUI(..), optionLeaf, optionOver)
 import PUI.Web (Node, Web, addClass, appendChild, clazz, createTextNode, grouping, member, unpickAll, element, ensureStyle, chrome, el, cl, staticText, fieldLeaf, getValue, hasClass, invokeMethod, listenNode, removeAttribute, removeClass, setAttribute, setTextNodeValue, (:=))
 import PUI.Web.HTML (div, span)
 import Type.Proxy (Proxy(..))
@@ -26,7 +26,7 @@ stepper steps = fieldLeaf @l $ "aria-label" := reflectSymbol (Proxy @l) $ steppe
 
 -- | One step of a `stepper`: a dot, current while the field holds case `c`.
 step :: forall @c v b o. IsSymbol c => Cons c {} () v => Cons c {} b o => PUI Web [ | v ] [ | o ]
-step = PUI do
+step = optionOver @c $ PUI do
   chrome (static (el "data" >>> cl "md3-stepper__dot" >>> "aria-hidden" := "true" >>> "value" := reflectSymbol (Proxy @c)))
   dot <- lastBuilt
   steps <- member
@@ -38,7 +38,7 @@ step = PUI do
     current = do
       unpickAll steps
       addClass dot "md3-stepper__dot--current"
-  pure $ optionLeaf @c
+  pure $ optionLeaf
     { show: current
     , reports: \k -> listenNode dot "click" do
         already <- hasClass "md3-stepper__dot--current" dot

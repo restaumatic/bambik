@@ -197,7 +197,7 @@ export const startBrowser = async () => {
     const clickAt = async xy => { await mouse('mouseMoved', xy); await mouse('mousePressed', xy); await mouse('mouseReleased', xy) }
     // An emitter clicked is withheld — shown disabled, a further click on it
     // dropped — for 300 ms and for as long as what its click started is
-    // running (`gesturing`, src/PUI.purs), so a click waits until its target
+    // running (`hearing`, src/PUI.purs), so a click waits until its target
     // takes one.
     const withheld = expr => ev(`(el => !!el && el.closest('[disabled]') !== null)(${expr})`)
     // click the element a page expression yields; false when it yields none, or one that stays disabled
