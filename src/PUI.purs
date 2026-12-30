@@ -1865,7 +1865,9 @@ continued exit leaf = variantToVariant (rmap exit leaf) identity
 -- | it (`statusOver`). A `]{` leaf decides nothing: what a case leaves in
 -- | the state is its transaction's to compute, so a `]{` leaf takes no
 -- | function but one making a string for the host (guardrails L17). A
--- | line has one: cases concluded alike are one case.
+-- | line has one: cases concluded alike are one case. After a cue it is
+-- | the same word at the payload `{}`: the cue's case becomes the `{}`
+-- | what follows is fed (`cue @l watch >>> capture @l >>> …`).
 capture
   :: forall @l m v o
    . Applicative m
