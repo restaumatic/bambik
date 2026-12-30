@@ -1,6 +1,6 @@
-module TicketDesk (Desk, DeskRow, Guest, Picked, addGuest, countDown, deskStage, emptyDesk, expiredLine, guestLine, heldLine, holdLine, holdSeats, partyLine, partyRoom, pay, paymentLine, priceLine, releaseSeats, removalLine, removeGuest, startAgain, ticketsLine, warningLine) where
+module TicketDesk (Desk, DeskRow, Guest, Picked, addGuest, countDown, deskStage, emptyDesk, expiredLine, guestLine, heldLine, holdLine, holdSeats, holdStage, partyLine, partyRoom, pay, paymentLine, priceLine, releaseHold, releaseSeats, removalLine, removeGuest, startAgain, ticketsLine, warningLine) where
 
-import Prelude (discard, map, not, otherwise, pure, show, ($), (&&), (+), (-), (/=), (<=), (<>), (==), (>=))
+import Prelude (discard, map, not, pure, show, ($), (&&), (+), (-), (/=), (<=), (<>), (==), (>=))
 
 import Data.Array (any, filter, length, null, snoc)
 import Data.Foldable (sum)
@@ -116,22 +116,33 @@ removeGuest picked = pure $ ."Party changed" $
   , seconds: picked.seconds
   }
 
-type Done = [ "Seats held" :: Desk, "Tickets booked" :: Desk, "Hold expired" :: Desk, "Desk changed" :: Desk ]
+type Done = [ "Desk changed" :: Desk ]
 
 -- | The desk holds the party's seats for ninety seconds.
-holdSeats :: Desk -> Aff Done
+holdSeats :: Desk -> Aff [ "Seats held" :: Desk ]
 holdSeats desk = do
   delay (Milliseconds 400.0)
   pure $ ."Seats held" $ desk { stage = .held {}, seconds = 90 }
 
--- | Ten seconds less of the hold; at none the seats go back.
+-- | How far a hold is: running while more than ten seconds are left,
+-- | ending in its last ten.
+holdStage :: Desk -> [ none :: {}, running :: {}, ending :: {} ]
+holdStage desk = match
+  { party: \_ -> .none {}
+  , held: \_ -> if desk.seconds <= 10 then .ending {} else .running {}
+  , booked: \_ -> .none {}
+  } desk.stage
+
+-- | Ten seconds less of the hold.
 countDown :: Desk -> Aff Done
-countDown desk
-  | desk.seconds <= 10 = pure $ ."Hold expired" $ desk { stage = .party {}, seconds = 0 }
-  | otherwise = pure $ ."Desk changed" $ desk { seconds = desk.seconds - 10 }
+countDown desk = pure $ ."Desk changed" $ desk { seconds = desk.seconds - 10 }
+
+-- | The hold has run out: the seats go back.
+releaseHold :: Desk -> Aff [ "Hold expired" :: Desk ]
+releaseHold desk = pure $ ."Hold expired" $ desk { stage = .party {}, seconds = 0 }
 
 -- | The card is charged and the tickets are issued.
-pay :: Desk -> Aff Done
+pay :: Desk -> Aff [ "Tickets booked" :: Desk ]
 pay desk = do
   delay (Milliseconds 800.0)
   pure $ ."Tickets booked" $ desk { stage = .booked {}, seconds = 0 }

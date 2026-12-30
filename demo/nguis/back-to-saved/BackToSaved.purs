@@ -12,18 +12,18 @@ fetchBooking _ = do
   saved <- fetchSize
   pure (."Booking fetched" { saved, size: saved })
 
-type Done = [ "Party resized" :: Booking, "Booking saved" :: Booking ]
+type Done = [ "Booking changed" :: Booking ]
 
 saveBooking :: Booking -> Aff Done
 saveBooking booking = do
   saveSize booking.size
-  pure (."Booking saved" (booking { saved = booking.size }))
+  pure (."Booking changed" (booking { saved = booking.size }))
 
 oneMore :: Booking -> Aff Done
-oneMore booking = pure $ ."Party resized" $ booking { size = booking.size + 1 }
+oneMore booking = pure $ ."Booking changed" $ booking { size = booking.size + 1 }
 
 oneFewer :: Booking -> Aff Done
-oneFewer booking = pure $ ."Party resized" $ booking { size = max 1 (booking.size - 1) }
+oneFewer booking = pure $ ."Booking changed" $ booking { size = max 1 (booking.size - 1) }
 
 partyLine :: Booking -> String
 partyLine { size } = "A table for " <> show size

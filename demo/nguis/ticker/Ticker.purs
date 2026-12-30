@@ -34,16 +34,16 @@ tickLine { ticks } = counted ticks "tick" "ticks" <> " while watching"
 quoteLine :: Ticker -> String
 quoteLine { quotes } = counted (length quotes) "quote" "quotes" <> " received" <> maybe "" (\p -> ", last " <> toStringWith (fixed 2) p) (last quotes)
 
-type Done = [ "Watch switched" :: Ticker, "Clock advanced" :: Ticker ]
+type Done = [ "Ticker changed" :: Ticker ]
 
 watch :: Ticker -> Aff Done
-watch model = pure $ ."Watch switched" $ model { phase = .watching {} }
+watch model = pure $ ."Ticker changed" $ model { phase = .watching {} }
 
 stepAway :: Ticker -> Aff Done
-stepAway model = pure $ ."Watch switched" $ model { phase = .away {} }
+stepAway model = pure $ ."Ticker changed" $ model { phase = .away {} }
 
 tick :: Ticker -> Aff Done
-tick model = pure $ ."Clock advanced" $ model { ticks = model.ticks + 1 }
+tick model = pure $ ."Ticker changed" $ model { ticks = model.ticks + 1 }
 
 fetchQuote :: Ticker -> Aff [ "Quote fetched" :: Ticker ]
 fetchQuote model = do

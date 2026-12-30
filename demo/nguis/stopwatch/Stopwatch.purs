@@ -31,23 +31,19 @@ tickPeriod = { ms: 100.0 }
 elapsedLine :: Timed -> String
 elapsedLine { phase, time } = formatTime (elapsedAt time phase)
 
-type Done =
-  [ "Timing switched" :: Stopwatch
-  , "Lap recorded" :: Stopwatch
-  , "Stopwatch cleared" :: Stopwatch
-  ]
+type Done = [ "Stopwatch changed" :: Stopwatch ]
 
 beginTiming :: Timed -> Aff Done
-beginTiming { time, phase, laps } = pure $ ."Timing switched" $ { laps, phase: .timing { since: { ms: time.ms - elapsedAt time phase } } }
+beginTiming { time, phase, laps } = pure $ ."Stopwatch changed" $ { laps, phase: .timing { since: { ms: time.ms - elapsedAt time phase } } }
 
 haltTiming :: Timed -> Aff Done
-haltTiming { time, phase, laps } = pure $ ."Timing switched" $ { laps, phase: .halted { elapsed: elapsedAt time phase } }
+haltTiming { time, phase, laps } = pure $ ."Stopwatch changed" $ { laps, phase: .halted { elapsed: elapsedAt time phase } }
 
 recordLap :: Timed -> Aff Done
-recordLap { time, phase, laps } = pure $ ."Lap recorded" $ { phase, laps: snoc laps (elapsedAt time phase) }
+recordLap { time, phase, laps } = pure $ ."Stopwatch changed" $ { phase, laps: snoc laps (elapsedAt time phase) }
 
 clearStopwatch :: Stopwatch -> Aff Done
-clearStopwatch sw = pure $ ."Stopwatch cleared" $ sw { phase = .halted { elapsed: 0.0 }, laps = [] }
+clearStopwatch sw = pure $ ."Stopwatch changed" $ sw { phase = .halted { elapsed: 0.0 }, laps = [] }
 
 lapRows :: Stopwatch -> Array Lap
 lapRows { laps } = mapWithIndex (\i t -> { number: i + 1, elapsed: t }) laps

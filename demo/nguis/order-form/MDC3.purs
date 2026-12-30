@@ -4,7 +4,6 @@ import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import OrderForm (distanceLine, estimateDistance, fulfillmentMode, loadOrder, orderLine, payingLine, printReceipt, staleDistanceForgotten, submitOrder, summaryLine)
 import PUI (acknowledged, action, capture, closed, edits, feeds, looped, stepped)
@@ -59,7 +58,6 @@ orderForm =
           indeterminateLinearProgress # action @"Submit order" submitOrder
           indeterminateLinearProgress # action @"Receipt" printReceipt
         ( modal @"Total missing" $ bodyLarge $ staticText "Enter the order's total before submitting it." ) # acknowledged
-        EitherOf.do
-          capture @"Distance estimated"
-          snackbar @"Order submitted"
-          snackbar @"Receipt printed" ) # stepped ) # looped # closed
+        snackbar @"Order submitted" # acknowledged
+        snackbar @"Receipt printed" # acknowledged
+        capture @"Distance estimated" ) # stepped ) # looped # closed

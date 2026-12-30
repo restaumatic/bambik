@@ -55,7 +55,6 @@ import Data.Array (filter, length, reverse, takeEnd, (!!))
 import Data.Either (Either(..))
 import Data.Maybe (fromMaybe)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.String (Pattern(..), joinWith, split)
 import Data.String as String
@@ -109,14 +108,12 @@ sentLine order = "Sent for " <> order."Name"
 startOverLine :: Order -> String
 startOverLine _ = "A blank order"
 
-type Done = [ "Sent" :: Order, "Start over" :: Order ]
-
-send :: Order -> Aff Done
+send :: Order -> Aff [ "Sent" :: Order ]
 send order = do
   delay (Milliseconds 50.0)
   pure $ ."Sent" order { sends = order.sends + 1, stage = .sent {} }
 
-startOver :: Order -> Aff Done
+startOver :: Order -> Aff [ "Start over" :: Order ]
 startOver _ = pure $ ."Start over" blankOrder
 
 wordLine :: String -> PUI Chat {} {}
@@ -141,16 +138,14 @@ form =
       option @"Large"
     says orderLine
     ( Semigroupoid.do
-      AnyOf.do
-        offers @"Send" # providedAt @"draft" @"stage"
-        offers @"Start over"
+      offers @"Send" # providedAt @"draft" @"stage"
+      working # action @"Send" send
+      reports @"Sent" sentLine ) # stepped
+    ( Semigroupoid.do
+      offers @"Start over"
       confirmed @"Start over" $ says discardLine
-      OneOf.do
-        working # action @"Send" send
-        working # action @"Start over" startOver
-      EitherOf.do
-        reports @"Sent" sentLine
-        reports @"Start over" startOverLine ) # stepped
+      working # action @"Start over" startOver
+      reports @"Start over" startOverLine ) # stepped
   # looped # with blankOrder # closed
 
 type Shelf = { books :: Array { id :: Int, title :: String, "Read" :: Boolean } }
@@ -295,14 +290,12 @@ partingLine _ = "The line will be closed."
 nudgedLine :: Line -> String
 nudgedLine line = "Nobody answered, " <> show line.nudges <> " times"
 
-type Closing = [ "Nudged" :: Line, "Closed" :: Line ]
-
-nudge :: Line -> Aff Closing
+nudge :: Line -> Aff [ "Nudged" :: Line ]
 nudge line = do
   delay (Milliseconds 50.0)
   pure $ ."Nudged" line { nudges = line.nudges + 1 }
 
-close :: Line -> Aff Closing
+close :: Line -> Aff [ "Closed" :: Line ]
 close line = pure $ ."Closed" line { stage = .over {} }
 
 hotline :: Effect Session
@@ -310,18 +303,18 @@ hotline =
   chat $ Semigroupoid.do
     says lineLine
     ( Semigroupoid.do
-      AnyOf.do
-        offers @"Hang up"
-        waits @"No answer" { ms: 20000.0 } # providedAt @"open" @"stage"
-        loses @"Caller gone"
+      offers @"Hang up"
       confirmed @"Hang up" $ says partingLine
-      OneOf.do
-        working # action @"Hang up" close
-        working # action @"No answer" nudge
-        working # action @"Caller gone" close
-      EitherOf.do
-        reports @"Nudged" nudgedLine
-        capture @"Closed" ) # stepped
+      working # action @"Hang up" close
+      capture @"Closed" ) # stepped
+    ( Semigroupoid.do
+      waits @"No answer" { ms: 20000.0 } # providedAt @"open" @"stage"
+      working # action @"No answer" nudge
+      reports @"Nudged" nudgedLine ) # stepped
+    ( Semigroupoid.do
+      loses @"Caller gone"
+      working # action @"Caller gone" close
+      capture @"Closed" ) # stepped
   # looped # with { stage: .open {}, nudges: 0 } # closed
 
 befall :: Session -> String -> Aff String
@@ -341,14 +334,14 @@ run = launchAff_ do
       ( joinWith "\n"
           [ "…"
           , "offers \"Hang up\""
-          , "at times:"
-          , "  waits \"No answer\""
-          , "loses \"Caller gone\""
           , "confirms:"
           , "  …"
           , "  offers \"Cancel\""
           , "  offers \"Hang up\""
+          , "at times:"
+          , "  waits \"No answer\""
           , "reports \"Nudged\""
+          , "loses \"Caller gone\""
           ]
       )
       session.outline
@@ -356,15 +349,15 @@ run = launchAff_ do
       "Open, asked 0 times\n[e1] offers \"Hang up\"\nwaits \"No answer\"\nloses \"Caller gone\""
     listed session >>= assertEqual "the driver's moves: they are no interactions" [ "e1" ]
     watched session >>= assertEqual "the driver's moves: watched, with what each watches for"
-      [ "e2 No answer: silence of 20000.0", "e3 Caller gone: leaving" ]
-    perform session "e2" "" >>= assertEqual "the driver's moves: `perform` refuses one" "refused"
+      [ "e4 No answer: silence of 20000.0", "e5 Caller gone: leaving" ]
+    perform session "e4" "" >>= assertEqual "the driver's moves: `perform` refuses one" "refused"
     befall session "e1" >>= assertEqual "the driver's moves: `befall` refuses a move of the LLM's" "refused"
     befall session "e9" >>= assertEqual "the driver's moves: `befall` refuses an unknown ref" "refused"
     narration session >>= assertEqual "the driver's moves: a refusal emits nothing" "Open, asked 0 times\n[e1] offers \"Hang up\"\nwaits \"No answer\"\nloses \"Caller gone\""
 
     woken <- liftEffect $ Ref.new 0
     liftEffect $ session.wakes (Ref.modify_ (_ + 1) woken)
-    befall session "e2" >>= assertEqual "the driver's moves: `befall` makes one" "performed"
+    befall session "e4" >>= assertEqual "the driver's moves: `befall` makes one" "performed"
     liftEffect (Ref.read woken) >>= assertEqual "woken: once for the report" 1
     liftEffect session.present >>= \shown -> do
       assertEqual "the driver's moves: `befall` continues on the reading its run left" "Open, asked 1 times" (fromMaybe "" (split (Pattern "\n") shown.narration !! 0))
@@ -373,21 +366,21 @@ run = launchAff_ do
 
     _ <- perform session "e1" ""
     liftEffect session.present <#> _.confirming >>= assertEqual "confirming: one is open" true
-    listed session >>= assertEqual "the driver's moves: an open confirmation keeps the LLM's moves back" [ "e4", "e5" ]
+    listed session >>= assertEqual "the driver's moves: an open confirmation keeps the LLM's moves back" [ "e2", "e3" ]
     watched session >>= assertEqual "the driver's moves: and not the driver's"
-      [ "e2 No answer: silence of 20000.0", "e3 Caller gone: leaving" ]
-    befall session "e2" >>= assertEqual "the driver's moves: one befalls while a confirmation is open" "performed"
+      [ "e4 No answer: silence of 20000.0", "e5 Caller gone: leaving" ]
+    befall session "e4" >>= assertEqual "the driver's moves: one befalls while a confirmation is open" "performed"
     delay (Milliseconds 150.0)
     liftEffect session.present >>= \shown -> do
       assertEqual "the driver's moves: what it led to is reported beside the open confirmation" [ "Nobody answered, 2 times" ] shown.reports
       assertEqual "confirming: it is still open" true shown.confirming
-    _ <- perform session "e4" ""
+    _ <- perform session "e2" ""
     liftEffect session.present <#> _.confirming >>= assertEqual "confirming: cancelled, none is open" false
 
-    befall session "e3" >>= assertEqual "the driver's moves: the person's leaving befalls" "performed"
+    befall session "e5" >>= assertEqual "the driver's moves: the person's leaving befalls" "performed"
     narration session >>= assertEqual "the driver's moves: a detached pane's is absent from the narration"
       "Over, asked 2 times\n[e1] offers \"Hang up\"\nloses \"Caller gone\""
-    watched session >>= assertEqual "the driver's moves: and not watched" [ "e3 Caller gone: leaving" ]
+    watched session >>= assertEqual "the driver's moves: and not watched" [ "e5 Caller gone: leaving" ]
     liftEffect (Ref.read woken) >>= assertEqual "woken: not without a report" 2
 
   do
@@ -445,12 +438,12 @@ run = launchAff_ do
           , "…"
           , "at times:"
           , "  offers \"Send\""
+          , "reports \"Sent\""
           , "offers \"Start over\""
           , "confirms:"
           , "  …"
           , "  offers \"Cancel\""
           , "  offers \"Start over\""
-          , "reports \"Sent\""
           , "reports \"Start over\""
           ]
       )

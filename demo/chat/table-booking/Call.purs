@@ -2,8 +2,6 @@ module TableBooking.Call (tableBooking) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, inCase, inCaseAt, looped, provided, providedAt, stepped, with)
@@ -11,7 +9,7 @@ import PUI.Chat (asks, asksAbout, asksWhether, asksWhich, confirmed, offers, opt
 import PUI.Chat.Call (loses, waits)
 import PUI.Chat.Claude (claudeCall)
 import QualifiedDo.Semigroupoid as Semigroupoid
-import TableBooking (askAgain, askedAgainLine, blankBooking, bookTable, bookedLine, bookingLine, bookingStage, confirmationLine, endCall, nameHeardLine, startAnother)
+import TableBooking (askAgain, askedAgainLine, blankBooking, bookTable, bookedLine, bookingLine, bookingStage, confirmationLine, endCall, nameHeardLine, silenceStage, startAnother)
 
 tableBooking :: Effect Unit
 tableBooking =
@@ -33,21 +31,20 @@ tableBooking =
       asksWhether @"By the window" ) # inCase @"ready" bookingStage
     says bookingLine
     ( Semigroupoid.do
-      AnyOf.do
-        offers @"Book the table" # provided @"ready" bookingStage
-        offers @"Book another table" # providedAt @"booked" @"progress"
-        waits @"No answer" { ms: 20000.0 } # providedAt @"open" @"progress"
-        loses @"Caller gone"
+      offers @"Book the table" # provided @"ready" bookingStage
       confirmed @"Book the table" $ says confirmationLine
-      OneOf.do
-        working # action @"Book the table" bookTable
-        working # action @"Book another table" startAnother
-        working # action @"No answer" askAgain
-        working # action @"Caller gone" endCall
-      EitherOf.do
-        reports @"Table booked" bookedLine
-        reports @"Asked again" askedAgainLine
-        capture @"Booking cleared"
-        capture @"Left waiting"
-        capture @"Call ended" ) # stepped
+      working # action @"Book the table" bookTable
+      reports @"Table booked" bookedLine ) # stepped
+    ( Semigroupoid.do
+      offers @"Book another table" # providedAt @"booked" @"progress"
+      working # action @"Book another table" startAnother
+      capture @"Booking cleared" ) # stepped
+    ( Semigroupoid.do
+      waits @"No answer" { ms: 20000.0 } # provided @"asked" silenceStage
+      working # action @"No answer" askAgain
+      reports @"Asked again" askedAgainLine ) # stepped
+    ( Semigroupoid.do
+      loses @"Caller gone"
+      working # action @"Caller gone" endCall
+      capture @"Call ended" ) # stepped
   # looped # with blankBooking # closed

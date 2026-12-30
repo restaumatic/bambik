@@ -1,4 +1,4 @@
-module TableBooking (Booking, askAgain, askedAgainLine, blankBooking, bookTable, bookedLine, bookingLine, bookingStage, confirmationLine, endCall, nameHeardLine, startAnother) where
+module TableBooking (Booking, askAgain, askedAgainLine, blankBooking, bookTable, bookedLine, bookingLine, bookingStage, confirmationLine, endCall, nameHeardLine, silenceStage, startAnother) where
 
 import Prelude (discard, otherwise, pure, ($), (+), (<), (<>), (==))
 
@@ -57,31 +57,32 @@ nameHeardLine booking = "The name was heard as: " <> trim booking."Name" <> "."
 askedAgainLine :: Booking -> String
 askedAgainLine booking = "The caller has said nothing for twenty seconds, for the " <> (if booking.unanswered == 1 then "first" else "second") <> " time."
 
--- What is done, in a chat; a call adds to it what only a call comes to
-type Done r = [ "Table booked" :: Booking, "Booking cleared" :: Booking | r ]
-
-type Called = ( "Asked again" :: Booking, "Left waiting" :: Booking, "Call ended" :: Booking )
-
 -- | The restaurant takes the booking.
-bookTable :: forall r. Booking -> Aff (Done r)
+bookTable :: Booking -> Aff [ "Table booked" :: Booking ]
 bookTable booking = do
   delay (Milliseconds 600.0)
   pure $ ."Table booked" $ booking { progress = .booked {} }
 
 -- | A new booking starts from the usual table.
-startAnother :: forall r. Booking -> Aff (Done r)
+startAnother :: Booking -> Aff [ "Booking cleared" :: Booking ]
 startAnother _ = pure $ ."Booking cleared" blankBooking
 
--- | The caller said nothing: the first two silences are asked into,
--- | and after that the restaurant waits without a word.
-askAgain :: Booking -> Aff (Done Called)
-askAgain booking
-  | booking.unanswered < 2 = pure $ ."Asked again" $ booking { unanswered = booking.unanswered + 1 }
-  | otherwise = pure $ ."Left waiting" booking
+-- | Whether a silence on a call is still asked into: the first two are,
+-- | while the booking is open, and after that the restaurant waits
+-- | without a word.
+silenceStage :: Booking -> [ asked :: {}, left :: {} ]
+silenceStage booking = match
+  { open: \_ -> if booking.unanswered < 2 then .asked {} else .left {}
+  , booked: \_ -> .left {}
+  } booking.progress
+
+-- | The caller said nothing, and is asked again.
+askAgain :: Booking -> Aff [ "Asked again" :: Booking ]
+askAgain booking = pure $ ."Asked again" $ booking { unanswered = booking.unanswered + 1 }
 
 -- | The caller hung up: a booking not taken by then is dropped, a
 -- | taken one stands.
-endCall :: Booking -> Aff (Done Called)
+endCall :: Booking -> Aff [ "Call ended" :: Booking ]
 endCall booking = pure $ ."Call ended" $ match { open: \_ -> blankBooking, booked: \_ -> booking } booking.progress
 
 table :: Booking -> String

@@ -73,15 +73,15 @@ sheetRows { formulas, values, editing } = range 0 (rows - 1) <#> \r -> { rowKey:
     , mode: match { cell: \{ name } -> if name == key then .editing {} else .shown {}, none: \_ -> .shown {} } editing
     }
 
-type Done = [ "Cell opened" :: Sheet, "Sheet recalculated" :: Sheet ]
+type Done = [ "Sheet changed" :: Sheet ]
 
 edit :: InCell -> Aff Done
-edit { row: { cell: { key } }, formulas, values } = pure $ ."Cell opened" $ { formulas, values, editing: .cell { name: key } }
+edit { row: { cell: { key } }, formulas, values } = pure $ ."Sheet changed" $ { formulas, values, editing: .cell { name: key } }
 
 commit :: InCell -> Aff Done
 commit { row: { cell: { key, "Formula": formula } }, formulas, values }
-  | fromMaybe "" (lookup key formulas) == formula = pure $ ."Sheet recalculated" $ { formulas, values, editing: .none {} }
-  | otherwise = pure $ ."Sheet recalculated" $
+  | fromMaybe "" (lookup key formulas) == formula = pure $ ."Sheet changed" $ { formulas, values, editing: .none {} }
+  | otherwise = pure $ ."Sheet changed" $
       let edited = if formula == "" then delete key formulas else insert key formula formulas
       in { formulas: edited, values: reevaluate edited values (dependentsOf edited key), editing: .none {} }
 

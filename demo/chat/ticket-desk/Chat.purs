@@ -3,14 +3,13 @@ module TicketDesk.Chat (ticketDesk) where
 import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (focusArrayField, action, capture, closed, atArrayField, inCaseAt, looped, provided, providedAt, stepped, ticks, with)
 import PUI.Chat (asks, asksWhich, confirmed, offers, option, reports, says, topic, working)
 import PUI.Chat.Claude (claudeChat)
 import QualifiedDo.Semigroupoid as Semigroupoid
-import TicketDesk (addGuest, countDown, deskStage, emptyDesk, expiredLine, guestLine, heldLine, holdLine, holdSeats, partyLine, partyRoom, pay, paymentLine, priceLine, releaseSeats, removalLine, removeGuest, startAgain, ticketsLine, warningLine)
+import TicketDesk (addGuest, countDown, deskStage, emptyDesk, expiredLine, guestLine, heldLine, holdLine, holdSeats, holdStage, partyLine, partyRoom, pay, paymentLine, priceLine, releaseHold, releaseSeats, removalLine, removeGuest, startAgain, ticketsLine, warningLine)
 
 ticketDesk :: Effect Unit
 ticketDesk =
@@ -45,22 +44,26 @@ ticketDesk =
     says warningLine
     says holdLine
     ( Semigroupoid.do
-      AnyOf.do
-        offers @"Hold the seats" # provided @"ready" deskStage
-        offers @"Pay" # providedAt @"held" @"stage"
-        offers @"Change the party" # providedAt @"held" @"stage"
-        ticks @"Ten seconds passed" { ms: 10000.0 } # providedAt @"held" @"stage"
-        offers @"Book again" # providedAt @"booked" @"stage"
+      offers @"Hold the seats" # provided @"ready" deskStage
+      working # action @"Hold the seats" holdSeats
+      reports @"Seats held" heldLine ) # stepped
+    ( Semigroupoid.do
+      offers @"Pay" # providedAt @"held" @"stage"
       confirmed @"Pay" $ says paymentLine
+      working # action @"Pay" pay
+      reports @"Tickets booked" ticketsLine ) # stepped
+    ( Semigroupoid.do
+      ticks @"Hold ran out" { ms: 10000.0 } # provided @"ending" holdStage
+      working # action @"Hold ran out" releaseHold
+      reports @"Hold expired" expiredLine ) # stepped
+    ( Semigroupoid.do
+      AnyOf.do
+        offers @"Change the party" # providedAt @"held" @"stage"
+        ticks @"Ten seconds passed" { ms: 10000.0 } # provided @"running" holdStage
+        offers @"Book again" # providedAt @"booked" @"stage"
       OneOf.do
-        working # action @"Hold the seats" holdSeats
-        working # action @"Pay" pay
         working # action @"Change the party" releaseSeats
         working # action @"Ten seconds passed" countDown
         working # action @"Book again" startAgain
-      EitherOf.do
-        reports @"Seats held" heldLine
-        reports @"Tickets booked" ticketsLine
-        reports @"Hold expired" expiredLine
-        capture @"Desk changed" ) # stepped
+      capture @"Desk changed" ) # stepped
   # looped # with emptyDesk # closed

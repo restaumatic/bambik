@@ -1,4 +1,4 @@
-module EspressoBar (Drink, Loyalty, Milk, Order, Roast, Size, Sugar, caffeineFraction, cupLine, plainEspresso, placeOrder, theUsual, usualOrder) where
+module EspressoBar (Drink, Loyalty, Milk, Order, Roast, Size, Sugar, caffeineFraction, cupLine, orderEdited, plainEspresso, placeOrder, theUsual, usualOrder) where
 
 import Prelude (discard, min, otherwise, pure, ($), (*), (+), (-), (<>), (==))
 
@@ -55,13 +55,16 @@ usualOrder =
   , "Loyalty member": .guest {}
   }
 
-type Done = [ "Order preset" :: Order, "Order placed" :: Order ]
+type Done = [ "Order changed" :: Order, "Order placed" :: {} ]
+
+orderEdited :: Order -> Aff Done
+orderEdited order = pure $ ."Order changed" order
 
 theUsual :: Order -> Aff Done
-theUsual order = pure $ ."Order preset" $ order { "Drink" = ."Cappuccino" {}, "Size" = ."Medium" {}, "Milk" = ."Whole milk" {}, "Roast" = ."Medium" {}, "Sugar" = sugars 1.0, "Extra shot" = false, "Decaf" = false }
+theUsual order = pure $ ."Order changed" $ order { "Drink" = ."Cappuccino" {}, "Size" = ."Medium" {}, "Milk" = ."Whole milk" {}, "Roast" = ."Medium" {}, "Sugar" = sugars 1.0, "Extra shot" = false, "Decaf" = false }
 
 plainEspresso :: Order -> Aff Done
-plainEspresso order = pure $ ."Order preset" $ order { "Drink" = ."Espresso" {}, "Size" = ."Small" {}, "Milk" = ."No milk" {}, "Sugar" = sugars 0.0, "Extra shot" = false, "Decaf" = false }
+plainEspresso order = pure $ ."Order changed" $ order { "Drink" = ."Espresso" {}, "Size" = ."Small" {}, "Milk" = ."No milk" {}, "Sugar" = sugars 0.0, "Extra shot" = false, "Decaf" = false }
 
 cupLine :: Order -> String
 cupLine order =
@@ -120,4 +123,4 @@ maxSugar = 4.0
 placeOrder :: Order -> Aff Done
 placeOrder _ = do
   delay (Milliseconds 800.0)
-  pure $ ."Order placed" usualOrder
+  pure $ ."Order placed" {}

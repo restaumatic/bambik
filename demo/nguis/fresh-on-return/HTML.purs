@@ -2,19 +2,20 @@ module FreshOnReturn.HTML (freshOnReturn) where
 
 import Prelude (Unit, (#), ($), (>>>))
 
-import Data.Profunctor.Row.Fanin as EitherOf
+import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import FreshOnReturn (fetchRates)
-import PUI (focusArrayField, action, closed, feeds)
+import PUI (focusArrayField, action, capture, closed, feeds)
 import PUI.Web (pageReady, pageShown, staticText, textAt)
 import PUI.Web.HTML (div, h2, indeterminateLinearProgress, mounted, output, table, tbody, td, th, tr)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 freshOnReturn :: Effect Unit
 freshOnReturn =
-  mounted $ EitherOf.do
-    pageReady
-    pageShown
+  mounted $ OneOf.do
+    pageReady @"Page shown"
+    pageShown @"Page shown"
+  >>> capture @"Page shown"
   >>> ( div $ Semigroupoid.do
     h2 $ staticText "Exchange rates"
     ( Semigroupoid.do

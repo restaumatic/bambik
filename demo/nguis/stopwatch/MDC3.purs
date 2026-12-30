@@ -4,7 +4,6 @@ import Prelude ((#), ($), Unit)
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import PUI (focusArrayOf, action, capture, closed, looped, stepped, with)
 import PUI.Web (providedAt, text, timed, timing)
@@ -28,9 +27,6 @@ stopwatch =
         indeterminateLinearProgress # action @"Stop" haltTiming
         indeterminateLinearProgress # action @"Lap" recordLap
         indeterminateLinearProgress # action @"Reset" clearStopwatch
-      EitherOf.do
-        capture @"Timing switched"
-        capture @"Lap recorded"
-        capture @"Stopwatch cleared" ) # stepped
+      capture @"Stopwatch changed" ) # stepped
     ul $ ( li $ text lapLine ) # focusArrayOf @"number" lapRows
   # looped # with zeroedStopwatch # closed

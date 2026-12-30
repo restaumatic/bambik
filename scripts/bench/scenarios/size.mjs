@@ -30,16 +30,16 @@ const viewModel = k => [
   ...range(k).flatMap(i => [
     `countLine${i} :: Size -> String`, `countLine${i} m = "Stanowisko ${i}: " <> show m.count${i}`, '',
     `items${i} :: Size -> Array Item`, `items${i} m = map (\\n -> { id: n, label: "Pozycja " <> show (n + m.count${i}) }) (range 1 5)`, '',
-    `type Done${i} = [ "Dodano ${i}" :: Size, "Odjęto ${i}" :: Size, "Wyzerowano ${i}" :: Size ]`, '',
-    `added${i} :: Size -> Aff Done${i}`, `added${i} m = pure $ ."Dodano ${i}" $ m { count${i} = m.count${i} + 1 }`, '',
-    `removed${i} :: Size -> Aff Done${i}`, `removed${i} m = pure $ ."Odjęto ${i}" $ m { count${i} = m.count${i} - 1 }`, '',
-    `zeroed${i} :: Size -> Aff Done${i}`, `zeroed${i} m = pure $ ."Wyzerowano ${i}" $ m { count${i} = 0 }`, '',
+    `type Done${i} = [ "Zmieniono ${i}" :: Size ]`, '',
+    `added${i} :: Size -> Aff Done${i}`, `added${i} m = pure $ ."Zmieniono ${i}" $ m { count${i} = m.count${i} + 1 }`, '',
+    `removed${i} :: Size -> Aff Done${i}`, `removed${i} m = pure $ ."Zmieniono ${i}" $ m { count${i} = m.count${i} - 1 }`, '',
+    `zeroed${i} :: Size -> Aff Done${i}`, `zeroed${i} m = pure $ ."Zmieniono ${i}" $ m { count${i} = 0 }`, '',
   ]),
 ].join('\n')
 
 const view = k => [
   `module Size${k}.View (app) where`, '', 'import Prelude ((#), ($), Unit)', '',
-  'import Data.Profunctor.Row.RecordToVariant as AnyOf', 'import Data.Profunctor.Row.Fanin as EitherOf',
+  'import Data.Profunctor.Row.RecordToVariant as AnyOf',
   'import Data.Profunctor.Row.VariantToVariant as OneOf', 'import Effect (Effect)',
   'import PUI (focusArrayOf, action, capture, closed, looped, PUI, stepped, ticks, with)', 'import PUI.Web (Web, inCaseAt, text, textAt)',
   'import PUI.Web.MDC3 (body, button, columnHeader, dataCell, dataRow, dataTable, filledTextField, headlineSmall, indeterminateLinearProgress, tab, tabBar)',
@@ -57,7 +57,7 @@ const view = k => [
     '  ( Semigroupoid.do', '    AnyOf.do', `      button @"Dodaj ${i}"`, `      button @"Odejmij ${i}"`, `      button @"Wyzeruj ${i}"`,
     '    OneOf.do', `      indeterminateLinearProgress # action @"Dodaj ${i}" added${i}`, `      indeterminateLinearProgress # action @"Odejmij ${i}" removed${i}`,
     `      indeterminateLinearProgress # action @"Wyzeruj ${i}" zeroed${i}`,
-    '    EitherOf.do', `      capture @"Dodano ${i}"`, `      capture @"Odjęto ${i}"`, `      capture @"Wyzerowano ${i}" ) # stepped`, '',
+    `    capture @"Zmieniono ${i}" ) # stepped`, '',
   ]),
 ].join('\n')
 

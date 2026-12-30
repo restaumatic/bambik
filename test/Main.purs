@@ -77,7 +77,7 @@ import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
-import Data.Profunctor.Row (atCase, atField, focusCase, focusField, distributed, recordToRecord, toCase, toField, fanin, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (atCase, atField, focusCase, focusField, distributed, recordToRecord, toCase, toField, variantToRecord, variantToVariant)
 import Data.Profunctor.Keyed.ItemToArray (toArray, toArrayOf, toArrayCase)
 import Data.Profunctor.Keyed.ItemToItem (focusItem, focusItemOf, focusItemCase)
 import Data.Profunctor.Keyed.ArrayToItem (atArray, arrayToItem)
@@ -304,15 +304,15 @@ transactionPlacements o = placements o
     fire v (inj (Proxy @"t") true)
     fire w (inj (Proxy @"s") "b")
 
--- ]{: both operands emit the one shared row, each emission passed
--- as it is.
+-- ]{: each operand emits its own field, the row leaving once both
+-- have spoken.
 conclusionPlacements :: Ocularity -> Effect Placements
 conclusionPlacements o = placements o
-  (\inner w v -> fanin (inner (probe w :: PUI Bare (Variant (n :: Int)) { s :: String })) (probe v :: PUI Bare (Variant (m :: Int)) { s :: String }))
+  (\inner w v -> variantToRecord (inner (probe w :: PUI Bare (Variant (n :: Int)) { s :: String })) (probe v :: PUI Bare (Variant (m :: Int)) { t :: String }))
   \_ w v -> do
     fire w { s: "a" }
-    fire v { s: "v" }
     fire w { s: "b" }
+    fire v { t: "v" }
 
 fireElem :: forall i o. Ref.Ref (Array (ElemHandle i o)) -> Int -> o -> Effect Unit
 fireElem roster n o = do
@@ -441,17 +441,6 @@ main = do
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     m.toUser (."Count" { count: 5 })
     Ref.read outs >>= assertEqual "capture/retraction" [ ."Count" { count: 5 } ]
-  -- two paths of one loop merge at ]{: each emits the whole row, the
-  -- latest contribution winning (the copairing of the coproduct)
-  do
-    outs <- Ref.new ([] :: Array { n :: Int })
-    m <- handles (fanin
-      ((answering @"A" (\r -> ."A" r { n = r.n + 1 }) >>> capture @"A") :: PUI Bare [ "A" :: { n :: Int } ] { n :: Int })
-      ((answering @"B" (\r -> ."B" r { n = r.n * 2 }) >>> capture @"B") :: PUI Bare [ "B" :: { n :: Int } ] { n :: Int }))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (."A" { n: 5 })
-    m.toUser (."B" { n: 5 })
-    Ref.read outs >>= assertEqual "]{ merge: each path emits the whole row" [ { n: 6 }, { n: 10 } ]
   -- OneOf.do: transactions side by side, each owning the case it was
   -- asked, all answering into the one shared row — two may answer with
   -- the same case
@@ -555,45 +544,19 @@ main = do
     neither <- join $ zeroFieldMerge <$> (probe <$> Ref.new Nothing) <*> (probe <$> Ref.new Nothing)
     assertEqual "empty-row }{: silent operands, still one answer per feed" [ {}, {} ] neither.fed
 
-  -- ]{ empty-row quiet: a dispatched case owes nothing, so the
-  -- same empty-row gate stays quiet there.
-  do
-    p1 <- Ref.new Nothing
-    p2 <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array {})
-    m <- handles (fanin (probe p1 :: PUI Bare [ x :: Unit ] {}) (probe p2 :: PUI Bare [ y :: Unit ] {}))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (.x unit)
-    m.toUser (.y unit)
-    Ref.read outs >>= assertEqual "empty-row ]{: a dispatched case is owed nothing" []
-
-  -- ]{ copairing: each operand emits the whole shared row, forwarded
-  -- as it comes — no gate, nothing retained
-  do
-    p1Prop <- Ref.new Nothing
-    p2Prop <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array { a :: Int, b :: String })
-    m <- handles (fanin
-      (probe p1Prop :: PUI Bare [ x :: Unit ] { a :: Int, b :: String })
-      (probe p2Prop :: PUI Bare [ y :: Unit ] { a :: Int, b :: String }))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    fire p2Prop { a: 0, b: "fresh" }
-    fire p1Prop { a: 4, b: "fresh" }
-    Ref.read outs >>= assertEqual "]{ copairing: emissions forwarded whole, in order" [ { a: 0, b: "fresh" }, { a: 4, b: "fresh" } ]
-
   -- a case neither operand owns reaches neither
   do
     fed1 <- Ref.new ([] :: Array [ x :: Unit ])
     fed2 <- Ref.new ([] :: Array [ y :: Unit ])
     p1Prop <- Ref.new Nothing
     p2Prop <- Ref.new Nothing
-    m <- handles (fanin
+    m <- handles (variantToRecord
       (probeIO fed1 p1Prop :: PUI Bare [ x :: Unit ] {})
       (probeIO fed2 p2Prop :: PUI Bare [ y :: Unit ] {}))
     m.toUser (unsafeCoerce { type: "z", value: unit })
     m.toUser (.y unit)
     fedCounts <- { first: _, second: _ } <$> (length <$> Ref.read fed1) <*> (length <$> Ref.read fed2)
-    assertEqual "]{ copairing: a case neither operand owns reaches neither" { first: 0, second: 1 } fedCounts
+    assertEqual "]{ dispatch: a case neither operand owns reaches neither" { first: 0, second: 1 } fedCounts
 
   -- looped (the `}{` self-trace): every emission is re-fed (guarded)
   -- and propagated.
@@ -1386,7 +1349,7 @@ main = do
   -- The two members fed a case are operands of their shapes' merges, as
   -- any component of those shapes is: `focusItemCase` of the `][` merge,
   -- beside another transaction, and `toArrayCase` of the `]{` merge,
-  -- beside another conclusion of the same row.
+  -- beside an operand owning no field.
   do
     builds <- Ref.new 0
     roster <- Ref.new ([] :: Array (ElemHandle { k :: String, v :: Int } { k :: String, v :: Int }))
@@ -1394,12 +1357,12 @@ main = do
     let
       doubled :: PUI Bare [ d :: Int ] [ c :: { k :: String, v :: Int } ]
       doubled = dimap (match { d: identity }) (\n -> inj (Proxy :: Proxy "c") { k: "d", v: n * 2 }) identity
-      cleared :: PUI Bare [ reset :: {} ] { rows :: Array { k :: String, v :: Int } }
-      cleared = dimap (match { reset: \{} -> { rows: [] } }) identity identity
+      noted :: PUI Bare [ reset :: {} ] {}
+      noted = lcmap (match { reset: identity }) identity
       transactions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] [ c :: { k :: String, v :: Int } ]
       transactions = variantToVariant (focusItemCase @"k" @"c" (displayProbe builds roster)) doubled
       conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, reset :: {} ] { rows :: Array { k :: String, v :: Int } }
-      conclusions = fanin (toArrayCase @"k" @"c" @"rows" identity) cleared
+      conclusions = variantToRecord (toArrayCase @"k" @"c" @"rows" identity) noted
     m <- handles (lcmap (match { c: inj (Proxy :: Proxy "c"), d: inj (Proxy :: Proxy "d") }) transactions >>> lcmap expand conclusions :: PUI Bare [ c :: { k :: String, v :: Int }, d :: Int ] { rows :: Array { k :: String, v :: Int } })
     m.fromUser \o -> Ref.modify_ (_ <> [ map _.v o.rows ]) outs
     m.toUser (.c { k: "a", v: 1 })
@@ -1427,28 +1390,6 @@ main = do
     m.toUser { k: "a", v: 3 }
     Ref.read outs >>= assertEqual "toArray: a known key re-fed re-emits from retained slots"
       [ [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ], [ { k: "a", txt: "one" }, { k: "b", txt: "two" } ] ]
-
-  -- The ]{ merge itself (`fanin`): cases owned in, the row
-  -- shared out. A case fed reaches the one operand owning its case,
-  -- and each emission is the whole row, passed as it is: nothing is
-  -- withheld and nothing is remembered.
-  do
-    insA <- Ref.new ([] :: Array Int)
-    insB <- Ref.new ([] :: Array String)
-    propA <- Ref.new Nothing
-    propB <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array { x :: Int, y :: String })
-    m <- handles (fanin (atCase @"a" (probeIO insA propA) :: PUI Bare [ a :: Int ] { x :: Int, y :: String }) (atCase @"b" (probeIO insB propB) :: PUI Bare [ b :: String ] { x :: Int, y :: String }))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    m.toUser (inj (Proxy @"a") 1)
-    m.toUser (inj (Proxy @"b") "one")
-    Ref.read insA >>= assertEqual "fanin/dispatch: the first operand is fed its case only" [ 1 ]
-    Ref.read insB >>= assertEqual "fanin/dispatch: the second operand is fed its case only" [ "one" ]
-    Ref.read outs >>= assertEqual "fanin: a feed emits nothing" []
-    fire propA { x: 10, y: "a" }
-    Ref.read outs >>= assertEqual "fanin: an emission leaves at once, whole" [ { x: 10, y: "a" } ]
-    fire propB { x: 0, y: "p" }
-    Ref.read outs >>= assertEqual "fanin: the other operand's emission replaces the row" [ { x: 10, y: "a" }, { x: 0, y: "p" } ]
 
   -- The `]{` merge: cases owned in, fields owned out. A case reaches
   -- the one operand owning it; what an operand emits is its own fields,
@@ -1986,37 +1927,6 @@ main = do
     m2.toUser (.x 1) *> m2.toUser (.x 1) *> m2.toUser (.y "e")
     Ref.read outs2 >>= assertEqual "repetition ][: the merge coalesces nothing either" [ .x 1, .x 1, .y "e" ]
 
-  -- No component law at ]{, on the merge of two echo folds and a status
-  -- beside one: nothing at registration, every case fed emitted whole
-  -- at once (the copairing keeps no gate), stepped again on a repeated
-  -- case, and a status owes the channel nothing.
-  do
-    aIns <- Ref.new ([] :: Array [ x :: Int ])
-    aProp <- Ref.new Nothing
-    bIns <- Ref.new ([] :: Array [ y :: String ])
-    bProp <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array { a :: Int })
-    m <- handles (fanin
-      (echoProbe (match { x: \n -> { a: n } }) aIns aProp :: PUI Bare [ x :: Int ] { a :: Int })
-      (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Bare [ y :: String ] { a :: Int }))
-    m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
-    Ref.read outs >>= assertEqual "emission ]{: nothing at registration" []
-    m.toUser (.x 1)
-    Ref.read outs >>= assertEqual "answer ]{: a case fed emits the whole row at once" [ { a: 1 } ]
-    m.toUser (.y "ss")
-    Ref.read outs >>= assertEqual "answer ]{: the other owner, another whole row" [ { a: 1 }, { a: 2 } ]
-    m.toUser (.x 1)
-    Ref.read outs >>= assertEqual "repetition ]{: twice is two — the conclusion emits again (emitting on every case fed, the permitted choice)" [ { a: 1 }, { a: 2 }, { a: 1 } ]
-    Ref.read aIns >>= assertEqual "repetition ]{: the owner was stepped twice" [ .x 1, .x 1 ]
-    sProp <- Ref.new Nothing
-    outsS <- Ref.new ([] :: Array { a :: Int })
-    mS <- handles (fanin
-      (probe sProp :: PUI Bare [ z :: Unit ] { a :: Int })
-      (echoProbe (match { y: \t -> { a: String.length t } }) bIns bProp :: PUI Bare [ y :: String ] { a :: Int }))
-    mS.fromUser \o -> Ref.modify_ (_ <> [ o ]) outsS
-    mS.toUser (.z unit) *> mS.toUser (.y "s")
-    Ref.read outsS >>= assertEqual "answer ]{: a status beside the conclusion owes nothing — the conclusion emits without it" [ { a: 1 } ]
-
   -- Projection's input half at }{, on owners that answer no feed: an
   -- operand is fed only the merge's feeds; a sibling's emission never
   -- reaches it. `looped` is the contrast — the one place cross-feed
@@ -2097,7 +2007,7 @@ main = do
     narrationPlacements wrappingOcular >>= admitted "}{" [ show { s: "b", t: true } ]
     interactionPlacements wrappingOcular >>= admitted "}[" cases
     transactionPlacements wrappingOcular >>= admitted "][" cases
-    conclusionPlacements wrappingOcular >>= admitted "]{" [ show { s: "a" }, show { s: "v" }, show { s: "b" } ]
+    conclusionPlacements wrappingOcular >>= admitted "]{" [ show { s: "b", t: "v" } ]
     narrationPlacements capturingDecoration >>= refused "}{"
     interactionPlacements capturingDecoration >>= refused "}["
     transactionPlacements capturingDecoration >>= refused "]["
@@ -2269,8 +2179,8 @@ main = do
       cancelled <- liftEffect $ Ref.read beats
       liftEffect $ assertEqual "scope: a cancelled scope's ticks end" atCancel cancelled
 
-  -- == Cue: `[] → {}`, what starts a component from outside. Watching ==
-  -- == starts at registration; each tell is one `{}`; a tell in a      ==
+  -- == Cue: `[] → [ l :: {} ]`, what starts a component from outside. Watching ==
+  -- == starts at registration; each tell is one case; a tell in a      ==
   -- == suspended scope is not passed on; the watch ends with the scope. ==
   do
     tell <- Ref.new (pure unit)
@@ -2281,14 +2191,14 @@ main = do
         Ref.write t tell
         Ref.modify_ (_ + 1) watching
         pure (Ref.modify_ (_ - 1) watching)
-    c <- subtree (cue watch :: PUI Bare [] {})
+    c <- subtree (cue @"told" watch :: PUI Bare [] [ told :: {} ])
     Ref.read watching >>= assertEqual "cue: nothing is watched before registration" 0
-    c.it.fromUser \{} -> Ref.modify_ (_ + 1) cues
+    c.it.fromUser \_ -> Ref.modify_ (_ + 1) cues
     Ref.read watching >>= assertEqual "cue: watching starts at registration" 1
     Ref.read cues >>= assertEqual "cue: registration itself is no cue" 0
     join (Ref.read tell)
     join (Ref.read tell)
-    Ref.read cues >>= assertEqual "cue: each tell is one {}" 2
+    Ref.read cues >>= assertEqual "cue: each tell is one case" 2
     c.place { outer: true, inner: false }
     join (Ref.read tell)
     Ref.read cues >>= assertEqual "cue: a tell in a suspended scope is not passed on" 2
@@ -2301,11 +2211,11 @@ main = do
     Ref.read cues >>= assertEqual "cue: a tell after the end is not passed on" 3
 
   -- A cue at the head of a chain feeds it: each tell reaches the component
-  -- after it as one feed of `{}`.
+  -- after it as one feed, its case captured.
   do
     tell <- Ref.new (pure unit)
     outs <- Ref.new []
-    c <- handles (cue (\t -> Ref.write t tell $> pure unit) >>> rmap (const 7) (identity :: PUI Bare {} {}))
+    c <- handles (cue @"told" (\t -> Ref.write t tell $> pure unit) >>> capture @"told" >>> rmap (const 7) (identity :: PUI Bare {} {}))
     c.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     join (Ref.read tell)
     join (Ref.read tell)
@@ -2327,7 +2237,7 @@ main = do
     tell <- Ref.new (pure unit)
     ins <- Ref.new ([] :: Array { n :: Int })
     gProp <- Ref.new Nothing
-    c <- handles (cue (\t -> Ref.write t tell $> pure unit) >>> with { n: 1 } (looped (probeIO ins gProp :: PUI Bare { n :: Int } { n :: Int })))
+    c <- handles (cue @"told" (\t -> Ref.write t tell $> pure unit) >>> capture @"told" >>> with { n: 1 } (looped (probeIO ins gProp :: PUI Bare { n :: Int } { n :: Int })))
     c.fromUser \_ -> pure unit
     Ref.read ins >>= assertEqual "cue/with: a seeded `looped` no one has cued shows nothing" []
     join (Ref.read tell)

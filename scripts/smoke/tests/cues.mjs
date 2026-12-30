@@ -1,4 +1,4 @@
-// Applications mounted unfed under a cue at their head (`PUI Web [] {}`:
+// Applications mounted unfed under a cue at their head (`PUI Web [] [ l :: {} ]`:
 // pageReady, pageShown, windowFocused, sentinel), on the real DOM: a cue re-feeds a
 // chain with no state, re-runs a load, lands a load on `looped` again, and a
 // sentinel cues where it stands.

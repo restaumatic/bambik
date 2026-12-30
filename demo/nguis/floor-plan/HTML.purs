@@ -4,7 +4,6 @@ import Prelude ((#), ($), (>>>), Unit)
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import FloorPlan (carriedTop, clearTable, dropTable, eveningHall, hallTables, isBlocked, isPicked, isSeated, landingSpot, occupancyBar, occupancyLine, pickedLine, pickedState, seatGuests, tableTop)
 import PUI (action, capture, closed, atArrayOf, looped, stepped, with)
@@ -40,7 +39,5 @@ floorPlan =
           indeterminateLinearProgress # action @"Table grabbed" dropTable
           indeterminateLinearProgress # action @"Seat guests" seatGuests
           indeterminateLinearProgress # action @"Clear table" clearTable
-        EitherOf.do
-          capture @"Hall rearranged"
-          capture @"Table turned" ) # stepped )
+        capture @"Hall changed" ) # stepped )
   # looped # with eveningHall # closed

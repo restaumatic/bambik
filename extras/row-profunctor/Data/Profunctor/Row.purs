@@ -1,81 +1,79 @@
 -- | The algebra of **row profunctors**: profunctors whose two sides are
--- | records or variants over rows, combined by one merge per shape.
+-- | records or variants over rows, with one merge per shape.
 -- |
 -- | ## Shapes
 -- |
--- | A `Record` (`{|a}`) holds **every field at once**. A `Variant`
+-- | A `Record` (`{|a}`) holds **every field at once**; a `Variant`
 -- | (`[|a]`) holds **one case at a time**. A field's or a case's name is
 -- | its **label**. A **component** is a `p a b`, fed `a` and emitting
--- | `b`. Each combination of the
--- | two on a profunctor's two sides is a shape, named by its class — and
--- | a module beside it holds its reading and its qualified-`do` block.
+-- | `b`. A record or a variant on each side gives four **shapes**, each
+-- | written with the two brackets between a component's rows, its
+-- | input's closing bracket and its output's opening one: `}[` is the
+-- | shape of `p { | a } [ | b ]`. `}{` and `][` are the **diagonals**;
+-- | `}[` and `]{` are **mixed**.
 -- |
 -- | ```
--- | shape             type         unit: zeroArrow at   residual operand
--- | ----------------  -----------  -------------------  ------------------------------------
--- | RecordToRecord    p {|a} {|b}  p { | i } {}         toField @"fed" identity
--- | RecordToVariant   p {|a} [|b]  p { | i } [ | o ]    none: nothing is owned
--- | VariantToVariant  p [|a] [|b]  p [] [ | o ]         atCase @"rest" identity
--- | VariantToRecord   p [|a] {|b}  p [] {}              toField @"rest" (atCase @"rest" identity)
+-- | shape  type         class             merge             block module
+-- | -----  -----------  ----------------  ----------------  ---------------------
+-- | }{     p {|a} {|b}  RecordToRecord    recordToRecord    Row.RecordToRecord
+-- | }[     p {|a} [|b]  RecordToVariant   recordToVariant   Row.RecordToVariant
+-- | ][     p [|a] [|b]  VariantToVariant  variantToVariant  Row.VariantToVariant
+-- | ]{     p [|a] {|b}  VariantToRecord   variantToRecord   Row.VariantToRecord
 -- | ```
 -- |
--- | No merge has a unit of its own. Where a profunctor is also a zero
--- | profunctor (`Data.Profunctor.Zero`), its `zeroArrow`, fed whatever
--- | the merge is and emitting nothing, is the unit operand of every
--- | merge, at the type that owns nothing.
--- |
--- | A shape is written with the two brackets between a component's rows,
--- | its input's closing bracket and its output's opening one: `}[` is
--- | `RecordToVariant`, as in `p { | a } [ | b ]`. A shape's **strength**
--- | lifts a component beside a carried `c`, as `Strong`'s
--- | `first :: p a b -> p (Tuple a c) (Tuple b c)` does. Only the diagonals'
--- | have a class in the ecosystem (`Strong`, `Choice`), and no shape has
--- | one here: a strength is written over its merge (*The residual
--- | operand*). `}{` and `][` are the **diagonals**; `}[` and `]{` are
--- | **mixed**.
+-- | Each class has one member, its shape's merge, and `Profunctor` alone
+-- | above it. The module beside it reads the shape in full and holds its
+-- | qualified-`do` block.
 -- |
 -- | ## The merge
 -- |
--- | Each shape's class is one **merge** of two **operands**. A side of it
--- | is **shared** (one row common to every operand) or **owned** (split
--- | into disjoint parts, one per operand), and which is decided by that
--- | side alone, by the kind of its row and where it stands:
+-- | A **merge** combines two **operands** of one shape into a component
+-- | of that shape. Each of its two sides is **shared** (one row, common
+-- | to both operands and to the merge) or **owned** (split into disjoint
+-- | parts, one per operand). Which it is, the side decides alone, by the
+-- | kind of its row and where it stands:
 -- |
 -- | ```
--- | side           is      because
--- | -------------  ------  -------------------------------------------------
--- | record input   shared  a record is copied: every operand is fed it whole
--- | variant input  owned   a case has one operand answering it
--- | record output  owned   a row is put together from each operand's fields
--- | variant output shared  an emitted case is a case of any wider row
+-- | side            is      because
+-- | --------------  ------  -------------------------------------------------
+-- | record input    shared  a record is copied: every operand is fed it whole
+-- | variant input   owned   a case has one operand answering it
+-- | record output   owned   a row is put together from each operand's fields
+-- | variant output  shared  an emitted case is a case of any wider row
 -- | ```
 -- |
 -- | A shape is an input and an output, so its merge is the two halves
 -- | together, neither depending on the other:
 -- |
 -- | ```
--- | shape  merge             in           out           on a carrier in time
--- | -----  ----------------  -----------  ------------  --------------------
--- | }{     recordToRecord    shared       fields owned  broadcast, gate
--- | }[     recordToVariant   shared       shared        broadcast, pass
--- | ][     variantToVariant  cases owned  shared        dispatch, pass
--- | ]{     variantToRecord   cases owned  fields owned  dispatch, gate
+-- | shape  in           out           on a carrier in time
+-- | -----  -----------  ------------  --------------------
+-- | }{     shared       fields owned  broadcast, gate
+-- | }[     shared       shared        broadcast, pass
+-- | ][     cases owned  shared        dispatch, pass
+-- | ]{     cases owned  fields owned  dispatch, gate
 -- | ```
 -- |
--- | A shared input is broadcast and an owned one dispatched; a shared
--- | output passes each emission on and an owned one is a gate, keeping
--- | what each operand last gave and emitting the row whole. At `}[`
--- | nothing is owned: the merge takes two operands typed at one output
--- | row, and its `do` block widens each operand to the row merged, the
--- | cases of both (`Union`). At `]{` both sides are owned: one operand is
--- | fed, and what it gives leaves beside what the other gave last, so the
--- | row is withheld until every field has been heard from.
+-- | A shared input is **broadcast**, fed whole to both operands, and an
+-- | owned one **dispatched**, each case to the operand owning it. A
+-- | shared output **passes** each emission on as it is, and an owned one
+-- | is a **gate**: it keeps what each operand last gave and emits the
+-- | row whole, once every field has been heard from.
+-- |
+-- | The two mixed shapes are the two extremes. At `}[` nothing is owned:
+-- | both operands are typed at one output row, and the shape's `do`
+-- | block widens each to the cases of both (`Union`). At `]{` everything
+-- | is: an operand owns its cases and its fields, one operand is fed,
+-- | and what it gives leaves beside what the other gave last. Two
+-- | components fed their own cases and each emitting the same row have
+-- | no merge, since both would own every field; their cases are made
+-- | one before they reach `]{`.
 -- |
 -- | ## The tensor law
 -- |
--- | A merge with an owned side is a tensor on that side, and a merge
--- | with a shared side uses a free map there: `a → a × a`, which copies
--- | a record fed, and `b + b → b`, which forgets which operand emitted.
+-- | A merge is a tensor on an owned side and uses a free map on a shared
+-- | one: `a → a × a`, which copies a record fed, and `b + b → b`, which
+-- | forgets which operand emitted.
 -- |
 -- | ```
 -- | shape  strength: p a b ->  merge of p a b and p c d
@@ -86,114 +84,138 @@
 -- | ]{     p (a + c) (b × c)  p (a + c) (b × d)
 -- | ```
 -- |
+-- | A shape's **strength** lifts a component beside a carried `c`, as
+-- | `Strong`'s `first :: p a b -> p (Tuple a c) (Tuple b c)` does. The
+-- | ecosystem has a class for the diagonals' only (`Strong`, `Choice`);
+-- | here no shape has one, and a strength is written over its merge
+-- | (*The residual operand*). The `]{` merge is its strength's type with
+-- | a second component where the carried `c` stood.
+-- |
 -- | At `}[` **time** decides which operand answers, and at `]{` time
--- | supplies the fields of the operand not fed: both mixed merges need a
--- | carrier in time, and a `p` without one has no instance. The `]{`
--- | merge is its strength's type with a second component where the
--- | carried `c` stood. Two components fed their own cases and emitting
--- | one whole type each are no `]{` merge: that is the **fanin** (`|||`),
--- | the `][` merge read back at its payload (`fanin`).
+-- | supplies the fields of the operand not fed. Both mixed merges need a
+-- | carrier in time, and a `p` without one has no instance.
 -- |
 -- | ## The unit
 -- |
--- | A merge class has no unit member, and this module no unit word. If
--- | a profunctor is also a zero profunctor (`Data.Profunctor.Zero`),
--- | `zeroArrow` is the unit operand of each of its merges, giving a
--- | commutative monoid: `merge f zeroArrow ≈ f`. Its type there is
--- | polymorphic where the side is shared, empty where it is owned:
--- | `p { | i } {}`, `p { | i } [ | o ]`, `p [] [ | o ]`, `p [] {}`. It
--- | owns nothing and says nothing, so the merge beside it is the other
--- | operand. `identity` is no unit: at the empty row it emits where the
--- | zero does not, and from a record into a variant there is none.
+-- | No merge has a unit of its own: no class member, and no word here.
+-- | Where a profunctor is also a zero profunctor
+-- | (`Data.Profunctor.Zero`), its `zeroArrow`, fed anything and emitting
+-- | nothing, is the unit operand of every merge, on either hand:
+-- | `merge f zeroArrow ≈ f ≈ merge zeroArrow f`. Its type there is open
+-- | where the side is shared and empty where it is owned:
+-- |
+-- | ```
+-- | }{   p { | i } {}           }[   p { | i } [ | o ]
+-- | ][   p [] [ | o ]           ]{   p [] {}
+-- | ```
+-- |
+-- | It owns nothing and says nothing, so the merge beside it is the
+-- | other operand. `identity` is no unit: at the empty row it emits
+-- | where the zero does not, and from a record into a variant there is
+-- | none.
 -- |
 -- | ## The residual operand
 -- |
--- | Every merge that owns a side has a residual operand: `identity`, a
--- | shared side the merge's row as it is and an owned side that row
--- | under one label. The label is all it adds, on a side that must own
--- | something, and it says what its payload is: `fed`, the whole row
--- | fed, on the output of a merge fed a record; `rest`, what the
--- | component beside it does not own, at a merge fed a variant.
+-- | A merge that owns a side has a **residual operand**: `identity`,
+-- | with the merge's row as it is on a shared side and under one label
+-- | on an owned one. The label is all it adds, and it says what its
+-- | payload is: `fed`, the whole row fed, on the output of a merge fed a
+-- | record; `rest`, what the component beside it does not own, at a
+-- | merge fed a variant.
 -- |
 -- | ```
--- | }{   p { | i } { fed :: { | i } }       }[   none
--- | ][   p [ rest :: [ | o ] ] [ | o ]      ]{   p [ rest :: c ] { rest :: c }
+-- | shape  residual operand                           its type
+-- | -----  -----------------------------------------  -----------------------------
+-- | }{     toField @"fed" identity                    p { | i } { fed :: { | i } }
+-- | }[     none: nothing is owned
+-- | ][     atCase @"rest" identity                    p [ rest :: [ | o ] ] [ | o ]
+-- | ]{     toField @"rest" (atCase @"rest" identity)  p [ rest :: c ] { rest :: c }
 -- | ```
 -- |
--- | Each is `identity` under the half of each owned side, and is written
--- | so where it is used, with no name of its own: `toField` on an owned
--- | output, `atCase` on an owned input, both at `]{`. No merge owns a
--- | record input or a variant output, so `atField` and `toCase` are no
--- | residual's: at `}[` the operand that passes the row is `toCase
--- | @"fed" identity`, a case of the shared row like any other operand's.
+-- | It has no name of its own and is written so where it is used:
+-- | `toField` on an owned output, `atCase` on an owned input, both at
+-- | `]{`. No merge owns a record input or a variant output, so `atField`
+-- | and `toCase` are no residual's.
 -- |
--- | Beside it a component is its shape's strength. `merge f residual` is
+-- | Beside it a component is its shape's strength: `merge f residual` is
 -- | `Strong`'s `first f` at `}{`, `Choice`'s `left f` at `][`, and at
--- | `]{` the strength of the table above: a case of `f` is answered
--- | with its fields beside the `rest` last fed, kept by the gate. At
--- | `}[`, where there is no residual, the strength is the block's merge
--- | of `f` and `toCase @"fed" identity`: every row fed leaves as the
--- | case `fed`, every emission of `f` as its own.
+-- | `]{` the strength of the table above, a case of `f` answered with
+-- | its fields beside the `rest` last fed, kept by the gate. At `}[`,
+-- | with no residual, the strength is the merge of `f` and `toCase
+-- | @"fed" identity`, a case of the shared row like any other
+-- | operand's: every row fed leaves as the case `fed`, every emission
+-- | of `f` as its own.
 -- |
--- | ## The single-label grid
+-- | ## The words
 -- |
--- | At one label a record and a variant are both their payload. The grid
--- | uses that three ways: on both sides with the rest threaded, on the
--- | input side, on the output side.
+-- | At one label a record and a variant are both their payload. Six
+-- | words use that: on the input side, on the output side, and on both
+-- | with the rest of the row carried past.
 -- |
 -- | ```
--- |           both sides, rest threaded  input side  output side
--- | --------  -------------------------  ----------  -----------
--- | records   focusField                 atField     toField
--- | variants  focusCase                  atCase      toCase
+-- |           input side  output side  both sides, rest carried
+-- | --------  ----------  -----------  ------------------------
+-- | records   atField     toField      focusField
+-- | variants  atCase      toCase       focusCase
 -- | ```
 -- |
--- | A focus is the diagonal merge beside the residual operand. At the
--- | closed singleton it is its two halves: `focusField @l ≈ toField @l
+-- | The one-sided four are maps (`lcmap`, `rmap`) and need `Profunctor`
+-- | alone. A focus is its diagonal's merge beside the residual operand,
+-- | so it asks for `Category`, where `identity` comes from; at the
+-- | closed singleton it is its two halves, `focusField @l ≈ toField @l
 -- | <<< atField @l`, and likewise over cases.
 -- |
--- | ## The other words
+-- | Three more words, each over a merge:
 -- |
--- | `beside` is the `}{` merge of a component with the residual operand,
--- | its output under `focus` beside the row last fed under `fed`; the
--- | record-fed words here are each it and a function of the two.
--- | `distributed @l` is the record strength at `}[`: every emitted case
--- | leaves as the row fed with its payload under field `l`. `dropped @l`
--- | is the `]{` operand owning case `l` and emitting `{}`.
+-- | ```
+-- | word            shape  what it is
+-- | --------------  -----  -----------------------------------------------------
+-- | beside          }{     a component merged with the residual operand: its
+-- |                        output under `focus`, the row last fed under `fed`
+-- | distributed @l  }[     every emitted case leaves as the row fed with its
+-- |                        payload under field `l`: `beside`, and a function
+-- | dropped @l      ]{     the operand owning case `l` and no field
+-- | ```
+-- |
+-- | An `Ocular` is a wrapper at every type, `forall a b. p a b -> p a b`;
+-- | its law is stated where it is defined, below.
 -- |
 -- | ## What is deliberately not here
 -- |
 -- | A component is typed at one row, so no word narrows its input or
--- | widens its output, and there is no coercion: a sub-row the
--- | component should see is nested in its row. There is no strength
--- | class and no co-strength: a strength is its merge beside the
--- | residual operand, and what a loop would hide is a field of the row
--- | (on `PUI`, the one loop is `looped`, over the whole row).
+-- | widens its output, and there is no coercion: a sub-row a component
+-- | should see is nested in its row. There is no strength class and no
+-- | co-strength: a strength is its merge beside the residual operand,
+-- | and what a loop would hide is a field of the row. There is no merge
+-- | of components that each emit the whole of one type (the fanin,
+-- | `|||`): an owned output has one producer per field.
 -- |
 -- | ## Definiteness
 -- |
 -- | A record is more definite with more fields, a variant with fewer
 -- | cases. Every diagonal word is in one of three cells: it **passes**
 -- | the row (emits the row it is fed), **refines** it (emits it more
--- | definite: more fields, fewer cases) or **replaces** it (emits a new
--- | row stated in terms of the old). Along a diagonal, composition
--- | refines a row and a merge re-presents it: a merge beside the residual
--- | operand refines; a bare merge replaces.
+-- | definite) or **replaces** it (emits a new row stated in terms of the
+-- | old). Along a diagonal, composition refines a row and a merge
+-- | re-presents it: a merge beside the residual operand refines, a bare
+-- | merge replaces.
 -- |
 -- | ## The laws
 -- |
--- | Read off the shapes alone, a record holding every field at once and a
--- | variant one case at a time: two constrain components, four constrain
--- | merges. A **script** interleaves feeds (a row at a record input, a
--- | case at a variant input) and operands' own emissions; a **step** is
--- | one feed or one emission and everything it causes synchronously. `≈`
--- | is equal emissions of the component under every script, up to
--- | stutter at a record output; `⊑` is "emits a subsequence of".
+-- | Read off the shapes alone, a record holding every field at once and
+-- | a variant one case at a time: two constrain components, four
+-- | constrain merges. A **script** interleaves feeds (a row at a record
+-- | input, a case at a variant input) and operands' own emissions; a
+-- | **step** is one feed or one emission and everything it causes
+-- | synchronously. `≈` is equal emissions of the component under every
+-- | script, up to stutter at a record output; `⊑` is "emits a
+-- | subsequence of".
 -- |
 -- |   1. **Repetition.** `feed x ; feed x ≈ feed x`.
 -- |   2. **Answer.** Every `feed x` is answered within its step by one
 -- |      whole row.
--- |   3. **Symmetry and associativity**, with `merge w unit ≈ w`.
+-- |   3. **Symmetry and associativity**, with `merge w zeroArrow ≈ w`
+-- |      where `p` has a zero.
 -- |   4. **Projection.** Each operand is fed exactly its part of the
 -- |      merge's input, and counts only at its own labels.
 -- |   5. **Preservation.** A merge of operands keeping 1 and 2 keeps them.
@@ -201,7 +223,7 @@
 -- |
 -- | ```
 -- |                 }{                }[              ][          ]{
--- | --------------  ----------------  --------------  ----------  ----------
+-- | --------------  ----------------  --------------  ----------  -------------------
 -- | 1 repetition    owed              nothing owed    —           —
 -- | 2 answer        a row, once       nothing owed    —           a row, at most once
 -- | 3 symmetry,     the same at every shape
@@ -211,25 +233,23 @@
 -- | 6 monotonicity  the same at every shape
 -- | ```
 -- |
--- | What a `}[` component emits on a feed is its own protocol (on `PUI`,
--- | arming), not a law. Each shape module reads the laws in full.
+-- | What a `}[` component emits on a feed is its own protocol, not a
+-- | law. Each shape module reads the laws in full.
 -- |
 -- | ## The constraint vocabulary
 -- |
 -- | A merge's signature is one row variable on a shared side and one
--- | class on an owned side, the same class whichever side it is; the
--- | rest of the constraint vocabulary is evidence for it. A shared side
--- | is the same row on both operands and on the merge, so it is written
--- | as one variable and needs no class: `recordToRecord :: p { | i }
--- | { | o1 } -> p { | i } { | o2 } -> p { | i } { | o }`. An owned side
--- | is three rows — each operand's part and their whole — related by
--- | `Owned`: the parts have no label in common (`DisjointLabels`, which
--- | names the label), and the whole is their union. Its one member is
--- | each part's labels as strings (`ownedLabels`): a variant input is
--- | routed by comparing a case's tag with them, and a record output is
--- | put together from each operand's own fields, read by them. No class
--- | owns a variant output: an emitted case is forwarded as it is, into
--- | whatever row is shared.
+-- | class on an owned side, the same class whichever side it is. A
+-- | shared side is the same row on both operands and on the merge, so it
+-- | is written as one variable and needs no class: `recordToRecord ::
+-- | p { | i } { | o1 } -> p { | i } { | o2 } -> p { | i } { | o }`. An
+-- | owned side is three rows, each operand's part and their whole,
+-- | related by `Owned`: the parts have no label in common, and the whole
+-- | is their union. Its one member is each part's labels as strings
+-- | (`ownedLabels`), by which an instance dispatches a case and puts a
+-- | row together. The other classes exported here are its evidence: the
+-- | walk that finds a label owned twice and names it in the error
+-- | (`DisjointLabels`, `LabelAbsent`, `LabelAbsentK`, `LabelsDoc`).
 module Data.Profunctor.Row
   ( class Owned
   , ownedLabels
@@ -243,7 +263,6 @@ module Data.Profunctor.Row
   , recordToVariant
   , class VariantToVariant
   , variantToVariant
-  , fanin
   , class VariantToRecord
   , variantToRecord
   , atField
@@ -325,7 +344,7 @@ instance
           (Above
             (Beside (Beside (Beside (Beside (Text "One operand owns { ") (Text ownDoc)) (Text " }, the other { ")) (Text otherDoc)) (Text " }."))
             (Above
-              (Text "On an owned merge side each label belongs to exactly one operand: every record-output field has ONE producer, every variant-input case has ONE operand answering it, every emitted case has ONE operand emitting it.")
+              (Text "On an owned merge side each label belongs to exactly one operand: every record-output field has ONE producer, every variant-input case has ONE operand answering it.")
               (Text "Look for the label written twice in this `do` block.")))
       )
   ) => LabelAbsentK EQ l rest own other
@@ -333,18 +352,13 @@ instance LabelAbsent l rest own other => LabelAbsentK LT l rest own other
 instance LabelAbsent l rest own other => LabelAbsentK GT l rest own other
 
 -- =====================================================================
--- The owned merge sides: one class per side
+-- The owned merge side: one class
 -- =====================================================================
 --
--- Each relates three rows, the operands' parts and their whole: the
--- parts disjoint, the whole their union. The two an instance acts on by
--- label have one member, each part's labels, and what produces it is
--- their instance's context and nothing else. A word typed at rows it
--- cannot inspect (`supplied`, `acknowledged`, a `do` block's `bind`) holds
--- the class and hands its merge exactly those rows, so the solver
--- answers with the word's own constraint and never opens the instance;
--- a word whose operand's row inference leaves open states it
--- (`introduced`).
+-- A word typed at rows it cannot inspect (a `do` block's `bind`, a word
+-- written over a merge) holds the class and hands its merge exactly
+-- those rows, so the solver answers with the word's own constraint and
+-- never opens the instance.
 
 -- | An **owned** side of a merge, a variant input or a record output:
 -- | three rows, each operand's part and their whole, the parts with no
@@ -377,9 +391,10 @@ instance
 -- The four merges
 -- =====================================================================
 
-
--- | The `}{` merge: the pairing, input shared, fields owned. Its unit
--- | operand, where `p` has a zero, is `zeroArrow :: p { | i } {}`.
+-- | The `}{` merge: input shared, fields owned. Both operands are fed
+-- | the row, and the row emitted is put together from each operand's
+-- | own fields. Its unit operand, where `p` has a zero, is `zeroArrow ::
+-- | p { | i } {}`.
 class Profunctor p <= RecordToRecord p where
   recordToRecord
     :: forall i o1 o2 o
@@ -400,8 +415,9 @@ class Profunctor p <= RecordToVariant p where
     -> p { | i } [ | o ]
     -> p { | i } [ | o ]
 
--- | The `][` merge: the copairing, cases owned, output shared. Its unit
--- | operand, where `p` has a zero, is `zeroArrow :: p [] [ | o ]`.
+-- | The `][` merge: cases owned, output shared. A case reaches the one
+-- | operand owning it, and each emission is passed on. Its unit operand,
+-- | where `p` has a zero, is `zeroArrow :: p [] [ | o ]`.
 class Profunctor p <= VariantToVariant p where
   variantToVariant
     :: forall i1 i2 i o
@@ -424,20 +440,6 @@ class Profunctor p <= VariantToRecord p where
     => p [ | i1 ] { | o1 }
     -> p [ | i2 ] { | o2 }
     -> p [ | i ] { | o }
-
--- | The **fanin** (`|||`): two components fed their own cases and
--- | emitting one shared type, whatever it is. It is no merge of its own:
--- | the `][` merge with each operand under a case, and the two cases
--- | read back as their one payload.
-fanin
-  :: forall p i1 i2 i o
-   . VariantToVariant p
-  => Owned i1 i2 i
-  => p [ | i1 ] o
-  -> p [ | i2 ] o
-  -> p [ | i ] o
-fanin w1 w2 = rmap (on (Proxy @"first") identity (on (Proxy @"second") identity case_)) $
-  variantToVariant (toCase @"first" w1) (toCase @"second" w2)
 
 -- =====================================================================
 -- One-sided words
@@ -475,7 +477,7 @@ toCase
 toCase = rmap (inj (Proxy @l))
 
 -- =====================================================================
--- Two-sided words: `beside`, the strengths at one label, `distributed`, `dropped`
+-- Words over a merge: `beside`, the focuses, `distributed`; and `dropped`
 -- =====================================================================
 
 -- | A component **beside** the row it is fed (`}{`): the merge of the

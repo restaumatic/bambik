@@ -36,7 +36,7 @@ import Data.Profunctor (dimap, rmap)
 import Data.Profunctor.Zero (zeroArrow)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Prim.Row (class Union)
-import Data.Profunctor.Row (distributed, recordToRecord, recordToVariant, fanin, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (distributed, recordToRecord, recordToVariant, variantToRecord, variantToVariant)
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
 import Effect (Effect, foreachE)
@@ -384,29 +384,6 @@ vrThree merge = do
   c <- vrC
   rig case3 (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
 
--- the fanin: every operand emits the one shared row
-fnA :: Effect (Op (Variant (x :: Int)) { v :: Int })
-fnA = foldOp (match { x: \n -> { v: n } }) \n -> { v: n }
-
-fnB :: Effect (Op (Variant (y :: Int)) { v :: Int })
-fnB = foldOp (match { y: \n -> { v: n + 100 } }) \n -> { v: n + 100 }
-
-fnC :: Effect (Op (Variant (z :: Int)) { v :: Int })
-fnC = foldOp (match { z: \n -> { v: n + 200 } }) \n -> { v: n + 200 }
-
-fnTwo :: (PUI Effect (Variant (x :: Int)) { v :: Int } -> PUI Effect (Variant (y :: Int)) { v :: Int } -> PUI Effect (Variant (x :: Int, y :: Int)) { v :: Int }) -> Effect Rig
-fnTwo merge = do
-  a <- fnA
-  b <- fnB
-  rig case2 (merge a.p b.p) [ a.fire, b.fire ]
-
-fnThree :: (PUI Effect (Variant (x :: Int)) { v :: Int } -> PUI Effect (Variant (y :: Int)) { v :: Int } -> PUI Effect (Variant (z :: Int)) { v :: Int } -> PUI Effect (Variant (x :: Int, y :: Int, z :: Int)) { v :: Int }) -> Effect Rig
-fnThree merge = do
-  a <- fnA
-  b <- fnB
-  c <- fnC
-  rig case3 (merge a.p b.p c.p) [ a.fire, b.fire, c.fire ]
-
 -- }[
 rvA :: Effect (Op { s :: Int } (Variant (x :: Int)))
 rvA = armedOp \n -> .x n
@@ -635,12 +612,6 @@ laws =
         b <- vrB
         rig case2 (variantToRecord a.p b.p) [ a.fire, b.fire ]
     , right: vrTwo variantToRecord }
-  -- the fanin, over the `][` merge
-  , { name: "fanin symmetry", alphabet: evAlphabet, len: two, rel: Equal
-    , left: fnTwo fanin, right: fnTwo \a b -> fanin b a }
-  , { name: "fanin associativity", alphabet: evAlphabet3, len: three, rel: Equal
-    , left: fnThree \a b c -> fanin (fanin a b) c
-    , right: fnThree \a b c -> fanin a (fanin b c) }
   -- }[
   , { name: "}[ symmetry", alphabet: evAlphabet, len: two, rel: Equal
     , left: rvTwo anyOf, right: rvTwo \a b -> anyOf b a }

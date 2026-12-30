@@ -98,7 +98,7 @@
 -- | - **decorations that watch the DOM** — `separating`, a rule shown only
 -- |   between things, and `revealing`, a scroller that shows what it was
 -- |   last given;
--- | - **cues**, `[] → {}`, each starting what follows at one occasion of
+-- | - **cues**, `[] → [ l :: {} ]`, each starting what follows at one occasion of
 -- |   the page — `pageReady`, `pageShown`, `windowFocused`, `sentinel`;
 -- | - `captioned`, a run's slot under a line saying what is under way —
 -- |
@@ -1257,14 +1257,15 @@ timing = stamping @l @c timeRun unwatched
 unwatched :: Effect Unit -> Effect (Effect Unit)
 unwatched _ = pure (pure unit)
 
--- Cues: what starts a component from outside, at `[] → {}`
+-- Cues: what starts a component from outside, at `[] → [ l :: {} ]`, the
+-- label the application's name for what the occasion starts
 
 -- | The page **ready**: one cue when the document has been parsed —
 -- | `DOMContentLoaded`, or at registration when that has passed. Law:
 -- | **once** — one cue in the life of the page. An application that must
 -- | not wait for the page takes `body`'s own head, `begun`.
-pageReady :: PUI Web [] {}
-pageReady = cue pageReadyWatch
+pageReady :: forall @l v. IsSymbol l => Cons l {} () v => PUI Web [] [ | v ]
+pageReady = cue @l pageReadyWatch
 
 -- | The page **shown** again: a cue each time the page turns from hidden
 -- | to visible — its tab chosen again, its window restored
@@ -1272,8 +1273,8 @@ pageReady = cue pageReadyWatch
 -- | return** — none while the page stays visible, none at registration
 -- | even when it is, and none for a click into the page, so what the cue
 -- | starts never races the click that brought the user back.
-pageShown :: PUI Web [] {}
-pageShown = cue pageShownWatch
+pageShown :: forall @l v. IsSymbol l => Cons l {} () v => PUI Web [] [ | v ]
+pageShown = cue @l pageShownWatch
 
 -- | The window **focused**: a cue each time the window gains focus, which
 -- | `pageShown` misses between two windows both in view. Law: **one per
@@ -1282,20 +1283,20 @@ pageShown = cue pageShownWatch
 -- | it: what the cue starts runs first, and an action it starts lands after
 -- | that click, over what the click did — the cue for what only reads,
 -- | `pageShown` for an action that lands on an edited state.
-windowFocused :: PUI Web [] {}
-windowFocused = cue windowFocusWatch
+windowFocused :: forall @l v. IsSymbol l => Cons l {} () v => PUI Web [] [ | v ]
+windowFocused = cue @l windowFocusWatch
 
 -- | The **sentinel**: an empty element where the word stands, a cue each
 -- | time it scrolls into view (an `IntersectionObserver`). The element
--- | is the vocabulary's to name: `sentinel div`. Laws: **one per
+-- | is the vocabulary's to name: `sentinel @"Top reached" div`. Laws: **one per
 -- | entrance** — a cue when the element comes into view, the first when
 -- | it is in view at registration, none while it stays there; **placed**
 -- | — the element stands where the word does, which is the head of its
 -- | chain, since nothing can be fed to it.
-sentinel :: Ocular (PUI Web) -> PUI Web [] {}
+sentinel :: forall @l v. IsSymbol l => Cons l {} () v => Ocular (PUI Web) -> PUI Web [] [ | v ]
 sentinel ocular = ocular $ PUI do
   node <- gets _.parent
-  let PUI watched = cue (sentinelWatch node)
+  let PUI watched = cue @l (sentinelWatch node)
   watched
 
 foreign import pageReadyWatch :: Effect Unit -> Effect (Effect Unit)

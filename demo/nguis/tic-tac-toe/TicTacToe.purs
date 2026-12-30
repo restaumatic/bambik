@@ -40,13 +40,13 @@ cellMark { mark } = markText mark
 markText :: Mark -> String
 markText = match { x: \_ -> "X", o: \_ -> "O", free: \_ -> "" }
 
-type Done = [ "Move played" :: Game, "Game restarted" :: Game ]
+type Done = [ "Game changed" :: Game ]
 
 claimCell :: { board :: Board, claimed :: Cell } -> Aff Done
 claimCell { claimed: { key: i, mark }, board }
-  | mark == .free {} && isNothing (winningLine board) = pure $ ."Move played" $
+  | mark == .free {} && isNothing (winningLine board) = pure $ ."Game changed" $
     { board: fromMaybe board (updateAt i (playerToMove board) board) }
-  | otherwise = pure $ ."Move played" $ { board }
+  | otherwise = pure $ ."Game changed" $ { board }
 
 playerToMove :: Board -> Mark
 playerToMove board = if length (filter (_ == .free {}) board) `mod` 2 == 1 then .x {} else .o {}
@@ -86,4 +86,4 @@ toMoveLine :: Game -> String
 toMoveLine { board } = markText (playerToMove board) <> " to move"
 
 startOver :: Game -> Aff Done
-startOver _ = pure $ ."Game restarted" openingPosition
+startOver _ = pure $ ."Game changed" openingPosition

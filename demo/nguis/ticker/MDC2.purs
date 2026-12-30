@@ -4,7 +4,6 @@ import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import PUI (action, capture, closed, looped, stepped, ticks, with)
 import PUI.Web (inCaseAt, providedAt, text)
@@ -27,9 +26,7 @@ ticker =
         indeterminateLinearProgress # action @"Watch" watch
         indeterminateLinearProgress # action @"Step away" stepAway
         indeterminateLinearProgress # action @"Clock ticked" tick
-      EitherOf.do
-        capture @"Watch switched"
-        capture @"Clock advanced" ) # stepped
+      capture @"Ticker changed" ) # stepped
     ( Semigroupoid.do
       button' @"Fetch quote" { icon: "download" }
       indeterminateLinearProgress # action @"Fetch quote" fetchQuote

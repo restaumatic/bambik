@@ -5,7 +5,6 @@ import Prelude ((#), ($), Unit)
 import Crud (createPerson, deletePerson, entries, filterChanged, freshCatalogue, isSelected, personLine, pick, updatePerson)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, looped, stepped, with)
 import PUI.Web (providedAt, text)
@@ -32,7 +31,5 @@ crud =
         indeterminateLinearProgress # action @"Create" createPerson
         indeterminateLinearProgress # action @"Update" updatePerson
         indeterminateLinearProgress # action @"Delete" deletePerson
-      EitherOf.do
-        capture @"Person selected"
-        capture @"People changed" ) # stepped
+      capture @"Catalogue changed" ) # stepped
   # looped # with freshCatalogue # closed

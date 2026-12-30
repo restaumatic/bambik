@@ -123,6 +123,7 @@ module PUI
   , feeds
   , capture
   , fold
+  , held
   , folded
   , stepped
   , static
@@ -183,7 +184,7 @@ import Data.Profunctor.Keyed.ArrayToArray (focusArray, focusArrayField, focusArr
 import Data.Profunctor.Keyed.ItemToArray (toArrayCase) as Adopters
 import Data.Profunctor.Keyed.ItemToItem (focusItemCase) as Adopters
 import Data.Profunctor.Keyed.ArrayToItem (atArrayField, atArrayOf) as Adopters
-import Data.Profunctor.Row (class Owned, ownedLabels, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, beside, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (class Owned, ownedLabels, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, beside, focusCase, recordToRecord, recordToVariant, toCase, toField, dropped, variantToVariant)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
 import Data.DateTime.Instant (unInstant)
@@ -300,7 +301,7 @@ announce a = PUI $ pure \prop -> do
     _ <- prop a
     pure mempty
 
--- | The cue of **having begun**: one `{}` at registration and none
+-- | **Having begun**: one `{}` at registration and none
 -- | after — `announce` of the terminal record entered from the empty
 -- | variant, `lcmap case_ (announce {})`, so it is no primitive. It is
 -- | the head every mount puts before an application (`mounted (begun >>>
@@ -313,8 +314,8 @@ begun = lcmap case_ (announce {})
 -- | Discharge a pipeline's initial obligation with its starting value,
 -- | the **seed**: every feed reaches the pipeline as the seed, `lcmap
 -- | (const seed)`. After `begun` that is the one feed of `{}`, the start;
--- | after a `cue` it is every cue, so `c >>> ( … # looped # with seed #
--- | closed )` starts over on each. Nothing is fed at registration: a
+-- | after a `cue`, captured, it is every cue, so `c >>> capture @l >>> ( … #
+-- | looped # with seed # closed )` starts over on each. Nothing is fed at registration: a
 -- | pipeline no one feeds never gets its seed. The seed is whatever the
 -- | pipeline's first component takes — the state row into `looped` (`w #
 -- | looped # with seed`), or into a pipeline with no `looped` — and its
@@ -992,8 +993,8 @@ recordToRecordLeaf leaf prop = do
     for_ last \a -> void $ leaf.read a >>= prop
   pure \a -> do
     Ref.write (Just a) lastRef
-    held <- leaf.held
-    unless held (guard.writing (leaf.show a))
+    isHeld <- leaf.held
+    unless isHeld (guard.writing (leaf.show a))
     prop a
 
 -- The guard around a leaf's own write to the host: what the host
@@ -1321,18 +1322,22 @@ source now watch = PUI do
     onCancel sc stop
     pure \_ -> Ref.read lastRef >>= prop <<< row
 
--- | A **cue**: what starts a component from outside, `[] → {}` — never
--- | fed, emitting `{}` each time `watch` signals, a subscription with no
--- | payload. A vocabulary's cues are this at one occasion each. `watch`
--- | is started at registration and ended with the scope; a cue in a
--- | suspended scope is not passed on. Plumbing.
-cue :: forall m. Scoped m => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) {}
+-- | A **cue**: what starts a component from outside, `[] → [ l :: {} ]`
+-- | — never fed, emitting case `l` each time `watch` signals, a
+-- | subscription with no payload. A vocabulary's cues are this at one
+-- | occasion each, the label being the application's name for what the
+-- | occasion starts. It is a `][` operand owning no case, so cues merge
+-- | as every `][` component does (`OneOf.do`), sharing the row they
+-- | emit into; what follows owns the case, a transaction or a `capture`.
+-- | `watch` is started at registration and ended with the scope; a cue
+-- | in a suspended scope is not passed on. Plumbing.
+cue :: forall @l m v. Scoped m => IsSymbol l => Cons l {} () v => (Effect Unit -> Effect (Effect Unit)) -> PUI m (Variant ()) [ | v ]
 cue watch = PUI do
   sc <- scope
   pure \prop -> do
     stop <- watch do
       active <- scopeActive sc
-      when active $ void $ prop {}
+      when active $ void $ prop (inj (Proxy @l) {})
     onCancel sc stop
     pure case_
 
@@ -1848,9 +1853,9 @@ continued exit leaf = variantToVariant (rmap exit leaf) identity
 -- | after `action @l run`) — the `]{` component where nothing more is
 -- | needed. Where more is, a vocabulary's `]{` leaf over the case answers
 -- | it (`statusOver`). A `]{` leaf decides nothing: what a case leaves in
--- | the state is its transaction's to compute, so the leaves of an
--- | `EitherOf.do` block take no function but one making a string for the
--- | host (guardrails L17).
+-- | the state is its transaction's to compute, so a `]{` leaf takes no
+-- | function but one making a string for the host (guardrails L17). A
+-- | line has one: cases concluded alike are one case.
 capture
   :: forall @l m v o
    . Applicative m
@@ -1879,53 +1884,73 @@ fold
   => a
   -> (p -> a -> a)
   -> PUI m [ | v ] { | o }
-fold initial next = PUI $ pure \prop -> do
-  held <- Ref.new initial
-  _ <- prop (said initial)
-  pure \v -> Ref.modify (next (on (Proxy @c) identity case_ v)) held >>= prop <<< said
+fold initial next = folding initial (next <<< on (Proxy @c) identity case_) said
   where
   said :: a -> { | o }
   said a = unsafeCoerce (unsafeSet (reflectSymbol (Proxy @l)) a {})
 
+-- | Case `c` **held** as the state (`]{`): the operand owning the case
+-- | `c` and every field of its payload's row, which starts at `initial`
+-- | and after each case is the case's payload — `capture @c` with an
+-- | initial row, a `fold` of every field at once whose `next` is the
+-- | payload itself, so it takes no function: what the row becomes is its
+-- | transaction's to compute. It is the block `folded` takes where the
+-- | cases done replace the row whole and no field has a case of its
+-- | own, and it stands there alone: no label of its closes its row, so a
+-- | merge beside it could not tell whose fields are whose where the row
+-- | is still open (guardrails L18).
+held
+  :: forall @c m v r
+   . Applicative m
+  => IsSymbol c
+  => Cons c { | r } () v
+  => { | r }
+  -> PUI m [ | v ] { | r }
+held initial = folding initial (const <<< on (Proxy @c) identity case_) identity
+
+-- What a fold is: a value kept from `initial`, said when the operand is
+-- registered and again, as `next` makes it, on every case.
+folding :: forall m i a o. Applicative m => a -> (i -> a -> a) -> (a -> o) -> PUI m i o
+folding initial next said = PUI $ pure \prop -> do
+  kept <- Ref.new initial
+  _ <- prop (said initial)
+  pure \v -> Ref.modify (next v) kept >>= prop <<< said
+
 -- | A line of narration, interactions and transactions **folded**: its
--- | cases done are answered by `folds`, an `EachOf.do` block of `fold`s,
--- | whose row is what the line is fed next. The folds' initial values
--- | are the first row: said to no one when the folds are registered, and
--- | fed to the line when `folded` is first fed, whatever it is fed —
--- | after `begun`, the one `{}`. It stands where `# stepped # looped #
--- | with seed` does, the seed being the folds' own.
+-- | cases done are answered by `folds`, an `EachOf.do` block of the
+-- | operands that hold the state (`fold`, `held`) and of those owning no
+-- | field, whose row is what the line is fed next. The folds' initial
+-- | values are the first row: said to no one when the folds are
+-- | registered, and fed to the line when `folded` is first fed, whatever
+-- | it is fed — after `begun`, the one `{}`. It stands where `# stepped
+-- | # looped # with seed` does, the seed being the folds' own.
 -- |
--- | **Derived**: the folds twice. Once fed the case `begun` beside
--- | `dropped @"begun"`, which owns no field and so restates the row the
--- | gate holds, the initial values; and once after the line under
--- | `looped`. Neither says anything at registration (`unannounced`).
--- | Experimental: a feed after the first restates the initial values to
--- | a loop whose folds have gone on.
+-- | **Derived**: the line and the folds after it under `looped`, the
+-- | folds built once. What they say while they are registered, the row
+-- | of their initial values, is kept instead of passed on, and is what
+-- | every feed of `folded` feeds the loop. Experimental: a feed after
+-- | the first restates the initial values to a loop whose folds have
+-- | gone on.
 folded
-  :: forall m r d v x
+  :: forall m r d x
    . Scoped m
-  => Owned (begun :: {}) d v
-  => Owned () r r
   => PUI m [ | d ] { | r }
   -> PUI m { | r } [ | d ]
   -> PUI m { | x } { | r }
-folded folds asking =
-  lcmap (const begunCase) (unannounced begins) >>> looped (asking >>> unannounced folds)
-  where
-  -- the case enters the whole as it is, as `Owned` says it may
-  begunCase :: [ | v ]
-  begunCase = unsafeCoerce (inj (Proxy @"begun") {} :: [ begun :: {} ])
-  begins :: PUI m [ | v ] { | r }
-  begins = variantToRecord (dropped @"begun" :: PUI m [ begun :: {} ] {}) folds
-
--- What a component says while it is being registered, dropped: it is
--- heard from its first feed on.
-unannounced :: forall m i o. Functor m => PUI m i o -> PUI m i o
-unannounced (PUI p) = PUI $ p <#> \reg prop -> do
-  registered <- Ref.new false
-  leg <- reg \o -> Ref.read registered >>= if _ then prop o else pure mempty
-  Ref.write true registered
-  pure leg
+folded (PUI folds) asking = PUI do
+  initialRef <- liftEffect $ Ref.new Nothing
+  let
+    PUI loop = looped $ asking >>> PUI
+      ( folds <#> \reg prop -> do
+          registered <- Ref.new false
+          leg <- reg \row -> Ref.read registered >>= if _ then prop row else Ref.write (Just row) initialRef $> mempty
+          Ref.write true registered
+          pure leg
+      )
+  reg <- loop
+  pure \prop -> do
+    leg <- reg prop
+    pure \_ -> Ref.read initialRef >>= foldMap leg
 
 -- | The `]{` answer behind every `]{` leaf — plumbing: a `{}`-output
 -- | component owning case `l` (`w`), and the case's payload
@@ -1954,7 +1979,7 @@ concluding w = dimap (\v -> { fed: v, payload: on (Proxy @l) identity case_ v })
 -- | every other component there, and an emitted case emits the next
 -- | state — the row its transaction answered with, passed on by the `]{`
 -- | component owning its case (`( Semigroupoid.do AnyOf.do …; OneOf.do
--- | …; EitherOf.do … ) # stepped`). It is what one `looped` per pipeline asks of such a
+-- | …; capture @l ) # stepped`). It is what one `looped` per pipeline asks of such a
 -- | `Semigroupoid.do` sequence (guardrails L7): a bare sequence answers no
 -- | feed and would leave `looped` holding the row from before an edit
 -- | above it, so `stepped path` answers every feed with the row fed.

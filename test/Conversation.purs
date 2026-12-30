@@ -25,7 +25,6 @@ import Prelude
 import Data.Array (length, uncons)
 import Data.Maybe (Maybe(..))
 import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Time.Duration (Milliseconds(..))
 import Effect (Effect)
@@ -33,7 +32,7 @@ import Effect.Aff (Aff, delay, forkAff, joinFiber, launchAff_)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (action, capture, closed, looped, stepped, with)
+import PUI (action, capture, closed, looped, provided, stepped, with)
 import PUI.Chat (Driver, Heard, Reply, Request, chat, conversation, reports, says, working)
 import PUI.Chat.Call (loses, waits)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -51,13 +50,17 @@ lineLine line = "Asked " <> show line.nudges <> " times" <> (if line.trail == ""
 nudgedLine :: Line -> String
 nudgedLine line = "Nobody has answered, " <> show line.nudges <> " times now"
 
-type Done = [ "Nudged" :: Line, "Given up" :: Line, "Closed" :: Line ]
+type Done = [ "Closed" :: Line ]
 
 -- the first two silences are asked into, the third is not
-nudge :: Line -> Aff Done
-nudge line
-  | line.nudges < 2 = pure $ ."Nudged" line { nudges = line.nudges + 1 }
-  | otherwise = pure $ ."Given up" line { nudges = line.nudges + 1 }
+patience :: Line -> [ asking :: {}, spent :: {} ]
+patience line = if line.nudges < 2 then .asking {} else .spent {}
+
+nudge :: Line -> Aff [ "Nudged" :: Line ]
+nudge line = pure $ ."Nudged" line { nudges = line.nudges + 1 }
+
+giveUp :: Line -> Aff Done
+giveUp line = pure $ ."Closed" line { nudges = line.nudges + 1 }
 
 hangUp :: Line -> Aff Done
 hangUp line = do
@@ -82,18 +85,19 @@ scripted ms slow script = liftEffect do
   session <- chat $ Semigroupoid.do
     says lineLine
     ( Semigroupoid.do
+      waits @"No answer" { ms } # provided @"asking" patience
+      working # action @"No answer" nudge
+      reports @"Nudged" nudgedLine ) # stepped
+    ( Semigroupoid.do
       AnyOf.do
-        waits @"No answer" { ms }
+        waits @"Still no answer" { ms } # provided @"spent" patience
         loses @"Gone"
         loses @"Line dropped"
       OneOf.do
-        working # action @"No answer" nudge
+        working # action @"Still no answer" giveUp
         working # action @"Gone" hangUp
         working # action @"Line dropped" file
-      EitherOf.do
-        reports @"Nudged" nudgedLine
-        capture @"Given up"
-        capture @"Closed" ) # stepped
+      capture @"Closed" ) # stepped
     # looped # with { nudges: 0, trail: "" } # closed
   left <- Ref.new script
   requests <- Ref.new []
@@ -170,7 +174,7 @@ run = launchAff_ do
     liftEffect $ desk.hear (.left {})
     joinFiber held
     liftEffect desk.narration >>= assertEqual "leaving: every `loses` befalls, in document order, and the conversation is over once they have settled"
-      "Asked 3 times, then hung up, filed\nwaits \"No answer\"\nloses \"Gone\"\nloses \"Line dropped\""
+      "Asked 3 times, then hung up, filed\nwaits \"Still no answer\"\nloses \"Gone\"\nloses \"Line dropped\""
 
   do
     desk <- scripted 300.0 0.0 [ "Welcome.", "Yes?", "Yes?", "Yes?" ]
@@ -197,4 +201,4 @@ run = launchAff_ do
     liftEffect $ desk.hear (.left {})
     joinFiber held
   where
-  asked times = "Asked " <> show times <> " times\nwaits \"No answer\"\nloses \"Gone\"\nloses \"Line dropped\""
+  asked times = "Asked " <> show times <> " times\nwaits \"" <> (if times < 2 then "No answer" else "Still no answer") <> "\"\nloses \"Gone\"\nloses \"Line dropped\""

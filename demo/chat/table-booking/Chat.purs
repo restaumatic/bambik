@@ -2,8 +2,6 @@ module TableBooking.Chat (tableBooking) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, inCaseAt, looped, provided, providedAt, stepped, with)
@@ -30,14 +28,12 @@ tableBooking =
         asksWhether @"By the window" ) # inCaseAt @"open" @"progress"
     says bookingLine
     ( Semigroupoid.do
-      AnyOf.do
-        offers @"Book the table" # provided @"ready" bookingStage
-        offers @"Book another table" # providedAt @"booked" @"progress"
+      offers @"Book the table" # provided @"ready" bookingStage
       confirmed @"Book the table" $ says confirmationLine
-      OneOf.do
-        working # action @"Book the table" bookTable
-        working # action @"Book another table" startAnother
-      EitherOf.do
-        reports @"Table booked" bookedLine
-        capture @"Booking cleared" ) # stepped
+      working # action @"Book the table" bookTable
+      reports @"Table booked" bookedLine ) # stepped
+    ( Semigroupoid.do
+      offers @"Book another table" # providedAt @"booked" @"progress"
+      working # action @"Book another table" startAnother
+      capture @"Booking cleared" ) # stepped
   # looped # with blankBooking # closed

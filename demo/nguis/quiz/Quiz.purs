@@ -28,12 +28,12 @@ questionCatalogue =
   , { prompt: "How many continents are there?", choices: [ "five", "six", "seven", "eight" ], answer: 2 }
   ]
 
-type Done = [ "Answer recorded" :: QuizRun, "Quiz restarted" :: QuizRun ]
+type Done = [ "Quiz changed" :: QuizRun ]
 
 answer
   :: { answered :: { choice :: String, key :: Int }, correct :: Int, question :: Int }
   -> Aff Done
-answer { answered: { key: choice }, question, correct } = pure $ ."Answer recorded" $ case index questionCatalogue question of
+answer { answered: { key: choice }, question, correct } = pure $ ."Quiz changed" $ case index questionCatalogue question of
   Just q -> { question: question + 1, correct: correct + if choice == q.answer then 1 else 0 }
   Nothing -> { question, correct }
 
@@ -52,4 +52,4 @@ finalScoreLine :: QuizRun -> String
 finalScoreLine { correct } = "Final score: " <> show correct <> " / " <> show (length questionCatalogue)
 
 restartQuiz :: QuizRun -> Aff Done
-restartQuiz _ = pure $ ."Quiz restarted" freshQuizRun
+restartQuiz _ = pure $ ."Quiz changed" freshQuizRun

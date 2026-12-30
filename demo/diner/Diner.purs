@@ -235,7 +235,7 @@ type OnLine = { | DinerRow ( line :: TableLine ) }
 
 -- | What asking about the order being taken ends in: the order changed, or
 -- | placed with the kitchen.
-type Taken = [ "Zamówienie zmienione" :: Diner, "Zamówienie złożone" :: Diner ]
+type Taken = [ "Zamówienie zmienione" :: Diner ]
 
 -- | An order in the kitchen.
 type Ticket = { | TicketRow () }
@@ -244,7 +244,7 @@ type OnTicket = { | DinerRow ( ticket :: Ticket ) }
 
 -- | What asking about a ticket ends in: a dish plated, or the order at the
 -- | pass.
-type Cooked = [ "Danie na talerzu" :: Diner, "Zamówienie na wydawce" :: Diner ]
+type Cooked = [ "Bon zmieniony" :: Diner ]
 
 type TicketRow r = ( lines :: Array Line, number :: Int, placed :: Time, table :: Int | r )
 
@@ -611,7 +611,7 @@ removeDish picked = pure $ ."Zamówienie zmienione" $ case takenAt diner of
 placeOrder :: { | DinerRow ( time :: Clock ) } -> Aff Taken
 placeOrder sent = do
   number <- Service.taken (maybe 0 _.number (takenAt diner))
-  pure (."Zamówienie złożone" (advanced number cooked diner))
+  pure (."Zamówienie zmienione" (advanced number cooked diner))
   where
   diner = pick sent
   cooked = on (Proxy @"taking") (\_ -> Just (.cooking { placed: momentAt sent.time diner })) (default Nothing)
@@ -656,7 +656,7 @@ itemLine { dish, quantity } = show quantity <> " × " <> dish
 
 -- | A dish of an order plated.
 plateDish :: { | DinerRow ( ticket :: { | TicketRow ( line :: Line ) } ) } -> Aff Cooked
-plateDish picked = pure $ ."Danie na talerzu" $ diner
+plateDish picked = pure $ ."Bon zmieniony" $ diner
   { orders = map (\o -> if o.number == number then o { lines = map plated o.lines } else o) diner.orders }
   where
   diner = pick picked
@@ -670,7 +670,7 @@ readyLine { ticket: { number, table } } = "Przekazać zamówienie #" <> show num
 -- | A cooking order goes to the pass; an order at any other stage stays as
 -- | it is.
 markReady :: OnTicket -> Aff Cooked
-markReady picked = pure $ ."Zamówienie na wydawce" $ advanced picked.ticket.number ready (pick picked)
+markReady picked = pure $ ."Bon zmieniony" $ advanced picked.ticket.number ready (pick picked)
   where
   ready = on (Proxy @"cooking") (\{ placed } -> Just (.ready { placed })) (default Nothing)
 

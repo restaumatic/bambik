@@ -579,8 +579,8 @@ body app = mounted (begun >>> app)
 -- | registered and never fed — nothing can be, and nothing leaves. The
 -- | host supplies no feed; whatever starts the component stands at its
 -- | head as a cue, and the application is fed once per cue: `mounted $
--- | windowFocused >>> ( … # closed )`, cues merged by `EitherOf.do`
--- | (at-a-glance). `body app` is `mounted (begun >>> app)`. Every
+-- | windowFocused @l >>> capture @l >>> ( … # closed )`, cues merged by
+-- | `OneOf.do` (at-a-glance). `body app` is `mounted (begun >>> app)`. Every
 -- | design-system module exports a `mounted` of the same signature that
 -- | first dresses the page, as its `body` does.
 mounted :: PUI Web [] [] -> Effect Unit

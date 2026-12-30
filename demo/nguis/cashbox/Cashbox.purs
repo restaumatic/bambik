@@ -1,6 +1,6 @@
-module Cashbox (Till, balanceLine, openedTill, payCourier, payoutLine, refundLine, refundStandard, takeDeposit) where
+module Cashbox (Till, balanceLine, moved, openedBalance, payCourier, payoutLine, refundLine, refundStandard, takeDeposit) where
 
-import Prelude (pure, ($), (+), (-), (<>), show)
+import Prelude (negate, pure, ($), (+), (<>), show)
 
 import Effect.Aff (Aff)
 
@@ -9,8 +9,8 @@ import Data.String (Pattern(..), stripSuffix)
 
 type Till = { balance :: Number }
 
-openedTill :: Till
-openedTill = { balance: 200.0 }
+openedBalance :: Number
+openedBalance = 200.0
 
 balanceLine :: Till -> String
 balanceLine { balance } = "Till balance: €" <> euros balance
@@ -21,16 +21,19 @@ refundLine _ = "Hand €" <> euros standardRefund <> " back to the customer."
 payoutLine :: Till -> String
 payoutLine _ = "Hand €" <> euros courierFee <> " to the courier."
 
-type Done = [ "Cash paid out" :: Till, "Cash taken in" :: Till ]
+type Done = [ "Cash moved" :: Number ]
 
 refundStandard :: Till -> Aff Done
-refundStandard till = pure $ ."Cash paid out" $ till { balance = till.balance - standardRefund }
+refundStandard _ = pure $ ."Cash moved" (-standardRefund)
 
 payCourier :: Till -> Aff Done
-payCourier till = pure $ ."Cash paid out" $ till { balance = till.balance - courierFee }
+payCourier _ = pure $ ."Cash moved" (-courierFee)
 
 takeDeposit :: Till -> Aff Done
-takeDeposit till = pure $ ."Cash taken in" $ till { balance = till.balance + customerDeposit }
+takeDeposit _ = pure $ ."Cash moved" customerDeposit
+
+moved :: Number -> Number -> Number
+moved by balance = balance + by
 
 standardRefund :: Number
 standardRefund = 25.0

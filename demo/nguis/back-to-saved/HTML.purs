@@ -5,7 +5,6 @@ import Prelude (Unit, (#), ($), (>>>))
 import BackToSaved (fetchBooking, oneFewer, oneMore, partyLine, saveBooking, savedLine)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Effect (Effect)
 import PUI (action, capture, closed, feeds, looped, stepped)
 import PUI.Web (pageReady, pageShown, staticText, text)
@@ -14,9 +13,10 @@ import QualifiedDo.Semigroupoid as Semigroupoid
 
 backToSaved :: Effect Unit
 backToSaved =
-  mounted $ EitherOf.do
-    pageReady
-    pageShown
+  mounted $ OneOf.do
+    pageReady @"Page shown"
+    pageShown @"Page shown"
+  >>> capture @"Page shown"
   >>> ( div $ Semigroupoid.do
     h2 $ staticText "Your booking"
     ( Semigroupoid.do
@@ -35,7 +35,5 @@ backToSaved =
           indeterminateLinearProgress # action @"One fewer" oneFewer
           indeterminateLinearProgress # action @"One more" oneMore
           indeterminateLinearProgress # action @"Save" saveBooking
-        EitherOf.do
-          capture @"Party resized"
-          capture @"Booking saved" ) # stepped ) # looped )
+        capture @"Booking changed" ) # stepped ) # looped )
   # closed

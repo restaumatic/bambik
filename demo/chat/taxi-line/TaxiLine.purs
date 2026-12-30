@@ -1,4 +1,4 @@
-module TaxiLine (Ride, askAgain, askedAgainLine, blankRide, bookRide, bookedLine, closedLine, confirmationLine, destinationHeardLine, endCall, pickupHeardLine, rideLine, rideStage, takeAgain) where
+module TaxiLine (Ride, askAgain, blankRide, bookRide, bookedLine, confirmationLine, destinationHeardLine, endCall, pickupHeardLine, rideLine, rideStage, silenceLine, takeAgain) where
 
 import Prelude (discard, otherwise, pure, ($), (+), (<), (<>), (==))
 
@@ -62,37 +62,42 @@ confirmationLine ride = "The dispatcher will send " <> car ride <> " " <> route 
 bookedLine :: Ride -> String
 bookedLine ride = "The dispatcher has sent " <> car ride <> " " <> route ride <> ". It arrives in about eight minutes; the fare is " <> fare ride <> "."
 
--- | What the line makes of a silence it still asks into.
+-- | What the line makes of a silence: the first two are asked into, the
+-- | third has closed the line.
+silenceLine :: Ride -> String
+silenceLine ride = match
+  { taking: \_ -> askedAgainLine ride
+  , booked: \_ -> askedAgainLine ride
+  , closed: \_ -> closedLine ride
+  } ride.progress
+
 askedAgainLine :: Ride -> String
 askedAgainLine ride = "The caller has said nothing for twenty seconds, for the " <> (if ride.unanswered == 1 then "first" else "second") <> " time. After the third such silence the line closes."
 
--- | What the line makes of the third.
 closedLine :: Ride -> String
 closedLine _ = "The caller said nothing for twenty seconds a third time, so the line has closed and nothing was booked."
 
-type Done = [ "Ride booked" :: Ride, "Addresses cleared" :: Ride, "Asked again" :: Ride, "Line closed" :: Ride, "Call ended" :: Ride ]
-
 -- | The dispatcher sends the car.
-bookRide :: Ride -> Aff Done
+bookRide :: Ride -> Aff [ "Ride booked" :: Ride ]
 bookRide ride = do
   delay (Milliseconds 800.0)
   pure $ ."Ride booked" $ ride { progress = .booked {} }
 
 -- | Both addresses are taken down afresh, for a caller who has changed
 -- | their mind or was misheard after all.
-takeAgain :: Ride -> Aff Done
+takeAgain :: Ride -> Aff [ "Addresses cleared" :: Ride ]
 takeAgain ride = pure $ ."Addresses cleared" $ ride { "Pickup" = "", "Destination" = "" }
 
 -- | The caller said nothing: the first two silences are asked into,
 -- | the third closes the line.
-askAgain :: Ride -> Aff Done
+askAgain :: Ride -> Aff [ "Silence answered" :: Ride ]
 askAgain ride
-  | ride.unanswered < 2 = pure $ ."Asked again" $ ride { unanswered = ride.unanswered + 1 }
-  | otherwise = pure $ ."Line closed" $ ride { progress = .closed {}, unanswered = ride.unanswered + 1 }
+  | ride.unanswered < 2 = pure $ ."Silence answered" $ ride { unanswered = ride.unanswered + 1 }
+  | otherwise = pure $ ."Silence answered" $ ride { progress = .closed {}, unanswered = ride.unanswered + 1 }
 
 -- | The caller hung up: a ride not booked by then is dropped, a booked
 -- | one stands.
-endCall :: Ride -> Aff Done
+endCall :: Ride -> Aff [ "Call ended" :: Ride ]
 endCall ride = pure $ ."Call ended" $ ride { progress = match { taking: \_ -> .closed {}, booked: \_ -> .booked {}, closed: \_ -> .closed {} } ride.progress }
 
 car :: Ride -> String

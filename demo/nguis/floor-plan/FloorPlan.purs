@@ -53,10 +53,7 @@ type Carried =
 
 -- | What a turn of the hall comes to: the furniture moved, or a table
 -- | changing hands.
-type Done =
-  [ "Hall rearranged" :: Hall
-  , "Table turned" :: Hall
-  ]
+type Done = [ "Hall changed" :: Hall ]
 
 -- | The hall as the evening opens: six tables, two parties already in.
 eveningHall :: Hall
@@ -141,7 +138,7 @@ distance a b = sqrt ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
 -- | its landing spot unless that is blocked, in which case it stays
 -- | where it was.
 dropTable :: Carried -> Aff Done
-dropTable carried@{ table, tables } = pure $ ."Hall rearranged" $ hall
+dropTable carried@{ table, tables } = pure $ ."Hall changed" $ hall
   { picked = .table { number: table.number }
   , tables = if isBlocked carried then tables else map moved tables
   }
@@ -151,11 +148,11 @@ dropTable carried@{ table, tables } = pure $ ."Hall rearranged" $ hall
 
 -- | A party sits down at the picked table.
 seatGuests :: Hall -> Aff Done
-seatGuests hall = pure $ ."Table turned" $ turned (.seated {}) hall
+seatGuests hall = pure $ ."Hall changed" $ turned (.seated {}) hall
 
 -- | The picked table's party has left.
 clearTable :: Hall -> Aff Done
-clearTable hall = pure $ ."Table turned" $ turned (.free {}) hall
+clearTable hall = pure $ ."Hall changed" $ turned (.free {}) hall
 
 turned :: [ free :: {}, seated :: {} ] -> Hall -> Hall
 turned party hall@{ tables, picked } = hall { tables = map turn tables }

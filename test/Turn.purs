@@ -42,9 +42,6 @@ import Data.Array (all, drop, length, mapWithIndex, take, takeEnd, uncons, zip, 
 import Data.Either (Either(..))
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Time.Duration (Milliseconds(..))
-import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.Fanin as EitherOf
-import Data.Profunctor.Row.VariantToVariant as OneOf
 import Data.Tuple (Tuple(..))
 import Effect (Effect)
 import Effect.Aff (Aff, delay, launchAff_, makeAff, nonCanceler)
@@ -90,12 +87,10 @@ partingLine order = "This sends it for " <> order."Name" <> "."
 nudgedLine :: Order -> String
 nudgedLine order = "Nobody answered about " <> order."Name"
 
-type Done = [ "Sent" :: Order, "Nudged" :: Order ]
-
-dispatch :: Order -> Aff Done
+dispatch :: Order -> Aff [ "Sent" :: Order ]
 dispatch order = pure $ ."Sent" order { sends = order.sends + 1 }
 
-nudge :: Order -> Aff Done
+nudge :: Order -> Aff [ "Nudged" :: Order ]
 nudge order = pure $ ."Nudged" order
 
 -- the same order behind a confirmation, with a move of the driver's
@@ -104,16 +99,14 @@ counter =
   chat $ Semigroupoid.do
     says orderLine
     ( Semigroupoid.do
-      AnyOf.do
-        offers @"Send"
-        waits @"No answer" { ms: 60000.0 }
+      offers @"Send"
       confirmed @"Send" $ says partingLine
-      OneOf.do
-        working # action @"Send" dispatch
-        working # action @"No answer" nudge
-      EitherOf.do
-        reports @"Sent" sentLine
-        reports @"Nudged" nudgedLine ) # stepped
+      working # action @"Send" dispatch
+      reports @"Sent" sentLine ) # stepped
+    ( Semigroupoid.do
+      waits @"No answer" { ms: 60000.0 }
+      working # action @"No answer" nudge
+      reports @"Nudged" nudgedLine ) # stepped
   # looped # with { "Name": "Anna", sends: 0 } # closed
 
 words :: String -> Reply Unit
@@ -265,9 +258,9 @@ run = launchAff_ do
     desk <- scriptedOn counter
       [ calls "" [ { ref: "e1", value: "" } ]
       , words "This sends it for Anna. Shall I?"
-      , calls "" [ { ref: "e4", value: "" } ]
+      , calls "" [ { ref: "e3", value: "" } ]
       , words "This sends it for Anna. Shall I go ahead?"
-      , calls "" [ { ref: "e4", value: "" } ]
+      , calls "" [ { ref: "e3", value: "" } ]
       , words "Sent."
       ]
     liftEffect $ desk.cutting "This sends"
@@ -280,7 +273,7 @@ run = launchAff_ do
       [ [], [ [ { id: "c0", failed: true, result: unheard } ] ] ] (map (map _.results <<< _.tried) (take 2 (drop 2 requests)))
     assertEqual "cut off, not confirmed: the document is as it was" open (fromMaybe "" (map _.document (requests !! 3)))
 
-    none <- scriptedOn counter [ calls "" [ { ref: "e1", value: "" } ], words "This sends it for Anna. Shall I?", calls "" [ { ref: "e4", value: "" } ], words "Shall I send it for Anna?" ]
+    none <- scriptedOn counter [ calls "" [ { ref: "e1", value: "" } ], words "This sends it for Anna. Shall I?", calls "" [ { ref: "e3", value: "" } ], words "Shall I send it for Anna?" ]
     liftEffect $ none.cutting ""
     unheardFirst <- turn none.driver [] (.said "send it")
     _ <- turn none.driver unheardFirst (.said "yes")
@@ -302,7 +295,7 @@ run = launchAff_ do
         (conversations !! 4)
 
   do
-    desk <- scriptedOn counter [ calls "" [ { ref: "e1", value: "" } ], words "Shall I?", calls "Sending it now." [ { ref: "e4", value: "" } ] ]
+    desk <- scriptedOn counter [ calls "" [ { ref: "e1", value: "" } ], words "Shall I?", calls "Sending it now." [ { ref: "e3", value: "" } ] ]
     first <- turn desk.driver [] (.said "send it")
     liftEffect $ desk.cutting "Sending"
     second <- turn desk.driver first (.said "yes")
@@ -344,7 +337,7 @@ run = launchAff_ do
     _ <- turn again.driver told (.said "yes")
     liftEffect again.requests <#> map _.conversation >>= assertEqual "reported: and kept" [ [ "App: Are you still there?", "User: yes" ] ]
   where
-  open = "For Anna, sent 0\noffers \"Send\" (unavailable)\nwaits \"No answer\"\n> This sends it for Anna.\n> [e3] offers \"Cancel\"\n> [e4] offers \"Send\""
+  open = "For Anna, sent 0\noffers \"Send\" (unavailable)\n> This sends it for Anna.\n> [e2] offers \"Cancel\"\n> [e3] offers \"Send\"\nwaits \"No answer\""
   unheard = "The user cut in before they had heard you out, so they have not agreed to this: put the confirmation to them again and wait for their reply."
   blank = "[e1] asks \"Name\": \"\"\nFor , sent 0\n[e2] offers \"Send\""
   unchanged = { id: "c0", failed: false, result: "Done, and the document is as it was." }

@@ -49,10 +49,10 @@ deletionLine { message: { sender, subject } } = "“" <> subject <> "” from " 
 inboxState :: Inbox -> [ empty :: {}, filled :: {} ]
 inboxState { messages } = if null messages then .empty {} else .filled {}
 
-type Done = [ "Message read" :: Inbox, "Mailbox changed" :: Inbox, "Messages sorted" :: Inbox ]
+type Done = [ "Inbox changed" :: Inbox ]
 
 openMessage :: Picked -> Aff Done
-openMessage { message, messages } = pure $ ."Message read" $ { messages: map opened messages }
+openMessage { message, messages } = pure $ ."Inbox changed" $ { messages: map opened messages }
   where
   opened g
     | g.id == message.id = g { status = .open {} }
@@ -60,21 +60,21 @@ openMessage { message, messages } = pure $ ."Message read" $ { messages: map ope
     | otherwise = g
 
 deleteMessage :: Picked -> Aff Done
-deleteMessage { message, messages } = pure $ ."Mailbox changed" $ { messages: filter (\g -> g.id /= message.id) messages }
+deleteMessage { message, messages } = pure $ ."Inbox changed" $ { messages: filter (\g -> g.id /= message.id) messages }
 
 composeMessage :: Inbox -> Aff Done
-composeMessage m@{ messages } = pure $ ."Mailbox changed" $ m { messages = snoc messages { id, sender: "Me", subject: "Draft " <> show id, body: "A freshly composed note, still looking for its recipient.", status: .unread {} } }
+composeMessage m@{ messages } = pure $ ."Inbox changed" $ m { messages = snoc messages { id, sender: "Me", subject: "Draft " <> show id, body: "A freshly composed note, still looking for its recipient.", status: .unread {} } }
   where
   id = foldl max 0 (map _.id messages) + 1
 
 sortBySender :: Inbox -> Aff Done
-sortBySender m@{ messages } = pure $ ."Messages sorted" $ m { messages = sortBy (comparing _.sender) messages }
+sortBySender m@{ messages } = pure $ ."Inbox changed" $ m { messages = sortBy (comparing _.sender) messages }
 
 sortBySubject :: Inbox -> Aff Done
-sortBySubject m@{ messages } = pure $ ."Messages sorted" $ m { messages = sortBy (comparing _.subject) messages }
+sortBySubject m@{ messages } = pure $ ."Inbox changed" $ m { messages = sortBy (comparing _.subject) messages }
 
 sortUnreadFirst :: Inbox -> Aff Done
-sortUnreadFirst m@{ messages } = pure $ ."Messages sorted" $ m { messages = sortBy (comparing (readRank <<< _.status)) messages }
+sortUnreadFirst m@{ messages } = pure $ ."Inbox changed" $ m { messages = sortBy (comparing (readRank <<< _.status)) messages }
 
 isUnread :: Reading -> Boolean
 isUnread = match { unread: const true, read: const false, open: const false }

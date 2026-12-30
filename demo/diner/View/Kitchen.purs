@@ -4,7 +4,6 @@ import Prelude ((#), ($))
 
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Diner (Diner, Line, Ticket, TicketRow, clockPeriod, isFirstPage, isLastPage, isPlated, itemLine, kitchenState, markReady, nextPage, paceFace, pageLine, plateDish, previousPage, readyLine, ticketLine, ticketState, ticketsPage, waitLine)
 import Diner.Design (dense, heading, headline, note, pager, station)
 import PUI (PUI, action, capture, atArrayOf, stepped)
@@ -22,9 +21,7 @@ kitchen =
       OneOf.do
         indeterminateLinearProgress # action @"Pozycja wydana" plateDish
         indeterminateLinearProgress # action @"Zamówienie gotowe" markReady
-      EitherOf.do
-        capture @"Danie na talerzu"
-        capture @"Zamówienie na wydawce" ) # stepped
+      capture @"Bon zmieniony" ) # stepped
     pager pageLine { isFirst: isFirstPage, isLast: isLastPage, next: nextPage, previous: previousPage } # inCase @"busy" kitchenState
 
 ticket :: PUI Web Ticket [ "Pozycja wydana" :: { | TicketRow ( line :: Line ) }, "Zamówienie gotowe" :: Ticket ]

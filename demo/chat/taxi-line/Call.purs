@@ -2,8 +2,6 @@ module TaxiLine.Call (taxiLine) where
 
 import Prelude (Unit, (#), ($))
 
-import Data.Profunctor.Row.RecordToVariant as AnyOf
-import Data.Profunctor.Row.Fanin as EitherOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, inCase, looped, provided, providedAt, stepped, with)
@@ -11,7 +9,7 @@ import PUI.Chat (asks, asksWhich, confirmed, offers, option, reports, says, topi
 import PUI.Chat.Call (loses, waits)
 import PUI.Chat.Claude (claudeCall)
 import QualifiedDo.Semigroupoid as Semigroupoid
-import TaxiLine (askAgain, askedAgainLine, blankRide, bookRide, bookedLine, closedLine, confirmationLine, destinationHeardLine, endCall, pickupHeardLine, rideLine, rideStage, takeAgain)
+import TaxiLine (askAgain, blankRide, bookRide, bookedLine, confirmationLine, destinationHeardLine, endCall, pickupHeardLine, rideLine, rideStage, silenceLine, takeAgain)
 
 taxiLine :: Effect Unit
 taxiLine =
@@ -31,21 +29,20 @@ taxiLine =
       option @"Minibus" ) # inCase @"ready" rideStage
     says rideLine
     ( Semigroupoid.do
-      AnyOf.do
-        offers @"Book the ride" # provided @"ready" rideStage
-        offers @"Take the addresses again" # providedAt @"taking" @"progress"
-        waits @"No answer" { ms: 20000.0 } # providedAt @"taking" @"progress"
-        loses @"Caller gone"
+      offers @"Book the ride" # provided @"ready" rideStage
       confirmed @"Book the ride" $ says confirmationLine
-      OneOf.do
-        working # action @"Book the ride" bookRide
-        working # action @"Take the addresses again" takeAgain
-        working # action @"No answer" askAgain
-        working # action @"Caller gone" endCall
-      EitherOf.do
-        reports @"Ride booked" bookedLine
-        reports @"Asked again" askedAgainLine
-        reports @"Line closed" closedLine
-        capture @"Addresses cleared"
-        capture @"Call ended" ) # stepped
+      working # action @"Book the ride" bookRide
+      reports @"Ride booked" bookedLine ) # stepped
+    ( Semigroupoid.do
+      offers @"Take the addresses again" # providedAt @"taking" @"progress"
+      working # action @"Take the addresses again" takeAgain
+      capture @"Addresses cleared" ) # stepped
+    ( Semigroupoid.do
+      waits @"No answer" { ms: 20000.0 } # providedAt @"taking" @"progress"
+      working # action @"No answer" askAgain
+      reports @"Silence answered" silenceLine ) # stepped
+    ( Semigroupoid.do
+      loses @"Caller gone"
+      working # action @"Caller gone" endCall
+      capture @"Call ended" ) # stepped
   # looped # with blankRide # closed
