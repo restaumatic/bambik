@@ -76,7 +76,7 @@ import Data.Tuple (Tuple(..))
 import Data.Time.Duration (Milliseconds(..))
 import Data.Profunctor (dimap, lcmap, rmap)
 import Data.Profunctor.Row.VariantToVariant as OneOf
-import Data.Profunctor.Row (atCase, atField, focusCase, focusField, joined, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (atCase, atField, focusCase, focusField, distributed, recordToRecord, recordToVariant, toCase, toField, variantToRecord, variantToVariant)
 import Data.Profunctor.Keyed.ItemToArray (toArray, toArrayOf, toArrayCase)
 import Data.Profunctor.Keyed.ItemToItem (focusItem, focusItemOf, focusItemCase)
 import Data.Profunctor.Keyed.ArrayToItem (atArray, arrayToItem)
@@ -157,8 +157,8 @@ dedupConsecutive :: forall a. Eq a => Array a -> Array a
 dedupConsecutive = foldl (\acc x -> if last acc == Just x then acc else acc <> [ x ]) []
 
 -- `PUI Bare`'s click: a case carrying nothing, whatever the feed —
--- `PUI.occurrences gestures` without a host. `joined` around it is the
--- derivation every vocabulary interaction is (`PUI.replayed`).
+-- `PUI.occurrences gestures` without a host. The record merge of it with
+-- `identity` is what every vocabulary interaction is (`PUI.replayed`).
 clickSource :: forall i. Ref.Ref (Maybe (Effect Unit)) -> PUI Bare i [ clicked :: {} ]
 clickSource trigger = fromHandles $ pure
   { toUser: \_ -> pure unit
@@ -1920,14 +1920,14 @@ main = do
     assertEqual "answer }{: a feed its owner sat out is not answered" [ { a: 1, b: "y" } ] twice
 
   -- Repetition and answer at }[, and the interaction's replay contract, on
-  -- `joined` around a click — the library's own interaction derivation: a click
+  -- `distributed` around a click — the record merge every interaction is: a click
   -- before any feed does nothing (the record merge's gate), a feed emits nothing,
   -- two feeds arm the same one row, and a click replays the whole row last
-  -- fed beside its click.
+  -- fed, its click under a field.
   do
     trigger <- Ref.new Nothing
-    outs <- Ref.new ([] :: Array [ clicked :: { payload :: {}, fed :: { a :: Int, b :: String } } ])
-    m <- handles (joined @"clicked" (clickSource trigger) :: PUI Bare { a :: Int, b :: String } [ clicked :: { payload :: {}, fed :: { a :: Int, b :: String } } ])
+    outs <- Ref.new ([] :: Array [ clicked :: { click :: {}, a :: Int, b :: String } ])
+    m <- handles (distributed @"click" (clickSource trigger) :: PUI Bare { a :: Int, b :: String } [ clicked :: { click :: {}, a :: Int, b :: String } ])
     m.fromUser \o -> Ref.modify_ (_ <> [ o ]) outs
     click trigger
     Ref.read outs >>= assertEqual "emission }[: a click before any feed does nothing" []
@@ -1935,11 +1935,11 @@ main = do
     Ref.read outs >>= assertEqual "arming }[ (leaf protocol): a feed is answered by no emission" []
     m.toUser { a: 1, b: "x" }
     click trigger
-    Ref.read outs >>= assertEqual "repetition }[: fed twice, one click replays the one row" [ .clicked { payload: {}, fed: { a: 1, b: "x" } } ]
+    Ref.read outs >>= assertEqual "repetition }[: fed twice, one click replays the one row" [ .clicked { click: {}, a: 1, b: "x" } ]
     m.toUser { a: 2, b: "y" }
     click trigger
     Ref.read outs >>= assertEqual "emission }[: the whole row last fed"
-      [ .clicked { payload: {}, fed: { a: 1, b: "x" } }, .clicked { payload: {}, fed: { a: 2, b: "y" } } ]
+      [ .clicked { click: {}, a: 1, b: "x" }, .clicked { click: {}, a: 2, b: "y" } ]
 
   -- No component law at ][ — what `≈` counts, on `identity` and its merge: nothing at
   -- registration, one case forwarded exactly once, two cases

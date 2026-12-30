@@ -20,10 +20,10 @@
 -- | No function maps `{}` into `[]`, so the merge's unit is no `identity` and
 -- | the class carries it, `recordToVariant f recordToVariantUnit ≈ f`;
 -- | on `PUI` it is the silent component (below). The shape's
--- | one word is `joined`, the record strength at this shape: the `}{`
+-- | one word is `distributed`, the record strength at this shape: the `}{`
 -- | merge of the component with `identity`, `recordToRecord f identity`,
 -- | the fed row riding beside the component into its case. The class,
--- | the merge and `joined` are stated in `Data.Profunctor.Row`; this
+-- | the merge and `distributed` are stated in `Data.Profunctor.Row`; this
 -- | module is the shape's reading and its `do` form,
 -- | `RecordToVariant.do`, which an application writes `AnyOf.do`: every
 -- | operand is fed and any one may answer, with its case.
@@ -54,7 +54,7 @@
 -- |      arming: nothing, which lets a loop re-feed it without making it
 -- |      emit), not the shape's. What an emission carries is the
 -- |      component's contract too: one carrying the row last fed is
--- |      `joined` over an operand emitting cases.
+-- |      `distributed` over an operand emitting cases.
 -- |   3. **Symmetry and associativity** — up to `≈`.
 -- |   4. **Projection** — `π_k` is the whole row: every feed of `m`
 -- |      reaches each operand whole, and nothing else does. No trim: a
@@ -73,9 +73,9 @@
 -- | retained (`Applicative m` suffices). Law 2 is why
 -- | this shape has no starvation: a silent `}[` component is lawful, and
 -- | an absent one is the silent component (below). Probes carry law and
--- | shape in test/Main.purs (`answer }[` over `joined` of a probe
+-- | shape in test/Main.purs (`answer }[` over `distributed` of a probe
 -- | emitting cases on demand, `clickSource`); 3–6, with arming and
--- | repetition kept over `joined` components, run over every script to a
+-- | repetition kept over `distributed` components, run over every script to a
 -- | bound in test/Exhaustive.purs.
 -- |
 -- | The unit — fed anything, emitting nothing, on `PUI` the silent

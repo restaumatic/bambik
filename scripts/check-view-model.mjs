@@ -158,7 +158,7 @@ if (lost.length) {
 // item row, a payload — is read from them, never declared on a view line.
 // A view's type arguments are labels, and nothing else: an action's outcomes
 // are its function's signature, closed by what tells them. A list of labels
-// is labels still (`joined @("Order submitted" + "Total missing")`).
+// is labels still.
 const labelList = /^\(\s*"[^"]*"(\s*\+\s*"[^"]*")+\s*\)$/;
 const restated = [];
 for (const file of walk("demo")) {

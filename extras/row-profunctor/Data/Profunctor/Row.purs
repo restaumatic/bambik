@@ -114,12 +114,9 @@
 -- |
 -- | ## The other words
 -- |
--- | `joined @l` is the record strength at `}[`: each emitted case `l`
--- | leaves as `{ payload, fed }`, its payload beside the row fed.
--- | `distributed @l` is the same strength with the payload written into the
--- | row: every emitted case leaves as the row fed with its payload under
--- | field `l`. `dropped @l` is the `]{` operand owning case `l` and
--- | emitting `{}`.
+-- | `distributed @l` is the record strength at `}[`: every emitted case
+-- | leaves as the row fed with its payload under field `l`. `dropped @l`
+-- | is the `]{` operand owning case `l` and emitting `{}`.
 -- |
 -- | ## What is deliberately not here
 -- |
@@ -223,7 +220,6 @@ module Data.Profunctor.Row
   , toCase
   , focusField
   , focusCase
-  , joined
   , distributed
   , dropped
   , class Distributed
@@ -511,7 +507,7 @@ toCase
 toCase = rmap (inj (Proxy @l))
 
 -- =====================================================================
--- Two-sided words: the strengths at one label, `joined`, `distributed`, `dropped`
+-- Two-sided words: the strengths at one label, `distributed`, `dropped`
 -- =====================================================================
 
 -- | The strength at one label: a component over field `l`'s value lifted
@@ -551,32 +547,6 @@ focusCase w = lcmap (on (Proxy @l) (inj (Proxy @"focus")) (inj (Proxy @"rest") <
   (dimap (match { focus: identity }) (inj (Proxy @l)) w)
   (rmap (match { rest: identity }) variantToVariantResidual)
 
--- | **Case `l` joined with the row fed** (`}[`): the record merge of the
--- | component `joined` wraps with `identity`, the fed row riding beside
--- | the component as a field, that row then put into the emitted case,
--- | so it leaves beside the payload as one record, `{ payload, fed }`,
--- | under the same case. The label **closes the component** to case
--- | `l`, and the joined case leaves closed to it too, so the component
--- | stands in a `}[` merge as the one operand emitting `l`. A component
--- | of several cases has `distributed`, which reads them off its row. The
--- | degenerate one is a case that carries nothing of its own, `{}`:
--- | dropping it and renaming the case is a derivation, so it has no
--- | word here.
-joined
-  :: forall @l p r e v v1
-   . Row.Cons l e () v
-  => Row.Cons l { payload :: e, fed :: { | r } } () v1
-  => RecordToRecord p
-  => p { | r } [ | v ]
-  -> p { | r } [ | v1 ]
-joined source = rmap (\o -> withFed o.fed o.emitted) $ recordToRecord
-  (toField @"emitted" source)
-  (toField @"fed" identity)
-  where
-  withFed :: { | r } -> [ | v ] -> [ | v1 ]
-  withFed r e = case (unsafeCoerce e :: VariantRep _) of
-    VariantRep rep -> unsafeCoerce (VariantRep { type: rep.type, value: { payload: rep.value, fed: r } })
-
 -- | `Distributed l r vl w`: the record `r` distributed over the cases of
 -- | the row list `vl`, `r × Σ aᵢ → Σ (r × aᵢ)`: `w` holds each case, its
 -- | payload `a` become the row `r` with `a` under field `l`. Decided by
@@ -593,14 +563,14 @@ instance
   ) =>
   Distributed l r (RL.Cons c a tl) w
 
--- | **Every case nested in the row fed** (`}[`): `joined`'s sibling, the
--- | payload written into the row under field `l` rather than set beside
--- | it. Each case the component emits leaves under its own label,
--- | carrying the row the component was last fed with the case's payload
--- | under `l`. Where `joined` is told the case it closes the component
--- | to, this one reads them off the component's row, so its one label is
--- | the field's. The record merge of the component with `identity`, as
--- | `joined` is; a case emitted before any feed is withheld, the merge's.
+-- | **Every case nested in the row fed** (`}[`), the record strength at
+-- | this shape: each case the component emits leaves under its own
+-- | label, carrying the row the component was last fed with the case's
+-- | payload under field `l`. The cases are read off the component's row,
+-- | so its one label is the field's. It is the record merge of the
+-- | component with `identity`, the fed row riding beside the component
+-- | into its case; a case emitted before any feed is withheld, the
+-- | merge's.
 distributed
   :: forall @l p r v vl w
    . IsSymbol l

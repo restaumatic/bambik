@@ -32,7 +32,7 @@ import Data.Array as Array
 import Data.Foldable (foldl, for_)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), maybe)
-import Data.Profunctor.Row (joined, recordToRecord, recordToRecordUnit, recordToVariant, recordToVariantUnit, variantToRecord, variantToRecordUnit, variantToVariant, variantToVariantUnit)
+import Data.Profunctor.Row (distributed, recordToRecord, recordToRecordUnit, recordToVariant, recordToVariantUnit, variantToRecord, variantToRecordUnit, variantToVariant, variantToVariantUnit)
 import Data.Tuple (Tuple(..))
 import Data.Variant (Variant, match)
 import Effect (Effect, foreachE)
@@ -396,16 +396,16 @@ rvTwo merge = do
   b <- rvB
   rig recordFeed (merge a.p b.p) [ a.fire, b.fire ]
 
--- The real interaction: `joined` around a click — what every vocabulary
--- interaction is derived as (`PUI.Web.replayed`). A click before any feed is
+-- The real interaction: `distributed` around a click, the record merge
+-- every vocabulary interaction is (`PUI.replayed`). A click before any feed is
 -- withheld; a feed arms it; a click replays the row last fed.
-type Joined = { payload :: Int, fed :: { s :: Int } }
+type Carried = { payload :: Int, s :: Int }
 
-rjA :: Effect (Op { s :: Int } (Variant (x :: Joined)))
-rjA = armedOp (\n -> .x n) <#> \a -> a { p = joined @"x" a.p }
+rjA :: Effect (Op { s :: Int } (Variant (x :: Carried)))
+rjA = rvA <#> \a -> { p: distributed @"payload" a.p, fire: a.fire }
 
-rjB :: Effect (Op { s :: Int } (Variant (y :: Joined)))
-rjB = armedOp (\n -> .y n) <#> \b -> b { p = joined @"y" b.p }
+rjB :: Effect (Op { s :: Int } (Variant (y :: Carried)))
+rjB = rvB <#> \b -> { p: distributed @"payload" b.p, fire: b.fire }
 
 rjTwo :: Effect Rig
 rjTwo = do
@@ -650,8 +650,8 @@ run = do
   checkRepetition "}{ repetition (feed-idempotence of the merge)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkAnswer "}{ answer (one untorn emission per feed)" rrAlphabet two (rrTwo recordToRecord) >>= count
   checkArming "}[ arming (no feed answered within its step)" evAlphabet two (rvTwo recordToVariant) >>= count
-  checkArming "}[ arming over joined interactions" evAlphabet two rjTwo >>= count
-  checkRepetition "}[ repetition (leaf protocol kept by the merge, over joined interactions)" rrAlphabet two rjTwo >>= count
+  checkArming "}[ arming over distributed interactions" evAlphabet two rjTwo >>= count
+  checkRepetition "}[ repetition (leaf protocol kept by the merge, over distributed interactions)" rrAlphabet two rjTwo >>= count
   checkRepetition "focusArray repetition (feed-idempotence of the collection)" [ Feed, FeedAgain, FeedOnly1, Fire1, Fire2 ] two (actedRig identity) >>= count
   checkAnswer "focusArray answer (one untorn emission per feed, [] included)" gatherAlphabet two (actedRig identity) >>= count
   for_ projections \law -> checkProjection law >>= count

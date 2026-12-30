@@ -145,7 +145,7 @@ Three layers, each checkable by grep:
 
 ### L19. Line order: what shows leads, what wires trails
 - A word **shows** when it puts something before the other party. A line MUST start with its leaf, or with a wrapper that shows, followed by a `#` chain of wrappers that show nothing. A leaf leads whether or not it shows (`capture`).
-- A wrapper that shows nothing (a pane, a collection, `stepped`, `looped`, `with`, `edits`, `action`, `joined`, `introduced`, `supplied`, `continued`, `acknowledged`) MUST take the component it wraps as its last argument and be written trailing. It MUST NOT be published in a form that can only lead.
+- A wrapper that shows nothing (a pane, a collection, `stepped`, `looped`, `with`, `edits`, `action`, `introduced`, `supplied`, `continued`, `acknowledged`) MUST take the component it wraps as its last argument and be written trailing. It MUST NOT be published in a form that can only lead.
 - A wrapper that shows (an ocular, a framing component, a mount) leads with `$`. A decoration, an ocular that builds nothing of its own, attaches to its leaf and never leads. Exception: `static (…)`.
 - When a behaviour cannot be written trailing, the fix MUST be in the leaves. *Rejected:* `prefixed`/`suffixed`.
 

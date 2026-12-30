@@ -165,7 +165,7 @@ import Data.Profunctor.Keyed.ArrayToItem (class ArrayToItem)
 -- lifts each `}{` leaf by `focusField @l` inside and nests a sub-record
 -- itself, and every leaf narrows its input and output itself, so an
 -- application places nothing at a row (guardrails L3).
-import Data.Profunctor.Row (class OwnedFieldsOut, Ocular, joined) as Adopters
+import Data.Profunctor.Row (Ocular) as Adopters
 -- Of the keyed square's label forms an application has the ones typed
 -- at rows (`Data.Profunctor.Keyed`, *The forms*): an array is a field of a
 -- record and an item fed one at a time is the payload of a case, so
@@ -1070,16 +1070,18 @@ optionLeaf leaf prop = do
     Ref.write false busyRef
     emit
 
--- | `joined` at the empty payload: the gesture source's case
--- | carries nothing, so its `payload` field is dropped, `f` is read off the
--- | row last fed and the case is renamed from the source's to `l`. Replay
+-- | The record merge of the gesture source with `identity`, the row fed
+-- | riding beside the source: the source's case carries nothing, so the
+-- | case that leaves is `l` carrying `f` of the row last fed. Replay
 -- | is the `}{` strength's retention and nothing else — the primed
 -- | strength law: a case emitted before any feed is withheld, a feed never
 -- | emits. With `occurrences` this is how a vocabulary builds a pick that
 -- | carries a field of the row it was fed: `replayed @l (Record.get (Proxy
 -- | @k)) (occurrences heard content)`. Plumbing.
 replayed :: forall @l m r k v. Applicative m => IsSymbol l => Cons l k () v => ({ | r } -> k) -> PUI m { | r } [ occurred :: {} ] -> PUI m { | r } [ | v ]
-replayed f src = Adopters.joined @"occurred" src # rmap (on (Proxy @"occurred") (inj (Proxy @l) <<< f <<< _.fed) case_)
+replayed f src = rmap (inj (Proxy @l) <<< f <<< _.fed) $ recordToRecord
+  (toField @"occurred" src)
+  (toField @"fed" identity)
 
 -- | A host's **gestures**, as an interaction hears them: what a host
 -- | reports about a gesture on something it built — the other party
