@@ -93,6 +93,11 @@
 -- | ][   p [ rest :: [ | o ] ] [ | o ]      ]{   p [ rest :: { | o } ] { | o }
 -- | ```
 -- |
+-- | Each is `identity` under the half of its owned side: `toField
+-- | @"fed"`, `toCase @"fed"`, and `atCase @"rest"` at both shapes fed a
+-- | variant, whose owned side is the same. No merge owns a record input,
+-- | so `atField` has no residual.
+-- |
 -- | Beside it a component is its shape's strength, at every shape but
 -- | `]{`. `merge f residual` is `Strong`'s `first f`
 -- | at `}{`, `Choice`'s `left f` at `][`, and at `}[` the strength of
@@ -455,7 +460,7 @@ recordToRecordUnit = lcmap (const {}) identity
 -- | as its one field `fed`. Beside it a component is its own `first`:
 -- | the row rides past whole as `fed`'s payload (`focusField`).
 recordToRecordResidual :: forall p i. Category p => Profunctor p => p { | i } { fed :: { | i } }
-recordToRecordResidual = rmap { fed: _ } identity
+recordToRecordResidual = toField @"fed" identity
 
 -- | The `][` **unit**: `identity` entered from the empty variant, never
 -- | fed, at any output row. `variantToVariant f variantToVariantUnit ≈ f`.
@@ -467,19 +472,19 @@ variantToVariantUnit = lcmap case_ identity
 -- | it a component is its own `left`: the cases `f` leaves alone ride
 -- | past as `rest`'s payload (`focusCase`).
 variantToVariantResidual :: forall p o. Category p => Profunctor p => p [ rest :: [ | o ] ] [ | o ]
-variantToVariantResidual = lcmap (on (Proxy @"rest") identity case_) identity
+variantToVariantResidual = atCase @"rest" identity
 
 -- | The `]{` **residual operand**: `identity`, fed its one case `rest`
 -- | and emitting the payload, the merge's row, as it is. Beside it a
 -- | component answers its own cases and lets the row of every other case
 -- | pass.
 variantToRecordResidual :: forall p o. Category p => Profunctor p => p [ rest :: { | o } ] { | o }
-variantToRecordResidual = lcmap (on (Proxy @"rest") identity case_) identity
+variantToRecordResidual = atCase @"rest" identity
 
 -- | The `}[` **residual operand**: `identity`, the row it is fed emitted
 -- | as its one case `fed`. Beside it a component is its own `resolve`.
 recordToVariantResidual :: forall p i. Category p => Profunctor p => p { | i } [ fed :: { | i } ]
-recordToVariantResidual = rmap (inj (Proxy @"fed")) identity
+recordToVariantResidual = toCase @"fed" identity
 
 -- =====================================================================
 -- One-sided words
