@@ -29,8 +29,6 @@
 -- | - **asked about**: what `asksAbout` holds stands under its title in
 -- |   the outline and the narration, and an answer inside it lands in
 -- |   its field.
--- | - **laid out**: a list given up front (`PUI.each`) stands where it
--- |   is written, one line per element, whatever the row.
 -- | - **collections, the other three members**: an item that emits
 -- |   (`atArrayField`) is listed with its move, its case carries it and a
 -- |   leaver's move goes with it; an item fed as a case (`focusItemCase`,
@@ -65,7 +63,7 @@ import Effect.Aff (Aff, delay, launchAff_, makeAff, nonCanceler)
 import Effect.Class (liftEffect)
 import Effect.Exception (throw)
 import Effect.Ref as Ref
-import PUI (toArrayCase, focusArrayField, action, capture, closed, focusItemCase, each, edits, atArrayField, introduced, looped, providedAt, PUI, stepped, with)
+import PUI (toArrayCase, focusArrayField, action, capture, closed, focusItemCase, edits, atArrayField, introduced, looped, providedAt, PUI, stepped, with)
 import PUI.Chat (Chat, Session, asks, asksAbout, asksWhether, asksWhich, chat, confirmed, offers, option, reports, says, saysAt, topic, working)
 import PUI.Chat.Call (loses, waits)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -115,17 +113,6 @@ send order = do
 
 startOver :: Order -> Aff [ "Start over" :: Order ]
 startOver _ = pure $ ."Start over" blankOrder
-
-wordLine :: String -> PUI Chat {} {}
-wordLine word = says \_ -> "word: " <> word
-
-jotter :: Effect Session
-jotter =
-  chat $ Semigroupoid.do
-    asks @"Words"
-    each [ "tea", "milk" ] wordLine
-    says \_ -> "end"
-  # looped # with { "Words": "" } # closed
 
 form :: Effect Session
 form =
@@ -604,17 +591,6 @@ run = launchAff_ do
     narration session >>= assertEqual "collections/fed one at a time: one item per key, in the order the keys first came, and the array told whole"
       "[e1] asks \"Word\": \"tea\"\n[e2] offers \"Note it\"\n- tea\n- milk\n- tea has 3\n- milk has 4\n2 noted"
     listed session >>= assertEqual "collections/fed one at a time: the moves above them stay as they were" [ "e1", "e2" ]
-
-  -- A list given up front (`PUI.each`) means in a document what it means
-  -- on a page: one line per element, in order, where it is written,
-  -- whatever the row.
-  do
-    session <- liftEffect jotter
-    narration session >>= assertEqual "laid out: one line per element, in order, where the list is written"
-      "[e1] asks \"Words\": \"\"\nword: tea\nword: milk\nend"
-    _ <- perform session "e1" "rice"
-    narration session >>= assertEqual "laid out: the list stays as it was laid out when the row changes"
-      "[e1] asks \"Words\": \"rice\"\nword: tea\nword: milk\nend"
   where
   orderLine' = fromMaybe "" <<< (_ !! 4) <<< split (Pattern "\n")
   lastLines n = takeEnd n <<< split (Pattern "\n")

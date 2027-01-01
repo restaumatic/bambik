@@ -17,7 +17,7 @@
 -- |     `checkbox`, `toggleSwitch`, `filterChip`, `iconToggle`
 -- |   * **choose among options** — `radioButton` and `segmentedButton` (a
 -- |     handful, all visible), `select` (a longer list), `tabBar` (the
--- |     sections of a screen), `listOf` (a list built from data, picked by
+-- |     sections of a screen), `pickList` (a list built from data, picked by
 -- |     clicking a row)
 -- |   * **act** — `button`, with `outlinedButton` and `textButton` at the
 -- |     lower emphasis levels; `fab`; `iconButton`; `menu`/`menuItem`
@@ -98,10 +98,10 @@ module PUI.Web.MDC2
   , listItem
   , listItemCase
   , listWithin
-  , listOf
-  , listOf'
-  , listOfAt
-  , listOfAt'
+  , pickList
+  , pickList'
+  , pickListAt
+  , pickListAt'
   , menu
   , menuItem
   , outlinedButton
@@ -1575,7 +1575,7 @@ chipSet content =
 -- | derived, so nothing is written back and the row fed passes on
 -- | (`focusArrayOf` inside the list). A list written by hand is a list
 -- | over rows the business module names; a list whose rows are picked
--- | from is `listOf`.
+-- | from is `pickList`.
 list :: forall @l k b1 b2 r1 r2 a. IsSymbol l => Cons l k b1 r1 => Cons l k b2 r2 => (a -> Array { | r1 }) -> PUI Web { | r1 } { | r2 } -> PUI Web a a
 list rows = listFrame <<< focusArrayOf @l rows
 
@@ -1608,7 +1608,7 @@ listWithin
   => ({ | r } -> Array { | r1 })
   -> PUI Web { | r1 } { | r1 }
   -> PUI Web { | r } { | r }
-listWithin select = listFrame <<< focusArrayWithin @l @t select
+listWithin selection = listFrame <<< focusArrayWithin @l @t selection
 
 -- | `list` fed the array itself, as the content of a component that
 -- | holds the array's field (`group @"Guests" $ listArray @"name" $ listItem
@@ -1650,10 +1650,10 @@ listItem content = li >>> cl "mdc-deprecated-list-item" >>> "style" := "height: 
 
 -- | A **list built from data**: one row per item of the collection the
 -- | projection names, each row drawn by the given UI component. Rows matching
--- | `selected` take Material's selected styling — `listOf` selects
+-- | `selected` take Material's selected styling — `pickList` selects
 -- | nothing — and clicking a row reports *that row*: case `l` carrying the
 -- | row the list was fed, with the picked item under field `p`
--- | (`listOf @"Person picked" @"key" @"person" …`, `[ "Person picked" ::
+-- | (`pickList @"Person picked" @"key" @"person" …`, `[ "Person picked" ::
 -- | { person :: Entry | Catalogue } ]`), so the list is both how a
 -- | collection is shown and how the user picks from it.
 -- |
@@ -1662,7 +1662,7 @@ listItem content = li >>> cl "mdc-deprecated-list-item" >>> "style" := "height: 
 -- | and a row's node moves with its key, so the list refreshes under the
 -- | user without flicker. The row each item is drawn from is the
 -- | projection's signature.
-listOf
+pickList
   :: forall @l @k @p r i ip b2 o key v
    . IsSymbol l
   => IsSymbol k
@@ -1673,14 +1673,14 @@ listOf
   => ({ | i } -> Array { | r })
   -> PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOf = listOf' @l @k @p {}
+pickList = pickList' @l @k @p {}
 
 
--- | `listOf` with options: `selected` takes a predicate on a row, and the
--- | rows it holds take the catalogue's selected styling (`listOf'
+-- | `pickList` with options: `selected` takes a predicate on a row, and the
+-- | rows it holds take the catalogue's selected styling (`pickList'
 -- | @"Person picked" @"key" @"person" { selected: isSelected } entries
 -- | item`).
-listOf'
+pickList'
   :: forall @l @k @p r provided i ip b2 o key v
    . IsSymbol l
   => IsSymbol k
@@ -1693,7 +1693,7 @@ listOf'
   -> ({ | i } -> Array { | r })
   -> PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOf' provided f item = withStructuralOrd @key $ PUI do
+pickList' provided f item = withStructuralOrd @key $ PUI do
   w <- un PUI $ el "ul" >>> cl "mdc-deprecated-list" >>> "style" := "overflow-y: auto;" $
     ( clWhen config.selected "mdc-deprecated-list-item--selected"
         $ el "li" >>> cl "mdc-deprecated-list-item" >>> "style" := "cursor: pointer;" $ item
@@ -1708,11 +1708,11 @@ listOf' provided f item = withStructuralOrd @key $ PUI do
   where
   config = convertOptionsWithDefaults OptSelected { selected: const false } provided
 
--- | `listOf` over an array the state stores: the rows are field `t` of the
+-- | `pickList` over an array the state stores: the rows are field `t` of the
 -- | fed row, named by its label after the key, the picked item's field
--- | last (`listOfAt @"Message opened" @"id" @"messages" @"message" item`).
--- | Rows derived from the row are a projection, `listOf`.
-listOfAt
+-- | last (`pickListAt @"Message opened" @"id" @"messages" @"message" item`).
+-- | Rows derived from the row are a projection, `pickList`.
+pickListAt
   :: forall @l @k @t @p i ip r b2 b3 o key v
    . IsSymbol l
   => IsSymbol k
@@ -1724,13 +1724,13 @@ listOfAt
   => Cons l { | ip } () v
   => PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOfAt = listOfAt' @l @k @t @p {}
+pickListAt = pickListAt' @l @k @t @p {}
 
--- | `listOfAt` with options: `selected` takes a predicate on a row, and the
+-- | `pickListAt` with options: `selected` takes a predicate on a row, and the
 -- | rows it holds take the catalogue's selected styling
--- | (`listOfAt' @"Message opened" @"id" @"messages" @"message" {
+-- | (`pickListAt' @"Message opened" @"id" @"messages" @"message" {
 -- | selected: highlighted } item`).
-listOfAt'
+pickListAt'
   :: forall @l @k @t @p provided i ip r b2 b3 o key v
    . IsSymbol l
   => IsSymbol k
@@ -1744,7 +1744,7 @@ listOfAt'
   => { | provided }
   -> PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
-listOfAt' provided = listOf' @l @k @p provided (Record.get (Proxy @t))
+pickListAt' provided = pickList' @l @k @p provided (Record.get (Proxy @t))
 
 -- | A **data table**: values in rows and columns, where the column a value
 -- | sits in is what says what it means. Its header slot holds the fixed
@@ -1819,7 +1819,7 @@ topAppBar title content = PUI do
 -- | The permanent **navigation drawer**: a titled nav panel pinned beside
 -- | the content, both fed what the drawer is fed. The nav is live, not a
 -- | static menu — it is the component itself, so what it emits is the drawer's
--- | output: a selectable nav (a `listOf` of sections with its transaction, `#
+-- | output: a selectable nav (a `pickList` of sections with its transaction, `#
 -- | stepped`) lands its pick on the row, the app's `looped` feeds the drawer
 -- | again, and the content shows that state beside it
 -- | (photo-gallery).

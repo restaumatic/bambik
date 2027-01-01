@@ -273,7 +273,7 @@ index from the line you need to the word and a demo that writes it.
 | a list of displays rendered from the row | the list is the collection, keyed and given the read function: `ul @"number" lapRows $ li $ text lapLine`, `list @"number" punches $ listItem $ text punchLine`, `imageList @"shot" 3 albumShots $ imagePane developedShot`; under an element that is no list, `div $ ( … ) # focusArrayOf @"name" dishes` | stopwatch, punch-clock, photo-gallery; restaurant-menu |
 | a list written by hand | a list over rows the business module names: `list @"note" darkroomNotes $ listItem $ textAt @"note"`, `listGroup @"figure" figures $ listGroupItem $ textAt @"line"` | photo-gallery, loan-calculator |
 | a list of editors over an array the state stores | the list's `…At` form, naming the field: `dlAt @"id" @"Setlist" $ …`, `ulAt @"number" @"orders" $ li $ …`, `listAt @"zone" @"zones" $ listItem $ …`; under an element that is no list, `( … ) # focusArrayField @"at" @"runs"` | reorder, back-to-top, venue; markdown-previewer |
-| a list whose items emit, the case emitted carrying the list's row with the item under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # atArrayOf @"key" @"pressed" (const keyPad)`; over a stored array `# atArrayField @"key" @"cells" @"cell"`; a pickable list `listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
+| a list whose items emit, the case emitted carrying the list's row with the item under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # atArrayOf @"key" @"pressed" (const keyPad)`; over a stored array `# atArrayField @"key" @"cells" @"cell"`; a pickable list `pickList' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
 | a structure nested in itself: a list whose items hold a list of the same kind | `folder`, a declaration of its own signed `PUI Web Folder Folder`, holding a `stepped` line whose interactions include `ulNested @"id" @"inside" @"subfolder" $ li $ AnyOf.do { button @"Remove"; defer (\_ -> folder) # edits @"Subfolder edited" }` (on the HTML floor; `… # atArrayNested @"id" @"inside" @"subfolder"` under any other element), answered on that line by `… # action @"Subfolder edited" keepSubfolder` and `… # action @"Remove" removeSubfolder`, each handed the folder with the `subfolder` beside it; `defer` from `Control.Lazy`; the row is `inside :: Array Subfolder` with `newtype Subfolder = Subfolder Folder` and its derived `Newtype` instance | folder-tree |
 | a filter, a sort or a pick of a stored array, its rows edited in place | `listWithin @"title" @"movies" visibleMovies $ listItem $ … iconToggle @"Favorite" …`; the picked row's form, under no list, `( … ) # focusArrayWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
 | a projection that joins or reshapes its rows, its items edited | `( … filledIntegerField @"Qty" @"count" @"invalid" … ) # edits @"Quantity set"`, an operand of the item, `# atArrayOf @"product" @"line" cartLines`, handled by `… # action @"Quantity set" setQuantity`, which writes the edit back by key | shopping-cart |
@@ -294,7 +294,7 @@ index from the line you need to the word and a demo that writes it.
 | something pressed, carried and let go: a drag | `dragged @"Table grabbed" @"by" $ …`, after the press that emits its case and before the actions, its content what is shown while the pointer is down (an outline at `landingSpot`), handled by `… # action @"Table grabbed" dropTable`, `dropTable :: Carried -> Aff [ "Hall changed" :: Hall ]`, `by` how far it was carried | floor-plan |
 | a constant replacing the state whole | `… # action @"New game" startOver`, `startOver _ = pure $ ."Game changed" openingPosition`, then `capture @"Game changed"` | tic-tac-toe, quiz |
 | a `stepped` line that exists in one case | `( … ) # stepped # inCaseAt @"watching" @"phase"` | ticker |
-| an interaction inside an item of a list's item | `( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem )` inside `# atArrayOf @"number" @"ticket" ticketsPage`, handled by `… # action @"Pozycja wydana" plateDish`: the case emitted carries the ticket, and in it the line | diner |
+| an interaction inside an item of a list's item | `( pickListAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem )` inside `# atArrayOf @"number" @"ticket" ticketsPage`, handled by `… # action @"Pozycja wydana" plateDish`: the case emitted carries the ticket, and in it the line | diner |
 | a line that shows time measured: what has run since a moment the state keeps | `( displaySmall $ text elapsedLine ) # timed @"time" tickPeriod`, `time :: { ms :: Number }` the time run since the page opened, `{ ms: 0.0 }` in a seed that moment | stopwatch, timer |
 | an emitted case stamped with the time run, to measure from | `button' @"Lap" { icon: "flag" } # timing @"time"`, handled by `… # action @"Lap" recordLap` | stopwatch, timer |
 | an edit with consequences: the edit leaves as a case | `( Semigroupoid.do { filledTextField @"Surname prefix" # edits @"Surname prefix edited"; indeterminateLinearProgress # action @"Surname prefix edited" filterChanged; capture @"Filter applied" } ) # stepped`; beside other interactions, in their merge, and stamped like any emitted case (`sliderLive @"Duration" # edits @"Duration changed" # timing @"time"`) | crud, temperature-converter, auction; timer, circle-drawer |
@@ -305,7 +305,7 @@ index from the line you need to the word and a demo that writes it.
 | an effect on the line after its button | `indeterminateCircularProgress # action @"Charge card" chargeFlaky`, then `snackbar @"Card charged"` | payment, ticker |
 | an effect whose outcome needs no telling | `… # action @"Shuffle" shuffleSetlist`, then `capture @"Setlist reordered"` | reorder, password-generator |
 | an outcome told with a line of what is now known | `snackbar' @"Quote fetched" quoteLine`, `quoteLine` a read function of the state | no demo; each vocabulary's header |
-| an effect that needs more than the state | its case carries it: `listOf' @"Forecast requested" @"request" @"requested" … forecastRequests $ text cityLine`, then `… # action @"Forecast requested" fetchReport`, `fetchReport :: Requested -> Aff [ "Forecast fetched" :: Bulletin, … ]` | weather |
+| an effect that needs more than the state | its case carries it: `pickList' @"Forecast requested" @"request" @"requested" … forecastRequests $ text cityLine`, then `… # action @"Forecast requested" fetchReport`, `fetchReport :: Requested -> Aff [ "Forecast fetched" :: Bulletin, … ]` | weather |
 | an effect whose outcome is told | `… # action @"Receipt" printReceipt`, answering `."Receipt printed"`, then `snackbar @"Receipt printed"`; an action with two outcomes answers with either case of the row (`submitOrder` with `."Order submitted"` or `."Total missing"`) and each is told on its line (`( modal @"Total missing" $ … ) # acknowledged`, then `snackbar @"Order submitted"`) | order-form |
 | the load before `looped`: the feed asks, an action answers | `( Semigroupoid.do { feeds @"Form opened"; indeterminateLinearProgress # action @"Form opened" loadOrder; snackbar @"Order loaded" } )`, a line above `looped`, `loadOrder :: {} -> Aff [ "Order loaded" :: Order ]` | order-form, diner |
 | nothing inside `looped` on screen until the load lands | `( … ) # looped # awaited` | diner |
@@ -362,7 +362,7 @@ Semigroupoid.do
   ( Semigroupoid.do                           -- the `stepped` line, one line of the body
     AnyOf.do                                  -- }[ every interaction and pane: what can be asked
       button @"Create"
-      listOf' @"Person picked" …
+      pickList' @"Person picked" …
     OneOf.do                                  -- ][ the transactions, one per case asked: what becomes known
       indeterminateLinearProgress # action @"Create" createPerson       -- answers with `pure`, from what its button was told
       indeterminateLinearProgress # action @"Person picked" pick        -- an emitted case carrying more than the state
@@ -503,7 +503,7 @@ confirmation stands in the `svg` with the shapes that open it, and the
   item whose key survives a change is updated in place and keeps its
   focus and local state; a reordered list moves items with their
   keys. An array the state stores is named, not projected (`atArrayField
-  @"key" @"cells" @"cell"`, `focusArrayField @"id" @"Setlist"`, `listOfAt @l @k
+  @"key" @"cells" @"cell"`, `focusArrayField @"id" @"Setlist"`, `pickListAt @l @k
   @"messages" @"message"`); a fixed catalogue is given through the
   projection argument (`# atArrayOf @"key" @"pressed" (const keyPad)`).
 - **A list is the collection.** Where the vocabulary has a list, the
@@ -582,7 +582,7 @@ confirmation stands in the `svg` with the shapes that open it, and the
 
 - **The view module** (`<Suffix>.purs`, module `<App>.<Suffix>`) exports
   the one entry function and keeps UI functions that span several lines
-  (an `each` builder, a reusable sub-form). It imports the
+  (a reusable sub-form). It imports the
   design system, the library's words and the business module. A view
   too long to read as one declaration splits into submodules
   `<App>.<Suffix>.<Part>` in `<Suffix>/<Part>.purs` (diner's

@@ -85,8 +85,7 @@
 -- | - **panes** (re-exported from `PUI`) — `provided`, `inCase`,
 -- |   `providedAt`, `inCaseAt`, and `awaited`, content absent until its
 -- |   first feed;
--- | - **a list given up front** (`each`, re-exported from `PUI`), and
--- |   the web's own `el`, for a tag no vocabulary names;
+-- | - the web's own `el`, for a tag no vocabulary names;
 -- | - **facts of the host beside the state**, never in it — each a line
 -- |   that reads the fact under field `l` of its row and follows it
 -- |   (`PUI.reading` at one fact): `geolocated`, `online`, `colorScheme`,
@@ -227,7 +226,7 @@ import Data.Tuple (fst)
 import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Effect.Ref as Ref
-import PUI (tellingLeaf, awaited, each, inCase, inCaseAt, provided, providedAt) as Shared
+import PUI (tellingLeaf, awaited, inCase, inCaseAt, provided, providedAt) as Shared
 import PUI (tellingLeaf, Step, hearing, onLeave, onPresence, parked, scopeSuspended, recordToVariantLeafOf, parsed, cue, reading, stamping, variantToVariantLeaf, class Hosting, class Scoped, Ocular, PUI(..), Logged, Scope, diagnosticsOn, rootScope, onCancel, setDiagnostics, setSink, setTracing)
 import Prim.Row (class Cons)
 import Prim.RowList (class RowToList)
@@ -611,7 +610,7 @@ else instance ConvertOption OptLabelIcon "icon" String (Maybe String) where
 else instance ConvertOption OptLabelIcon sym a a where
   convertOption _ _ = identity
 
--- | Marks a list's `selected` test as optional — `listOfAt` selects
+-- | Marks a list's `selected` test as optional — `pickListAt` selects
 -- | nothing.
 data OptSelected = OptSelected
 

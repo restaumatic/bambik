@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, looped, stepped, with)
 import PUI.Web (provided, text, textAt)
-import PUI.Web.MDC2 (body, body1, button', headline5, headline6, indeterminateLinearProgress, linearProgress, listOf)
+import PUI.Web.MDC2 (body, body1, button', headline5, headline6, indeterminateLinearProgress, linearProgress, pickList)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import Quiz (answer, askedPrompt, choices, finalScoreLine, freshQuizRun, questionLine, quizPhase, quizProgress, restartQuiz)
 
@@ -20,7 +20,7 @@ quiz =
         ( Semigroupoid.do
           body1 $ text questionLine
           headline5 $ text askedPrompt
-          listOf @"Question answered" @"key" @"answered" choices $ textAt @"choice" ) # provided @"asking" quizPhase
+          pickList @"Question answered" @"key" @"answered" choices $ textAt @"choice" ) # provided @"asking" quizPhase
         ( Semigroupoid.do
           headline6 $ text finalScoreLine
           button' @"Restart" { icon: "replay" } ) # provided @"finished" quizPhase

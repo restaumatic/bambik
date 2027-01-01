@@ -6,7 +6,7 @@ import Effect (Effect)
 import PhotoGallery (albumChoices, albumShots, darkroomNotes, developedShot, favoriteShots, isOpen, landscapesOpen, openAlbum)
 import PUI (action, capture, closed, looped, stepped, with)
 import PUI.Web (staticText, textAt)
-import PUI.Web.MDC2 (body, divider, drawer, headline2, imageList, imagePane, indeterminateLinearProgress, list, listItem, listOf', overline, topAppBar)
+import PUI.Web.MDC2 (body, divider, drawer, headline2, imageList, imagePane, indeterminateLinearProgress, list, listItem, pickList', overline, topAppBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 photoGallery :: Effect Unit
@@ -16,7 +16,7 @@ photoGallery =
       ( drawer { title: "Darkroom", subtitle: "photos drawn on the spot" }
         ( Semigroupoid.do
           ( Semigroupoid.do
-            listOf' @"Album opened" @"name" @"opened" { selected: isOpen } albumChoices $ textAt @"name"
+            pickList' @"Album opened" @"name" @"opened" { selected: isOpen } albumChoices $ textAt @"name"
             indeterminateLinearProgress # action @"Album opened" openAlbum
             capture @"Album shown" ) # stepped
           divider $ Semigroupoid.do

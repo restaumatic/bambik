@@ -9,7 +9,7 @@ import Effect (Effect)
 import PUI (focusArrayWithin, action, capture, closed, looped, stepped, with)
 import PUI.Web (inCaseAt, providedAt, text)
 import PUI.Web.HTML (div)
-import PUI.Web.MDC3 (body, bodySmall, button', filledTextField, indeterminateLinearProgress, listOf', segment, segmentedButton)
+import PUI.Web.MDC3 (body, bodySmall, button', filledTextField, indeterminateLinearProgress, pickList', segment, segmentedButton)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 contacts :: Effect Unit
@@ -17,7 +17,7 @@ contacts =
   body $ Semigroupoid.do
     bodySmall $ text summaryLine
     ( Semigroupoid.do
-      listOf' @"Contact picked" @"id" @"picked" { selected: isPicked } entries $ text entryLine
+      pickList' @"Contact picked" @"id" @"picked" { selected: isPicked } entries $ text entryLine
       indeterminateLinearProgress # action @"Contact picked" pick
       capture @"Contact selected" ) # stepped
     div $

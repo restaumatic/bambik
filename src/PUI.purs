@@ -134,7 +134,6 @@ module PUI
   , inCase
   , inCaseAt
   , awaited
-  , each
   , provided
   , providedAt
   , introduced
@@ -2084,24 +2083,6 @@ provided f = paned (isJust <<< prj (Proxy @l) <<< f) silently
 -- | `c` of field `l`, both named by label (`# providedAt @c @l`).
 providedAt :: forall @c @l m r a v o b1 b2. Scoped m => IsSymbol c => IsSymbol l => Cons c a b1 v => Cons l [ | v ] b2 r => PUI m { | r } o -> PUI m { | r } o
 providedAt = provided @c (Record.get (Proxy @l))
-
---------------------------------------------------------------------------------
--- Structure from data
---------------------------------------------------------------------------------
-
--- | A list **given up front**: one component for each element, built
--- | once, in order, where the word stands — the courses on a menu, a row
--- | of presets (`each courses courseLine`). It is fixed structure written
--- | by a function instead of by hand: each component is fed its one `{}`
--- | at registration and nothing after, and the word is `identity` at its
--- | row. A list the state holds, or one projected from it, is a
--- | collection's (`focusArray`, `focusArrayOf`). Laws: **laid out** — one
--- | component per element, in the list's order, built before any feed;
--- | **passing** — every feed leaves as it was fed.
-each :: forall m a r. Applicative m => Array a -> (a -> PUI m {} {}) -> PUI m { | r } { | r }
-each items build = PUI $ traverse (\item -> case build item of PUI w -> w) items <#> \regs prop -> do
-  for_ regs \reg -> reg (\_ -> pure (pure unit)) >>= \leg -> void (leg {})
-  pure prop
 
 --------------------------------------------------------------------------------
 -- Collections

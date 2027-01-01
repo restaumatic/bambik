@@ -7,7 +7,7 @@ import Effect (Effect)
 import PUI (acknowledged, closed, PUI)
 import LawBench (bench, runBench)
 import PUI.Web (Web, text, staticText, textAt)
-import PUI.Web.MDC2 (body, confirmed, button, button', checkbox, debouncedTextField, fab, filledIntegerField, filledNumberField, filledTextArea, filledTextField, filterChip, group, iconButton, iconButton', iconToggle, imageList, imagePane, indeterminateCircularProgress, indeterminateLinearProgress, linearProgress, list, listAt, listItem, listOf, listOfAt, listWithin, menuItem, option, outlinedButton, outlinedIntegerField, outlinedNumberField, outlinedTextField, radio, radioButton, radioButtonOptional, radioButtonUnpicked, rangeSlider, rangeSliderLive, segment, segmentedButton, segmentedButtonOptional, segmentedButtonUnpicked, select, select', selectOptional, selectUnpicked, slider, sliderLive, snackbar, tab, tab', tabBar, textButton, toggleSwitch, modal)
+import PUI.Web.MDC2 (body, confirmed, button, button', checkbox, debouncedTextField, fab, filledIntegerField, filledNumberField, filledTextArea, filledTextField, filterChip, group, iconButton, iconButton', iconToggle, imageList, imagePane, indeterminateCircularProgress, indeterminateLinearProgress, linearProgress, list, listArray, listArrayCase, listAt, listItem, listItemCase, pickList, pickListAt, listWithin, menuItem, option, outlinedButton, outlinedIntegerField, outlinedNumberField, outlinedTextField, radio, radioButton, radioButtonOptional, radioButtonUnpicked, rangeSlider, rangeSliderLive, segment, segmentedButton, segmentedButtonOptional, segmentedButtonUnpicked, select, select', selectOptional, selectUnpicked, slider, sliderLive, snackbar, tab, tab', tabBar, textButton, toggleSwitch, modal)
 
 lawBenchMDC2 :: Effect Unit
 lawBenchMDC2 = do
@@ -55,9 +55,12 @@ lawBenchMDC2 = do
     , bench "list" "}{" lists (list @"id" itemsOf (listItem (textAt @"title")))
     , bench "listAt" "}{" lists (listAt @"id" @"items" (listItem (textAt @"title")))
     , bench "listWithin" "}{" lists (listWithin @"id" @"items" itemsOf (listItem (textAt @"title")))
+    , bench "listArray" "}{" arrays (listArray @"id" (listItem (textAt @"title")))
+    , bench "listItemCase" "][" arrivals (listItemCase @"id" @"arrived" (listItem (textAt @"title")))
+    , bench "listArrayCase" "]{" arrivals (listArrayCase @"id" @"arrived" @"items" (listItem (textAt @"title")))
     , bench "imageList" "}{" lists (imageList @"id" 2 itemsOf (imagePane pictureOf))
-    , bench "listOf" "}[" lists (listOf @"picked" @"id" @"item" itemsOf (textAt @"title"))
-    , bench "listOfAt" "}[" lists (listOfAt @"picked" @"id" @"items" @"item" (textAt @"title"))
+    , bench "pickList" "}[" lists (pickList @"picked" @"id" @"item" itemsOf (textAt @"title"))
+    , bench "pickListAt" "}[" lists (pickListAt @"picked" @"id" @"items" @"item" (textAt @"title"))
     , bench "snackbar" "]{" events (snackbar @"event")
     , bench "indeterminateLinearProgress" "]{" runs (indeterminateLinearProgress)
     , bench "indeterminateCircularProgress" "]{" runs (indeterminateCircularProgress)
@@ -110,6 +113,8 @@ lawBenchMDC2 = do
   rows = [ { n: 1 }, { n: 2 } ]
   decisions = [ .decision { n: 1 }, .decision { n: 2 } ] :: Array [ decision :: { n :: Int } ]
   nLine { n } = "n = " <> show n
+  arrays = [ [ { id: 1, title: "first" }, { id: 2, title: "second" } ], [ { id: 2, title: "second" } ] ]
+  arrivals = [ .arrived { id: 1, title: "first" }, .arrived { id: 2, title: "second" } ] :: Array [ arrived :: { id :: Int, title :: String } ]
   lists = [ { items: [ { id: 1, title: "first" }, { id: 2, title: "second" } ] }, { items: [ { id: 2, title: "second" } ] } ]
   events = [ .event "hello", .event "world" ]
   runs = [ .started {}, .ended {} ]

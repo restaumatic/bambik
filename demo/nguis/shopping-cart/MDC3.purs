@@ -7,7 +7,7 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import PUI (action, capture, closed, edits, atArrayOf, looped, stepped, with)
 import PUI.Web (inCase, text, textAt)
-import PUI.Web.MDC3 (body, bodyLarge, button, columnHeader, dataCell, dataRow, dataTable, filledIntegerField, iconButton, indeterminateLinearProgress, listOf)
+import PUI.Web.MDC3 (body, bodyLarge, button, columnHeader, dataCell, dataRow, dataTable, filledIntegerField, iconButton, indeterminateLinearProgress, pickList)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import ShoppingCart (addUnit, cartLines, lineStanding, lineTotalLine, morningShelf, removeUnit, returnEverything, setQuantity, shelf, shelfLine, shortLine, totalLine)
 
@@ -17,7 +17,7 @@ shoppingCart =
     bodyLarge $ text totalLine
     ( Semigroupoid.do
       AnyOf.do
-        listOf @"Unit added" @"name" @"added" shelf $ text shelfLine
+        pickList @"Unit added" @"name" @"added" shelf $ text shelfLine
         dataTable "Cart"
           ( Semigroupoid.do
             columnHeader "Product"

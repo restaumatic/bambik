@@ -80,7 +80,7 @@ if (lambdas.length) {
 // A field is named by its label, never picked by a function: a view reads a
 // stored field through the word's own label slot (`textAt @"title"`,
 // `clicked @l @"key"`, `# providedAt @"halted" @"phase"`, `focusArrayField`, `atArrayField`,
-// `listOfAt`, `attrAt`), so an accessor section in view code is a field read
+// `pickListAt`, `attrAt`), so an accessor section in view code is a field read
 // that skipped its label — and anything more than one field is a named
 // function in the business module.
 const accessorRe = /(?<![\w)\]])_\.(?:"[^"]+"|[A-Za-z][\w']*)/;

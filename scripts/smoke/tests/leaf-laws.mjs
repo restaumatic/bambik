@@ -15,7 +15,7 @@
 // Optional selectors are then cleared by their element's own gesture and must
 // store the none case (the bench's first sample) exactly once.
 // Variant-input shapes (]{, ][) owe nothing; their entries are checked
-// to register and accept a feed, and the ][ dialogs for the modal
+// to register and accept a feed, a list for its rows (one per key fed), and the ][ dialogs for the modal
 // protocol: a feed opens the dialog and fires nothing, then its deciding
 // button is clicked once — `confirmed` re-emits the fed case carrying the
 // row its content showed, as `modal`'s dismiss does, and the modal
@@ -97,7 +97,7 @@ const drive = (name) => `(async () => {
     click = { host: host.tagName.toLowerCase(), emitted: e.since(at).map(x => x.value) }
   }
   let decided = null
-  if (e.shape === '][' && ${JSON.stringify(name)} !== 'dragged') {
+  if (e.shape === '][' && !['dragged', 'listItemCase'].includes(${JSON.stringify(name)})) {
     const section = document.querySelector('section[data-bench=' + JSON.stringify(${JSON.stringify(name)}) + ']')
     const isOpen = () => {
       const d = section.querySelector('md-dialog, .mdc-dialog, dialog, sl-dialog, fluent-dialog')
@@ -141,10 +141,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 // }{ components with no input of their own: displays and panes
 const displays = new Set(['progress', 'linearProgress', 'progressBar', 'ratingDisplay', 'imagePane',
-  'text', 'textAt', 'each', 'inCase', 'inCaseAt', 'inCase display', 'inCaseAt display',
+  'text', 'textAt', 'inCase', 'inCaseAt', 'inCase display', 'inCaseAt display',
   'filePicked', 'circle', 'rect', 'polyline', 'staticCircle', 'staticRect', 'translated', 'translatedAt',
   'inCaseAt drawing', 'focusArrayField among siblings', 'focusArrayField in a pane',
-  'ul', 'ulAt', 'ol', 'olAt', 'dl', 'dlAt', 'tbody', 'tbodyAt', 'list', 'listAt', 'listWithin', 'imageList', 'listGroup', 'listGroupAt'])
+  'ul', 'ulAt', 'ol', 'olAt', 'dl', 'dlAt', 'tbody', 'tbodyAt', 'list', 'listAt', 'listWithin', 'listArray', 'imageList', 'listGroup', 'listGroupAt'])
+
+// How many rows each form of Material's list shows once the bench's samples
+// were fed: an array fed whole is reconciled to its last, and items fed one
+// at a time stay, one per key.
+const listRows = { list: 1, listAt: 1, listWithin: 1, listArray: 1, listItemCase: 2, listArrayCase: 2 }
 
 // What each of the drawing's words leaves on its element once the bench's
 // last sample was fed ({ at: { x: 60, y: 40 }, size: 15 }; a fixed shape
@@ -285,6 +290,10 @@ export const run = async ({ ev, session, assertEq, sleep, page, log }) => {
         assertEq(s.first.length + s.second.length + s.late.length, 0, `${at} Answer: feeding sample ${s.k} fires nothing (got ${JSON.stringify([...s.first, ...s.second, ...s.late])})`)
       }
       assertEq(r.registration.length, 0, `${at} nothing fires at registration`)
+    }
+    if (name in listRows) {
+      const shown = await ev(`document.querySelectorAll('section[data-bench=' + JSON.stringify(${JSON.stringify(name)}) + '] :is(md-list-item, li)').length`)
+      assertEq(shown, listRows[name], `${at} Collection: one row per key fed`)
     }
     if (drawings[name]) {
       const [selector, attrs] = drawings[name]

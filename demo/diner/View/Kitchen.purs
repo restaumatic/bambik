@@ -8,7 +8,7 @@ import Diner (Diner, Line, Ticket, TicketRow, clockPeriod, isFirstPage, isLastPa
 import Diner.Design (dense, heading, headline, note, pager, station)
 import PUI (PUI, action, capture, atArrayOf, stepped)
 import PUI.Web (Web, attrWith, inCase, inCaseAt, provided, text, timestamped)
-import PUI.Web.MDC3 (bodyMedium, button', card, confirmed', icon, indeterminateLinearProgress, labelLarge, layoutCell, layoutGrid, listOfAt')
+import PUI.Web.MDC3 (bodyMedium, button', card, confirmed', icon, indeterminateLinearProgress, labelLarge, layoutCell, layoutGrid, pickListAt')
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 kitchen :: PUI Web Diner Diner
@@ -31,7 +31,7 @@ ticket =
       heading ticketLine
       ( labelLarge $ text waitLine ) # attrWith "style" paceFace # timestamped @"time" clockPeriod
     AnyOf.do
-      ( listOfAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem ) # dense
+      ( pickListAt' @"Pozycja wydana" @"dish" @"lines" @"line" { selected: isPlated } ticketItem ) # dense
       button' @"Zamówienie gotowe" { icon: "room_service" } # provided @"plated" ticketState
 
 ticketItem :: PUI Web Line Line

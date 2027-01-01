@@ -46,8 +46,6 @@
 -- |   the change, and once when it is the one cancelled, before it ends;
 -- |   an outcome that settles in a detached pane reaches no conclusion
 -- |   inside it.
--- | - **A list given up front**: `each` lays out one component per
--- |   element, once, and passes its row.
 -- | - **Time and reading**: `debounced` passes a leaf's answers at once
 -- |   and the last edit of a burst after the quiet, answering once it
 -- |   has, and drops an edit pending in a subtree put aside; `PUI.Web`'s
@@ -94,7 +92,7 @@ import Effect.Exception (throw)
 import Effect.Ref as Ref
 import Test.Observing (Bare, Handles, bare, fromHandles)
 import Test.Observing as Observing
-import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, hearing, feeds, derivation, derived, focusArray, focusArrayField, focusArrayOf, focusArrayWithin, announce, edits, atArrayField, atArrayOf, begun, capture, closed, cue, debounced, each, fold, folded, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, variantToRecordLeaf, stepped, ticks, unanswering, with)
+import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, hearing, feeds, derivation, derived, focusArray, focusArrayField, focusArrayOf, focusArrayWithin, announce, edits, atArrayField, atArrayOf, begun, capture, closed, cue, debounced, fold, folded, looped, onCancel, onLeave, onPresence, provided, reading, scope, scopeSuspended, setSink, stamping, variantToRecordLeaf, stepped, ticks, unanswering, with)
 import PUI (acknowledged, continued, introduced, waitingOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
@@ -2151,27 +2149,6 @@ main = do
       liftEffect do
         Ref.read concluded >>= assertEqual "a pane attached while its action runs: the outcome is concluded" [ 2 ]
         Ref.read left >>= assertEqual "a pane attached while its action runs: and leaves" [ 2 ]
-
-  -- == A list given up front: `each` lays it out once, where it is written. ==
-  do
-    notes <- Ref.new ([] :: Array String)
-    let
-      note what = Ref.modify_ (_ <> [ what ]) notes
-      part :: String -> PUI Bare {} {}
-      part name = PUI do
-        sc <- scope
-        liftEffect $ note ("built " <> name)
-        liftEffect $ onCancel sc (note ("ended " <> name))
-        pure \_ -> pure \_ -> note ("fed " <> name) $> pure unit
-    laid <- Ref.new ([] :: Array Int)
-    e <- handles (each [ "a", "b" ] part :: PUI Bare { n :: Int } { n :: Int })
-    Ref.read notes >>= assertEqual "each: one component per element, in order, built before any feed" [ "built a", "built b" ]
-    e.fromUser \r -> Ref.modify_ (_ <> [ r.n ]) laid
-    e.toUser { n: 1 }
-    e.toUser { n: 2 }
-    Ref.read notes >>= assertEqual "each: every component is fed its one {} and nothing after"
-      [ "built a", "built b", "fed a", "fed b" ]
-    Ref.read laid >>= assertEqual "each: every feed leaves as it was fed" [ 1, 2 ]
 
   -- A scope tells what follows its presence — how a host keeps a pane's
   -- content in step: once each time the pane puts it back and each time

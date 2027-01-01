@@ -9,7 +9,7 @@ import Inbox (composeMessage, deleteMessage, deletionLine, fromLine, highlighted
 import PUI (action, capture, closed, atArrayOf, looped, stepped, with)
 import PUI.Web (inCase, staticText, text, textAt)
 import PUI.Web.HTML (div, span)
-import PUI.Web.MDC2 (banner, body, body1, body2, caption, confirmed, fab, headline6, iconButton, indeterminateLinearProgress, listOfAt', menu, menuItem)
+import PUI.Web.MDC2 (banner, body, body1, body2, caption, confirmed, fab, headline6, iconButton, indeterminateLinearProgress, pickListAt', menu, menuItem)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 inbox :: Effect Unit
@@ -19,7 +19,7 @@ inbox =
     ( banner $ staticText "Inbox zero!" ) # inCase @"empty" inboxState
     ( Semigroupoid.do
       AnyOf.do
-        listOfAt' @"Message opened" @"id" @"messages" @"message" { selected: highlighted } $ span $ text messageLine
+        pickListAt' @"Message opened" @"id" @"messages" @"message" { selected: highlighted } $ span $ text messageLine
         div $
           ( Semigroupoid.do
             headline6 $ textAt @"subject"

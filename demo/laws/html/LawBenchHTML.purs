@@ -6,7 +6,7 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import LawBench (bench, runBench)
 import PUI (acknowledged, focusArrayField, closed, PUI)
-import PUI.Web (Web, cl, dragged, each, inCase, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, provided, providedAt, staticText, text, textAt)
+import PUI.Web (Web, cl, dragged, inCase, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, provided, providedAt, staticText, text, textAt)
 import PUI.Web.HTML (confirmed, body, button, div, dl, dlAt, dt, li, ol, olAt, table, tbody, tbodyAt, td, tr, ul, ulAt, filePicked, group, inPlaceInput, indeterminateLinearProgress, input, output, option, progress, rangeInput, select, selectOptional, selectUnpicked, textArea, modal)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import PUI.Web.SVG (circle, g, polyline, rect, staticCircle, staticRect, svg, translated, translatedAt)
@@ -26,7 +26,6 @@ lawBenchHTML = do
     , bench "selectOptional" "}{" picks (selectOptional @"Pick" @"chosen" @"unchosen" options)
     , bench "text" "}{" titled (text titleOf)
     , bench "textAt" "}{" titled (textAt @"title")
-    , bench "each" "}{" units (each [ "a", "b" ] staticText)
     , bench "inCase" "}{" gated (inCase @"on" modeOf (input @"Name" "text"))
     , bench "inCaseAt" "}{" gated (inCaseAt @"on" @"mode" (input @"Name" "text"))
     , bench "inCase display" "}{" gated (inCase @"on" modeOf (textAt @"Name"))
