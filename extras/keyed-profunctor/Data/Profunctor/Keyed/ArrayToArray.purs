@@ -28,6 +28,10 @@
 -- |   * **gather gate** — the array is gated over the keys fed, emitted
 -- |     whole from every item's last output. A feed is one step: a
 -- |     reconcile whose items answer their feed emits once, whole.
+-- |   * **append** — over the keys `A ⊎ B`, `arrayToArray p` ≈ the `}{`
+-- |     merge of `arrayToArray p` over `A` and over `B`, their arrays end
+-- |     to end (`Data.Profunctor.Keyed`, *The append law*): the gather
+-- |     gate is the record gate, over keys.
 -- |   * **identity follows key** — re-feeding a surviving key reuses its
 -- |     item; permuting keys reorders without rebuilding.
 -- |   * **identity** — `focusArray @l identity ≈ identity` at `Array` (items

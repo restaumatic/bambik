@@ -69,7 +69,7 @@
 
       <h3>Types and values</h3>
       <ul>
-        <li>No <code>data</code> or <code>newtype</code> in UI code; a shared row is a <code>type</code> synonym (<code>type Trip = { … }</code>). A row holds records, variants, <code>String</code>, <code>Number</code>, <code>Int</code> and <code>Array</code>.</li>
+        <li>No <code>data</code> or <code>newtype</code> in UI code; a shared row is a <code>type</code> synonym (<code>type Trip = { … }</code>). A row holds records, variants, <code>String</code>, <code>Number</code>, <code>Int</code> and <code>Array</code>. The one exception is a row nested in its own kind, a newtype over the row because the language asks for one (folder-tree's <code>Subfolder</code>).</li>
         <li>No <code>Maybe</code> in the state (<code>selected :: [ none :: {}, picked :: { index :: Int } ]</code>); no <code>Boolean</code> unless a Boolean editor edits it (<code>phase :: [ halted :: {}, timing :: {} ]</code>).</li>
         <li>Business values are state data (a slider edits <code>{ current, min, max, step }</code> from the seed); constants have business names (<code>tickPeriod</code>, <code>freshCount</code>), never <code>initial</code>, <code>default</code> or <code>seed</code>.</li>
       </ul>

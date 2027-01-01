@@ -27,6 +27,7 @@ module PUI.Web.Bootstrap
   , card
   , group
   , listGroup
+  , listGroupAt
   , listGroupItem
   , option
   , indeterminateLinearProgress
@@ -54,7 +55,7 @@ import Data.Variant (match) as Variant
 import Effect (Effect)
 import Effect.Class (liftEffect)
 import Data.Newtype (un)
-import PUI (tellingLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToRecordLeaf, variantToRecordLeaf', recordToVariantLeaf)
+import PUI (focusArrayField, focusArrayOf, tellingLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToRecordLeaf, variantToRecordLeaf', recordToVariantLeaf)
 import Data.Profunctor.Row (focusCase, focusField)
 import PUI.Web.HTML (div, h5, label, span)
 import PUI.Web.HTML (body, mounted, option) as HTML
@@ -310,10 +311,27 @@ group w = PUI do
   un PUI $ "role" := "group" $ "aria-labelledby" := headingId $ card $
     ("id" := headingId $ h5 >>> cl "card-title" $ staticText (reflectSymbol (Proxy @l))) >>> focusField @l w
 
--- | A **list group** (`.list-group`): rows of `listGroupItem`s sharing
--- | one bordered surface — a readout of figures, a set of related lines.
-listGroup :: Ocular (PUI Web)
-listGroup w = (el "ul" $ w) # cl "list-group" # cl "w-100"
+-- | A **list group** (`.list-group`): rows sharing one bordered surface,
+-- | one `listGroupItem` per row of the array a function reads off the row
+-- | fed, each keyed by its field `l` (`listGroup @"figure" figures $
+-- | listGroupItem $ textAt @"line"`). The list group is the collection: it
+-- | is what says its rows are an `Array` (`focusArrayOf` inside it).
+listGroup :: forall @l k b1 b2 r1 r2 a. IsSymbol l => Cons l k b1 r1 => Cons l k b2 r2 => (a -> Array { | r1 }) -> PUI Web { | r1 } { | r2 } -> PUI Web a a
+listGroup rows item = (el "ul" $ item # focusArrayOf @l rows) # cl "list-group" # cl "w-100"
+
+-- | `listGroup` over the array the field `t` of the row fed holds, its
+-- | rows editing their items (`focusArrayField` inside it).
+listGroupAt
+  :: forall @l @t k b1 b2 b3 r1 r2 r3 r
+   . IsSymbol l
+  => IsSymbol t
+  => Cons l k b1 r1
+  => Cons l k b2 r2
+  => Cons t (Array { | r1 }) b3 r3
+  => Cons t (Array { | r2 }) b3 r
+  => PUI Web { | r1 } { | r2 }
+  -> PUI Web { | r3 } { | r }
+listGroupAt item = (el "ul" $ item # focusArrayField @l @t) # cl "list-group" # cl "w-100"
 
 -- | One row of a `listGroup`.
 listGroupItem :: Ocular (PUI Web)

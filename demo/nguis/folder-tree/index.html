@@ -1,0 +1,88 @@
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/haskell.min.js"></script>
+    <template data-variant="html" data-source="HTML.purs FolderTree.purs">
+      <style>
+        body { font-family: system-ui, sans-serif; }
+        #demo-column { flex: 0 1 520px; }
+        #demo-column > :not(#demo-note) { width: 100%; }
+        #demo-column ul { list-style: none; margin: 0; padding-left: 20px; border-left: 1px solid #ddd; }
+        #demo-column li { margin: 6px 0; }
+        #demo-column ul:empty { display: none; }
+        #demo-column :is(li, section) > input { margin: 0 6px 0 0; }
+        #demo-column :is(li, section) > button { margin-right: 6px; }
+        #demo-column :is(li, section) > progress { display: block; width: 100%; height: 2px; margin: 0; }
+      </style>
+    </template>
+    <title>Bambik · nGUIs · Folder Tree</title>
+    <style>
+      html, body { height: 100%; }
+      body {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+        align-content: flex-start;
+        margin: 0;
+        padding: 16px;
+        box-sizing: border-box;
+        overflow: auto;
+        font-family: Roboto, sans-serif;
+      }
+      body > .mdc-elevation--z20 { max-height: calc(100vh - 100px); overflow: auto; }
+      #source-panel pre { max-height: calc(100vh - 230px); overflow: auto; }
+      #page-header {
+        flex-basis: 100%;
+        order: 0;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 10px;
+      }
+      #page-title { font-size: 1.4rem; font-weight: 500; }
+      #page-header .sep { color: #bbb; }
+      body > .mdc-elevation--z20 { flex: 0 1 480px; min-width: 320px; order: 1; }
+      #source-panel { flex: 1 1 480px; min-width: 320px; order: 2; }
+      #source-panel h3 { color: #555; margin: 8px 0; }
+      #source-panel pre { background: #f6f8fa; padding: 12px; border-radius: 6px; font-size: 12.5px; margin: 0; }
+      #source-panel p { font-size: 14px; }
+      #source-panel .note { color: #888; font-style: italic; margin: 4px 0 8px 0; }
+      #demo-column { display: flex; flex-direction: column; gap: 8px; flex: 0 1 480px; min-width: 320px; order: 1; }
+      #demo-column > *:not(#demo-note) { max-height: calc(100vh - 130px); overflow: auto; }
+      #demo-note .note { color: #888; font-style: italic; margin: 0; font-size: 14px; }
+      @media (max-width: 700px) {
+        html, body { height: auto; }
+        body { overflow: auto; }
+        body > .mdc-elevation--z20 { flex-basis: 100%; min-width: 0; max-height: none; overflow: visible; }
+        #source-panel { flex-basis: 100%; min-width: 0; }
+        #source-panel pre { max-height: none; overflow-x: auto; font-size: 14px; }
+      }
+    </style>
+    <script>window.__bambikTrace = true</script>
+  </head>
+  <body>
+    <header id="page-header">
+      <a href="../">&#171; Go back to all nGUIs</a>
+      <span class="sep">·</span>
+      <span id="page-title">Folder Tree</span>
+      <span class="sep">·</span>
+      <span id="src-size"></span>
+      <span class="sep" id="bundle-sep" hidden>·</span>
+      <span id="bundle-size"></span>
+    </header>
+    <section id="source-panel">
+      <pre><code id="src" class="language-haskell">loading…</code></pre>
+      <p class="note">A folder holds folders, so <code>folder</code> names itself: the item of its list is <code>defer \_ -&gt; folder</code>, and each level is built when it is fed, as deep as the tree goes. Its row contains itself too, which PureScript writes as a newtype (<code>Subfolder</code>), and <code>ulNested</code> is the list over an array of it.</p>
+      <p class="note">Each folder closes its own level: a folder inside it that changed (<code>edits</code>) or asks to be removed is answered on that folder's <code>stepped</code> line, by transactions handed the folder with the <code>subfolder</code> beside it. So a folder is removed by the folder holding it, and <em>home</em>, held by nothing, has no Remove. Rename the deepest folder: the edit is answered level by level up to the state at the root, and the field keeps its focus.</p>
+    </section>
+    <section id="demo-note">
+      <p class="note">See the <a href="../../#tracing">tracing</a> note.</p>
+    </section>
+    <script src="../../page.js?v=81d8fdc2"></script>
+  </body>
+</html>

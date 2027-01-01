@@ -6,7 +6,7 @@ import Effect (Effect)
 import MarkdownPreviewer (Run, documentBlocks, welcomeDocument)
 import PUI (PUI, focusArrayField, focusArrayOf, closed, looped, with)
 import PUI.Web (Web, inCaseAt, textAt, (:=))
-import PUI.Web.HTML (blockquote, code, em, h1, h2, h3, li, p, strong, ul)
+import PUI.Web.HTML (blockquote, code, em, h1, h2, h3, li, p, strong, ulAt)
 import PUI.Web.MDC3 (body, filledTextArea, layoutCell, layoutGrid)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
@@ -20,7 +20,7 @@ markdownPreviewer =
         ( h2 $ run # focusArrayField @"at" @"runs" ) # inCaseAt @"h2" @"kind"
         ( h3 $ run # focusArrayField @"at" @"runs" ) # inCaseAt @"h3" @"kind"
         ( p $ run # focusArrayField @"at" @"runs" ) # inCaseAt @"paragraph" @"kind"
-        ( ul $ ( li $ run # focusArrayField @"at" @"runs" ) # focusArrayField @"at" @"items" ) # inCaseAt @"bullets" @"kind"
+        ( ulAt @"at" @"items" $ li $ run # focusArrayField @"at" @"runs" ) # inCaseAt @"bullets" @"kind"
         ( blockquote >>> "style" := "border-left: 4px solid #ccc; margin-left: 0; padding-left: 12px; color: #555;" $ run # focusArrayField @"at" @"runs" ) # inCaseAt @"quote" @"kind"
       ) # focusArrayOf @"at" documentBlocks
   # looped # with welcomeDocument # closed

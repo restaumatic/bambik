@@ -270,12 +270,14 @@ index from the line you need to the word and a demo that writes it.
 | a scrolling list that shows the row just added or changed | `( orderRow # atArrayOf @"dish" @"line" tableLines ) # scrolling # revealing` | diner |
 | a button that exists in one case | `button' @"Start" { icon: "play_arrow" } # providedAt @"halted" @"phase"`; over a case function, `# provided @"bookable" bookingState` | stopwatch; flight-booker |
 | a button drawn but not pressable while the row says so | `iconButton' @"Dodano porcję" "add" { disabled: isLineSoldOut }` | diner |
-| a list of displays rendered from the row | `ul $ ( li $ text lapLine ) # focusArrayOf @"number" lapRows` | stopwatch |
-| a list of editors over an array the state stores | `( … ) # focusArrayField @"id" @"Setlist"` | reorder |
+| a list of displays rendered from the row | the list is the collection, keyed and given the read function: `ul @"number" lapRows $ li $ text lapLine`, `list @"number" punches $ listItem $ text punchLine`, `imageList @"shot" 3 albumShots $ imagePane developedShot`; under an element that is no list, `div $ ( … ) # focusArrayOf @"name" dishes` | stopwatch, punch-clock, photo-gallery; restaurant-menu |
+| a list written by hand | a list over rows the business module names: `list @"note" darkroomNotes $ listItem $ textAt @"note"`, `listGroup @"figure" figures $ listGroupItem $ textAt @"line"` | photo-gallery, loan-calculator |
+| a list of editors over an array the state stores | the list's `…At` form, naming the field: `dlAt @"id" @"Setlist" $ …`, `ulAt @"number" @"orders" $ li $ …`, `listAt @"zone" @"zones" $ listItem $ …`; under an element that is no list, `( … ) # focusArrayField @"at" @"runs"` | reorder, back-to-top, venue; markdown-previewer |
 | a list whose items emit, the case emitted carrying the list's row with the item under a field the list names | `( tile @"Key entered" $ textAt @"key" ) # atArrayOf @"key" @"pressed" (const keyPad)`; over a stored array `# atArrayField @"key" @"cells" @"cell"`; a pickable list `listOf' @"Person picked" @"key" @"person" { selected: isSelected } entries $ text personLine` | calculator, tic-tac-toe; cells; crud, inbox |
-| a filter, a sort or a pick of a stored array, its rows edited in place | `( … iconToggle @"Favorite" … ) # focusArrayWithin @"title" @"movies" visibleMovies`; the picked row's form, `( … ) # focusArrayWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
+| a structure nested in itself: a list whose items hold a list of the same kind | `folder`, a declaration of its own signed `PUI Web Folder Folder`, holding a `stepped` line whose interactions include `ulNested @"id" @"inside" @"subfolder" $ li $ AnyOf.do { button @"Remove"; defer (\_ -> folder) # edits @"Subfolder edited" }` (on the HTML floor; `… # atArrayNested @"id" @"inside" @"subfolder"` under any other element), answered on that line by `… # action @"Subfolder edited" keepSubfolder` and `… # action @"Remove" removeSubfolder`, each handed the folder with the `subfolder` beside it; `defer` from `Control.Lazy`; the row is `inside :: Array Subfolder` with `newtype Subfolder = Subfolder Folder` and its derived `Newtype` instance | folder-tree |
+| a filter, a sort or a pick of a stored array, its rows edited in place | `listWithin @"title" @"movies" visibleMovies $ listItem $ … iconToggle @"Favorite" …`; the picked row's form, under no list, `( … ) # focusArrayWithin @"id" @"contacts" pickedContact` | movie-browser, todo-list; contacts |
 | a projection that joins or reshapes its rows, its items edited | `( … filledIntegerField @"Qty" @"count" @"invalid" … ) # edits @"Quantity set"`, an operand of the item, `# atArrayOf @"product" @"line" cartLines`, handled by `… # action @"Quantity set" setQuantity`, which writes the edit back by key | shopping-cart |
-| one item at a time, arriving as an emitted case, each shown by its key | `( listItem $ text flightLine ) # focusItemCase @"code" @"Flight announced"`, the case passing on as it came, to `capture @"Flight announced"` and the line below; the array of them, `( listItem $ text scoreLine ) # toArrayCase @"team" @"Goal scored" @"scores"`, told as a field the lines below read (`text summaryLine`). Both stand after the action that answers with the case, in a line an interaction feeds, never inside `looped` | departures, incident-report (a list of what was filed, the case passing on to its modal); scoreboard (the array) |
+| one item at a time, arriving as an emitted case, each shown by its key | `listItemCase @"code" @"Flight announced" $ listItem $ text flightLine`, the case passing on as it came, to `capture @"Flight announced"` and the line below; the array of them, `listArrayCase @"team" @"Goal scored" @"scores" $ listItem $ text scoreLine`, told as a field the lines below read (`text summaryLine`). Both stand after the action that answers with the case, in a line an interaction feeds, never inside `looped` | departures, incident-report (a list of what was filed, the case passing on to its modal); scoreboard (the array) |
 | a value the host gives, under its field: a source | `filePicked @"Photo"`, below a line `# supplied` | incident-report |
 | a line that shows a fact of the environment: no state field | `( h2 $ text whereLine ) # geolocated @"position"`; likewise `online`, `colorScheme`, `reducedMotion`, `pointer`, `viewport`, `language`; `# timeZone @"zone" # timestamped @"time" clockPeriod`, the zone re-read on each beat | here-and-now, incident-report |
 | an emitted case that carries where the device was | `button @"File the report" # geolocating @"position"`, the place a field of the case | incident-report |
@@ -312,14 +314,14 @@ Facts the table cannot hold:
 
 - A pane's content, a list's item and `confirmed`'s content emit
   the row they are fed. An editor inside a pane edits the state; an
-  editor inside a list of displays (`focusArrayOf`) or inside a `tile` is a
+  editor inside a list of displays (`list`, `ul`, `focusArrayOf`) or inside a `tile` is a
   mistake the compiler cannot see — its edits go nowhere. An editor over
-  a selection of a stored array is `focusArrayWithin`'s item; one whose
+  a selection of a stored array is the item of `listWithin` or `focusArrayWithin`; one whose
   edits must leave a projection that joins or reshapes its rows stands
   under `edits @l` in an `atArrayOf` item, its transaction writing the
   edit back by key (shopping-cart's quantity).
 - Nothing is discarded: a chain whose output is not the state
-  (departures' board, a `focusItemCase` stream) ends the `do` block,
+  (departures' board, a `listItemCase` stream) ends the `do` block,
   and what feeds it is an interaction (`ticks`), not a loop.
 - An edit with consequences is an emitted case (`# edits @l`), and its
   transaction runs once, on that edit. No function runs on every change,
@@ -425,6 +427,7 @@ Semigroupoid.do
 | a fixed grid or canvas fed as data, updated in place | cells, circle-drawer, tic-tac-toe, calculator |
 | a drawing whose shapes are pressed and dragged | floor-plan |
 | collections | todo-list, shopping-cart, reorder, potluck, venue, contacts, diner |
+| a structure nested in itself, as deep as its data | folder-tree |
 | several `stepped` lines, each where its buttons are | todo-list, contacts, diner, ticker |
 | panes over one case function | quiz, tic-tac-toe, potluck |
 | effects and time | password-generator, stopwatch, timer, weather |
@@ -434,7 +437,7 @@ Semigroupoid.do
 | an action that retries until it succeeds | payment (`chargeFlaky`) |
 | a running maximum, a wizard's step, a counter: state fields | auction (`action @"Bid changed" raiseTop`), checkout (`stepper @"step"`), ticket-dispenser |
 | a reusable sub-form over a sub-record; an emitted case intercepted by a dialog | parcel (`group @"Address" addressForm`), cashbox |
-| a keyed stream of emitted cases | departures and incident-report (`focusItemCase`), scoreboard (`toArrayCase`) |
+| a keyed stream of emitted cases | departures and incident-report (`listItemCase`), scoreboard (`listArrayCase`) |
 | facts read again each time the window is focused | at-a-glance (`windowFocused`) |
 | a load run again on each return (`pageShown`), with no state; landing on `looped` | fresh-on-return; back-to-saved |
 | a load run each time an element scrolls into view | back-to-top (`sentinel div`) |
@@ -503,6 +506,22 @@ confirmation stands in the `svg` with the shapes that open it, and the
   @"key" @"cells" @"cell"`, `focusArrayField @"id" @"Setlist"`, `listOfAt @l @k
   @"messages" @"message"`); a fixed catalogue is given through the
   projection argument (`# atArrayOf @"key" @"pressed" (const keyPad)`).
+- **A list is the collection.** Where the vocabulary has a list, the
+  list takes the key and leads its line, and its type says its rows
+  are an `Array`: with a read function for rows only shown (`ul
+  @"number" lapRows $ li $ …`, `list @"day" tradingDays $ listItem $ …`),
+  and in its `…At` form with the field that holds them, for rows that
+  are edited (`ulAt @"number" @"orders" $ li $ …`, `table $ tbodyAt
+  @"pair" @"rates" $ tr $ …`, `listAt @"zone" @"zones" $ listItem $ …`).
+  These are the HTML floor's `ul`, `ol`, `dl` and `tbody`, Material's
+  `list` and `imageList`, Bootstrap's `listGroup`. Material's `list`
+  has the other forms too: `listWithin` (a selection edited in place),
+  `listArray` (under the `group` of its field), `listItemCase` and
+  `listArrayCase` (items arriving one at a time). A list written by
+  hand is the same word over rows the business module names
+  (`darkroomNotes`). Under any other element, a `div`, a data table's
+  body, a frame of your own, the collection is the trailing word
+  (`div $ ( … ) # focusArrayField @"id" @"zones"`).
 - **An item's emitted case carries the item.** An emitting collection
   takes one more label, the field its item goes under: what is
   asked is the row the collection was told with that item beside it
@@ -519,22 +538,42 @@ confirmation stands in the `svg` with the shapes that open it, and the
   gives each part a kind, a variant, and a pane per case shows it (`( h1
   $ … ) # inCaseAt @"h1" @"kind"`, markdown-previewer: a document
   projected to blocks and runs), so an edit re-feeds what changed and
-  rebuilds nothing. A constant list written by a function is `each`,
-  built once (photo-gallery).
-- **Editing in place and joint choice** are one word, `focusArray @"id"`,
-  under the labelled group of its field, its container between them
-  (`group @"Guests" $ list $ listItem (…) # focusArray @"name"`, potluck): a
-  collection's container (`list`, `dataTable`, `imageList`) wraps the
-  array, every other ocular only rows. The whole array comes back once
+  rebuilds nothing.
+- **Editing in place and joint choice** are one form, the collection
+  fed the array itself under the labelled group of its field: the list
+  (`group @"Guests" $ listArray @"name" $ listItem $ …`, potluck), or
+  `focusArray @"id"` where the rows stand in no list (`group @"Opening
+  hours" $ dataTable … ( dataRow … # focusArray @"day" )`, venue). The whole array comes back once
   every item has answered — at once
   for editors, after every choice for selectors still unpicked. An
   item cannot change its own key; add, remove and reorder are
   sibling lines over the enclosing state.
-- **A selection edited in place** is `focusArrayWithin`: the rows a
+- **A selection edited in place** is `listWithin`, or `focusArrayWithin` under no list: the rows a
   function of the business module selects from a stored array — a filter, a sort, the
   one picked row — are the items, and every edit is written back
   where its key is stored. The function chooses and orders stored rows;
   it cannot reshape one.
+- **A structure nested in itself** — folders in folders, replies to
+  replies — is a component that names itself: a declaration of its
+  own, signed at its row (`folder :: PUI Web Folder Folder`), whose
+  `stepped` line holds, among its interactions, the collection of its
+  own kind: `( li $ AnyOf.do { button @"Remove"; defer (\_ -> folder) #
+  edits @"Subfolder edited" } ) # atArrayNested @"id" @"inside"
+  @"subfolder"` (`defer` from `Control.Lazy`). Each level is closed
+  where it stands: what an item asks — that it changed, that it be
+  removed — is answered by the transactions of that line, handed the
+  folder with the `subfolder` beside it, and the level emits its own
+  row, which the level above hears as its item's edit. So a folder is
+  removed by the folder that holds it, and the root, held by nothing,
+  has no such button. Each level is built when it is fed, so the page
+  goes as deep as the data. The self-reference stands only there, as
+  the item of the collection: anywhere else it is built again while it
+  is being built, and the page never appears. The row contains itself,
+  which PureScript writes as a newtype over the row (`newtype Subfolder
+  = Subfolder Folder`, with `derive instance Newtype Subfolder _`); the
+  business module wraps and unwraps, the view never does. Keys tell the
+  items of one array apart, so a row moved to another parent is a new
+  item there.
 - An item whose content reads several things names that reading
   once, in a read function typed at the item row (`attrWith "style"
   cellFace`, tic-tac-toe).
@@ -656,7 +695,10 @@ button'   @"Sign up" { icon: "person_add" }    -- the record: optional presentat
   `String`/`Number`/`Int` and `Array` — nothing else; `{}` for an empty
   payload, never `Unit`. A recursive type (cells' `Expr`) or an
   ecosystem API (`Aff`, `Either`) lives below the UI, entering only
-  through business functions.
+  through business functions. The one exception is a row nested in its
+  own kind, which the language types only as a newtype over the row:
+  it stands in the row as the items of the array `atArrayNested` names,
+  and nowhere else (folder-tree's `Subfolder`).
 - **Name a shared row with a `type` synonym**, in business language
   (`Trip`, never `Model` or `State`); export a synonym an exported
   signature uses.

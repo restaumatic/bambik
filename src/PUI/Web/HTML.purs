@@ -9,6 +9,18 @@
 -- | tells a case, `button` reports a click. `hr` is fixed decoration,
 -- | and `body` mounts the finished screen.
 -- |
+-- | **The list elements are collections** (`ul`, `ol`, `dl`, `tbody`):
+-- | each takes the key of an item as its type argument, a function that
+-- | reads the rows off the row fed, and the line of one item as its
+-- | content (`ul @"number" lapRows $ li $ …`), so the element is what says
+-- | its rows are an `Array`, as `input` says its field holds a `String`.
+-- | Its `…At` sibling takes the field that holds the array instead and
+-- | writes an item's emission back to it (`ulAt @"number" @"orders" $ li $
+-- | …`), as `textAt` is `text`'s; `ulNested` is the list of a structure
+-- | nested in itself. A list written by hand is a list over rows the
+-- | business module names. A collection under any other element is
+-- | written with `PUI`'s trailing words (`… # focusArrayField @l @t`).
+-- |
 -- | Everything that names no element — the decorations, the text leaves,
 -- | the pointer interactions, the panes, the facts of the host and the
 -- | structure builders — lives in the parent module, `PUI.Web`, shared
@@ -28,6 +40,7 @@ module PUI.Web.HTML
   , dd
   , div
   , dl
+  , dlAt
   , dt
   , em
   , fieldset
@@ -50,6 +63,7 @@ module PUI.Web.HTML
   , legend
   , li
   , ol
+  , olAt
   , option
   , indeterminateLinearProgress
   , output
@@ -65,12 +79,15 @@ module PUI.Web.HTML
   , strong
   , table
   , tbody
+  , tbodyAt
   , td
   , textArea
   , th
   , thead
   , tr
   , ul
+  , ulAt
+  , ulNested
   )
   where
 
@@ -88,8 +105,10 @@ import Effect.Class (liftEffect)
 import Prim.Row (class Cons)
 import Type.Proxy (Proxy(..))
 import Data.Profunctor.Row (focusCase, focusField)
-import Data.Newtype (un)
-import PUI (tellingLeaf, begun, recordToVariantLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, optionOver, source, variantToRecordLeaf, variantToRecordLeaf', confirmedOver, waitingOver)
+import Data.Newtype (class Newtype, un)
+import Data.Variant.Distribute (class Distributed)
+import Prim.RowList (class RowToList)
+import PUI (atArrayNested, focusArrayField, focusArrayOf, tellingLeaf, begun, recordToVariantLeaf, Ocular, PUI(..), recordToRecordLeaf, variantToVariantLeaf, optionLeaf, optionOver, source, variantToRecordLeaf, variantToRecordLeaf', confirmedOver, waitingOver)
 import PUI.Web (gestures, departures, onClosed, chrome, fieldLeaf, staticHTML, Web, adoptHostDiagnostics, onFilePicked, attribute, documentBody, el, element, getValue, isFocused, listenNode, runDomInNode, removeAttribute, setAttribute, setValue, staticText, statusText, separating, invokeMethod, showModalOnce, (:=), (:=>))
 
 -- UIs
@@ -474,15 +493,67 @@ i = el "i"
 a :: Ocular (PUI Web)
 a = el "a"
 
--- | An unordered list of `li` items — a collection whose order carries no
--- | meaning.
-ul :: Ocular (PUI Web)
-ul = el "ul"
+-- | An unordered list, a collection whose order carries no meaning: one
+-- | item per row of the array a function reads off the row fed, each
+-- | keyed by its field `l`, the item an `li` line fed its own row
+-- | (`ul @"number" lapRows $ li $ …`). The array is derived, so nothing is
+-- | written back and the row fed passes on: `focusArrayOf` inside the
+-- | element, which is what says its rows are an `Array`.
+ul :: forall @l k b1 b2 r1 r2 a. IsSymbol l => Cons l k b1 r1 => Cons l k b2 r2 => (a -> Array { | r1 }) -> PUI Web { | r1 } { | r2 } -> PUI Web a a
+ul rows = el "ul" <<< focusArrayOf @l rows
 
--- | An ordered list of `li` items — a collection where the numbering is
--- | part of the content (steps, a ranking).
-ol :: Ocular (PUI Web)
-ol = el "ol"
+-- | `ul` over the array the field `t` of the row fed holds
+-- | (`ulAt @"number" @"orders" $ li $ …`). The array is written back whole
+-- | when an item emits, the rest of the row carried: `focusArrayField`
+-- | inside the element.
+ulAt
+  :: forall @l @t k b1 b2 b3 r1 r2 r3 r
+   . IsSymbol l
+  => IsSymbol t
+  => Cons l k b1 r1
+  => Cons l k b2 r2
+  => Cons t (Array { | r1 }) b3 r3
+  => Cons t (Array { | r2 }) b3 r
+  => PUI Web { | r1 } { | r2 }
+  -> PUI Web { | r3 } { | r }
+ulAt = el "ul" <<< focusArrayField @l @t
+
+-- | `ul` over an array of rows nested in their own kind, its items
+-- | emitting cases: the list of a structure nested in itself, each
+-- | case carrying the item under field `n` beside the row fed
+-- | (`ulNested @"id" @"inside" @"subfolder" $ li $ …`; `atArrayNested`
+-- | inside the element).
+ulNested
+  :: forall @l @t @n r e nt k b b1 v vl w
+   . IsSymbol l
+  => IsSymbol t
+  => IsSymbol n
+  => Newtype nt { | e }
+  => Cons l k b e
+  => Cons t (Array nt) b1 r
+  => RowToList v vl
+  => Distributed n r vl w
+  => PUI Web { | e } [ | v ]
+  -> PUI Web { | r } [ | w ]
+ulNested = el "ul" <<< atArrayNested @l @t @n
+
+-- | An ordered list, a collection where the numbering is part of the
+-- | content (steps, a ranking): `ul`'s sibling, written the same way.
+ol :: forall @l k b1 b2 r1 r2 a. IsSymbol l => Cons l k b1 r1 => Cons l k b2 r2 => (a -> Array { | r1 }) -> PUI Web { | r1 } { | r2 } -> PUI Web a a
+ol rows = el "ol" <<< focusArrayOf @l rows
+
+-- | `ol` over the array the field `t` holds, as `ulAt` is `ul`'s.
+olAt
+  :: forall @l @t k b1 b2 b3 r1 r2 r3 r
+   . IsSymbol l
+  => IsSymbol t
+  => Cons l k b1 r1
+  => Cons l k b2 r2
+  => Cons t (Array { | r1 }) b3 r3
+  => Cons t (Array { | r2 }) b3 r
+  => PUI Web { | r1 } { | r2 }
+  -> PUI Web { | r3 } { | r }
+olAt = el "ol" <<< focusArrayField @l @t
 
 -- | One item of a `ul` or `ol`.
 li :: Ocular (PUI Web)
@@ -490,10 +561,25 @@ li = el "li"
 
 -- | A description list: terms, each followed by its description, as bare
 -- | `dt`/`dd` siblings — the one HTML list whose item is two elements
--- | and nothing wrapping them (a keyed `focusArrayOf` or `focusArray` over such an
--- | item moves and detaches both nodes with the key; reorder-html).
-dl :: Ocular (PUI Web)
-dl = el "dl"
+-- | and nothing wrapping them (both nodes move and leave with the key;
+-- | reorder-html). A collection as `ul` is, over the array a function
+-- | reads off the row fed (`dl @"id" tracks $ Semigroupoid.do { dt $ …; dd $ … }`).
+dl :: forall @l k b1 b2 r1 r2 a. IsSymbol l => Cons l k b1 r1 => Cons l k b2 r2 => (a -> Array { | r1 }) -> PUI Web { | r1 } { | r2 } -> PUI Web a a
+dl rows = el "dl" <<< focusArrayOf @l rows
+
+-- | `dl` over the array the field `t` holds, as `ulAt` is `ul`'s
+-- | (`dlAt @"id" @"Setlist" $ Semigroupoid.do { dt $ …; dd $ … }`).
+dlAt
+  :: forall @l @t k b1 b2 b3 r1 r2 r3 r
+   . IsSymbol l
+  => IsSymbol t
+  => Cons l k b1 r1
+  => Cons l k b2 r2
+  => Cons t (Array { | r1 }) b3 r3
+  => Cons t (Array { | r2 }) b3 r
+  => PUI Web { | r1 } { | r2 }
+  -> PUI Web { | r3 } { | r }
+dlAt = el "dl" <<< focusArrayField @l @t
 
 -- | A term of a `dl`.
 dt :: Ocular (PUI Web)
@@ -515,9 +601,25 @@ table = el "table"
 thead :: Ocular (PUI Web)
 thead = el "thead"
 
--- | The table's body — the rows of data.
-tbody :: Ocular (PUI Web)
-tbody = el "tbody"
+-- | The table's body, the rows of data: a collection as `ul` is, one
+-- | `tr` line per row of the array a function reads off the row fed,
+-- | keyed by `l` (`table $ tbody @"pair" quotes $ tr $ …`).
+tbody :: forall @l k b1 b2 r1 r2 a. IsSymbol l => Cons l k b1 r1 => Cons l k b2 r2 => (a -> Array { | r1 }) -> PUI Web { | r1 } { | r2 } -> PUI Web a a
+tbody rows = el "tbody" <<< focusArrayOf @l rows
+
+-- | `tbody` over the array the field `t` holds, as `ulAt` is `ul`'s
+-- | (`table $ tbodyAt @"pair" @"rates" $ tr $ …`).
+tbodyAt
+  :: forall @l @t k b1 b2 b3 r1 r2 r3 r
+   . IsSymbol l
+  => IsSymbol t
+  => Cons l k b1 r1
+  => Cons l k b2 r2
+  => Cons t (Array { | r1 }) b3 r3
+  => Cons t (Array { | r2 }) b3 r
+  => PUI Web { | r1 } { | r2 }
+  -> PUI Web { | r3 } { | r }
+tbodyAt = el "tbody" <<< focusArrayField @l @t
 
 -- | One row of a table.
 tr :: Ocular (PUI Web)

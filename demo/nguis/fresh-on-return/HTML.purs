@@ -5,9 +5,9 @@ import Prelude (Unit, (#), ($), (>>>))
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import FreshOnReturn (fetchRates)
-import PUI (focusArrayField, action, capture, closed, feeds)
+import PUI (action, capture, closed, feeds)
 import PUI.Web (pageReady, pageShown, staticText, textAt)
-import PUI.Web.HTML (div, h2, indeterminateLinearProgress, mounted, output, table, tbody, td, th, tr)
+import PUI.Web.HTML (div, h2, indeterminateLinearProgress, mounted, output, table, tbodyAt, td, th, tr)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 freshOnReturn :: Effect Unit
@@ -22,8 +22,7 @@ freshOnReturn =
       feeds @"Page shown"
       indeterminateLinearProgress # action @"Page shown" fetchRates
       output @"Rates fetched" )
-    table $ tbody $
-      ( tr $ Semigroupoid.do
-        th $ textAt @"pair"
-        td $ textAt @"rate" ) # focusArrayField @"pair" @"rates" )
+    table $ tbodyAt @"pair" @"rates" $ tr $ Semigroupoid.do
+      th $ textAt @"pair"
+      td $ textAt @"rate" )
   # closed

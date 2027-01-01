@@ -4,9 +4,9 @@ import Prelude (Unit, (#), ($))
 
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import LoanCalculator (applyForLoan, cityCarLoan, interestShare, monthlyLine, rateLine, totalInterestLine)
+import LoanCalculator (applyForLoan, cityCarLoan, figures, interestShare)
 import PUI (action, closed, looped, stepped, with)
-import PUI.Web (staticText, text)
+import PUI.Web (staticText, textAt)
 import PUI.Web.Bootstrap (body, button, card, indeterminateLinearProgress, listGroup, listGroupItem, option, progress, select, sliderLive', textField, toast, toggleSwitch)
 import PUI.Web.HTML (div)
 import QualifiedDo.Semigroupoid as Semigroupoid
@@ -23,10 +23,7 @@ loanCalculator =
       option @"Holiday"
     toggleSwitch @"Payment protection insurance"
     card $ Semigroupoid.do
-      listGroup $ Semigroupoid.do
-        listGroupItem $ text monthlyLine
-        listGroupItem $ text rateLine
-        listGroupItem $ text totalInterestLine
+      listGroup @"figure" figures $ listGroupItem $ textAt @"line"
       div $ Semigroupoid.do
         staticText "Interest share of total repayment"
         progress interestShare

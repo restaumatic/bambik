@@ -150,6 +150,7 @@ module PUI
 import Data.Profunctor.Keyed.Structural (withStructuralEq)
 import Prelude
 
+import Control.Lazy (class Lazy)
 import Data.Array as Array
 import Data.Either (Either(..), either)
 import Data.Foldable (elem, foldMap, foldl, for_)
@@ -182,7 +183,7 @@ import Data.Profunctor.Ocular (Ocular) as Adopters
 import Data.Profunctor.Keyed.ArrayToArray (focusArray, focusArrayField, focusArrayOf, focusArrayWithin) as Adopters
 import Data.Profunctor.Keyed.ItemToArray (toArrayCase) as Adopters
 import Data.Profunctor.Keyed.ItemToItem (focusItemCase) as Adopters
-import Data.Profunctor.Keyed.ArrayToItem (atArrayField, atArrayOf) as Adopters
+import Data.Profunctor.Keyed.ArrayToItem (atArrayField, atArrayNested, atArrayOf) as Adopters
 import Data.Profunctor.Row (class DisjointUnion, partLabels, class RecordToRecord, class RecordToVariant, class VariantToRecord, class VariantToVariant, atCase, focusCase, recordToRecord, recordToVariant, toCase, toField, variantToVariant)
 import Data.String (joinWith)
 import Data.Int (floor, toNumber)
@@ -267,6 +268,17 @@ instance Applicative m => Category (PUI m) where
   -- registration hands the continuation over, so `identity` is the
   -- continuation itself: no state, nothing per instantiation
   identity = PUI $ pure pure
+
+-- | A component that refers to itself (`Control.Lazy`): `defer` builds
+-- | what it is given when its own place is built, and not before, so a
+-- | definition may name itself (`defer \_ -> folder` inside `folder`). It
+-- | unfolds one level each time it is built, and a collection builds an
+-- | item only when it is fed one, so a self-reference that stands in a
+-- | collection's item unfolds as deep as the data fed and no deeper
+-- | (`atArrayNested`). One that stands nowhere of the kind is built
+-- | again while it is being built, without end. Law: `defer (\_ -> w) ≈ w`.
+instance Monad m => Lazy (PUI m i o) where
+  defer f = PUI (pure unit >>= \_ -> case f unit of PUI w -> w)
 
 --------------------------------------------------------------------------------
 -- The start and the two ends

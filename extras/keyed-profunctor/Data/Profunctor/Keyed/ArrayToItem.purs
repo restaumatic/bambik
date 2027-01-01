@@ -24,6 +24,10 @@
 -- |     emit every survivor on every feed, a repeated array included,
 -- |     breaking the items' own protocol — not a law, since laws 1–2 owe
 -- |     nothing at `}[`.
+-- |   * **append** — over the keys `A ⊎ B`, `arrayToItem p` ≈ the `}[`
+-- |     merge of `arrayToItem p` over `A` and over `B`
+-- |     (`Data.Profunctor.Keyed`, *The append law*): passing is the
+-- |     merge's.
 -- |   * **monotonicity** — `p ⊑ p'` implies `arrayToItem p ⊑ arrayToItem p'`.
 -- |
 -- | ## Forms
@@ -38,10 +42,12 @@ module Data.Profunctor.Keyed.ArrayToItem
   , atArray
   , atArrayOf
   , atArrayField
+  , atArrayNested
   ) where
 
 import Prelude
 
+import Data.Newtype (class Newtype, unwrap)
 import Data.Profunctor (class Profunctor, dimap, lcmap, rmap)
 import Data.Profunctor.Keyed (keyed)
 import Data.Profunctor.Row (class RecordToRecord, recordToRecord, toField)
@@ -111,3 +117,41 @@ atArrayField
   => p { | e } [ | v ]
   -> p { | r } [ | w ]
 atArrayField = atArrayOf @l @n (Record.get (Proxy @t))
+
+-- | `atArrayField` over an array of **rows nested in their own kind**: a
+-- | row that holds rows like itself is a type that contains itself,
+-- | which is written as a newtype over the row, so field `t` holds an
+-- | array of that newtype `nt` and the item is typed at the row under it
+-- | (`newtype Subfolder = Subfolder Folder`, `type Folder = { id :: Int,
+-- | inside :: Array Subfolder, … }`, `w # atArrayNested @"id" @"inside"
+-- | @"subfolder"`, `w` fed a `Folder`). An item's case carries the row
+-- | under the newtype, unwrapped, beside the record fed.
+-- |
+-- | It is how a structure nested in itself is written. The component
+-- | being defined is the item, named under `defer` (`Control.Lazy`), so
+-- | each level is one collection, built when it is fed, and the
+-- | component unfolds as deep as the data. A level is closed where it
+-- | stands: the cases its items emit are answered there, with the level's
+-- | own row, and what leaves the level is that row. So no case crosses
+-- | two levels, and none carries more than one item beside the record
+-- | fed, which is what keeps its row finite. Keys tell the items of one
+-- | array apart and no more.
+-- |
+-- | Law: **agreement** — `atArrayNested @l @t @n w ≈ atArrayField @l @t @n w`
+-- | up to the newtype, the array unwrapped on the way in.
+atArrayNested
+  :: forall @l @t @n p r e nt k b b1 v vl w
+   . Category p
+  => ArrayToItem p
+  => RecordToRecord p
+  => IsSymbol l
+  => IsSymbol t
+  => IsSymbol n
+  => Newtype nt { | e }
+  => Cons l k b e
+  => Cons t (Array nt) b1 r
+  => RowToList v vl
+  => Distributed n r vl w
+  => p { | e } [ | v ]
+  -> p { | r } [ | w ]
+atArrayNested = atArrayOf @l @n (map unwrap <<< Record.get (Proxy @t))

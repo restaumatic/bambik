@@ -1,4 +1,4 @@
-module PhotoGallery (AlbumChoice, Gallery, Photo, Shot, albumChoices, albumShots, developedShot, favoriteShots, isOpen, landscapesOpen, openAlbum) where
+module PhotoGallery (AlbumChoice, Gallery, Note, Photo, Shot, albumChoices, albumShots, darkroomNotes, developedShot, favoriteShots, isOpen, landscapesOpen, openAlbum) where
 
 import Prelude (($), (*), (+), (<#>), (<>), (==), mod, pure, show)
 
@@ -55,8 +55,16 @@ isOpen { state } = match { open: \_ -> true, closed: \_ -> false } state
 openAlbum :: { album :: String, opened :: AlbumChoice } -> Aff [ "Album shown" :: Gallery ]
 openAlbum { opened: { name } } = pure $ ."Album shown" $ { album: name }
 
-favoriteShots :: Array Photo
-favoriteShots = [ "Dawn Ridge", "Half Smile", "Orbit Study", "Quiet Lake" ] <#> \shot -> developedShot { shot }
+type Note = { note :: String }
+
+darkroomNotes :: Gallery -> Array Note
+darkroomNotes _ =
+  [ { note: "Every photo is an SVG developed from its caption" }
+  , { note: "No network involved" }
+  ]
+
+favoriteShots :: Gallery -> Array Shot
+favoriteShots _ = [ "Dawn Ridge", "Half Smile", "Orbit Study", "Quiet Lake" ] <#> \shot -> { shot }
 
 albumShots :: Gallery -> Array Shot
 albumShots { album } =

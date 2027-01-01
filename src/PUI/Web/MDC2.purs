@@ -25,8 +25,12 @@
 -- |     dismissed), `dialog`/`confirmed`/`modal` (must be answered),
 -- |     `linearProgress`, `indeterminateLinearProgress`,
 -- |     `indeterminateCircularProgress`, `tooltip`
--- |   * **structure and surface** — `card`/`cardActions`, `list`/`listItem`,
--- |     `dataTable`/`dataRow`/`dataCell`, `imageList`/`imageListItem`,
+-- |   * **collections** — `list` (with `listAt`, `listWithin`, `listArray`,
+-- |     `listItemCase`, `listArrayCase`) and `imageList`: the list is the
+-- |     collection, typed at the `Array` it shows, its content the line of
+-- |     one `listItem`
+-- |   * **structure and surface** — `card`/`cardActions`,
+-- |     `dataTable`/`dataRow`/`dataCell`, `imageList`/`imagePane`,
 -- |     `layoutGrid`/`layoutCell`, `topAppBar`, `drawer`, `chipSet`,
 -- |     `divider`, the type scale (`headline1` … `overline`) and the
 -- |     elevations (`elevation1`/`elevation10`/`elevation20`)
@@ -81,7 +85,6 @@ module PUI.Web.MDC2
   , icon
   , iconToggle
   , imageList
-  , imageListItem
   , imagePane
   , indeterminateCircularProgress
   , indeterminateLinearProgress
@@ -89,7 +92,12 @@ module PUI.Web.MDC2
   , layoutGrid
   , linearProgress
   , list
+  , listArray
+  , listArrayCase
+  , listAt
   , listItem
+  , listItemCase
+  , listWithin
   , listOf
   , listOf'
   , listOfAt
@@ -151,12 +159,12 @@ import Effect (Effect)
 import Effect.Class (liftEffect)
 import Effect.Ref as Ref
 import Data.Newtype (un)
-import PUI (tellingLeaf, Registration, Ocular, PUI(..), confirmedOver, recordToVariantLeaf, waitingOver, optionLeaf, optionOver, pickedOf, recordToRecordLeaf, static, variantToRecordLeaf, variantToRecordLeaf', variantToVariantLeaf, debounced)
-import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, tbody, td, th, thead, tr, ul)
+import PUI (focusArray, focusArrayField, focusArrayOf, focusArrayWithin, focusItemCase, toArrayCase, tellingLeaf, Registration, Ocular, PUI(..), confirmedOver, recordToVariantLeaf, waitingOver, optionLeaf, optionOver, pickedOf, recordToRecordLeaf, static, variantToRecordLeaf, variantToRecordLeaf', variantToVariantLeaf, debounced)
+import PUI.Web.HTML (div, h1, h2, h3, h4, h5, h6, i, img, label, li, p, span, td, th, thead, tr)
 import PUI.Web.HTML (body, mounted) as HTML
 import PUI.Web (gestures, integral, numeral, onClosed, chrome, removeAttribute, removeClass, fieldLeaf, grouping, member, unpickAll, clearedByRepress, hasClass, listenCapture, Node, OptCaption(..), OptLabelIcon(..), OptSelected(..), Web, addClass, attribute, attrWith, cl, clazz, clWhen, documentBody, el, element, getChecked, getValue, init, isFocused, listenNode, setAttribute, setChecked, staticHTML, staticText, text, statusText, uniqueId, separating, (:=))
 import QualifiedDo.Semigroupoid as Semigroupoid
-import Prim.Row (class Cons)
+import Prim.Row (class Cons, class Lacks)
 import Data.Profunctor.Keyed.Structural (withStructuralOrd)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Record as Record
@@ -172,7 +180,7 @@ import Type.Proxy (Proxy(..))
 -- shape (guardrails L3); many names coincide with `PUI.Web.MDC3`'s,
 -- and none has to (L20); the oculars
 -- (`card`, `dialog`, `menu`, the type scale, the elevations, …) keep
--- whatever shape they decorate, and `divider`/`imageListItem` are statics.
+-- whatever shape they decorate, and `divider` is a static.
 -- Statuses are `[ started, ended ] → { | r }` (the progress slots) or
 -- `]{` leaves with an element of their own (`snackbar`).
 --
@@ -1548,7 +1556,7 @@ menu anchorCaption content = div >>> cl "mdc-menu-surface--anchor" >>> "style" :
     i >>> cl "material-icons" >>> cl "mdc-button__icon" >>> "aria-hidden" := "true" $ staticText "arrow_drop_down"
   anchorNode <- gets _.sibling
   _ <- liftEffect $ newComponent material.ripple."MDCRipple" anchorNode
-  w <- un PUI (div >>> cl "mdc-menu" >>> cl "mdc-menu-surface" $ ul >>> cl "mdc-deprecated-list" >>> "role" := "menu" >>> "aria-hidden" := "true" >>> "aria-orientation" := "vertical" $ content)
+  w <- un PUI (div >>> cl "mdc-menu" >>> cl "mdc-menu-surface" $ el "ul" >>> cl "mdc-deprecated-list" >>> "role" := "menu" >>> "aria-hidden" := "true" >>> "aria-orientation" := "vertical" $ content)
   menuNode <- gets _.sibling
   comp <- liftEffect $ newComponent material.menu."MDCMenu" menuNode
   liftEffect $ listenNode anchorNode "click" (setBoolProp "open" comp true)
@@ -1560,11 +1568,70 @@ chipSet :: forall r s. PUI Web { | r } { | s } -> PUI Web { | r } { | s }
 chipSet content =
   div >>> cl "mdc-chip-set" >>> cl "mdc-chip-set--filter" >>> "role" := "grid" $ content
 
--- | A **list**: rows of `listItem`s, with Material's row rhythm and keyboard
--- | navigation. For a list built from data, and clickable, use `listOf`.
-list :: Ocular (PUI Web)
-list content = PUI do
-  w <- un PUI (ul >>> cl "mdc-deprecated-list" $ content)
+-- | A **list**: one `listItem` per row of the array a function reads off
+-- | the row fed, each keyed by its field `l`, with Material's row rhythm and keyboard navigation
+-- | (`list @"number" punches $ listItem $ text punchLine`). The list is the
+-- | collection: it is what says its rows are an `Array`. The array is
+-- | derived, so nothing is written back and the row fed passes on
+-- | (`focusArrayOf` inside the list). A list written by hand is a list
+-- | over rows the business module names; a list whose rows are picked
+-- | from is `listOf`.
+list :: forall @l k b1 b2 r1 r2 a. IsSymbol l => Cons l k b1 r1 => Cons l k b2 r2 => (a -> Array { | r1 }) -> PUI Web { | r1 } { | r2 } -> PUI Web a a
+list rows = listFrame <<< focusArrayOf @l rows
+
+-- | `list` over the array the field `t` of the row fed holds, its rows
+-- | editing their items: the array is written back whole when a row
+-- | emits, the rest of the row carried (`listAt @"zone" @"zones" $ listItem
+-- | $ …`; `focusArrayField` inside the list).
+listAt
+  :: forall @l @t k b1 b2 b3 r1 r2 r3 r
+   . IsSymbol l
+  => IsSymbol t
+  => Cons l k b1 r1
+  => Cons l k b2 r2
+  => Cons t (Array { | r1 }) b3 r3
+  => Cons t (Array { | r2 }) b3 r
+  => PUI Web { | r1 } { | r2 }
+  -> PUI Web { | r3 } { | r }
+listAt = listFrame <<< focusArrayField @l @t
+
+-- | `listAt` over a selection of the array: the rows `select` picks from
+-- | field `t` are the list's, and a row's emission is written back where
+-- | its key is stored (`listWithin @"id" @"todos" visibleEntries $ listItem
+-- | $ …`; `focusArrayWithin` inside the list).
+listWithin
+  :: forall @l @t k b1 b2 r1 r
+   . IsSymbol l
+  => IsSymbol t
+  => Cons l k b1 r1
+  => Cons t (Array { | r1 }) b2 r
+  => ({ | r } -> Array { | r1 })
+  -> PUI Web { | r1 } { | r1 }
+  -> PUI Web { | r } { | r }
+listWithin select = listFrame <<< focusArrayWithin @l @t select
+
+-- | `list` fed the array itself, as the content of a component that
+-- | holds the array's field (`group @"Guests" $ listArray @"name" $ listItem
+-- | $ …`; `focusArray` inside the list).
+listArray :: forall @l k b1 b2 r1 r2. IsSymbol l => Cons l k b1 r1 => Cons l k b2 r2 => PUI Web { | r1 } { | r2 } -> PUI Web (Array { | r1 }) (Array { | r2 })
+listArray = listFrame <<< focusArray @l
+
+-- | A list fed **one item at a time**, as the payload of case `c`: a row
+-- | is built when its key is first seen and fed again when it returns,
+-- | and none is removed (`listItemCase @"code" @"Flight announced" $
+-- | listItem $ …`; `focusItemCase` inside the list).
+listItemCase :: forall @l @c k b1 b2 b3 r r1 v1 v2. IsSymbol l => IsSymbol c => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } b3 v1 => Cons c { | r1 } b3 v2 => PUI Web { | r } { | r1 } -> PUI Web [ | v1 ] [ | v2 ]
+listItemCase = listFrame <<< focusItemCase @l @c
+
+-- | `listItemCase` whose rows leave as the array they make, field `t` of
+-- | a record (`listArrayCase @"team" @"Goal scored" @"scores" $ listItem $
+-- | …`; `toArrayCase` inside the list).
+listArrayCase :: forall @l @c @t k b1 b2 r r1 v o. IsSymbol l => IsSymbol c => IsSymbol t => Cons l k b1 r => Cons l k b2 r1 => Cons c { | r } () v => Cons t (Array { | r1 }) () o => Lacks t () => PUI Web { | r } { | r1 } -> PUI Web [ | v ] { | o }
+listArrayCase = listFrame <<< toArrayCase @l @c @t
+
+listFrame :: Ocular (PUI Web)
+listFrame content = PUI do
+  w <- un PUI (el "ul" >>> cl "mdc-deprecated-list" $ content)
   node <- gets _.sibling
   _ <- liftEffect $ newComponent material.list."MDCList" node
   liftEffect $ fixListTabIndexes node
@@ -1627,7 +1694,7 @@ listOf'
   -> PUI Web { | r } o
   -> PUI Web { | i } [ | v ]
 listOf' provided f item = withStructuralOrd @key $ PUI do
-  w <- un PUI $ ul >>> cl "mdc-deprecated-list" >>> "style" := "overflow-y: auto;" $
+  w <- un PUI $ el "ul" >>> cl "mdc-deprecated-list" >>> "style" := "overflow-y: auto;" $
     ( clWhen config.selected "mdc-deprecated-list-item--selected"
         $ el "li" >>> cl "mdc-deprecated-list-item" >>> "style" := "cursor: pointer;" $ item
     ) # pickedOf @l @k @p f gestures
@@ -1698,7 +1765,7 @@ dataTable' tableName { fullWidth } headerCells content =
     el "div" >>> cl "mdc-data-table__table-container" $
       el "table" >>> cl "mdc-data-table__table" >>> "aria-label" := tableName $ PUI do
         chrome (thead $ tr >>> cl "mdc-data-table__header-row" $ headerCells)
-        un PUI (tbody >>> cl "mdc-data-table__content" $ content)
+        un PUI (el "tbody" >>> cl "mdc-data-table__content" $ content)
 
 -- | One **column header** of a `dataTable` — static copy naming the column,
 -- | its text a value like every static: `columnHeader "Qty"`.
@@ -1720,12 +1787,15 @@ dataRow content = tr >>> cl "mdc-data-table__row" $ content
 dataCell :: Ocular (PUI Web)
 dataCell content = td >>> cl "mdc-data-table__cell" $ content
 
--- | An **image list**: pictures laid out in `columns` masonry columns, each
--- | one an `imageListItem` — a gallery, where the pictures are the content
--- | rather than an illustration of it.
-imageList :: forall a b. Int -> PUI Web a b -> PUI Web a b
-imageList columns content =
-  ul >>> cl "mdc-image-list" >>> cl "mdc-image-list--masonry" >>> "style" := ("column-count: " <> show columns <> "; column-gap: 16px; margin: 0;") $ content
+-- | An **image list**: pictures laid out in `columns` masonry columns, one
+-- | `imagePane` per row of the array a function reads off the row fed,
+-- | each keyed by its field `l` — a gallery, where the pictures are the
+-- | content rather than an illustration of it (`imageList @"shot" 3
+-- | albumShots $ imagePane developedShot`). The image list is the
+-- | collection, as `list` is.
+imageList :: forall @l k b1 b2 r1 r2 a. IsSymbol l => Cons l k b1 r1 => Cons l k b2 r2 => Int -> (a -> Array { | r1 }) -> PUI Web { | r1 } { | r2 } -> PUI Web a a
+imageList columns rows item =
+  el "ul" >>> cl "mdc-image-list" >>> cl "mdc-image-list--masonry" >>> "style" := ("column-count: " <> show columns <> "; column-gap: 16px; margin: 0;") $ item # focusArrayOf @l rows
 
 -- | Material's **responsive layout grid**: the column grid a screen's
 -- | regions are placed on, holding `layoutCell`s.
@@ -1794,20 +1864,10 @@ dividerExact = staticHTML "<hr class=\"mdc-deprecated-list-divider\" style=\"wid
 divider :: Ocular (PUI Web)
 divider = separating dividerExact
 
--- | One picture in an `imageList`, with `label` shown as its caption and
--- | used as its alternative text.
-imageListItem :: forall r. { src :: String, alt :: String } -> PUI Web { | r } { | r }
-imageListItem config = li >>> cl "mdc-image-list__item" >>> "style" := "margin-bottom: 16px;" $ Semigroupoid.do
-  static (img >>> cl "mdc-image-list__image" >>> "src" := config.src >>> "alt" := config.alt)
-  div >>> cl "mdc-image-list__supporting" $ span >>> cl "mdc-image-list__label" $ staticText config.alt
-
-
--- | One picture in an `imageList`, **fed through the row**: like any
--- | display it takes a function of the row, the row in and the picture's
--- | `{ src, alt }` out, so a gallery is `focusArrayOf` over the pictures
--- | (`imagePane developedShot # focusArrayOf @"shot" albumShots`), each item
--- | built once and updated in place. `imageListItem` is its static
--- | sibling.
+-- | One picture in an `imageList`: like any display it takes a function of
+-- | the row, the row in and the picture's `{ src, alt }` out
+-- | (`imageList @"shot" 3 albumShots $ imagePane developedShot`), each item
+-- | built once and updated in place.
 imagePane :: forall r. ({ | r } -> { src :: String, alt :: String }) -> PUI Web { | r } { | r }
 imagePane picture = imagePaneFace picture
 

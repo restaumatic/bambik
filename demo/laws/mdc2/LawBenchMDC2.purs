@@ -7,7 +7,7 @@ import Effect (Effect)
 import PUI (acknowledged, closed, PUI)
 import LawBench (bench, runBench)
 import PUI.Web (Web, text, staticText, textAt)
-import PUI.Web.MDC2 (body, confirmed, button, button', checkbox, debouncedTextField, fab, filledIntegerField, filledNumberField, filledTextArea, filledTextField, filterChip, group, iconButton, iconButton', iconToggle, imagePane, indeterminateCircularProgress, indeterminateLinearProgress, linearProgress, listOf, listOfAt, menuItem, option, outlinedButton, outlinedIntegerField, outlinedNumberField, outlinedTextField, radio, radioButton, radioButtonOptional, radioButtonUnpicked, rangeSlider, rangeSliderLive, segment, segmentedButton, segmentedButtonOptional, segmentedButtonUnpicked, select, select', selectOptional, selectUnpicked, slider, sliderLive, snackbar, tab, tab', tabBar, textButton, toggleSwitch, modal)
+import PUI.Web.MDC2 (body, confirmed, button, button', checkbox, debouncedTextField, fab, filledIntegerField, filledNumberField, filledTextArea, filledTextField, filterChip, group, iconButton, iconButton', iconToggle, imageList, imagePane, indeterminateCircularProgress, indeterminateLinearProgress, linearProgress, list, listAt, listItem, listOf, listOfAt, listWithin, menuItem, option, outlinedButton, outlinedIntegerField, outlinedNumberField, outlinedTextField, radio, radioButton, radioButtonOptional, radioButtonUnpicked, rangeSlider, rangeSliderLive, segment, segmentedButton, segmentedButtonOptional, segmentedButtonUnpicked, select, select', selectOptional, selectUnpicked, slider, sliderLive, snackbar, tab, tab', tabBar, textButton, toggleSwitch, modal)
 
 lawBenchMDC2 :: Effect Unit
 lawBenchMDC2 = do
@@ -52,6 +52,10 @@ lawBenchMDC2 = do
     , bench "iconButton'" "}[" rows (iconButton' @"Go" "add" { disabled: const false })
     , bench "button'" "}[" rows (button' @"Go" { icon: "add", disabled: const false })
     , bench "menuItem" "}[" rows (menuItem @"Go")
+    , bench "list" "}{" lists (list @"id" itemsOf (listItem (textAt @"title")))
+    , bench "listAt" "}{" lists (listAt @"id" @"items" (listItem (textAt @"title")))
+    , bench "listWithin" "}{" lists (listWithin @"id" @"items" itemsOf (listItem (textAt @"title")))
+    , bench "imageList" "}{" lists (imageList @"id" 2 itemsOf (imagePane pictureOf))
     , bench "listOf" "}[" lists (listOf @"picked" @"id" @"item" itemsOf (textAt @"title"))
     , bench "listOfAt" "}[" lists (listOfAt @"picked" @"id" @"items" @"item" (textAt @"title"))
     , bench "snackbar" "]{" events (snackbar @"event")
@@ -65,6 +69,7 @@ lawBenchMDC2 = do
   where
   fractionOf { fraction } = fraction
   itemsOf { items } = items
+  pictureOf { title } = { src: "", alt: title }
   texts = [ { "Name": "alpha", other: 1 }, { "Name": "beta", other: 2 } ]
   numerals = [ { "Amount": .number 3.0, other: 1 }, { "Amount": .invalid "abc", other: 2 } ]
   integers = [ { "Amount": .number 3, other: 1 }, { "Amount": .invalid "abc", other: 2 } ]

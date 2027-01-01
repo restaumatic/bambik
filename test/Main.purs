@@ -98,6 +98,7 @@ import PUI (PUI(..), Answer, recordToRecordLeaf, variantToVariantLeaf, action, h
 import PUI (acknowledged, continued, introduced, waitingOver, supplied) as PUI
 import PUI.Web (integral, numeral)
 import Unsafe.Coerce (unsafeCoerce)
+import Test.Nested as Nested
 import Test.Exhaustive as Exhaustive
 import Test.Chat as ChatTest
 import Test.Conversation as ConversationTest
@@ -2612,6 +2613,9 @@ main = do
     Ref.write 4 fact
     fire prop (.go { n: 2 })
     Ref.read outs >>= assertEqual "stamping: each emitted case carries the fact as it leaves" [ { f: 3, n: 1 }, { f: 4, n: 2 } ]
+
+  -- == A structure nested in itself — test/Nested.purs. ==
+  Nested.run
 
   -- == Every script to a bound, exhaustively — test/Exhaustive.purs. ==
   Exhaustive.run

@@ -33,6 +33,34 @@
 -- | supplied at runtime. A
 -- | `+` output is one item's emission, **passed** as it comes.
 -- |
+-- | ## The append law
+-- |
+-- | A keyed lift is its shape's row merge taken over the keys. Over a
+-- | key set that is the disjoint union of two, it is the merge of itself
+-- | over each:
+-- |
+-- |     lift p over A ⊎ B  ≈  merge (lift p over A) (lift p over B)
+-- |
+-- | "Over `A`" gives an operand its part of what is fed: the items of
+-- | the array whose keys are in `A`, or the one item when its key is.
+-- | The merge is the shape's own (`Data.Profunctor.Row`), so each side
+-- | is shared or disjoint as its tensor says: an array fed is filtered
+-- | for both operands and an item's emission leaves on the one output,
+-- | an item fed reaches the one operand whose part holds its key and an
+-- | array emitted is the two operands' arrays end to end.
+-- |
+-- | With each member's one-key law (*singleton*) this fixes the lift at
+-- | every finite key set from the merge alone, as a product over `n`
+-- | follows from the binary one: a member's gate, passing and dispatch
+-- | are its merge's. It holds as `≈` at `}{`, `}[` and `][`. At `]{` it
+-- | holds as `⊑`, the merge on the left: the merge withholds until both
+-- | operands have been heard from, and a part none of whose keys has
+-- | been fed has said nothing, where the lift gates over the keys seen
+-- | so far; once each part has been fed the two agree. An array emitted
+-- | is compared up to the order of its items: a lift's stands in the
+-- | order fed (`}{`) or of first appearance (`]{`), the merge's in its
+-- | operands'.
+-- |
 -- | `Array = μ x. 1 + a × x` is one `μ` past the rows, so the square stands
 -- | beside the row shapes, not under them: its own package,
 -- | `extras/keyed-profunctor`, imports from the row package only
@@ -98,6 +126,13 @@
 -- | written back row by row: `focusArrayWithin @l @t select`, the form at rows
 -- | over a selection of the stored array, each emission landed where its
 -- | key is stored (`focusArrayWithin @l @t (get t) ≈ focusArrayField @l @t`).
+-- |
+-- | `ArrayToItem` has a fourth too: `atArrayNested @l @t @n`, its form at
+-- | rows over an array of rows nested in their own kind, each under the
+-- | newtype a type that contains itself needs. It is the member a
+-- | structure nested in itself is written with, since its cases are
+-- | answered level by level and an array written back whole could not
+-- | let an item ask to leave.
 -- |
 -- | Each member's module carries its class, its laws and its forms. A form
 -- | that keeps the rest of what it was fed

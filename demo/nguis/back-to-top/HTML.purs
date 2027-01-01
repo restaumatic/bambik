@@ -4,9 +4,9 @@ import Prelude (Unit, (#), ($), (>>>))
 
 import BackToTop (feedLine, fetchLatest)
 import Effect (Effect)
-import PUI (focusArrayField, action, capture, closed, feeds)
+import PUI (action, capture, closed, feeds)
 import PUI.Web (sentinel, staticText, text, textAt)
-import PUI.Web.HTML (div, h2, indeterminateLinearProgress, li, mounted, output, p, span, ul)
+import PUI.Web.HTML (div, h2, indeterminateLinearProgress, li, mounted, output, p, span, ulAt)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 backToTop :: Effect Unit
@@ -18,8 +18,7 @@ backToTop =
       indeterminateLinearProgress # action @"Top reached" fetchLatest
       output @"Orders fetched" )
     p $ text feedLine
-    ul $
-      ( li $ Semigroupoid.do
-        textAt @"number"
-        span $ textAt @"table" ) # focusArrayField @"number" @"orders" )
+    ulAt @"number" @"orders" $ li $ Semigroupoid.do
+      textAt @"number"
+      span $ textAt @"table" )
   # closed

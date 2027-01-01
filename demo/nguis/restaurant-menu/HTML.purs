@@ -3,9 +3,9 @@ module RestaurantMenu.HTML (restaurantMenu) where
 import Prelude ((#), ($), (>>>), Unit, const)
 
 import Effect (Effect)
-import PUI (focusArrayField, focusArrayOf, closed, static)
+import PUI (focusArrayOf, closed, static)
 import PUI.Web (cl, staticText, text, textAt, (:=))
-import PUI.Web.HTML (a, article, blockquote, body, div, footer, h1, h2, h3, header, hr, li, p, section, span, ul)
+import PUI.Web.HTML (a, article, blockquote, body, div, footer, h1, h2, h3, header, hr, li, p, section, span, ulAt)
 import PUI.Web.SVG as SVG
 import QualifiedDo.Semigroupoid as Semigroupoid
 import RestaurantMenu (dishTags, menuCourses, priceLine)
@@ -23,15 +23,14 @@ restaurantMenu =
     hr $ div >>> cl "courses" $
       ( section >>> cl "course" $ Semigroupoid.do
         h2 $ textAt @"name"
-        ul >>> cl "dishes" $
-          ( li >>> cl "dish" $ Semigroupoid.do
-            div >>> cl "dish-head" $ Semigroupoid.do
-              span >>> cl "dish-name" $ textAt @"name"
-              static (span >>> cl "dish-dots")
-              span >>> cl "dish-price" $ text priceLine
-            p >>> cl "dish-desc" $ textAt @"description"
-            span >>> cl "tags" $
-              ( span >>> cl "tag" $ textAt @"tag" ) # focusArrayOf @"tag" dishTags ) # focusArrayField @"name" @"dishes" ) # focusArrayOf @"name" (const menuCourses)
+        ulAt @"name" @"dishes" >>> cl "dishes" $ li >>> cl "dish" $ Semigroupoid.do
+          div >>> cl "dish-head" $ Semigroupoid.do
+            span >>> cl "dish-name" $ textAt @"name"
+            static (span >>> cl "dish-dots")
+            span >>> cl "dish-price" $ text priceLine
+          p >>> cl "dish-desc" $ textAt @"description"
+          span >>> cl "tags" $
+            ( span >>> cl "tag" $ textAt @"tag" ) # focusArrayOf @"tag" dishTags ) # focusArrayOf @"name" (const menuCourses)
     blockquote >>> cl "chef-note" $ Semigroupoid.do
       p $ staticText "Every plate is built from a few honest parts that compose into something whole — the same idea that built this page."
       p >>> cl "attribution" $ staticText "— from the kitchen"

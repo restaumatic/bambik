@@ -1,7 +1,9 @@
 -- | Bounded exhaustive checking of the merge laws — every script up to a
 -- | stated length, with a fresh token per feed or `fire` — at the four
--- | merges on `PUI Effect`, and at the container action on `PUI Bare`,
--- | the tests' host that places nothing (`Test.Observing`).
+-- | merges on `PUI Effect`, and at the keyed square (the container
+-- | action's laws, and the append law of each of the four members,
+-- | `Data.Profunctor.Keyed`, *The append law*) on `PUI Bare`, the tests'
+-- | host that places nothing (`Test.Observing`).
 -- | Why a bound and not a sample: what a merge keeps between feeds and
 -- | `fire`s is finite (which own labels, or fed keys, have spoken) and it
 -- | never inspects a payload, so two terms that differ at all differ on a
@@ -12,8 +14,9 @@
 -- | A **script** is a sequence of feeds and `fire`s at the boundary of a
 -- | term: `Feed` (a fresh token fed), `FeedAgain` (the last feed
 -- | repeated, token and shape), `FireK` (operand or element K emits a
--- | fresh token), and for the collection the two other feed shapes —
--- | `FeedOnly1` (an array holding element 1 alone) and `FeedNone` (the
+-- | fresh token), and for the collection the other feed shapes —
+-- | `FeedOnly1` and `FeedOnly2` (an array holding that element alone, or
+-- | that one item where items are fed one at a time) and `FeedNone` (the
 -- | empty array), which change its keys. A **rig** is a term wired to
 -- | collect its boundary output stream as text; a **law** names two rigs,
 -- | the script's alphabet and length to enumerate, and the relation the
@@ -32,11 +35,14 @@ import Data.Array as Array
 import Data.Foldable (foldl, for_)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), maybe)
-import Data.Profunctor (dimap, rmap)
+import Data.Profunctor (dimap, lcmap, rmap)
+import Data.Profunctor.Keyed.ArrayToItem (atArray)
+import Data.Profunctor.Keyed.ItemToArray (toArray)
+import Data.Profunctor.Keyed.ItemToItem (focusItem)
 import Data.Profunctor.Zero (none)
 import Data.Profunctor.Row.RecordToVariant as RecordToVariant
 import Prim.Row (class Union)
-import Data.Profunctor.Row (class RecordToRecord, toField, recordToRecord, recordToVariant, variantToRecord, variantToVariant)
+import Data.Profunctor.Row (class RecordToRecord, atCase, toCase, toField, recordToRecord, recordToVariant, variantToRecord, variantToVariant)
 import Data.Symbol (class IsSymbol)
 import Data.Variant.Distribute (class Distributed, distribute)
 import Prim.RowList (class RowToList)
@@ -51,7 +57,7 @@ import PUI (PUI, focusArray)
 import Test.Observing (Bare, bare, fromHandles, handles)
 import Unsafe.Coerce (unsafeCoerce)
 
-data Event = Feed | FeedAgain | FeedOnly1 | FeedNone | Fire1 | Fire2 | Fire3
+data Event = Feed | FeedAgain | FeedOnly1 | FeedOnly2 | FeedNone | Fire1 | Fire2 | Fire3
 
 derive instance Eq Event
 
@@ -60,6 +66,7 @@ instance Show Event where
     Feed -> "Feed"
     FeedAgain -> "FeedAgain"
     FeedOnly1 -> "FeedOnly1"
+    FeedOnly2 -> "FeedOnly2"
     FeedNone -> "FeedNone"
     Fire1 -> "Fire1"
     Fire2 -> "Fire2"
@@ -70,13 +77,14 @@ isFeed = case _ of
   Feed -> true
   FeedAgain -> true
   FeedOnly1 -> true
+  FeedOnly2 -> true
   FeedNone -> true
   _ -> false
 
 -- | The shape of a feed: the whole value, or — for a collection, whose fed
--- | array is the set of elements it enrols — element 1 alone, or nothing. A merge
--- | rig ignores the shape.
-data Shape = Whole | Only1 | None
+-- | array is the set of elements it enrols — element 1 alone, element 2 alone,
+-- | or nothing. A merge rig ignores the shape.
+data Shape = Whole | Only1 | Only2 | None
 
 -- | A term at its boundary: feed it a token in a shape, fire operand K with
 -- | a token, read what it emitted so far.
@@ -194,6 +202,7 @@ runScript mk script = do
     case ev of
       Feed -> feedIn Whole
       FeedOnly1 -> feedIn Only1
+      FeedOnly2 -> feedIn Only2
       FeedNone -> feedIn None
       FeedAgain -> Ref.read lastFed >>= \(Tuple shape n) -> r.feed shape n
       Fire1 -> fresh >>= fireAt 0
@@ -502,13 +511,14 @@ vvThree merge = do
 
 -- The container action: the record merge's knowledge at runtime keys. The fed array is
 -- the set of elements enrolled — `Whole` enrols elements 1 and 2, `Only1` element 1,
--- `None` nobody — and each element echoes `{ v: s }` of its feed.
+-- `Only2` element 2, `None` nobody — and each element echoes `{ v: s }` of its feed.
 type Item = { k :: Int, s :: Int }
 
 arrayOf :: Shape -> Int -> Array Item
 arrayOf shape n = case shape of
   Whole -> [ { k: 1, s: n }, { k: 2, s: n } ]
   Only1 -> [ { k: 1, s: n } ]
+  Only2 -> [ { k: 2, s: n } ]
   None -> []
 
 -- An echo element, firable per key: each instance enrols its emit leg under
@@ -548,6 +558,115 @@ arrayRig m = do
   m'.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
   pure { feed: \shape n -> m'.toUser (arrayOf shape n), fires: [], outs }
 
+-- The append law (`Data.Profunctor.Keyed`, *The append law*): a keyed lift
+-- over the keys `A ⊎ B` against its shape's row merge of the lift over `A`
+-- and the lift over `B`, at `A` = key 1 and `B` = key 2. Both operands lift
+-- the same element; each builds items for its own keys only.
+inFirst :: Item -> Boolean
+inFirst item = item.k == 1
+
+firstOf :: { items :: Array Item } -> Array Item
+firstOf = Array.filter inFirst <<< _.items
+
+secondOf :: { items :: Array Item } -> Array Item
+secondOf = Array.filter (not <<< inFirst) <<< _.items
+
+type Echoed = { k :: Int, v :: Int }
+
+-- the element typed at its whole row, as `actedRig` types it
+keyedEcho :: Elem -> PUI Bare Item Echoed
+keyedEcho el = unsafeCoerce el.p
+
+-- A `}[` element, the leaf protocol per key: a feed arms the instance
+-- holding its key and never emits; `fire k` emits from that instance.
+type ArmedElem = { p :: PUI Bare Item (Variant (x :: Int)), fire :: Int -> Int -> Effect Unit }
+
+armedElem :: Effect ArmedElem
+armedElem = do
+  registry <- Ref.new Map.empty
+  let
+    p = fromHandles do
+      e <- liftEffect emitter
+      pure { toUser: \r -> Ref.modify_ (Map.insert r.k e.emit) registry, fromUser: e.register }
+  pure { p, fire: \k n -> Ref.read registry >>= \m -> for_ (Map.lookup k m) \emit -> emit (.x n) }
+
+bareRig :: forall i o. Show o => (Shape -> Int -> i) -> (Int -> Int -> Effect Unit) -> PUI Bare i o -> Effect Rig
+bareRig mkFeed fire m = do
+  m' <- bare $ handles m
+  outs <- Ref.new []
+  m'.fromUser \o -> Ref.modify_ (_ <> [ show o ]) outs
+  pure { feed: \shape n -> m'.toUser (mkFeed shape n), fires: [ fire 1, fire 2 ], outs }
+
+itemsOf :: Shape -> Int -> { items :: Array Item }
+itemsOf shape n = { items: arrayOf shape n }
+
+-- One item at a time: the rigs fed so have the two one-item feeds in
+-- their alphabet and no other shape.
+itemOf :: Shape -> Int -> Item
+itemOf shape n = case shape of
+  Only1 -> { k: 1, s: n }
+  _ -> { k: 2, s: n }
+
+type Routed = Variant (first :: Item, second :: Item)
+
+routed :: Item -> Routed
+routed item = if inFirst item then .first item else .second item
+
+byKey :: Array Echoed -> Array Echoed
+byKey = Array.sortWith _.k
+
+appendArrayToArray :: { lifted :: Effect Rig, merged :: Effect Rig }
+appendArrayToArray =
+  { lifted: echoElem >>= \el -> bareRig itemsOf el.fire (lcmap _.items (lift el))
+  , merged: echoElem >>= \el -> bareRig itemsOf el.fire $ rmap (\o -> o.first <> o.second) $ recordToRecord
+      (toField @"first" (lcmap firstOf (lift el)))
+      (toField @"second" (lcmap secondOf (lift el)))
+  }
+  where
+  lift :: Elem -> PUI Bare (Array Item) (Array Echoed)
+  lift el = focusArray @"k" (keyedEcho el)
+
+appendArrayToItem :: { lifted :: Effect Rig, merged :: Effect Rig }
+appendArrayToItem =
+  { lifted: armedElem >>= \el -> bareRig itemsOf el.fire (lcmap _.items (lift el))
+  , merged: armedElem >>= \el -> bareRig itemsOf el.fire $ recordToVariant (lcmap firstOf (lift el)) (lcmap secondOf (lift el))
+  }
+  where
+  lift :: ArmedElem -> PUI Bare (Array Item) (Variant (x :: Int))
+  lift el = atArray @"k" el.p
+
+appendItemToItem :: { lifted :: Effect Rig, merged :: Effect Rig }
+appendItemToItem =
+  { lifted: echoElem >>= \el -> bareRig itemOf el.fire (lift el)
+  , merged: echoElem >>= \el -> bareRig itemOf el.fire $ lcmap routed $ variantToVariant (atCase @"first" (lift el)) (atCase @"second" (lift el))
+  }
+  where
+  lift :: Elem -> PUI Bare Item (Variant (out :: Echoed))
+  lift el = toCase @"out" (focusItem @"k" (keyedEcho el))
+
+-- The array of a `]{` lift stands in first-appearance order and the
+-- merge's in its operands', so the two are compared by key.
+appendItemToArray :: { lifted :: Effect Rig, merged :: Effect Rig }
+appendItemToArray =
+  { lifted: echoElem >>= \el -> bareRig itemOf el.fire (rmap byKey (lift el))
+  , merged: echoElem >>= \el -> bareRig itemOf el.fire $ dimap routed (\o -> byKey (o.first <> o.second)) $ variantToRecord
+      (atCase @"first" (toField @"first" (lift el)))
+      (atCase @"second" (toField @"second" (lift el)))
+  }
+  where
+  lift :: Elem -> PUI Bare Item (Array Echoed)
+  lift el = toArray @"k" (keyedEcho el)
+
+-- A rig fed one item of each part before its script, what it emitted
+-- then dropped: where the `]{` merge has heard from both operands.
+eachPartFed :: Effect Rig -> Effect Rig
+eachPartFed mk = do
+  r <- mk
+  r.feed Only1 0
+  r.feed Only2 0
+  Ref.write [] r.outs
+  pure r
+
 -- The lengths: a shortest script telling two merges apart is no longer
 -- than the control states they can reach together, one per subset of
 -- operands that has spoken — four for two operands, eight for three.
@@ -576,6 +695,14 @@ gatherAlphabet = [ Feed, FeedOnly1, FeedNone, Fire1, Fire2 ]
 
 gatherFeeds :: Array Event
 gatherFeeds = [ Feed, FeedAgain, FeedOnly1, FeedNone ]
+
+-- the append law's alphabets: every key set an array can hold, and for
+-- the members fed one item at a time each of the two items
+appendArrays :: Array Event
+appendArrays = [ Feed, FeedOnly1, FeedOnly2, FeedNone, Fire1, Fire2 ]
+
+appendItems :: Array Event
+appendItems = [ FeedOnly1, FeedOnly2, FeedAgain, Fire1, Fire2 ]
 
 -- one operand beside a unit, which has nothing to fire
 unitAlphabet :: Array Event
@@ -688,6 +815,17 @@ laws =
     , left: actedRig quieterP, right: actedRig identity }
   , { name: "focusArray identity (focusArray @l identity ≈ identity)", alphabet: gatherFeeds, len: two, rel: Equal
     , left: arrayRig (focusArray @"k" (identity :: PUI Bare Item Item)), right: arrayRig (identity :: PUI Bare (Array Item) (Array Item)) }
+  -- the append law
+  , { name: "}{ append (arrayToArray over A ⊎ B ≈ the }{ merge of it over A and over B)", alphabet: appendArrays, len: two, rel: Equal
+    , left: appendArrayToArray.merged, right: appendArrayToArray.lifted }
+  , { name: "}[ append (arrayToItem over A ⊎ B ≈ the }[ merge of it over A and over B)", alphabet: appendArrays, len: two, rel: Equal
+    , left: appendArrayToItem.merged, right: appendArrayToItem.lifted }
+  , { name: "][ append (itemToItem over A ⊎ B ≈ the ][ merge of it over A and over B)", alphabet: appendItems, len: two, rel: Equal
+    , left: appendItemToItem.merged, right: appendItemToItem.lifted }
+  , { name: "]{ append (the ]{ merge of itemToArray over A and over B ⊑ itemToArray over A ⊎ B)", alphabet: appendItems, len: two, rel: Refines
+    , left: appendItemToArray.merged, right: appendItemToArray.lifted }
+  , { name: "]{ append, each part fed (itemToArray over A ⊎ B ≈ the ]{ merge of it over A and over B)", alphabet: appendItems, len: two, rel: Equal
+    , left: eachPartFed appendItemToArray.merged, right: eachPartFed appendItemToArray.lifted }
   ]
 
 even :: Int -> Boolean

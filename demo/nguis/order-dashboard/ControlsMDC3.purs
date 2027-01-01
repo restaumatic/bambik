@@ -15,7 +15,7 @@ import Data.Number (max)
 import Data.Symbol (class IsSymbol, reflectSymbol)
 import Data.Variant (Variant)
 import Prim.Row (class Cons)
-import PUI (focusArrayOf, Ocular, PUI)
+import PUI (Ocular, PUI)
 import PUI.Web (Web, staticText, text, (:=))
 import PUI.Web.HTML (div)
 import PUI.Web.MDC3 (displaySmall, labelLarge, labelMedium, linearProgress, list, listItem, segmentedButton)
@@ -55,7 +55,7 @@ leaderboard
 leaderboard l f =
   tile >>> "aria-label" := l $ Semigroupoid.do
     labelMedium $ staticText l
-    list $ ( listItem $ text entryLine ) # focusArrayOf @"name" f
+    list @"name" f $ listItem $ text entryLine
 
 rangePicker
   :: forall @l w rest r

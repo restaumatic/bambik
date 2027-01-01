@@ -5,10 +5,10 @@ import Prelude ((#), ($), (>>>), Unit)
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import MovieBrowser (favoritesLine, isFavorite, listingLine, movieCatalogue, visibleMovies)
-import PUI (focusArrayWithin, closed, looped, with)
+import PUI (closed, looped, with)
 import PUI.Web (clWhen, text)
 import PUI.Web.HTML (span)
-import PUI.Web.MDC2 (body, chipSet, elevation1, filterChip, iconToggle, list, listItem, subtitle1, tab, tabBar)
+import PUI.Web.MDC2 (body, chipSet, elevation1, filterChip, iconToggle, listItem, listWithin, subtitle1, tab, tabBar)
 import QualifiedDo.Semigroupoid as Semigroupoid
 
 movieBrowser :: Effect Unit
@@ -24,8 +24,8 @@ movieBrowser =
       filterChip @"Cult"
       filterChip @"Oscar"
     elevation1 $ subtitle1 $ text favoritesLine
-    list $
-      ( listItem >>> clWhen isFavorite "mdc-deprecated-list-item--selected" $ Semigroupoid.do
+    listWithin @"title" @"movies" visibleMovies $
+      listItem >>> clWhen isFavorite "mdc-deprecated-list-item--selected" $ Semigroupoid.do
         span $ text listingLine
-        iconToggle @"Favorite" { onIcon: "star", offIcon: "star_border" } ) # focusArrayWithin @"title" @"movies" visibleMovies
+        iconToggle @"Favorite" { onIcon: "star", offIcon: "star_border" }
   # looped # with movieCatalogue # closed

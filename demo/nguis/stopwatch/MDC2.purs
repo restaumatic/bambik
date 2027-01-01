@@ -5,7 +5,7 @@ import Prelude ((#), ($), Unit)
 import Data.Profunctor.Row.RecordToVariant as AnyOf
 import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
-import PUI (focusArrayOf, action, capture, closed, looped, stepped, with)
+import PUI (action, capture, closed, looped, stepped, with)
 import PUI.Web (providedAt, text, timed, timing)
 import PUI.Web.HTML (li, ul)
 import PUI.Web.MDC2 (body, button', headline3, indeterminateLinearProgress)
@@ -28,5 +28,5 @@ stopwatch =
         indeterminateLinearProgress # action @"Lap" recordLap
         indeterminateLinearProgress # action @"Reset" clearStopwatch
       capture @"Stopwatch changed" ) # stepped
-    ul $ ( li $ text lapLine ) # focusArrayOf @"number" lapRows
+    ul @"number" lapRows $ li $ text lapLine
   # looped # with zeroedStopwatch # closed

@@ -6,8 +6,8 @@ import Data.Profunctor.Row.VariantToVariant as OneOf
 import Effect (Effect)
 import LawBench (bench, runBench)
 import PUI (closed, PUI)
-import PUI.Web (Web, staticText)
-import PUI.Web.Bootstrap (body, button, group, indeterminateLinearProgress, option, progress, select, selectOptional, selectUnpicked, sliderLive, textField, toast, toggleSwitch)
+import PUI.Web (Web, staticText, textAt)
+import PUI.Web.Bootstrap (body, button, group, indeterminateLinearProgress, listGroup, listGroupAt, listGroupItem, option, progress, select, selectOptional, selectUnpicked, sliderLive, textField, toast, toggleSwitch)
 
 lawBenchBootstrap :: Effect Unit
 lawBenchBootstrap = do
@@ -22,11 +22,15 @@ lawBenchBootstrap = do
     , bench "select" "}{" chosen (select @"Pick" options)
     , bench "selectUnpicked" "}{" picks (selectUnpicked @"Pick" @"chosen" options)
     , bench "selectOptional" "}{" picks (selectOptional @"Pick" @"chosen" @"unchosen" options)
+    , bench "listGroup" "}{" lists (listGroup @"id" itemsOf (listGroupItem (textAt @"title")))
+    , bench "listGroupAt" "}{" lists (listGroupAt @"id" @"items" (listGroupItem (textAt @"title")))
     , bench "button" "}[" rows (button @"Go")
     , bench "toast" "]{" events (toast @"event")
     ]
   where
   fractionOf { fraction } = fraction
+  itemsOf { items } = items
+  lists = [ { items: [ { id: 1, title: "first" }, { id: 2, title: "second" } ] }, { items: [ { id: 2, title: "second" } ] } ]
   texts = [ { "Name": "alpha", other: 1 }, { "Name": "beta", other: 2 } ]
   grouped = [ { "Customer": { "Name": "alpha" }, other: 1 }, { "Customer": { "Name": "beta" }, other: 2 } ]
   flags = [ { "On": true, other: 1 }, { "On": false, other: 2 } ]

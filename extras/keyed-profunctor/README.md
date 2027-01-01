@@ -13,7 +13,7 @@ a minimal unary class primitive of the formula `p a b -> p (⊗ₖ a) (⊕ₖ b)
 Their formula, each member's three forms (bare, at rows, over a function), the key discipline and the
 structural key order are in the module headers under
 [`Data/Profunctor/Keyed/`](Data/Profunctor/Keyed/). The laws are tested in
-`test/Main.purs` on an instance held outside this package; what needs none (the
+`test/Main.purs`, and the append law in `test/Exhaustive.purs`, on an instance held outside this package; what needs none (the
 halves of the label forms, the structural order) is tested in this package's
 own `test/`, run from `test/Main.purs` by `spago test`.
 
@@ -30,8 +30,9 @@ read and write one field of a record. Its imports are:
   the record merge for `focusArrayOf`, `focusArrayWithin` and `focusItemOf`, and
   for `atArrayOf` and `atArrayField`, which then put the row into the case,
   `Data.Variant.Distribute`'s `distribute`);
-- the ecosystem's `profunctor`, `record`, `variant` and `ordered-collections`
-  (the `Map` by which `focusArrayWithin` writes rows back), and for the structural
+- the ecosystem's `profunctor`, `record`, `variant`, `ordered-collections`
+  (the `Map` by which `focusArrayWithin` writes rows back) and `newtype` (the
+  newtype `atArrayNested` reads through), and for the structural
   order `foreign`, `foreign-object`, `arrays`, `strings` and `unsafe-coerce`.
 
 The package defines the four classes and no instance of them.

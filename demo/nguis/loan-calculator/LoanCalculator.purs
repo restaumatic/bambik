@@ -1,4 +1,4 @@
-module LoanCalculator (Loan, Purpose, Quantity, applyForLoan, cityCarLoan, interestShare, monthlyLine, rateLine, totalInterestLine) where
+module LoanCalculator (Figure, Loan, Purpose, Quantity, applyForLoan, cityCarLoan, figures, interestShare) where
 
 import Prelude (const, discard, negate, pure, (*), (+), (-), (/), (<>))
 
@@ -32,6 +32,15 @@ cityCarLoan =
   , "Purpose": ."Car" {}
   , "Payment protection insurance": false
   }
+
+type Figure = { figure :: String, line :: String }
+
+figures :: Loan -> Array Figure
+figures loan =
+  [ { figure: "monthly payment", line: monthlyLine loan }
+  , { figure: "interest rate", line: rateLine loan }
+  , { figure: "total interest", line: totalInterestLine loan }
+  ]
 
 rateLine :: Loan -> String
 rateLine loan = "Interest rate " <> toStringWith (fixed 1) (annualRate loan) <> "% p.a."

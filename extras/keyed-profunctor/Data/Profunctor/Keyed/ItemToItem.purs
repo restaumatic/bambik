@@ -16,6 +16,10 @@
 -- |   * **naturality** — `itemToItem (dimap f g p) ≈ dimap (map f) (map g)
 -- |     (itemToItem p)`.
 -- |   * **singleton** — fed one key only, `itemToItem p ≈ second p`.
+-- |   * **append** — over the keys `A ⊎ B`, `itemToItem p` ≈ the `][`
+-- |     merge of `itemToItem p` over `A` and over `B`, an item reaching
+-- |     the operand whose part holds its key (`Data.Profunctor.Keyed`,
+-- |     *The append law*): the dispatch is the merge's.
 -- |   * **one item per key** — a known key reaches the item its first
 -- |     appearance built; an unknown key builds a new one.
 -- |   * **no forgetting** — absence of a key is no signal, so no item

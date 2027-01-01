@@ -23,6 +23,12 @@
 -- |     is one step, so over items that answer their feed (`}{`
 -- |     components, by the `}{` laws) the array is emitted once per item
 -- |     fed, whole.
+-- |   * **append** — over the keys `A ⊎ B`, the `]{` merge of
+-- |     `itemToArray p` over `A` and over `B`, their arrays end to end,
+-- |     ⊑ `itemToArray p`, and agrees with it, up to the order of the
+-- |     items, once a key of each part has been fed
+-- |     (`Data.Profunctor.Keyed`, *The append law*): the merge waits for
+-- |     both operands, the lift only for the keys seen.
 -- |   * **no forgetting** — absence of a key is no signal; removal and
 -- |     ordering stay upstream, in an array a `][` component builds.
 -- |

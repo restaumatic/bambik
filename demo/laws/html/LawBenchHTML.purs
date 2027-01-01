@@ -7,7 +7,7 @@ import Effect (Effect)
 import LawBench (bench, runBench)
 import PUI (acknowledged, focusArrayField, closed, PUI)
 import PUI.Web (Web, cl, dragged, each, inCase, inCaseAt, onClickedXY, onContextMenuXY, onHoveredXY, provided, providedAt, staticText, text, textAt)
-import PUI.Web.HTML (confirmed, body, button, div, filePicked, group, inPlaceInput, indeterminateLinearProgress, input, output, option, progress, rangeInput, select, selectOptional, selectUnpicked, textArea, modal)
+import PUI.Web.HTML (confirmed, body, button, div, dl, dlAt, dt, li, ol, olAt, table, tbody, tbodyAt, td, tr, ul, ulAt, filePicked, group, inPlaceInput, indeterminateLinearProgress, input, output, option, progress, rangeInput, select, selectOptional, selectUnpicked, textArea, modal)
 import QualifiedDo.Semigroupoid as Semigroupoid
 import PUI.Web.SVG (circle, g, polyline, rect, staticCircle, staticRect, svg, translated, translatedAt)
 
@@ -56,6 +56,14 @@ lawBenchHTML = do
         div (staticText "before")
         ( div (textAt @"name") # focusArrayField @"name" @"rows" ) # inCaseAt @"on" @"mode"
         div (staticText "after")
+    , bench "ul" "}{" setlists (ul @"name" rowsOf (li (textAt @"name")))
+    , bench "ulAt" "}{" setlists (ulAt @"name" @"rows" (li (textAt @"name")))
+    , bench "ol" "}{" setlists (ol @"name" rowsOf (li (textAt @"name")))
+    , bench "olAt" "}{" setlists (olAt @"name" @"rows" (li (textAt @"name")))
+    , bench "dl" "}{" setlists (dl @"name" rowsOf (dt (textAt @"name")))
+    , bench "dlAt" "}{" setlists (dlAt @"name" @"rows" (dt (textAt @"name")))
+    , bench "tbody" "}{" setlists (table (tbody @"name" rowsOf (tr (td (textAt @"name")))))
+    , bench "tbodyAt" "}{" setlists (table (tbodyAt @"name" @"rows" (tr (td (textAt @"name")))))
     , bench "inCaseAt drawing" "}{" gated (svg (inCaseAt @"on" @"mode" (staticCircle { x: 30.0, y: 20.0, r: 10.0 })))
     , bench "dragged" "][" grabs (svg (dragged @"grabbed" @"by" (translatedAt @"by" (cl "ghost" (g (staticCircle { x: 0.0, y: 0.0, r: 10.0 }))))))
     , bench "filePicked" "}{" units (filePicked @"Photo")
@@ -80,6 +88,7 @@ lawBenchHTML = do
   picks = [ { "Pick": .unchosen {} }, { "Pick": .chosen (.one {}) }, { "Pick": .chosen (.two {}) } ] :: Array { "Pick" :: [ chosen :: [ one :: {}, two :: {} ], unchosen :: {} ] }
   titled = [ { title: "first", other: 1 }, { title: "second", other: 2 } ]
   units = [ {}, {} ]
+  rowsOf { rows: held } = held
   setlists =
     [ { mode: .on {}, rows: [ { name: "a" }, { name: "b" } ] }
     , { mode: .off {}, rows: [ { name: "c" }, { name: "a" }, { name: "b" } ] }
